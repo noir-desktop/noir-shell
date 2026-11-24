@@ -4,6 +4,7 @@ phase: research
 started_at: 2026-11-23
 updated_at: 2026-11-23
 spec_path: docs/specs/bottom-bar-and-monitor-reservation/SPEC.md
+spec_issue: 1
 ---
 
 # Research State

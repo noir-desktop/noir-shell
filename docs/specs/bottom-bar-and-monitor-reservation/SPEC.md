@@ -1,5 +1,7 @@
 # Spec: Bottom Bar and Monitor Reservation
 
+> **Issue:** #1
+
 **Status:** Context, requirements, and architecture approved. Remaining sections require review before planning.
 **Feature:** F1
 **Glossary:** none
