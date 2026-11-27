@@ -38,8 +38,8 @@ The following validation and risk sections consolidate the discussion for subseq
 |-------|--------------------|----------|
 | The PRD requires the bar on every active Umbriel monitor. | `docs/PRD.md:92` | yes |
 | The PRD requires reservation of the configured height. | `docs/PRD.md:93` | yes |
-| The current Noctalia height is `thickness = 34`. | `~/dev/projects/dotfiles/configs/noctalia/bar.toml:10` | yes |
-| The current right group ends with battery and clock. | `~/dev/projects/dotfiles/configs/noctalia/bar.toml:39` | yes |
+| The current Noctalia height is `thickness = 34`. | `~/hub/projects/dotfiles/configs/noctalia/bar.toml:10` | yes |
+| The current right group ends with battery and clock. | `~/hub/projects/dotfiles/configs/noctalia/bar.toml:39` | yes |
 | Quickshell and Umbriel support the required fullscreen state, animation, input regions, and dynamic reservation together. | External integration; requires a runtime spike. | assumption |
 
 ## Requirements
