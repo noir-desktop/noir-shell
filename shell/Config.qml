@@ -31,18 +31,10 @@ Singleton {
 
   function loadBarHeight(): int {
     const text = source.text();
-    if (typeof text === "string" && text !== "" && !configIsValid(text)) {
+    const result = ConfigLogic.parseConfig(text);
+    if (typeof text === "string" && text !== "" && !result.valid) {
       console.warn("noir-shell: config invalid, using defaults");
     }
-    return ConfigLogic.parseHeight(text);
-  }
-
-  function configIsValid(text: string): bool {
-    try {
-      const height = JSON.parse(text).bar.height;
-      return Number.isInteger(height) && height >= ConfigLogic.MIN_HEIGHT && height <= ConfigLogic.MAX_HEIGHT;
-    } catch (e) {
-      return false;
-    }
+    return result.height;
   }
 }

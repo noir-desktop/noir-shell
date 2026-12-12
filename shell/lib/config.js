@@ -6,25 +6,39 @@ var DEFAULT_HEIGHT = 34;
 var MIN_HEIGHT = 16;
 var MAX_HEIGHT = 120;
 
-function parseHeight(text) {
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function parseConfig(text) {
   var parsed;
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    return DEFAULT_HEIGHT;
+    return { height: DEFAULT_HEIGHT, valid: false };
   }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return DEFAULT_HEIGHT;
+  if (!isPlainObject(parsed)) {
+    return { height: DEFAULT_HEIGHT, valid: false };
   }
-  if (!parsed.bar || typeof parsed.bar !== "object" || Array.isArray(parsed.bar)) {
-    return DEFAULT_HEIGHT;
+  if (parsed.bar === undefined) {
+    return { height: DEFAULT_HEIGHT, valid: true };
+  }
+  if (!isPlainObject(parsed.bar)) {
+    return { height: DEFAULT_HEIGHT, valid: false };
   }
   var height = parsed.bar.height;
+  if (height === undefined) {
+    return { height: DEFAULT_HEIGHT, valid: true };
+  }
   if (typeof height !== "number" || !Number.isInteger(height)) {
-    return DEFAULT_HEIGHT;
+    return { height: DEFAULT_HEIGHT, valid: false };
   }
   if (height < MIN_HEIGHT || height > MAX_HEIGHT) {
-    return DEFAULT_HEIGHT;
+    return { height: DEFAULT_HEIGHT, valid: false };
   }
-  return height;
+  return { height: height, valid: true };
+}
+
+function parseHeight(text) {
+  return parseConfig(text).height;
 }

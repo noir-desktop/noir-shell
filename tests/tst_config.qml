@@ -52,4 +52,36 @@ TestCase {
   function test_missing_bar_returns_default() {
     compare(ConfigModule.parseHeight('{"other":1}'), 34);
   }
+
+  function test_parse_config_absent_height_is_valid() {
+    var emptyObj = ConfigModule.parseConfig("{}");
+    compare(emptyObj.height, 34);
+    compare(emptyObj.valid, true);
+
+    var missingHeight = ConfigModule.parseConfig('{"bar":{}}');
+    compare(missingHeight.height, 34);
+    compare(missingHeight.valid, true);
+
+    var otherKey = ConfigModule.parseConfig('{"other":1}');
+    compare(otherKey.height, 34);
+    compare(otherKey.valid, true);
+  }
+
+  function test_parse_config_invalid_input_is_not_valid() {
+    var badJson = ConfigModule.parseConfig("not json");
+    compare(badJson.height, 34);
+    compare(badJson.valid, false);
+
+    var outOfRange = ConfigModule.parseConfig('{"bar":{"height":200}}');
+    compare(outOfRange.height, 34);
+    compare(outOfRange.valid, false);
+
+    var wrongType = ConfigModule.parseConfig('{"bar":{"height":"48"}}');
+    compare(wrongType.height, 34);
+    compare(wrongType.valid, false);
+
+    var rootArray = ConfigModule.parseConfig("[]");
+    compare(rootArray.height, 34);
+    compare(rootArray.valid, false);
+  }
 }
