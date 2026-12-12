@@ -10,7 +10,7 @@ Singleton {
 
   readonly property string configDir: {
     const xdg = Quickshell.env("XDG_CONFIG_HOME");
-    return (xdg || Quickshell.env("HOME") + "/.config") + "/noirshell";
+    return (xdg || Quickshell.env("HOME") + "/.config") + "/noir-shell";
   }
   readonly property var settings: loadConfig()
   readonly property int barHeight: settings.height
