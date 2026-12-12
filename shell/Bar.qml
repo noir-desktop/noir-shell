@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "lib/calendar.js" as CalendarLogic
 
 // Bottom bar for one screen. It reserves its height through the layer-shell
 // exclusive zone (F1). The popup is a placeholder for the F2 control panels.
@@ -18,27 +19,24 @@ PanelWindow {
   exclusiveZone: Config.barHeight
   color: Theme.background
 
-  Component.onCompleted: console.log("noir-shell: bar on " + modelData.name + " height=" + bar.implicitHeight + " zone=" + bar.exclusiveZone)
+  Component.onCompleted: {
+    console.log("noir-shell: bar on " + modelData.name + " height=" + bar.implicitHeight + " zone=" + bar.exclusiveZone);
+    console.log("noir-shell: clock " + clockLabel.text);
+  }
 
   SystemClock {
     id: clock
-    precision: SystemClock.Seconds
+    precision: SystemClock.Minutes
   }
 
   Text {
-    anchors.left: parent.left
-    anchors.leftMargin: 12
+    id: clockLabel
+    anchors.right: parent.right
+    anchors.rightMargin: 12
     anchors.verticalCenter: parent.verticalCenter
-    color: Theme.mutedForeground
-    font.pixelSize: 12
-    text: bar.modelData.name
-  }
-
-  Text {
-    anchors.centerIn: parent
     color: Theme.foreground
     font.pixelSize: 13
-    text: Qt.formatDateTime(clock.date, "ddd dd MMM  HH:mm:ss")
+    text: CalendarLogic.formatClock(clock.date, Qt.locale())
   }
 
   MouseArea {

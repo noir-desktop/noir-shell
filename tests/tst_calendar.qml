@@ -44,4 +44,11 @@ TestCase {
     verify(!CalendarLogic.isSameDay(cell, new Date(2026, 11, 2)));
     verify(!CalendarLogic.isSameDay(cell, new Date(2027, 11, 1)));
   }
+
+  function test_clock_locales() {
+    const date = new Date(2026, 11, 12, 17, 8, 31);
+    verify(CalendarLogic.formatClock(date, Qt.locale("en_US")).includes("5:08"));
+    verify(CalendarLogic.formatClock(date, Qt.locale("pt_BR")).includes("17:08"));
+    verify(!CalendarLogic.formatClock(date, Qt.locale("pt_BR")).includes(":31"));
+  }
 }

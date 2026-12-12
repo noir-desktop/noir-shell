@@ -1,4 +1,5 @@
 .pragma library
+.import QtQml 2.15 as Qml
 
 function calendarDate(year, month, day) {
   // Set the full year explicitly so years 0 through 99 are not mapped to the 1900s.
@@ -32,4 +33,11 @@ function isSameDay(cell, date) {
   return cell.year === date.getFullYear()
     && cell.month === date.getMonth()
     && cell.day === date.getDate();
+}
+
+function formatClock(date, locale) {
+  Date.timeZoneUpdated();
+  const day = date.toLocaleDateString(locale, "ddd dd MMM");
+  const time = date.toLocaleTimeString(locale, locale.timeFormat(Qml.Locale.ShortFormat));
+  return day + "  " + time;
 }
