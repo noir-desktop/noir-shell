@@ -11,6 +11,4 @@ Singleton {
   readonly property color border: "#222226"
   readonly property color foreground: "#F4F4F5"
   readonly property color mutedForeground: "#A1A1AA"
-
-  readonly property int barHeight: 26
 }

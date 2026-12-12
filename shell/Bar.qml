@@ -14,11 +14,11 @@ PanelWindow {
     right: true
     bottom: true
   }
-  implicitHeight: Theme.barHeight
-  exclusiveZone: Theme.barHeight
+  implicitHeight: Config.barHeight
+  exclusiveZone: Config.barHeight
   color: Theme.background
 
-  Component.onCompleted: console.log("noir-shell: bar on " + modelData.name + " " + modelData.width + "x" + modelData.height)
+  Component.onCompleted: console.log("noir-shell: bar on " + modelData.name + " height=" + bar.implicitHeight + " zone=" + bar.exclusiveZone)
 
   SystemClock {
     id: clock
