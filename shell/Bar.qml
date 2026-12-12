@@ -46,7 +46,9 @@ PanelWindow {
     font.family: "Inter"
     font.pixelSize: 13
     text: CalendarLogic.formatClock(clock.date, Qt.locale())
-    Accessible.description: qsTr("Toggle the monthly calendar")
+    Accessible.description: calendar.visible
+      ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(calendar.monthLabel)
+      : qsTr("Open the monthly calendar")
     onClicked: calendar.visible = !calendar.visible
 
     contentItem: Text {
