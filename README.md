@@ -1,48 +1,65 @@
-# Noir Shell
+# noir-shell
 
-Noir Shell is a personal Wayland desktop shell for Umbriel, shaped around a clean daily workflow.
+A small Wayland desktop shell for Umbriel, built with Quickshell.
+
+> Early development. A bar with a clock and a monthly calendar runs on every output. Nothing else exists yet. It has been tried on the maintainer's setup only.
 
 ## Why
 
-Fernando used Noctalia v4 and preferred its interface, but did not adapt to the v5 interface. Adjusting v5 did not restore the experience he wanted. Noir Shell explores a smaller shell that fits his daily use; Noctalia remains a capable alternative, but its broader interface is not the direction he wants for his own setup.
-
-## Status
-
-Early development. A bottom bar with a clock and a placeholder popup runs on every Umbriel output. No other surface exists yet. The runtime has been tried on the maintainer's Umbriel setup only.
-
-## Planned scope
-
-- Keep a bottom bar visible across active monitors and reserve its screen space.
-- Open Wi-Fi, Bluetooth, and audio controls from their matching bar indicators.
-- Show the date and time, with a monthly calendar that has no event integration.
-- Display notifications with dismiss and open-destination actions.
-- Load user-editable JSON theme variants, including dark and light palettes.
-
-The first release targets Umbriel and uses Quickshell/QML in one process. The launcher is deferred to a later plugin named Noir Launcher.
+The maintainer used Noctalia v4 and liked its interface. The v5 interface did not fit his daily use, and adjusting it did not bring the old experience back. noir-shell is a smaller shell with only the surfaces he uses every day. Noctalia remains a capable choice, and this project is not a replacement for everyone.
 
 ## Install
 
-There is no package yet. Run the shell from a checkout. It needs [Quickshell](https://quickshell.org) 0.3.2 or later and a compositor that supports the layer-shell protocol (Umbriel is the only tested one).
+There is no package yet. Run it from a checkout. You need:
+
+- [Quickshell](https://quickshell.org) 0.3.2 or later
+- A Wayland compositor with the layer-shell protocol (the maintainer tests only on Umbriel)
+- The Inter font, which the bar uses for the clock
 
 ## Usage
 
 ```bash
+git clone git@github.com:noir-desktop/noir-shell.git
+cd noir-shell
 qs -p shell
 ```
 
-The bar sits on the bottom edge of every output and reserves its height, so it can run next to another shell that uses the top edge. Click the bar to toggle the placeholder popup. Stop it with `Ctrl+C`. Saving a file in `shell/` reloads the running shell.
+A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the monthly calendar. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
+
+### Configuration
+
+The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell/config.json` by default) and reloads it when it changes. Every key is optional, and an invalid file falls back to the defaults.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `bar.height` | `34` | Bar height in pixels |
+| `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config |
+
+Two themes ship today: `noir` (dark) and `noir-light`.
+
+## Development
+
+```bash
+qmltestrunner -input tests/tst_config.qml
+```
+
+Run any `tests/tst_*.qml` the same way. `qmltestrunner` comes with Qt 6 declarative tools. The theme file tests read files from disk, so run them with `QML_XHR_ALLOW_FILE_READ=1`.
+
+## Roadmap
+
+Planned surfaces include system panels (Wi-Fi, Bluetooth, audio), notifications and a session menu. Follow progress in the [issues](https://github.com/noir-desktop/noir-shell/issues). The surfaces that exist today are the only ones this README documents.
 
 ## Security
 
-The shell currently opens no network listeners, runs no external commands, and reads no files. It talks only to the Wayland compositor (layer-shell windows) and reads the system clock. The planned shell will integrate with local D-Bus and desktop services for notifications, networking, Bluetooth, and audio. Review those access boundaries before implementing each surface and document the resulting behavior here.
+The shell opens no network listeners and runs no external commands. It reads only the system clock and the files above (`config.json` and the theme files) and talks to the Wayland compositor through layer-shell windows. Planned panels will use local D-Bus services, and this section will document each one before it ships.
 
 ## Contributing
 
-The project is an early personal experiment. Contributions are not yet enabled; implementation status is tracked in the repository issues.
+This is a personal experiment, and pull requests are not open yet. Questions and ideas are welcome in the [issues](https://github.com/noir-desktop/noir-shell/issues).
 
 ## Acknowledgements
 
-Noir Shell takes inspiration from the author's experience with [Noctalia](https://github.com/noctalia-dev/noctalia) and compares architecture with [Dux Shell](https://github.com/duxlabs-dev/dux-shell) and [Mandara](https://github.com/theHamdiz/mandara). These projects are independent and are not affiliated with Noir Shell.
+Inspired by [Noctalia](https://github.com/noctalia-dev/noctalia). Architecture notes compare [Dux Shell](https://github.com/duxlabs-dev/dux-shell) and [Mandara](https://github.com/theHamdiz/mandara). These projects are independent and not affiliated with noir-shell.
 
 ## License
 
