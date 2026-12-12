@@ -8,7 +8,7 @@ Fernando used Noctalia v4 and preferred its interface, but did not adapt to the 
 
 ## Status
 
-Design phase. No installable build or runtime behavior is available yet.
+Early development. A bottom bar with a clock and a placeholder popup runs on every Umbriel output. No other surface exists yet. The runtime has been tried on the maintainer's Umbriel setup only.
 
 ## Planned scope
 
@@ -22,15 +22,19 @@ The first release targets Umbriel and uses Quickshell/QML in one process. The la
 
 ## Install
 
-No installation is available while the project is in the design phase.
+There is no package yet. Run the shell from a checkout. It needs [Quickshell](https://quickshell.org) 0.3.2 or later and a compositor that supports the layer-shell protocol (Umbriel is the only tested one).
 
 ## Usage
 
-No runnable commands are available yet. Development will start manually, alongside the existing shell, and each surface will be validated on the maintainer's Umbriel setup.
+```bash
+qs -p shell
+```
+
+The bar sits on the bottom edge of every output and reserves its height, so it can run next to another shell that uses the top edge. Click the bar to toggle the placeholder popup. Stop it with `Ctrl+C`. Saving a file in `shell/` reloads the running shell.
 
 ## Security
 
-This repository has no executable code yet, so it currently opens no network listeners, runs no shell commands, and reads no runtime data. The planned shell will integrate with local Wayland, D-Bus, and desktop services for notifications, networking, Bluetooth, and audio. Review those access boundaries before implementation and document the resulting behavior here.
+The shell currently opens no network listeners, runs no external commands, and reads no files. It talks only to the Wayland compositor (layer-shell windows) and reads the system clock. The planned shell will integrate with local D-Bus and desktop services for notifications, networking, Bluetooth, and audio. Review those access boundaries before implementing each surface and document the resulting behavior here.
 
 ## Contributing
 
