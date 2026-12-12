@@ -84,4 +84,30 @@ TestCase {
     compare(rootArray.height, 34);
     compare(rootArray.valid, false);
   }
+
+  function test_theme_defaults() {
+    for (const input of [undefined, "", "{}"]) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.theme, "noir");
+      verify(result.themeValid);
+    }
+  }
+
+  function test_valid_theme() {
+    const result = ConfigModule.parseConfig('{"theme":"noir-light","bar":{"height":200}}');
+    compare(result.theme, "noir-light");
+    verify(result.themeValid);
+    verify(!result.valid);
+  }
+
+  function test_invalid_theme_preserves_height() {
+    for (const theme of ["../secret", "a/b", "", "Noir", 3, "a".repeat(65), "noir\n"]) {
+      const result = ConfigModule.parseConfig(JSON.stringify({ theme, bar: { height: 48 } }));
+      compare(result.height, 48);
+      compare(result.theme, "noir");
+      verify(!result.themeValid);
+      verify(!result.valid);
+    }
+    verify(!ConfigModule.parseConfig("{").themeValid);
+  }
 }
