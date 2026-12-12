@@ -9,19 +9,39 @@ import "lib/theme.js" as ThemeLogic
 Singleton {
   id: root
 
-  readonly property var palette: loadInitialTheme()
-  readonly property color primary: palette.colors["primary"]
-  readonly property color secondary: palette.colors["secondary"]
-  readonly property color tertiary: palette.colors["tertiary"]
-  readonly property color neutral: palette.colors["neutral"]
-  readonly property color background: palette.colors["background"]
-  readonly property color surface: palette.colors["surface"]
-  readonly property color border: palette.colors["border"]
-  readonly property color foreground: palette.colors["foreground"]
-  readonly property color mutedForeground: palette.colors["muted-foreground"]
-  readonly property color success: palette.colors["success"]
-  readonly property color warning: palette.colors["warning"]
-  readonly property color destructive: palette.colors["destructive"]
+  readonly property var palette: state.palette
+
+  QtObject {
+    id: state
+    property var palette: null
+  }
+
+  Component.onCompleted: {
+    const settings = Config.settings;
+    if (!settings.themeValid) {
+      console.warn("noir-shell: config theme invalid, using noir");
+    }
+    state.palette = loadInitialTheme();
+  }
+
+  Connections {
+    target: Config
+    function onSettingsChanged(): void {
+      Qt.callLater(root.updateTheme);
+    }
+  }
+  readonly property color primary: palette?.colors["primary"] ?? "transparent"
+  readonly property color secondary: palette?.colors["secondary"] ?? "transparent"
+  readonly property color tertiary: palette?.colors["tertiary"] ?? "transparent"
+  readonly property color neutral: palette?.colors["neutral"] ?? "transparent"
+  readonly property color background: palette?.colors["background"] ?? "transparent"
+  readonly property color surface: palette?.colors["surface"] ?? "transparent"
+  readonly property color border: palette?.colors["border"] ?? "transparent"
+  readonly property color foreground: palette?.colors["foreground"] ?? "transparent"
+  readonly property color mutedForeground: palette?.colors["muted-foreground"] ?? "transparent"
+  readonly property color success: palette?.colors["success"] ?? "transparent"
+  readonly property color warning: palette?.colors["warning"] ?? "transparent"
+  readonly property color destructive: palette?.colors["destructive"] ?? "transparent"
 
   FileView {
     id: defaultTheme
@@ -34,6 +54,11 @@ Singleton {
     id: userTheme
     path: Config.configDir + "/themes/" + Config.theme + ".json"
     blockAllReads: true
+    watchChanges: true
+    onFileChanged: {
+      reload();
+      Qt.callLater(root.updateTheme);
+    }
     printErrors: false
   }
 
@@ -41,6 +66,11 @@ Singleton {
     id: shippedTheme
     path: Quickshell.shellDir + "/themes/" + Config.theme + ".json"
     blockAllReads: true
+    watchChanges: true
+    onFileChanged: {
+      reload();
+      Qt.callLater(root.updateTheme);
+    }
     printErrors: false
   }
 
@@ -71,6 +101,29 @@ Singleton {
       throw new Error("noir-shell: restore the shipped theme " + fallback + ".json");
     }
     return { name: fallback, variant: result.variant, colors: result.colors };
+  }
+
+  function updateTheme(): void {
+    if (!palette) {
+      return;
+    }
+    if (!Config.settings.themeValid) {
+      console.warn("noir-shell: config theme invalid, keeping " + palette.name);
+      return;
+    }
+
+    const selected = selectedTheme();
+    if (!selected || !selected.valid) {
+      const reason = selected ? " invalid (" + selected.error + ")" : " not found";
+      console.warn("noir-shell: theme " + Config.theme + reason + ", keeping " + palette.name);
+      return;
+    }
+
+    const next = { name: Config.theme, variant: selected.variant, colors: selected.colors };
+    if (JSON.stringify(next) !== JSON.stringify(palette)) {
+      state.palette = next;
+      logLoadedTheme();
+    }
   }
 
   function logLoadedTheme(): void {

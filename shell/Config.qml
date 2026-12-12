@@ -19,14 +19,16 @@ Singleton {
   FileView {
     id: source
     path: root.configDir + "/config.json"
-    blockLoading: true
+    blockAllReads: true
+    watchChanges: true
+    onFileChanged: reload()
     printErrors: false
   }
 
   function loadConfig(): var {
     const text = source.text();
     const result = ConfigLogic.parseConfig(text);
-    if (typeof text === "string" && text !== "" && !result.valid) {
+    if (typeof text === "string" && text !== "" && !result.valid && result.themeValid) {
       console.warn("noir-shell: config invalid, using defaults");
     }
     return result;
