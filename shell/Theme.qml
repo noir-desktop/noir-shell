@@ -3,7 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Noir tokens from docs/DESIGN.md. The JSON theme loader (F5) will replace
+// Noir tokens from the Terminal Noir palette (noir-desktop/noir-palette). The JSON theme loader (F5) will replace
 // these constants; components must read colors from here, never hard-code them.
 Singleton {
   readonly property color background: "#0B0B0C"

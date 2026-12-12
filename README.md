@@ -18,7 +18,7 @@ Early development. A bottom bar with a clock and a placeholder popup runs on eve
 - Display notifications with dismiss and open-destination actions.
 - Load user-editable JSON theme variants, including dark and light palettes.
 
-The first release targets Umbriel and uses Quickshell/QML in one process. The launcher is deferred to a later plugin named Noir Launcher. See [the product brief](docs/BRIEF.md) and [MVP scope](docs/MVP-SCOPE.md).
+The first release targets Umbriel and uses Quickshell/QML in one process. The launcher is deferred to a later plugin named Noir Launcher.
 
 ## Install
 
@@ -38,7 +38,7 @@ The shell currently opens no network listeners, runs no external commands, and r
 
 ## Contributing
 
-The project is an early personal experiment. Contributions are not yet enabled; design decisions and implementation status are documented in `docs/`.
+The project is an early personal experiment. Contributions are not yet enabled; implementation status is tracked in the repository issues.
 
 ## Acknowledgements
 
