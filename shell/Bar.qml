@@ -1,9 +1,11 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import Quickshell
+import Quickshell.Wayland
 import "lib/calendar.js" as CalendarLogic
 
 // Bottom bar for one screen. It reserves its height through the layer-shell
-// exclusive zone (F1). The popup is a placeholder for the F2 control panels.
+// exclusive zone (F1).
 PanelWindow {
   id: bar
 
@@ -18,10 +20,12 @@ PanelWindow {
   implicitHeight: Config.barHeight
   exclusiveZone: Config.barHeight
   color: Theme.background
+  WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+  mask: Region { item: clockButton }
 
   Component.onCompleted: {
     console.log("noir-shell: bar on " + modelData.name + " height=" + bar.implicitHeight + " zone=" + bar.exclusiveZone);
-    console.log("noir-shell: clock " + clockLabel.text);
+    console.log("noir-shell: clock " + clockButton.text);
   }
 
   SystemClock {
@@ -29,46 +33,41 @@ PanelWindow {
     precision: SystemClock.Minutes
   }
 
-  Text {
-    id: clockLabel
+  Controls.AbstractButton {
+    id: clockButton
     anchors.right: parent.right
-    anchors.rightMargin: 12
+    anchors.rightMargin: 8
     anchors.verticalCenter: parent.verticalCenter
-    color: Theme.foreground
+    height: parent.height
+    implicitWidth: implicitContentWidth + leftPadding + rightPadding
+    leftPadding: 4
+    rightPadding: 4
+    hoverEnabled: true
+    font.family: "Inter"
     font.pixelSize: 13
     text: CalendarLogic.formatClock(clock.date, Qt.locale())
-  }
+    Accessible.description: qsTr("Toggle the monthly calendar")
+    onClicked: calendar.visible = !calendar.visible
 
-  MouseArea {
-    anchors.fill: parent
-    onClicked: popup.visible = !popup.visible
-  }
-
-  PopupWindow {
-    id: popup
-
-    anchor.window: bar
-    anchor.rect.x: Math.round(bar.width / 2 - implicitWidth / 2)
-    anchor.rect.y: -implicitHeight
-    implicitWidth: 240
-    implicitHeight: 96
-    color: Theme.surface
-    visible: false
-    grabFocus: true
-
-    Rectangle {
-      anchors.fill: parent
-      color: "transparent"
-      border.color: Theme.border
-      border.width: 1
-    }
-
-    Text {
-      anchors.centerIn: parent
+    contentItem: Text {
       color: Theme.foreground
-      font.pixelSize: 13
-      text: "Popup anchored to the bar\nClick outside to close"
-      horizontalAlignment: Text.AlignHCenter
+      font: clockButton.font
+      text: clockButton.text
+      verticalAlignment: Text.AlignVCenter
     }
+
+    background: Rectangle {
+      radius: 6
+      color: clockButton.down ? Theme.border
+        : clockButton.hovered || calendar.visible ? Theme.surface : "transparent"
+      border.width: clockButton.visualFocus ? 1 : 0
+      border.color: Theme.primary
+    }
+  }
+
+  Calendar {
+    id: calendar
+    trigger: clockButton
+    today: clock.date
   }
 }
