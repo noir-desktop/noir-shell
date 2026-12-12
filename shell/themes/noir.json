@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "name": "Noir",
+  "variant": "dark",
+  "colors": {
+    "primary": "#F5A623",
+    "secondary": "#34D399",
+    "tertiary": "#79C0FF",
+    "neutral": "#121214",
+    "background": "#0B0B0C",
+    "surface": "#121214",
+    "border": "#222226",
+    "foreground": "#F4F4F5",
+    "muted-foreground": "#A1A1AA",
+    "success": "#34D399",
+    "warning": "#FACF9E",
+    "destructive": "#FFB7B0"
+  }
+}
