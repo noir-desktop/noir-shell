@@ -1,6 +1,6 @@
 # noir-shell
 
-A small Wayland desktop shell for Umbriel, built with Quickshell.
+A small Wayland desktop shell for Umbriel and Niri, built with Quickshell.
 
 > Early development. A bar with a clock and a monthly calendar runs on every output. Nothing else exists yet. It has been tried on the maintainer's setup only.
 
@@ -13,7 +13,7 @@ The maintainer used Noctalia v4 and liked its interface. The v5 interface did no
 There is no package yet. Run it from a checkout. You need:
 
 - [Quickshell](https://quickshell.org) 0.3.2 or later
-- A Wayland compositor with the layer-shell protocol (the maintainer tests only on Umbriel)
+- A Wayland compositor with the layer-shell protocol (the maintainer tests on Umbriel and Niri)
 - The Inter font, which the bar uses for the clock
 
 ## Usage
