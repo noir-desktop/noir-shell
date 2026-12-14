@@ -108,7 +108,7 @@ Panel {
   }
 
   trailing: RowLayout {
-    spacing: 4
+    spacing: 10
 
     Controls.AbstractButton {
       id: refreshButton
@@ -132,24 +132,28 @@ Panel {
         }
       }
 
-      contentItem: Icon {
-        id: refreshIcon
+      contentItem: Item {
+        Icon {
+          id: refreshIcon
 
-        anchors.centerIn: parent
-        name: "refresh-cw"
-        tint: Theme.foreground
-        opacity: refreshButton.enabled ? 1 : 0.5
+          anchors.centerIn: parent
+          width: 18
+          height: width
+          name: "refresh-cw"
+          tint: Theme.mutedForeground
+          opacity: refreshButton.enabled ? 1 : 0.5
 
-        NumberAnimation {
-          id: refreshSpin
+          NumberAnimation {
+            id: refreshSpin
 
-          target: refreshIcon
-          property: "rotation"
-          from: 0
-          to: 360
-          duration: 900
-          loops: Animation.Infinite
-          running: AiUsage.busy && Motion.speed("panel") !== 0
+            target: refreshIcon
+            property: "rotation"
+            from: 0
+            to: 360
+            duration: 900
+            loops: Animation.Infinite
+            running: AiUsage.busy && Motion.speed("panel") !== 0
+          }
         }
       }
 
@@ -182,10 +186,14 @@ Panel {
         }
       }
 
-      contentItem: Icon {
-        anchors.centerIn: parent
-        name: "settings"
-        tint: Theme.foreground
+      contentItem: Item {
+        Icon {
+          anchors.centerIn: parent
+          width: 18
+          height: width
+          name: "settings"
+          tint: Theme.mutedForeground
+        }
       }
 
       background: Rectangle {
@@ -217,10 +225,14 @@ Panel {
         }
       }
 
-      contentItem: Icon {
-        anchors.centerIn: parent
-        name: "x"
-        tint: Theme.foreground
+      contentItem: Item {
+        Icon {
+          anchors.centerIn: parent
+          width: 18
+          height: width
+          name: "x"
+          tint: Theme.mutedForeground
+        }
       }
 
       background: Rectangle {
