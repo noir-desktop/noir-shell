@@ -36,6 +36,7 @@ Singleton {
   readonly property int nightLightTemperature: settings.nightLightTemperature
   readonly property string nightLightSunrise: settings.nightLightSunrise
   readonly property string nightLightSunset: settings.nightLightSunset
+  readonly property int notificationDefaultTimeout: settings.notificationDefaultTimeout
 
   signal saveFailed()
 

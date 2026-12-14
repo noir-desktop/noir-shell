@@ -27,6 +27,9 @@ var MAX_LOCATION_NAME_LENGTH = 64;
 var DEFAULT_NIGHT_LIGHT_TEMPERATURE = 4000;
 var DEFAULT_NIGHT_LIGHT_SUNRISE = "06:30";
 var DEFAULT_NIGHT_LIGHT_SUNSET = "18:30";
+var DEFAULT_NOTIFICATION_TIMEOUT = 5;
+var MIN_NOTIFICATION_TIMEOUT = 1;
+var MAX_NOTIFICATION_TIMEOUT = 120;
 
 function isCommand(value) {
   if (!Array.isArray(value) || value.length === 0) {
@@ -100,6 +103,10 @@ function isWeatherRefreshMinutes(value) {
 
 function isNightLightTemperature(value) {
   return Number.isInteger(value) && value >= 1000 && value <= 6500;
+}
+
+function isNotificationTimeout(value) {
+  return Number.isInteger(value) && value >= MIN_NOTIFICATION_TIMEOUT && value <= MAX_NOTIFICATION_TIMEOUT;
 }
 
 function isClockTime(value) {
@@ -191,6 +198,7 @@ function defaultSettings(valid, themeValid) {
     nightLightTemperature: DEFAULT_NIGHT_LIGHT_TEMPERATURE,
     nightLightSunrise: DEFAULT_NIGHT_LIGHT_SUNRISE,
     nightLightSunset: DEFAULT_NIGHT_LIGHT_SUNSET,
+    notificationDefaultTimeout: DEFAULT_NOTIFICATION_TIMEOUT,
     valid: valid,
     themeValid: themeValid
   };
@@ -246,6 +254,12 @@ function parseConfig(text) {
   const nightTemp = validated(nightLightValid ? nightLightRaw?.temperature : undefined, DEFAULT_NIGHT_LIGHT_TEMPERATURE, isNightLightTemperature);
   const nightSunrise = validated(nightLightValid ? nightLightRaw?.sunrise : undefined, DEFAULT_NIGHT_LIGHT_SUNRISE, isClockTime);
   const nightSunset = validated(nightLightValid ? nightLightRaw?.sunset : undefined, DEFAULT_NIGHT_LIGHT_SUNSET, isClockTime);
+  const notificationsValid = parsed.notifications === undefined || isPlainObject(parsed.notifications);
+  const notificationDefaultTimeout = validated(
+    notificationsValid ? parsed.notifications?.default_timeout : undefined,
+    DEFAULT_NOTIFICATION_TIMEOUT,
+    isNotificationTimeout
+  );
   return {
     height: height.value,
     theme: theme.value,
@@ -270,7 +284,8 @@ function parseConfig(text) {
     nightLightTemperature: nightTemp.value,
     nightLightSunrise: nightSunrise.value,
     nightLightSunset: nightSunset.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid,
+    notificationDefaultTimeout: notificationDefaultTimeout.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid,
     themeValid: theme.valid
   };
 }

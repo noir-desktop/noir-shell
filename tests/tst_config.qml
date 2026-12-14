@@ -569,4 +569,38 @@ TestCase {
       verify(result.ok);
     }
   }
+
+  function test_notifications_defaults() {
+    for (const input of [undefined, "", "{}", '{"notifications":{}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.notificationDefaultTimeout, 5);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+    verify(ConfigModule.parseConfig('{"notifications":{}}').valid);
+  }
+
+  function test_notifications_custom() {
+    const result = ConfigModule.parseConfig('{"notifications":{"default_timeout":8}}');
+    compare(result.notificationDefaultTimeout, 8);
+    verify(result.valid);
+  }
+
+  function test_notifications_invalid_falls_back() {
+    for (const bad of ["0", "-1", "121", "3.5", '"5"', "null", "[]"]) {
+      const result = ConfigModule.parseConfig('{"notifications":{"default_timeout":' + bad + '},"bar":{"height":48}}');
+      compare(result.notificationDefaultTimeout, 5);
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+    const nonObj = ConfigModule.parseConfig('{"notifications":"x","bar":{"height":48}}');
+    compare(nonObj.notificationDefaultTimeout, 5);
+    compare(nonObj.height, 48);
+    verify(!nonObj.valid);
+  }
+
+  function test_notifications_early_returns_carry_default() {
+    for (const input of ["not json", "[]", "null"]) {
+      compare(ConfigModule.parseConfig(input).notificationDefaultTimeout, 5);
+    }
+  }
 }
