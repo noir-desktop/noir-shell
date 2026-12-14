@@ -18,6 +18,10 @@ Panel {
   readonly property var rowsByNetwork: new Map(rows.map(row => [row.network, row]))
   readonly property bool available: WifiState.backendAvailable && WifiState.device !== null
   readonly property bool scanning: scanTimer.running
+  readonly property bool isError: !WifiState.backendAvailable || (WifiState.ready && !available)
+  readonly property bool isDisabled: !isError && available && !radioOn
+  readonly property bool isLoading: !isError && !isDisabled && (!available || (scanning && rows.length === 0))
+  readonly property bool isEmpty: !isError && radioOn && !scanning && rows.length === 0
   property var scanDevice: null
   property var pendingOps: new Map()
   property var failures: new Map()
@@ -202,8 +206,57 @@ Panel {
     width: root.contentWidth
     spacing: 8
 
+    PanelStateCard {
+      id: wifiCard
+
+      visible: root.isError || root.isDisabled || root.isLoading || root.isEmpty
+      iconName: root.isError ? "circle-alert" : root.isLoading ? "refresh-cw" : "wifi"
+      iconTint: root.isError ? Theme.destructive : Theme.mutedForeground
+      spinning: root.isLoading
+      accentBorder: root.isError
+      actionEnabled: !root.isDisabled || WifiState.hardwareEnabled
+      message: {
+        if (root.isError) {
+          return qsTr("Wi-Fi service unreachable");
+        }
+        if (root.isDisabled) {
+          return WifiState.hardwareEnabled ? qsTr("Wi-Fi is off") : qsTr("Wi-Fi is turned off by a hardware switch");
+        }
+        if (root.isLoading) {
+          return qsTr("Scanning for networks...");
+        }
+        return qsTr("No networks found");
+      }
+      actionLabel: root.isError ? qsTr("Retry Wi-Fi service") : root.isDisabled
+        ? qsTr("Enable Wi-Fi") : root.isEmpty ? qsTr("Scan for networks") : ""
+      onActionTriggered: {
+        if (root.isError) {
+          WifiState.retry();
+        } else if (root.isDisabled) {
+          WifiState.setEnabled(true);
+        } else {
+          root.startScan();
+        }
+      }
+      onMessageChanged: {
+        if (root.open && Motion.speed("panel") !== 0) {
+          stateFade.restart();
+        }
+      }
+
+      NumberAnimation {
+        id: stateFade
+
+        target: wifiCard
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Motion.duration(Motion.fadeMs, "panel")
+      }
+    }
+
     Rectangle {
-      visible: root.radioOn
+      visible: root.radioOn && !wifiCard.visible
       Layout.fillWidth: true
       implicitHeight: Math.max(48, scanContent.implicitHeight + 12)
       radius: 12

@@ -10,6 +10,7 @@ ColumnLayout {
   property string actionLabel: ""
   property bool actionEnabled: true
   property bool accentBorder: false
+  property bool spinning: false
   signal actionTriggered
 
   Layout.fillWidth: true
@@ -22,6 +23,8 @@ ColumnLayout {
     color: Theme.elevated
     border.width: 1
     border.color: Theme.border
+    Accessible.role: Accessible.StaticText
+    Accessible.name: card.message
 
     RowLayout {
       id: stateRow
@@ -33,10 +36,20 @@ ColumnLayout {
       spacing: 10
 
       Icon {
+        id: stateIcon
+
         visible: card.iconName !== ""
         Layout.alignment: Qt.AlignVCenter
         name: card.iconName
         tint: card.iconTint
+
+        NumberAnimation on rotation {
+          running: card.visible && card.spinning && Motion.speed("panel") !== 0
+          from: 0
+          to: 360
+          duration: Motion.duration(900, "panel")
+          loops: Animation.Infinite
+        }
       }
 
       Text {
@@ -47,6 +60,8 @@ ColumnLayout {
         font.pixelSize: 13
         wrapMode: Text.WordWrap
         text: card.message
+        textFormat: Text.PlainText
+        Accessible.ignored: true
       }
     }
   }
