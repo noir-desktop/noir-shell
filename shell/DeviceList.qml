@@ -91,10 +91,16 @@ Rectangle {
 
         Layout.fillWidth: true
         implicitHeight: 28
+        leftPadding: 8
+        rightPadding: 8
         hoverEnabled: true
         Accessible.role: Accessible.MenuItem
         Accessible.name: modelData.name
         onClicked: root.deviceSelected(modelData.id)
+
+        HoverHandler {
+          cursorShape: Qt.PointingHandCursor
+        }
 
         contentItem: RowLayout {
           spacing: 8
@@ -119,9 +125,7 @@ Rectangle {
 
         background: Rectangle {
           radius: 6
-          color: option.down ? Theme.border : (option.hovered || option.isHighlighted) ? Theme.surface : "transparent"
-          border.width: option.isHighlighted ? 1 : 0
-          border.color: Theme.primary
+          color: option.down ? Theme.border : (option.hovered || option.isHighlighted) ? Qt.alpha(Theme.foreground, 0.06) : "transparent"
         }
       }
     }

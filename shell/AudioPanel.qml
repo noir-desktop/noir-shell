@@ -22,7 +22,7 @@ Panel {
 
   panelId: "audio"
   title: qsTr("Audio")
-  contentWidth: 300
+  contentWidth: 320
 
   trailing: Toggle {
     checked: Audio.available && !Audio.muted
@@ -45,6 +45,8 @@ Panel {
     implicitHeight: stateColumn.implicitHeight + 32
     radius: 12
     color: Theme.surface
+    border.width: 1
+    border.color: Theme.border
 
     ColumnLayout {
       id: stateColumn
@@ -82,6 +84,10 @@ Panel {
         Accessible.role: Accessible.Button
         Accessible.name: card.actionLabel
         onClicked: card.actionTriggered()
+
+        HoverHandler {
+          cursorShape: Qt.PointingHandCursor
+        }
 
         Keys.onPressed: event => {
           if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -158,6 +164,7 @@ Panel {
       id: outputRow
 
       visible: root.isNormal
+      title: qsTr("Output")
       headerIcon: "headphones"
       muteIcon: AudioLogic.iconName(Audio.volume, Audio.muted)
       muteAccessibleName: Audio.muted ? qsTr("Unmute output") : qsTr("Mute output")
@@ -179,6 +186,7 @@ Panel {
       id: inputRow
 
       visible: root.isNormal
+      title: qsTr("Input")
       headerIcon: "mic"
       muteIcon: AudioLogic.inputIconName(Audio.sourceMuted)
       muteAccessibleName: Audio.sourceMuted ? qsTr("Unmute input") : qsTr("Mute input")
@@ -203,6 +211,8 @@ Panel {
       implicitHeight: appColumn.implicitHeight + 24
       radius: 12
       color: Theme.surface
+      border.width: 1
+      border.color: Theme.border
 
       ColumnLayout {
         id: appColumn
@@ -330,6 +340,10 @@ Panel {
       onClicked: {
         Audio.openSettings();
         root.open = false;
+      }
+
+      HoverHandler {
+        cursorShape: Qt.PointingHandCursor
       }
 
       Keys.onPressed: event => {

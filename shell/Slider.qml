@@ -20,6 +20,14 @@ Controls.Slider {
   Accessible.name: accessibleName
   Accessible.description: Math.round(value * 100) + "%"
 
+  MouseArea {
+    anchors.fill: parent
+    z: 10
+    enabled: root.enabled
+    acceptedButtons: Qt.NoButton
+    cursorShape: Qt.PointingHandCursor
+  }
+
   background: Item {
     x: root.leftPadding
     y: root.topPadding + (root.availableHeight - height) / 2

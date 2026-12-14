@@ -16,6 +16,10 @@ Controls.AbstractButton {
   Accessible.name: text !== "" ? text : qsTr("Toggle")
   Accessible.checked: checked
 
+  HoverHandler {
+    cursorShape: Qt.PointingHandCursor
+  }
+
   Keys.onPressed: event => {
     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
       root.toggle();
