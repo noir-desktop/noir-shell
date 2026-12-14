@@ -194,65 +194,6 @@ Panel {
     onTriggered: root.checkOps()
   }
 
-  component PillButton: Controls.AbstractButton {
-    id: pill
-
-    property string iconName: ""
-    property color iconTint: Theme.foreground
-    property string label: ""
-    property bool accentBorder: false
-
-    leftPadding: label === "" ? 0 : 12
-    rightPadding: label === "" ? 0 : 12
-    topPadding: 0
-    bottomPadding: 0
-    implicitWidth: label === "" ? 30 : implicitContentWidth + leftPadding + rightPadding
-    implicitHeight: 30
-    hoverEnabled: true
-    Accessible.role: Accessible.Button
-    Accessible.name: label
-
-    HoverHandler {
-      cursorShape: Qt.PointingHandCursor
-    }
-
-    Keys.onPressed: event => {
-      if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-        clicked();
-        event.accepted = true;
-      }
-    }
-
-    contentItem: RowLayout {
-      spacing: 6
-
-      Icon {
-        visible: pill.iconName !== ""
-        Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-        name: pill.iconName
-        tint: pill.iconTint
-      }
-
-      Text {
-        visible: pill.label !== ""
-        Layout.alignment: Qt.AlignVCenter
-        color: Theme.foreground
-        font.family: "Inter"
-        font.pixelSize: 12
-        font.weight: Font.Medium
-        text: pill.label
-        verticalAlignment: Text.AlignVCenter
-      }
-    }
-
-    background: Rectangle {
-      radius: height / 2
-      color: pill.down ? Theme.neutral : pill.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1)) : Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.05))
-      border.width: pill.visualFocus ? 2 : 1
-      border.color: pill.visualFocus || pill.accentBorder ? Theme.primary : Theme.border
-    }
-  }
-
   component DeviceSection: Rectangle {
     id: section
 
@@ -451,7 +392,7 @@ Panel {
               }
             }
 
-            PillButton {
+            PanelPill {
               id: actionButton
 
               visible: deviceRow.hasAction
@@ -477,7 +418,7 @@ Panel {
               }
             }
 
-            PillButton {
+            PanelPill {
               id: forgetButton
 
               visible: deviceRow.modelData.paired === true && deviceRow.modelData.connected !== true && !deviceRow.busy
@@ -496,71 +437,11 @@ Panel {
     }
   }
 
-  component StateCard: ColumnLayout {
-    id: card
-
-    property string iconName: ""
-    property color iconTint: Theme.mutedForeground
-    property string message: ""
-    property string actionLabel: ""
-    property bool actionEnabled: true
-    property bool accentBorder: false
-    signal actionTriggered
-
-    Layout.fillWidth: true
-    spacing: 10
-
-    Rectangle {
-      Layout.fillWidth: true
-      implicitHeight: stateRow.implicitHeight + 24
-      radius: 12
-      color: Theme.elevated
-      border.width: 1
-      border.color: Theme.border
-
-      RowLayout {
-        id: stateRow
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 12
-        spacing: 10
-
-        Icon {
-          visible: card.iconName !== ""
-          Layout.alignment: Qt.AlignVCenter
-          name: card.iconName
-          tint: card.iconTint
-        }
-
-        Text {
-          Layout.fillWidth: true
-          Layout.alignment: Qt.AlignVCenter
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 13
-          wrapMode: Text.WordWrap
-          text: card.message
-        }
-      }
-    }
-
-    PillButton {
-      visible: card.actionLabel !== ""
-      enabled: card.actionEnabled
-      opacity: card.actionEnabled ? 1 : 0.5
-      label: card.actionLabel
-      accentBorder: card.accentBorder
-      onClicked: card.actionTriggered()
-    }
-  }
-
   ColumnLayout {
     width: root.contentWidth
     spacing: 8
 
-    StateCard {
+    PanelStateCard {
       visible: root.isError
       iconName: "circle-alert"
       iconTint: Theme.destructive
@@ -570,13 +451,13 @@ Panel {
       onActionTriggered: BluetoothState.retry()
     }
 
-    StateCard {
+    PanelStateCard {
       visible: root.isLoading
       iconName: "refresh-cw"
       message: qsTr("Scanning for devices...")
     }
 
-    StateCard {
+    PanelStateCard {
       visible: root.isEmpty
       iconName: "bluetooth"
       message: qsTr("No devices found")
@@ -584,7 +465,7 @@ Panel {
       onActionTriggered: root.startScan()
     }
 
-    StateCard {
+    PanelStateCard {
       visible: root.isDisabled
       iconName: "bluetooth"
       message: root.blocked ? qsTr("Bluetooth radio is blocked") : qsTr("Bluetooth is off")
@@ -653,7 +534,7 @@ Panel {
           }
         }
 
-        PillButton {
+        PanelPill {
           id: scanButton
 
           enabled: root.adapter !== null
@@ -706,7 +587,7 @@ Panel {
       }
     }
 
-    PillButton {
+    PanelPill {
       id: settingsButton
 
       visible: !root.isError

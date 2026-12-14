@@ -67,6 +67,7 @@ BarItem {
     overview.closeNow();
     audioPanel.closeNow();
     bluetoothPanel.closeNow();
+    wifiPanel.closeNow();
     sessionMenu.closeNow();
     systemPanel.closeNow();
     aiPanel.open = !aiPanel.open;

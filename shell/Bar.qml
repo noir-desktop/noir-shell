@@ -207,7 +207,10 @@ PanelWindow {
       error: bar.launcherError
       accessibleName: "Launcher"
       Accessible.description: bar.launcherError ? qsTr("The launcher could not start") : qsTr("Open the launcher")
-      onClicked: Launcher.run()
+      onClicked: {
+        wifiPanel.closeNow();
+        Launcher.run();
+      }
     }
   }
 
@@ -249,6 +252,7 @@ PanelWindow {
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
+        wifiPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.open = !systemPanel.open;
       }
@@ -337,6 +341,7 @@ PanelWindow {
       Layout.alignment: Qt.AlignVCenter
       iconName: WifiLogic.barIconName(WifiState.state, WifiState.strength)
       iconTint: WifiState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
+      active: wifiPanel.open
       accessibleName: qsTr("Wi-Fi")
       Accessible.description: {
         switch (WifiState.state) {
@@ -347,6 +352,15 @@ PanelWindow {
         case "on": return qsTr("Not connected");
         default: return qsTr("Wi-Fi is not available");
         }
+      }
+      onClicked: {
+        overview.closeNow();
+        audioPanel.closeNow();
+        aiPanel.closeNow();
+        bluetoothPanel.closeNow();
+        sessionMenu.closeNow();
+        systemPanel.closeNow();
+        wifiPanel.open = !wifiPanel.open;
       }
     }
 
@@ -382,6 +396,7 @@ PanelWindow {
       }
       onClicked: {
         overview.closeNow();
+        wifiPanel.closeNow();
         audioPanel.closeNow();
         aiPanel.closeNow();
         sessionMenu.closeNow();
@@ -412,6 +427,7 @@ PanelWindow {
             : qsTr("Volume %1 percent").arg(Audio.volumePercent)
       onClicked: {
         overview.closeNow();
+        wifiPanel.closeNow();
         sessionMenu.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
@@ -465,6 +481,7 @@ PanelWindow {
         bluetoothPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
+        wifiPanel.closeNow();
         overview.open = !overview.open;
       }
 
@@ -508,6 +525,7 @@ PanelWindow {
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
         overview.closeNow();
+        wifiPanel.closeNow();
         systemPanel.closeNow();
         sessionMenu.open = !sessionMenu.open;
       }
@@ -523,6 +541,11 @@ PanelWindow {
   AudioPanel {
     id: audioPanel
     trigger: audioItem
+  }
+
+  WifiPanel {
+    id: wifiPanel
+    trigger: wifiItem
   }
 
   BluetoothPanel {
