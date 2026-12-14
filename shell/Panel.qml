@@ -1,14 +1,16 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import "lib/placement.js" as Placement
 
-// One shared anchored panel. It opens upward from its trigger item with a
+// One shared anchored panel. It opens toward the screen interior with a
 // spring entry (a slight overshoot) and closes at the same pace without one.
 // Escape closes it; other keys reach handleKey, which the content overrides.
 QtObject {
   id: root
 
   required property Item trigger
+  property string barEdge: "bottom"
   property string panelId: ""
   property bool open: false
   property string title: ""
@@ -20,8 +22,10 @@ QtObject {
   property string motionSurface: "panel"
   property alias visible: popup.visible
   default property alias content: contentSlot.data
-  readonly property bool topEdge: Quickshell.env("NOIR_SHELL_BAR_EDGE") === "top"
-  readonly property real startY: topEdge ? -Motion.riseDistance : Motion.riseDistance
+  readonly property string direction: Placement.panelEdge(barEdge)
+  readonly property bool sideways: direction === "left" || direction === "right"
+  readonly property real startOffset: direction === "bottom" || direction === "right"
+    ? -Motion.riseDistance : Motion.riseDistance
 
   function handleKey(event: var): void {
   }
@@ -45,7 +49,7 @@ QtObject {
     fade.stop();
     const speed = Motion.speed(root.motionSurface);
     if (speed === 0) {
-      contentBox.y = 0;
+      contentBox.offset = 0;
       contentBox.opacity = 1;
     } else if (root.durationEntry) {
       riseAnim.to = 0;
@@ -75,14 +79,14 @@ QtObject {
     if (speed === 0) {
       finishHide();
     } else if (root.durationEntry) {
-      riseAnim.to = root.startY;
+      riseAnim.to = root.startOffset;
       riseAnim.duration = Motion.duration(root.entryMs, root.motionSurface);
       riseAnim.restart();
       fade.to = 0;
       fade.duration = Motion.duration(root.entryMs, root.motionSurface);
       fade.restart();
     } else {
-      exitRise.to = root.startY;
+      exitRise.to = root.startOffset;
       exitRise.restart();
       fade.to = 0;
       fade.duration = Motion.duration(Motion.blendMs, root.motionSurface);
@@ -100,7 +104,7 @@ QtObject {
     fade.stop();
     const wasVisible = popup.visible;
     priv.closing = false;
-    contentBox.y = root.startY;
+    contentBox.offset = root.startOffset;
     contentBox.opacity = 0;
     popup.visible = false;
     open = false;
@@ -110,7 +114,7 @@ QtObject {
   }
 
   function finishHide(): void {
-    contentBox.y = root.startY;
+    contentBox.offset = root.startOffset;
     contentBox.opacity = 0;
     priv.closing = false;
     popup.visible = false;
@@ -139,7 +143,7 @@ QtObject {
       id: entryRise
 
       target: contentBox
-      property: "y"
+      property: "offset"
       spring: Motion.stiffness
       damping: Motion.damping
       mass: Motion.mass
@@ -149,7 +153,7 @@ QtObject {
       id: exitRise
 
       target: contentBox
-      property: "y"
+      property: "offset"
       spring: Motion.stiffness
       damping: 1.0
       mass: Motion.mass
@@ -159,7 +163,7 @@ QtObject {
       id: riseAnim
 
       target: contentBox
-      property: "y"
+      property: "offset"
       duration: 160
       easing.type: Easing.OutCubic
     },
@@ -182,17 +186,26 @@ QtObject {
       id: popup
 
     anchor.item: root.trigger
-    anchor.edges: root.topEdge ? Edges.Bottom : Edges.Top
-    anchor.gravity: root.topEdge ? Edges.Bottom : Edges.Top
+    anchor.edges: openingEdge
+    anchor.gravity: openingEdge
     anchor.adjustment: PopupAdjustment.Slide
     color: "transparent"
     visible: false
     grabFocus: true
 
-    readonly property int triggerInset: Math.max(0, Math.round((Config.barHeight - root.trigger.height) / 2))
+    readonly property int openingEdge: {
+      switch (root.direction) {
+      case "bottom": return Edges.Bottom;
+      case "left": return Edges.Left;
+      case "right": return Edges.Right;
+      default: return Edges.Top;
+      }
+    }
+    readonly property real triggerThickness: root.sideways ? root.trigger.width : root.trigger.height
+    readonly property int triggerInset: Math.max(0, Math.round((Config.barHeight - triggerThickness) / 2))
 
-    implicitWidth: frame.implicitWidth + 8
-    implicitHeight: frame.implicitHeight + 28 + triggerInset
+    implicitWidth: frame.implicitWidth + (root.sideways ? 28 + triggerInset : 8)
+    implicitHeight: frame.implicitHeight + (root.sideways ? 8 : 28 + triggerInset)
 
     onVisibleChanged: {
       if (!visible && root.open) {
@@ -203,7 +216,7 @@ QtObject {
         exitRise.stop();
         riseAnim.stop();
         fade.stop();
-        contentBox.y = root.startY;
+        contentBox.offset = root.startOffset;
         contentBox.opacity = 0;
         root.open = false;
         root.logClosed();
@@ -215,8 +228,13 @@ QtObject {
 
       width: popup.implicitWidth
       height: popup.implicitHeight
-      y: root.startY
+      property real offset: root.startOffset
+
       opacity: 0
+      transform: Translate {
+        x: root.sideways ? contentBox.offset : 0
+        y: root.sideways ? 0 : contentBox.offset
+      }
 
       MultiEffect {
         anchors.fill: frame
@@ -232,8 +250,8 @@ QtObject {
       Rectangle {
         id: frame
 
-        x: 4
-        y: root.topEdge ? 4 : 24
+        x: root.direction === "left" ? 24 : 4
+        y: root.direction === "top" ? 24 : 4
         width: root.contentWidth + root.contentPadding * 2
         height: layout.implicitHeight + root.contentPadding * 2
         implicitWidth: root.contentWidth + root.contentPadding * 2

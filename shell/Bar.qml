@@ -8,8 +8,9 @@ import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
 import "lib/session.js" as SessionLogic
 import "lib/wifi.js" as WifiLogic
+import "lib/placement.js" as Placement
 
-// Bottom bar for one screen. It reserves its height through the layer-shell
+// Edge bar for one screen. It reserves its thickness through the layer-shell
 // exclusive zone (F1). Every later row adds its item to one group and one
 // child Region to the input mask.
 PanelWindow {
@@ -17,16 +18,19 @@ PanelWindow {
 
   required property var modelData
 
-  readonly property bool topEdge: Quickshell.env("NOIR_SHELL_BAR_EDGE") === "top"
+  readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
+  readonly property bool vertical: edge === "left" || edge === "right"
+  readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
 
   screen: modelData
   anchors {
-    left: true
-    right: true
-    top: bar.topEdge
-    bottom: !bar.topEdge
+    left: !bar.vertical || bar.edge === "left"
+    right: !bar.vertical || bar.edge === "right"
+    top: bar.vertical || bar.edge === "top"
+    bottom: bar.vertical || bar.edge === "bottom"
   }
-  implicitHeight: Config.barHeight
+  implicitWidth: vertical ? Config.barHeight : 0
+  implicitHeight: vertical ? 0 : Config.barHeight
   exclusiveZone: Config.barHeight
   color: "transparent"
   WlrLayershell.namespace: "noir-shell-bar"
@@ -64,7 +68,8 @@ PanelWindow {
   readonly property real glassAlpha: 0.5
 
   Component.onCompleted: {
-    console.log("noir-shell: bar on " + modelData.name + " height=" + bar.implicitHeight + " zone=" + bar.exclusiveZone);
+    const size = vertical ? " width=" + bar.implicitWidth : " height=" + bar.implicitHeight;
+    console.log("noir-shell: bar on " + modelData.name + size + " zone=" + bar.exclusiveZone + " edge=" + edge);
     console.log("noir-shell: bar surface blur=" + Config.barBlur + " alpha=" + (Config.barBlur ? glassAlpha : 1) + " namespace=noir-shell-bar");
     console.log("noir-shell: input regions " + inputMask.regions.length);
     console.log("noir-shell: clock " + clockItem.text);
@@ -78,12 +83,11 @@ PanelWindow {
   }
 
   Rectangle {
-    id: topBorder
-
-    anchors.top: bar.topEdge ? undefined : parent.top
-    anchors.bottom: bar.topEdge ? parent.bottom : undefined
-    anchors.left: parent.left
-    anchors.right: parent.right
+    anchors.top: bar.edge === "top" ? undefined : parent.top
+    anchors.bottom: bar.edge === "bottom" ? undefined : parent.bottom
+    anchors.left: bar.edge === "left" ? undefined : parent.left
+    anchors.right: bar.edge === "right" ? undefined : parent.right
+    width: 1
     height: 1
     color: Theme.border
   }
@@ -190,18 +194,20 @@ PanelWindow {
   RowLayout {
     id: leftGroup
 
-    anchors.left: parent.left
+    anchors.left: bar.vertical ? undefined : parent.left
     anchors.leftMargin: 8
-    anchors.verticalCenter: parent.verticalCenter
-    height: parent.height
-    spacing: 12
+    anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
+    anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
+    anchors.top: bar.vertical ? parent.top : undefined
+    anchors.topMargin: 8
+    height: bar.vertical ? implicitHeight : parent.height
 
     BarItem {
       id: launcherItem
 
-      Layout.preferredWidth: 28
+      Layout.preferredWidth: Math.min(bar.iconButtonWidth, 28)
       Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignVCenter
+      Layout.alignment: Qt.AlignCenter
       iconName: "layout-grid"
       accent: true
       error: bar.launcherError
@@ -214,24 +220,31 @@ PanelWindow {
     }
   }
 
-  RowLayout {
+  GridLayout {
     id: centerGroup
 
     anchors.centerIn: parent
-    height: parent.height
-    spacing: 12
+    height: bar.vertical ? implicitHeight : parent.height
+    columns: bar.vertical ? 1 : 2
+    rowSpacing: 8
+    columnSpacing: 12
 
     AiBarItem {
       id: aiItem
 
-      Layout.alignment: Qt.AlignVCenter
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
+      Layout.preferredHeight: bar.vertical ? 28 : implicitHeight
+      Layout.alignment: Qt.AlignCenter
     }
 
     BarItem {
       id: metricsItem
 
-      visible: bar.width >= 1400 && Config.barMetrics && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
-      Layout.alignment: Qt.AlignVCenter
+      visible: (bar.vertical || bar.width >= 1400) && Config.barMetrics
+        && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
+      Layout.preferredHeight: bar.vertical ? 28 : implicitHeight
+      Layout.alignment: Qt.AlignCenter
       active: systemPanel.open
       accessibleName: "System"
       Accessible.description: {
@@ -261,8 +274,14 @@ PanelWindow {
         anchors.centerIn: parent
         spacing: 12
 
+        Icon {
+          visible: bar.vertical
+          anchors.verticalCenter: parent.verticalCenter
+          name: "cpu"
+        }
+
         Row {
-          visible: Metrics.cpu !== null
+          visible: !bar.vertical && Metrics.cpu !== null
           anchors.verticalCenter: parent.verticalCenter
           spacing: 6
 
@@ -282,7 +301,7 @@ PanelWindow {
         }
 
         Row {
-          visible: Metrics.memory !== null
+          visible: !bar.vertical && Metrics.memory !== null
           anchors.verticalCenter: parent.verticalCenter
           spacing: 6
 
@@ -302,7 +321,7 @@ PanelWindow {
         }
 
         Row {
-          visible: Metrics.network !== null
+          visible: !bar.vertical && Metrics.network !== null
           anchors.verticalCenter: parent.verticalCenter
           spacing: 6
 
@@ -324,21 +343,26 @@ PanelWindow {
     }
   }
 
-  RowLayout {
+  GridLayout {
     id: rightGroup
 
-    anchors.right: parent.right
+    anchors.right: bar.vertical ? undefined : parent.right
     anchors.rightMargin: 8
-    anchors.verticalCenter: parent.verticalCenter
-    height: parent.height
-    spacing: 12
+    anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
+    anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
+    anchors.bottom: bar.vertical ? parent.bottom : undefined
+    anchors.bottomMargin: 8
+    height: bar.vertical ? implicitHeight : parent.height
+    columns: bar.vertical ? 1 : 5
+    rowSpacing: 8
+    columnSpacing: 12
 
     BarItem {
       id: wifiItem
 
-      Layout.preferredWidth: 32
+      Layout.preferredWidth: bar.iconButtonWidth
       Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignVCenter
+      Layout.alignment: Qt.AlignCenter
       iconName: WifiLogic.barIconName(WifiState.state, WifiState.strength)
       iconTint: WifiState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
       active: wifiPanel.open
@@ -371,9 +395,9 @@ PanelWindow {
     BarItem {
       id: bluetoothItem
 
-      Layout.preferredWidth: 32
+      Layout.preferredWidth: bar.iconButtonWidth
       Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignVCenter
+      Layout.alignment: Qt.AlignCenter
       iconName: BluetoothLogic.barIconName(BluetoothState.state)
       iconTint: BluetoothState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
       active: bluetoothPanel.open
@@ -414,9 +438,9 @@ PanelWindow {
 
       property real wheelDelta: 0
 
-      Layout.preferredWidth: 32
+      Layout.preferredWidth: bar.iconButtonWidth
       Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignVCenter
+      Layout.alignment: Qt.AlignCenter
       iconName: Audio.available ? AudioLogic.iconName(Audio.volume, Audio.muted) : "volume-x"
       iconTint: Audio.available ? Theme.foreground : Theme.mutedForeground
       active: audioPanel.open
@@ -472,7 +496,12 @@ PanelWindow {
       readonly property string clockDate: CalendarLogic.formatBarDate(clock.date, Qt.locale())
       readonly property string clockText: clockTime + "  " + clockDate
 
-      Layout.fillHeight: true
+      Layout.fillHeight: !bar.vertical
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
+      Layout.preferredHeight: bar.vertical ? 32 : implicitHeight
+      Layout.alignment: Qt.AlignCenter
+      leftPadding: bar.vertical ? 0 : 8
+      rightPadding: bar.vertical ? 0 : 8
       text: clockText
       active: overview.open
       accessibleName: clockText
@@ -489,24 +518,32 @@ PanelWindow {
         overview.open = !overview.open;
       }
 
-      contentItem: Row {
-        anchors.centerIn: parent
-        spacing: 8
+      contentItem: Item {
+        implicitWidth: timeLayout.implicitWidth
 
-        Text {
-          anchors.verticalCenter: parent.verticalCenter
-          color: Theme.foreground
-          font.family: "JetBrains Mono"
-          font.pixelSize: 13
-          text: clockItem.clockTime
-        }
+        GridLayout {
+          id: timeLayout
 
-        Text {
-          anchors.verticalCenter: parent.verticalCenter
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 13
-          text: clockItem.clockDate
+          anchors.centerIn: parent
+          columns: bar.vertical ? 1 : 2
+          rowSpacing: 0
+          columnSpacing: 8
+
+          Text {
+            Layout.alignment: Qt.AlignCenter
+            color: Theme.foreground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 13
+            text: bar.vertical ? Qt.formatTime(clock.date, "HH") : clockItem.clockTime
+          }
+
+          Text {
+            Layout.alignment: Qt.AlignCenter
+            color: Theme.foreground
+            font.family: bar.vertical ? "JetBrains Mono" : "Inter"
+            font.pixelSize: 13
+            text: bar.vertical ? Qt.formatTime(clock.date, "mm") : clockItem.clockDate
+          }
         }
       }
     }
@@ -514,9 +551,9 @@ PanelWindow {
     BarItem {
       id: sessionItem
 
-      Layout.preferredWidth: 32
+      Layout.preferredWidth: bar.iconButtonWidth
       Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignVCenter
+      Layout.alignment: Qt.AlignCenter
       iconName: "power"
       active: sessionMenu.open
       error: bar.sessionError
@@ -539,37 +576,44 @@ PanelWindow {
   AiUsagePanel {
     id: aiPanel
 
+    barEdge: bar.edge
     trigger: aiItem
   }
 
   AudioPanel {
     id: audioPanel
+    barEdge: bar.edge
     trigger: audioItem
   }
 
   WifiPanel {
     id: wifiPanel
+    barEdge: bar.edge
     trigger: wifiItem
   }
 
   BluetoothPanel {
     id: bluetoothPanel
+    barEdge: bar.edge
     trigger: bluetoothItem
   }
 
   SystemPanel {
     id: systemPanel
+    barEdge: bar.edge
     trigger: metricsItem
   }
 
   OverviewPopover {
     id: overview
+    barEdge: bar.edge
     trigger: clockItem
     today: clock.date
   }
 
   SessionMenu {
     id: sessionMenu
+    barEdge: bar.edge
     trigger: sessionItem
   }
 }
