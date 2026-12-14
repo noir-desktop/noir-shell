@@ -22,7 +22,8 @@ Singleton {
   property var warned: ({})
   property var loggedDisplays: ({})
   property var writeState: ({})
-  property var pendingPercent: ({})
+  property var inFlightJob: ({})
+  property var debouncedJob: ({})
   property bool nightLightOn: false
   property bool nightLightFailed: false
   property bool nightStopping: false
@@ -171,9 +172,43 @@ Singleton {
     }
     console.log("noir-shell: brightness set " + name + " " + percent);
     if (row.kind === "backlight") {
-      queueBacklightWrite(name, percent);
+      scheduleWrite("backlight", {name: name, percent: percent}, backlightDebounce);
     } else if (row.kind === "ddc") {
-      queueDdcWrite(row, percent);
+      scheduleWrite("ddc-" + row.bus, {name: row.name, percent: percent, bus: row.bus}, ddcDebounce);
+    }
+  }
+
+  function scheduleWrite(key: string, job: var, timer: var): void {
+    debouncedJob[key] = job;
+    timer.pendingKey = key;
+    timer.restart();
+  }
+
+  function queueWrite(key: string, job: var): void {
+    const current = writeState[key] || {running: false, pending: null};
+    const planned = BrightnessLogic.planWrite(current, job);
+    writeState[key] = planned.state;
+    if (planned.start !== null) {
+      startWrite(key, planned.start);
+    }
+  }
+
+  function startWrite(key: string, job: var): void {
+    inFlightJob[key] = job;
+    if (key === "backlight") {
+      runBacklightWrite(job);
+    } else {
+      runDdcSet(job);
+    }
+  }
+
+  function finishWrite(key: string): void {
+    delete inFlightJob[key];
+    const current = writeState[key] || {running: false, pending: null};
+    const done = BrightnessLogic.finishWrite(current);
+    writeState[key] = done.state;
+    if (done.start !== null) {
+      startWrite(key, done.start);
     }
   }
 
@@ -187,43 +222,6 @@ Singleton {
       }
     }
     displays = next;
-  }
-
-  function queueBacklightWrite(name: string, percent: int): void {
-    const key = "backlight";
-    const current = writeState[key] || {running: false, pending: null};
-    const planned = BrightnessLogic.planWrite(current, {name: name, percent: percent});
-    writeState[key] = planned.state;
-    if (planned.start !== null) {
-      runBacklightWrite(planned.start);
-    } else {
-      pendingPercent[key] = {name: name, percent: percent};
-    }
-  }
-
-  function queueDdcWrite(row: var, percent: int): void {
-    const key = "ddc-" + row.bus;
-    const current = writeState[key] || {running: false, pending: null};
-    const planned = BrightnessLogic.planWrite(current, {name: row.name, percent: percent, bus: row.bus});
-    writeState[key] = planned.state;
-    if (planned.start !== null) {
-      runDdcSet(planned.start);
-    } else {
-      pendingPercent[key] = {name: row.name, percent: percent, bus: row.bus};
-    }
-  }
-
-  function finishWrite(key: string): void {
-    const current = writeState[key] || {running: false, pending: null};
-    const done = BrightnessLogic.finishWrite(current);
-    writeState[key] = done.state;
-    if (done.start !== null) {
-      if (key === "backlight") {
-        runBacklightWrite(done.start);
-      } else {
-        runDdcSet(done.start);
-      }
-    }
   }
 
   function runBacklightWrite(job: var): void {
@@ -366,9 +364,9 @@ Singleton {
       if (exitCode === 127) {
         warnOnce("busctl not found");
       } else if (exitCode !== 0) {
-        const pending = pendingPercent[key];
-        if (pending) {
-          updatePercent(pending.name, pending.percent, "Could not set brightness");
+        const active = inFlightJob[key];
+        if (active) {
+          updatePercent(active.name, active.percent, "Could not set brightness");
         }
       }
       finishWrite(key);
@@ -424,9 +422,9 @@ Singleton {
       running: false
       onExited: (exitCode) => {
         if (exitCode !== 0) {
-          const pending = root.pendingPercent[key];
-          if (pending) {
-            root.updatePercent(pending.name, pending.percent, "Could not set brightness");
+          const active = root.inFlightJob[key];
+          if (active) {
+            root.updatePercent(active.name, active.percent, "Could not set brightness");
           }
         }
         root.finishWrite(key);
@@ -490,13 +488,29 @@ Singleton {
 
   Timer {
     id: backlightDebounce
+    property string pendingKey: "backlight"
     interval: 100
     repeat: false
+    onTriggered: {
+      const job = root.debouncedJob[pendingKey];
+      if (job) {
+        delete root.debouncedJob[pendingKey];
+        root.queueWrite(pendingKey, job);
+      }
+    }
   }
 
   Timer {
     id: ddcDebounce
+    property string pendingKey: ""
     interval: 300
     repeat: false
+    onTriggered: {
+      const job = root.debouncedJob[pendingKey];
+      if (job) {
+        delete root.debouncedJob[pendingKey];
+        root.queueWrite(pendingKey, job);
+      }
+    }
   }
 }

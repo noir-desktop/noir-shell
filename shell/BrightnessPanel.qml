@@ -221,7 +221,7 @@ Panel {
           }
 
           Text {
-            color: Theme.mutedForeground
+            color: Brightness.nightLightFailed ? Theme.destructive : Theme.mutedForeground
             font.family: "Inter"
             font.pixelSize: 12
             text: Brightness.nightLightFailed ? qsTr("Night light unavailable") : qsTr("Sunset to sunrise")
