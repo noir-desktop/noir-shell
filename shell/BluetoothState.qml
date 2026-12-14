@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Io
 import "lib/bluetooth.js" as BluetoothLogic
 
 // Shared Bluetooth radio state. Reads Bluetooth.defaultAdapter so the bar
@@ -80,41 +79,16 @@ Singleton {
   }
 
   function openSettings(): void {
-    const configured = Config.bluetoothSettingsCommand;
-    const command = [];
-    for (let i = 0; i < configured.length; i++) {
-      command.push(configured[i]);
-    }
-    if (command.length === 0) {
-      settingsFailed("");
-      return;
-    }
-    const parts = command[0].split("/");
-    const program = parts[parts.length - 1];
-    const child = settingsProcessComponent.createObject(root, {
-      command: ["setsid"].concat(command),
-      program: program
-    });
-    console.log("noir-shell: bluetooth settings " + program);
-    child.running = true;
+    settingsCommand.run();
   }
 
-  Component {
-    id: settingsProcessComponent
+  SettingsCommand {
+    id: settingsCommand
 
-    Process {
-      property string program: ""
-      running: false
-      onExited: exitCode => {
-        if (exitCode === 0) {
-          root.settingsSucceeded();
-        } else if (exitCode === 127) {
-          console.warn("noir-shell: bluetooth settings failed " + program);
-          root.settingsFailed(program);
-        }
-        destroy();
-      }
-    }
+    surface: "bluetooth"
+    commandArguments: Config.bluetoothSettingsCommand
+    onSucceeded: root.settingsSucceeded()
+    onFailed: program => root.settingsFailed(program)
   }
 
   Connections {

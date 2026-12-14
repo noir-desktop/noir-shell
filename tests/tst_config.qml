@@ -6,6 +6,25 @@ import "../shell/lib/config.js" as ConfigModule
 TestCase {
   name: "ConfigParseHeight"
 
+  function test_wifi_settings_command() {
+    for (const input of ["", "invalid", "{}", '{"wifi":{}}']) {
+      compare(ConfigModule.parseConfig(input).wifiSettingsCommand, ["nm-connection-editor"]);
+    }
+    const config = ConfigModule.parseConfig('{"wifi":{"settings_command":["editor","--wifi"]}}');
+    compare(config.wifiSettingsCommand, ["editor", "--wifi"]);
+    compare(config.valid, true);
+  }
+
+  function test_invalid_wifi_config_preserves_other_keys() {
+    for (const wifi of [false, null, [], {settings_command: []}, {settings_command: [""]},
+                        {settings_command: [42]}, {settings_command: "editor"}]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({wifi: wifi, bar: {height: 48}}));
+      compare(config.wifiSettingsCommand, ["nm-connection-editor"]);
+      compare(config.height, 48);
+      compare(config.valid, false);
+    }
+  }
+
   function test_usage_provider_defaults() {
     for (const input of ["", "invalid", "{}", '{"ai_usage":{}}', '{"ai_usage":false}']) {
       const config = ConfigModule.parseConfig(input);

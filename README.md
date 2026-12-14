@@ -4,7 +4,7 @@ Opening a terminal to check Claude Code usage interrupts work in Umbriel. The ma
 
 noir-shell is a small Wayland desktop shell for Umbriel, built with Quickshell.
 
-> Early development. The bar includes Overview, System, Audio, Bluetooth, session controls and AI usage.
+> Early development. The bar includes Overview, System, Wi-Fi, Bluetooth, Audio, session controls and AI usage.
 
 ## Install
 
@@ -24,6 +24,10 @@ qs -p shell
 
 A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Overview popover. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
 
+### Wi-Fi
+
+Open the Wi-Fi item to switch the radio on or off and connect to or disconnect from networks. The panel keeps the available network list current while open. The scan indicator ends after ten seconds. Use **Wi-Fi settings** to enter a password for a new secured network.
+
 ### AI usage
 
 The bar shows how much quota the selected AI provider has used and when it resets. Open the item to see usage windows for Claude Code, Codex, Antigravity or Muse. Click a tab to change the bar source. Middle-click the bar item to cycle through the enabled providers.
@@ -42,6 +46,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
+| `wifi.settings_command` | `["nm-connection-editor"]` | Wi-Fi settings command, a non-empty array of non-empty strings |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
 | `ai_usage.show_codex` | `true` | Show and poll Codex, a boolean |
 | `ai_usage.show_agy` | `true` | Show and poll Antigravity, a boolean |
@@ -94,6 +99,8 @@ The AI usage service calls `api.anthropic.com` over HTTPS every `ai_usage.poll_m
 Codex polls `chatgpt.com` over HTTPS and reads `~/.codex/auth.json` without writing to it. The shell passes the access token and account ID to `curl` through standard input. It keeps both out of process arguments and logs.
 
 The shell runs `agy -p "/quota" --output-format json` and `muse usage --json` using fixed arguments, without a shell. Each CLI handles its own authentication. The shell reads neither CLI's tokens and logs neither CLI's output. A provider turned off in the configuration is never polled.
+
+The Wi-Fi panel talks to the local NetworkManager service through the Quickshell Networking module. The shell does not log network names. The Wi-Fi settings button runs `wifi.settings_command` through `setsid` with fixed arguments and no shell.
 
 ## Contributing
 

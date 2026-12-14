@@ -342,8 +342,12 @@ PanelWindow {
       iconName: WifiLogic.barIconName(WifiState.state, WifiState.strength)
       iconTint: WifiState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
       active: wifiPanel.open
+      error: WifiState.settingsError
       accessibleName: qsTr("Wi-Fi")
       Accessible.description: {
+        if (WifiState.settingsError) {
+          return qsTr("No Wi-Fi settings program found");
+        }
         switch (WifiState.state) {
         case "connected":
           return WifiState.connectedNetwork ? WifiLogic.connectedLabel([WifiState.connectedNetwork]) : qsTr("Connected");

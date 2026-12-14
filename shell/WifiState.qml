@@ -10,6 +10,7 @@ Singleton {
 
   property bool ready: false
   property int retryTick: 0
+  property bool settingsError: false
 
   readonly property bool backendAvailable: Networking.backend !== NetworkBackendType.None
   readonly property var device: {
@@ -49,6 +50,32 @@ Singleton {
 
   function retry(): void {
     retryTick++;
+  }
+
+  function openSettings(): void {
+    settingsCommand.run();
+  }
+
+  SettingsCommand {
+    id: settingsCommand
+
+    surface: "wifi"
+    commandArguments: Config.wifiSettingsCommand
+    onSucceeded: {
+      settingsErrorTimer.stop();
+      root.settingsError = false;
+    }
+    onFailed: {
+      root.settingsError = true;
+      settingsErrorTimer.restart();
+    }
+  }
+
+  Timer {
+    id: settingsErrorTimer
+
+    interval: 3000
+    onTriggered: root.settingsError = false
   }
 
   function finishStartup(): void {

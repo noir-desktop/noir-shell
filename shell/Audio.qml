@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "lib/audio.js" as AudioLogic
 
@@ -144,41 +143,17 @@ Singleton {
   }
 
   function openSettings(): void {
-    const configured = Config.audioSettingsCommand;
-    const command = [];
-    for (let i = 0; i < configured.length; i++) {
-      command.push(configured[i]);
-    }
-    if (command.length === 0) {
-      settingsFailed("");
-      return;
-    }
-    const parts = command[0].split("/");
-    const program = parts[parts.length - 1];
-    const child = settingsProcessComponent.createObject(root, {
-      command: ["setsid"].concat(command),
-      program: program
-    });
-    console.log("noir-shell: audio settings " + program);
-    child.running = true;
+    settingsCommand.run();
   }
 
-  Component {
-    id: settingsProcessComponent
+  SettingsCommand {
+    id: settingsCommand
 
-    Process {
-      property string program: ""
-      running: false
-      onExited: exitCode => {
-        if (exitCode === 0) {
-          root.settingsSucceeded();
-        } else {
-          console.warn("noir-shell: audio settings failed " + program);
-          root.settingsFailed(program);
-        }
-        destroy();
-      }
-    }
+    surface: "audio"
+    commandArguments: Config.audioSettingsCommand
+    failOnAnyError: true
+    onSucceeded: root.settingsSucceeded()
+    onFailed: program => root.settingsFailed(program)
   }
 
   PwObjectTracker {

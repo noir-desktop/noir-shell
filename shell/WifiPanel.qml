@@ -519,5 +519,29 @@ Panel {
         }
       }
     }
+
+    RowLayout {
+      Layout.fillWidth: true
+      spacing: 8
+
+      PanelPill {
+        iconName: "settings"
+        label: qsTr("Wi-Fi settings")
+        Layout.preferredHeight: 28
+        onClicked: {
+          WifiState.openSettings();
+          root.closeNow();
+        }
+      }
+
+      PanelPill {
+        iconName: "shield"
+        label: qsTr("VPN")
+        Layout.preferredHeight: 28
+        enabled: false
+        opacity: 0.5
+        Accessible.description: qsTr("The VPN panel is not available yet")
+      }
+    }
   }
 }

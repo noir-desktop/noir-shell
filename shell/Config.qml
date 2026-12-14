@@ -21,6 +21,7 @@ Singleton {
   readonly property list<string> launcherCommand: settings.launcherCommand
   readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand
   readonly property list<string> bluetoothSettingsCommand: settings.bluetoothSettingsCommand
+  readonly property list<string> wifiSettingsCommand: settings.wifiSettingsCommand
   readonly property var sessionCommands: settings.sessionCommands
   readonly property bool aiUsageShowCodex: settings.aiUsageShowCodex
   readonly property bool aiUsageShowAgy: settings.aiUsageShowAgy

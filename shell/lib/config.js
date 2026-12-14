@@ -12,6 +12,7 @@ var DEFAULT_BLUR = true;
 var DEFAULT_LAUNCHER_COMMAND = ["noir-launcher-toggle"];
 var DEFAULT_AUDIO_SETTINGS_COMMAND = ["pavucontrol"];
 var DEFAULT_BLUETOOTH_SETTINGS_COMMAND = ["blueman-manager"];
+var DEFAULT_WIFI_SETTINGS_COMMAND = ["nm-connection-editor"];
 var DEFAULT_AI_USAGE_POLL_MINUTES = 5;
 var MIN_AI_USAGE_POLL_MINUTES = 2;
 var MAX_AI_USAGE_POLL_MINUTES = 60;
@@ -125,6 +126,7 @@ function defaultSettings(valid, themeValid) {
     launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
     bluetoothSettingsCommand: DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(),
+    wifiSettingsCommand: DEFAULT_WIFI_SETTINGS_COMMAND.slice(),
     sessionCommands: SessionLogic.defaultCommands(),
     aiUsageShowCodex: true,
     aiUsageShowAgy: true,
@@ -161,6 +163,8 @@ function parseConfig(text) {
   const audioSettingsCommand = validated(audioValid ? parsed.audio?.settings_command : undefined, DEFAULT_AUDIO_SETTINGS_COMMAND.slice(), isCommand);
   const bluetoothValid = parsed.bluetooth === undefined || isPlainObject(parsed.bluetooth);
   const bluetoothSettingsCommand = validated(bluetoothValid ? parsed.bluetooth?.settings_command : undefined, DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(), isCommand);
+  const wifiValid = parsed.wifi === undefined || isPlainObject(parsed.wifi);
+  const wifiSettingsCommand = validated(wifiValid ? parsed.wifi?.settings_command : undefined, DEFAULT_WIFI_SETTINGS_COMMAND.slice(), isCommand);
   const sessionResult = SessionLogic.parseSessionCommands(parsed.session);
   const aiUsageValid = parsed.ai_usage === undefined || isPlainObject(parsed.ai_usage);
   const aiUsage = aiUsageValid ? parsed.ai_usage : undefined;
@@ -179,6 +183,7 @@ function parseConfig(text) {
     launcherCommand: launcherCommand.value,
     audioSettingsCommand: audioSettingsCommand.value,
     bluetoothSettingsCommand: bluetoothSettingsCommand.value,
+    wifiSettingsCommand: wifiSettingsCommand.value,
     sessionCommands: sessionResult.value,
     aiUsageShowCodex: showCodex.value,
     aiUsageShowAgy: showAgy.value,
@@ -186,7 +191,7 @@ function parseConfig(text) {
     aiUsageBarProvider: barProvider.value,
     aiUsagePollMinutes: pollMinutes.value,
     aiUsageClaudeUserAgent: claudeUserAgent.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid,
     themeValid: theme.valid
   };
 }
