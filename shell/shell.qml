@@ -1,10 +1,15 @@
 import QtQuick
 import Quickshell
+import "lib/screens.js" as Screens
 
-// Noir Shell entry point: one Quickshell process, one bar per screen.
 ShellRoot {
+  id: root
+
+  readonly property string monitor: Quickshell.env("NOIR_SHELL_MONITOR")
+  readonly property var barScreens: Screens.select(Quickshell.screens, monitor)
+
   Variants {
-    model: Quickshell.screens
+    model: root.barScreens
 
     Bar {}
   }
@@ -15,6 +20,9 @@ ShellRoot {
     id: startupLog
 
     Component.onCompleted: {
+      if (root.monitor !== "" && root.barScreens.length === 0) {
+        console.warn("noir-shell: no Wayland output matches NOIR_SHELL_MONITOR");
+      }
       console.log("noir-shell: config bar.height=" + Config.barHeight);
       Theme.logLoadedTheme();
       Metrics.start();
