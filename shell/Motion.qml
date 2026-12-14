@@ -18,6 +18,7 @@ Singleton {
   readonly property int tabSlideMs: 180
   readonly property int fadeMs: 120
   readonly property int cascadeStepMs: 30
+  readonly property int pulseMs: 900
 
   function speed(surface: string): real {
     return MotionLogic.effectiveSpeed(Config.motion, surface);
