@@ -26,9 +26,11 @@ A 34 px bar appears on the bottom edge of every output and reserves its height. 
 
 ### AI usage
 
-The bar shows how much of the Claude session quota is used and when it resets. Open the item to see the session and weekly windows, how usage compares with elapsed time, and any extra usage.
+The bar shows how much quota the selected AI provider has used and when it resets. Open the item to see usage windows for Claude Code, Codex, Antigravity or Muse. Click a tab to change the bar source. Middle-click the bar item to cycle through the enabled providers.
 
-Claude Code supplies the login. Open Claude Code to renew an expired session, then refresh the panel. If the service returns HTTP 429 because the Claude Code User-Agent is outdated, update `ai_usage.claude_user_agent` in `config.json` to match the installed CLI.
+Each provider uses its own login. Open Claude Code or Codex to renew an expired session. Antigravity and Muse need their CLIs (`agy` and `muse`) on Quickshell's `PATH`. After an Antigravity failure, the shell waits five minutes before it runs `agy` again.
+
+Refresh the panel to update all enabled providers. If an outdated Claude Code User-Agent causes HTTP 429, update `ai_usage.claude_user_agent` in `config.json` to match the installed CLI.
 
 ### Configuration
 
@@ -41,6 +43,10 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
+| `ai_usage.show_codex` | `true` | Show and poll Codex, a boolean |
+| `ai_usage.show_agy` | `true` | Show and poll Antigravity, a boolean |
+| `ai_usage.show_muse` | `true` | Show and poll Muse, a boolean |
+| `ai_usage.bar_provider` | `"claude"` | Initial bar source: `claude`, `codex`, `agy` or `muse`. Falls back to Claude if the configured provider is off |
 | `ai_usage.poll_minutes` | `5` | Poll interval in minutes, an integer from 2 to 60 |
 | `ai_usage.claude_user_agent` | `"claude-cli/2.1.281 (external, cli)"` | Claude usage User-Agent, 1 to 200 printable ASCII characters without quotes or backslashes |
 | `launcher.command` | `["noir-launcher-toggle"]` | Launcher command, a non-empty array of strings, run when the launcher button is activated |
@@ -84,6 +90,10 @@ Planned surfaces include the Wi-Fi panel and notifications. Follow progress in t
 The shell opens no network listeners. It reads the system clock and the files above (`config.json` and the theme files), plus `/proc/stat`, `/proc/meminfo`, `/proc/net/dev` and `/proc/uptime` for the system values, the CPU temperature sensor under `/sys/class/hwmon/`, and the user's `~/.face` avatar image in the Overview profile card, talks to PipeWire (through the Quickshell PipeWire module) for audio devices and streams, talks to BlueZ (through the Quickshell Bluetooth module) for the radio state, discovery and device connect, disconnect and pair actions, and talks to the Wayland compositor through layer-shell windows. It runs `df -B1 --output=used,size /` for disk use and `ps -eo comm=,pcpu= --sort=-pcpu` for the top processes, both with fixed arguments and no shell; `ps` runs only while the System panel is open. It runs the configured `launcher.command`, `audio.settings_command` or `bluetooth.settings_command` through `setsid` when activated, with fixed arguments and no shell. It runs the five configured `session.commands.*` commands (fixed arguments, no shell) only when a session menu row is activated. Planned panels will use additional local D-Bus services, and this section will document each one before it ships.
 
 The AI usage service calls `api.anthropic.com` over HTTPS every `ai_usage.poll_minutes` minutes and on manual refresh. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`.
+
+Codex polls `chatgpt.com` over HTTPS and reads `~/.codex/auth.json` without writing to it. The shell passes the access token and account ID to `curl` through standard input. It keeps both out of process arguments and logs.
+
+The shell runs `agy -p "/quota" --output-format json` and `muse usage --json` using fixed arguments, without a shell. Each CLI handles its own authentication. The shell reads neither CLI's tokens and logs neither CLI's output. A provider turned off in the configuration is never polled.
 
 ## Contributing
 
