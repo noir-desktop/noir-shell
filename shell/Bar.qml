@@ -7,6 +7,7 @@ import "lib/bluetooth.js" as BluetoothLogic
 import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
 import "lib/session.js" as SessionLogic
+import "lib/wifi.js" as WifiLogic
 
 // Bottom bar for one screen. It reserves its height through the layer-shell
 // exclusive zone (F1). Every later row adds its item to one group and one
@@ -42,6 +43,9 @@ PanelWindow {
     }
     Region {
       item: metricsItem
+    }
+    Region {
+      item: wifiItem
     }
     Region {
       item: bluetoothItem
@@ -324,6 +328,27 @@ PanelWindow {
     anchors.verticalCenter: parent.verticalCenter
     height: parent.height
     spacing: 12
+
+    BarItem {
+      id: wifiItem
+
+      Layout.preferredWidth: 32
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignVCenter
+      iconName: WifiLogic.barIconName(WifiState.state, WifiState.strength)
+      iconTint: WifiState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
+      accessibleName: qsTr("Wi-Fi")
+      Accessible.description: {
+        switch (WifiState.state) {
+        case "connected":
+          return WifiState.connectedNetwork ? WifiLogic.connectedLabel([WifiState.connectedNetwork]) : qsTr("Connected");
+        case "blocked": return qsTr("Blocked by a hardware switch");
+        case "off": return qsTr("Off");
+        case "on": return qsTr("Not connected");
+        default: return qsTr("Wi-Fi is not available");
+        }
+      }
+    }
 
     BarItem {
       id: bluetoothItem
