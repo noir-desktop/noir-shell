@@ -41,6 +41,8 @@ Singleton {
   }
 
   readonly property var providers: ({ claude: claude, codex: codex, agy: agy, muse: muse })
+  readonly property var enabledProviders: Object.keys(providers).filter(id => providers[id].enabled)
+  property string barProvider: "claude"
   readonly property string state: claude.state
   readonly property var snapshot: claude.snapshot
   readonly property string plan: claude.plan
@@ -54,9 +56,23 @@ Singleton {
       return;
     }
     started = true;
+    const configured = Config.aiUsageBarProvider;
+    barProvider = enabledProviders.includes(configured) ? configured : "claude";
     nowTimer.start();
     pollTimer.start();
     refresh();
+  }
+
+  onEnabledProvidersChanged: {
+    if (started && !enabledProviders.includes(barProvider)) {
+      barProvider = "claude";
+    }
+  }
+
+  function selectProvider(id: string): void {
+    if (enabledProviders.includes(id)) {
+      barProvider = id;
+    }
   }
 
   function refresh(): void {

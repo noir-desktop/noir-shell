@@ -7,9 +7,6 @@ import Quickshell
 import Quickshell.Io
 import "lib/usage.js" as UsageLogic
 
-// Anchored AI usage panel: header with refresh, settings and close buttons,
-// the four provider tabs (only Claude is live yet), the account line, the
-// usage cards (Task 5) and the Updated footer.
 Panel {
   id: root
 
@@ -28,78 +25,85 @@ Panel {
     child.running = true;
   }
 
+  readonly property string providerId: AiUsage.barProvider
+  readonly property var provider: AiUsage.providers[providerId]
+  readonly property string providerName: UsageLogic.providerName(providerId)
+  readonly property string state: provider.state
+  readonly property var snapshot: provider.snapshot
+  readonly property var extra: snapshot?.extra ?? null
+  readonly property bool showCards: snapshot !== null && (state === "ready" || state === "stale")
+  readonly property bool cliParseError: (providerId === "agy" || providerId === "muse") && provider.outcome === "parse"
+  readonly property var shownCards: {
+    if (!snapshot) {
+      return [];
+    }
+    const groups = UsageLogic.groupWindows(UsageLogic.project(snapshot, AiUsage.nowMs));
+    const cards = [];
+    for (const group of groups) {
+      for (let i = 0; i < group.cards.length; i++) {
+        cards.push({ heading: i === 0 ? group.heading : "", window: group.cards[i] });
+      }
+    }
+    return cards;
+  }
+  property string previousProvider: "claude"
+  property real slideOffset: 0
+
   function handleKey(event: var): void {
-    if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) {
-      return;
+    if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+      tabs.moveFocus(event.key === Qt.Key_Right ? 1 : -1);
+      event.accepted = true;
     }
-    const tabs = [claudeTab, codexTab, agyTab, museTab];
-    const enabled = [];
-    for (let i = 0; i < tabs.length; i++) {
-      if (tabs[i].enabled) {
-        enabled.push(tabs[i]);
-      }
-    }
-    if (enabled.length === 0) {
-      return;
-    }
-    let current = -1;
-    for (let i = 0; i < tabs.length; i++) {
-      if (tabs[i].activeFocus) {
-        current = enabled.indexOf(tabs[i]);
-        break;
-      }
-    }
-    const step = event.key === Qt.Key_Right ? 1 : -1;
-    const next = enabled[(current + step + enabled.length) % enabled.length];
-    next.forceActiveFocus(Qt.TabFocusReason);
-    event.accepted = true;
   }
 
-  readonly property var shownWindows: AiUsage.snapshot
-    ? UsageLogic.project(AiUsage.snapshot, AiUsage.nowMs).windows
-    : []
-  readonly property bool showCards: (AiUsage.state === "ready" || AiUsage.state === "stale") && AiUsage.snapshot !== null
-
-  function fadeCards(): void {
-    const target = AiUsage.state === "stale" ? 0.6 : 1;
-    if (Motion.speed("panel") === 0) {
-      cardsView.opacity = target;
-      return;
+  function signInHint(): string {
+    switch (providerId) {
+    case "codex": return qsTr("Run codex and sign in with ChatGPT, then refresh.");
+    case "agy": return qsTr("Run agy and sign in, then refresh.");
+    case "muse": return qsTr("Run muse and sign in, then refresh.");
+    default: return qsTr("Run claude and sign in, then refresh.");
     }
-    cardsFade.to = target;
-    cardsFade.restart();
   }
 
-  function playEnter(): void {
-    tabsEnter.play();
-    accountEnter.play();
+  function playCards(): void {
+    if (!open) {
+      return;
+    }
     for (let i = 0; i < cardsRepeater.count; i++) {
-      const item = cardsRepeater.itemAt(i);
-      if (item) {
-        item.order = 2 + i;
-        item.play();
-      }
+      cardsRepeater.itemAt(i)?.play();
     }
     if (extraCard.visible) {
-      extraCard.order = 2 + cardsRepeater.count;
       extraCard.play();
     }
   }
 
   onOpenChanged: {
     if (open) {
-      playEnter();
+      tabsEnter.play();
+      accountEnter.play();
+      playCards();
+    }
+  }
+
+  onProviderIdChanged: {
+    const order = ["claude", "codex", "agy", "muse"];
+    const direction = order.indexOf(providerId) > order.indexOf(previousProvider) ? 1 : -1;
+    previousProvider = providerId;
+    cardsView.contentY = 0;
+    if (open && Motion.speed("panel") !== 0) {
+      slideOffset = direction * Motion.riseDistance;
+      providerSwitch.restart();
+      Qt.callLater(accountEnter.play);
+      Qt.callLater(playCards);
     }
   }
 
   onShowCardsChanged: {
-    if (root.showCards) {
-      if (Motion.speed("panel") === 0) {
-        cardsView.opacity = AiUsage.state === "stale" ? 0.6 : 1;
-      } else {
-        cardsView.opacity = 0;
-        root.fadeCards();
+    if (showCards && open) {
+      if (Motion.speed("panel") !== 0) {
+        cardFade.restart();
       }
+      Qt.callLater(playCards);
     }
   }
 
@@ -256,50 +260,6 @@ Panel {
     }
   }
 
-  component ProviderTab: Controls.AbstractButton {
-    id: tab
-
-    property string iconName: ""
-    property bool isActive: false
-
-    Layout.fillWidth: true
-    implicitHeight: 36
-    hoverEnabled: true
-    Accessible.role: Accessible.Button
-
-    Keys.onPressed: event => {
-      if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-        clicked();
-        event.accepted = true;
-      }
-    }
-
-    contentItem: RowLayout {
-      anchors.centerIn: parent
-      spacing: 8
-
-      Icon {
-        name: tab.iconName
-        tint: tab.isActive ? Theme.background : Theme.mutedForeground
-      }
-
-      Text {
-        color: tab.isActive ? Theme.background : Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 13
-        font.weight: Font.Medium
-        text: tab.text
-      }
-    }
-
-    background: Rectangle {
-      radius: 8
-      color: tab.isActive ? Theme.primary : tab.hovered && tab.enabled ? Theme.elevated : "transparent"
-      border.width: tab.visualFocus ? 2 : 0
-      border.color: Theme.primary
-    }
-  }
-
   ColumnLayout {
     width: root.contentWidth
     spacing: 12
@@ -310,218 +270,242 @@ Panel {
       Layout.fillWidth: true
       order: 0
 
-      RowLayout {
-        id: tabRow
+      ProviderTabs {
+        id: tabs
 
         Layout.fillWidth: true
-        spacing: 4
-
-        ProviderTab {
-          id: claudeTab
-
-          iconName: "asterisk"
-          text: qsTr("Claude")
-          isActive: true
-          Accessible.name: qsTr("Claude")
-          onClicked: AiUsage.refresh()
-        }
-
-        ProviderTab {
-          id: codexTab
-
-          iconName: "terminal"
-          text: qsTr("Codex")
-          enabled: false
-          Accessible.name: qsTr("Codex")
-          Accessible.description: qsTr("Not available yet")
-        }
-
-        ProviderTab {
-          id: agyTab
-
-          iconName: "orbit"
-          text: qsTr("Agy")
-          enabled: false
-          Accessible.name: qsTr("Agy")
-          Accessible.description: qsTr("Not available yet")
-        }
-
-        ProviderTab {
-          id: museTab
-
-          iconName: "audio-waveform"
-          text: qsTr("Muse")
-          enabled: false
-          Accessible.name: qsTr("Muse")
-          Accessible.description: qsTr("Not available yet")
-        }
-      }
-    }
-
-    Enter {
-      id: accountEnter
-
-      Layout.fillWidth: true
-      order: 1
-
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
-
-        Icon {
-          name: "asterisk"
-          tint: Theme.primary
-        }
-
-        Text {
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 14
-          font.weight: Font.DemiBold
-          text: qsTr("Claude Code")
-        }
-
-        Text {
-          visible: AiUsage.plan !== ""
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          text: AiUsage.plan
-        }
-      }
-    }
-
-    StateRow {
-      visible: AiUsage.state === "stale"
-      iconName: "circle-alert"
-      iconTint: Theme.warning
-      message: qsTr("Offline. Showing data from %1.").arg(UsageLogic.formatUpdated(AiUsage.nowMs - AiUsage.fetchedAtMs))
-    }
-
-    StateRow {
-      visible: AiUsage.state === "loading" && !AiUsage.snapshot
-      iconName: "refresh-cw"
-      spinning: true
-      message: qsTr("Reading usage…")
-    }
-
-    StateRow {
-      visible: AiUsage.state === "signed-out"
-      iconName: "key-round"
-      message: qsTr("Claude is not signed in")
-      detail: qsTr("Run claude and sign in, then refresh.")
-      actionLabel: qsTr("Refresh usage")
-      onActionTriggered: AiUsage.refresh()
-    }
-
-    StateRow {
-      visible: AiUsage.state === "expired"
-      iconName: "circle-alert"
-      iconTint: Theme.warning
-      message: qsTr("Claude session expired")
-      detail: qsTr("Open Claude Code once to renew it.")
-      actionLabel: qsTr("Refresh usage")
-      onActionTriggered: AiUsage.refresh()
-    }
-
-    StateRow {
-      visible: AiUsage.state === "error"
-      iconName: "circle-alert"
-      iconTint: Theme.destructive
-      message: qsTr("Usage service unreachable")
-      detail: qsTr("Check the connection and try again.")
-      actionLabel: qsTr("Retry usage")
-      emphasizeAction: true
-      onActionTriggered: AiUsage.refresh()
-    }
-
-    Flickable {
-      id: cardsView
-
-      property string watchedState: AiUsage.state
-      onWatchedStateChanged: {
-        if (root.showCards) {
-          root.fadeCards();
-        }
-      }
-
-      visible: root.showCards
-      Layout.fillWidth: true
-      implicitHeight: Math.min(cardsColumn.implicitHeight, 560)
-      contentWidth: width
-      contentHeight: cardsColumn.implicitHeight
-      clip: true
-      boundsBehavior: Flickable.StopAtBounds
-
-      Controls.ScrollBar.vertical: Controls.ScrollBar {
-      }
-
-      NumberAnimation {
-        id: cardsFade
-
-        target: cardsView
-        property: "opacity"
-        duration: Motion.duration(Motion.fadeMs, "panel")
-      }
-
-      ColumnLayout {
-        id: cardsColumn
-
-        width: parent.width
-        spacing: 12
-
-        Repeater {
-          id: cardsRepeater
-
-          model: root.shownWindows
-
-          UsageCard {
-            required property var modelData
-            required property int index
-
-            order: 2 + index
-            cardTitle: UsageLogic.windowTitle(modelData.id)
-            percent: modelData.percent
-            status: UsageLogic.status(modelData, AiUsage.nowMs)
-            elapsed: {
-              const p = UsageLogic.pace(modelData, AiUsage.nowMs);
-              return p.elapsed === undefined ? -1 : p.elapsed;
-            }
-            showMarker: modelData.startMs !== null && modelData.startMs !== undefined
-              && modelData.endMs !== null && modelData.endMs !== undefined
-            caption: UsageLogic.paceCaption(modelData, AiUsage.nowMs)
-            Accessible.name: UsageLogic.describeWindow(modelData, AiUsage.nowMs)
+        providers: AiUsage.enabledProviders
+        current: root.providerId
+        onPicked: id => {
+          if (id !== root.providerId) {
+            console.log("noir-shell: ai-usage tab " + id);
+            AiUsage.selectProvider(id);
           }
         }
-
-        UsageCard {
-          id: extraCard
-
-          visible: AiUsage.snapshot && AiUsage.snapshot.extra && AiUsage.snapshot.extra.enabled
-          order: 2 + cardsRepeater.count
-          cardTitle: qsTr("Extra usage")
-          percent: AiUsage.snapshot && AiUsage.snapshot.extra ? AiUsage.snapshot.extra.percent : 0
-          status: AiUsage.snapshot && AiUsage.snapshot.extra && AiUsage.snapshot.extra.percent >= 90 ? "critical" : "ok"
-          elapsed: -1
-          showMarker: false
-          captionMono: true
-          caption: AiUsage.snapshot && AiUsage.snapshot.extra
-            ? UsageLogic.formatMoney(AiUsage.snapshot.extra.used, AiUsage.snapshot.extra.limit, AiUsage.snapshot.extra.currency)
-            : ""
-          Accessible.name: AiUsage.snapshot && AiUsage.snapshot.extra
-            ? qsTr("Extra usage, %1 percent, %2").arg(Math.round(AiUsage.snapshot.extra.percent)).arg(UsageLogic.formatMoney(AiUsage.snapshot.extra.used, AiUsage.snapshot.extra.limit, AiUsage.snapshot.extra.currency))
-            : qsTr("Extra usage")
-        }
       }
     }
 
-    Text {
-      Layout.alignment: Qt.AlignHCenter
-      color: Theme.mutedForeground
-      font.family: "Inter"
-      font.pixelSize: 12
-      visible: root.showCards
-      text: qsTr("Updated %1").arg(UsageLogic.formatUpdated(AiUsage.nowMs - AiUsage.fetchedAtMs))
+    ColumnLayout {
+      id: providerContent
+
+      Layout.fillWidth: true
+      spacing: 12
+      transform: Translate { x: root.slideOffset }
+
+      ParallelAnimation {
+        id: providerSwitch
+
+        NumberAnimation {
+          target: root
+          property: "slideOffset"
+          to: 0
+          duration: Motion.duration(Motion.tabSlideMs, "panel")
+          easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation {
+          target: providerContent
+          property: "opacity"
+          from: 0.3
+          to: 1
+          duration: Motion.duration(Motion.tabSlideMs, "panel")
+        }
+      }
+
+      Enter {
+        id: accountEnter
+
+        Layout.fillWidth: true
+        order: 1
+
+        RowLayout {
+          Layout.fillWidth: true
+          spacing: 8
+
+          Icon {
+            name: UsageLogic.providerIcon(root.providerId)
+            tint: Theme.primary
+          }
+
+          Text {
+            color: Theme.foreground
+            font.family: "Inter"
+            font.pixelSize: 14
+            font.weight: Font.DemiBold
+            text: root.providerName
+          }
+
+          Text {
+            visible: root.provider.plan !== ""
+            color: Theme.mutedForeground
+            font.family: "Inter"
+            font.pixelSize: 12
+            textFormat: Text.PlainText
+            text: root.provider.plan
+          }
+        }
+      }
+
+      StateRow {
+        visible: root.state === "stale"
+        iconName: "circle-alert"
+        iconTint: Theme.warning
+        message: (root.cliParseError ? qsTr("Usage could not be read. Showing data from %1.") : qsTr("Offline. Showing data from %1."))
+          .arg(UsageLogic.formatUpdated(AiUsage.nowMs - root.provider.fetchedAtMs))
+      }
+
+      StateRow {
+        visible: root.state === "loading" && !root.snapshot
+        iconName: "refresh-cw"
+        spinning: true
+        message: qsTr("Reading usage…")
+      }
+
+      StateRow {
+        visible: root.state === "signed-out"
+        iconName: "key-round"
+        message: qsTr("%1 is not signed in").arg(root.providerId === "claude" ? qsTr("Claude") : root.providerName)
+        detail: root.signInHint()
+        actionLabel: qsTr("Refresh usage")
+        actionEnabled: !AiUsage.busy
+        onActionTriggered: AiUsage.refresh()
+      }
+
+      StateRow {
+        visible: root.state === "expired"
+        iconName: "circle-alert"
+        iconTint: Theme.warning
+        message: root.providerId === "codex" ? qsTr("Codex session expired") : qsTr("Claude session expired")
+        detail: qsTr("Open %1 once to renew it.").arg(root.providerName)
+        actionLabel: qsTr("Refresh usage")
+        actionEnabled: !AiUsage.busy
+        onActionTriggered: AiUsage.refresh()
+      }
+
+      StateRow {
+        visible: root.state === "error"
+        iconName: "circle-alert"
+        iconTint: Theme.destructive
+        message: root.cliParseError ? qsTr("Usage could not be read") : qsTr("Usage service unreachable")
+        detail: root.cliParseError ? qsTr("The CLI answered something unexpected.") : qsTr("Check the connection and try again.")
+        actionLabel: qsTr("Retry usage")
+        emphasizeAction: true
+        actionEnabled: !AiUsage.busy
+        onActionTriggered: AiUsage.refresh()
+      }
+
+      StateRow {
+        visible: root.state === "not-installed"
+        iconName: "circle-alert"
+        message: qsTr("%1 is not installed").arg(root.providerName)
+        detail: qsTr("Install %1 to see its usage.").arg(root.providerId)
+      }
+
+      Flickable {
+        id: cardsView
+
+        visible: root.showCards
+        Layout.fillWidth: true
+        implicitHeight: Math.min(cardsColumn.implicitHeight, 560)
+        contentWidth: width
+        contentHeight: cardsColumn.implicitHeight
+        clip: true
+        opacity: root.state === "stale" ? 0.6 : 1
+        boundsBehavior: Flickable.StopAtBounds
+
+        Controls.ScrollBar.vertical: Controls.ScrollBar {
+        }
+
+        NumberAnimation {
+          id: cardFade
+
+          target: cardsColumn
+          property: "opacity"
+          from: 0
+          to: 1
+          duration: Motion.duration(Motion.fadeMs, "panel")
+        }
+
+        ColumnLayout {
+          id: cardsColumn
+
+          width: parent.width
+          spacing: 12
+
+          Repeater {
+            id: cardsRepeater
+
+            model: root.shownCards
+
+            ColumnLayout {
+              required property var modelData
+              required property int index
+              readonly property var window: modelData.window
+
+              Layout.fillWidth: true
+              spacing: 8
+
+              function play(): void {
+                card.play();
+              }
+
+              Text {
+                visible: modelData.heading !== ""
+                Layout.fillWidth: true
+                text: modelData.heading
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: Theme.mutedForeground
+                font.family: "Inter"
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                Accessible.role: Accessible.Heading
+              }
+
+              UsageCard {
+                id: card
+
+                order: 2 + index
+                cardTitle: UsageLogic.cardTitle(window, root.providerId)
+                percent: window.percent
+                status: UsageLogic.status(window, AiUsage.nowMs)
+                elapsed: UsageLogic.pace(window, AiUsage.nowMs).elapsed ?? -1
+                showMarker: elapsed >= 0
+                caption: UsageLogic.paceCaption(window, AiUsage.nowMs)
+                Accessible.name: UsageLogic.describeWindow(window, AiUsage.nowMs, cardTitle)
+              }
+            }
+          }
+
+          UsageCard {
+            id: extraCard
+
+            visible: root.extra !== null && root.extra.enabled
+            order: 2 + cardsRepeater.count
+            cardTitle: qsTr("Extra usage")
+            percent: root.extra ? root.extra.percent : 0
+            status: root.extra && root.extra.percent >= 90 ? "critical" : "ok"
+            elapsed: -1
+            showMarker: false
+            captionMono: true
+            caption: root.extra
+              ? UsageLogic.formatMoney(root.extra.used, root.extra.limit, root.extra.currency)
+              : ""
+            Accessible.name: root.extra
+              ? qsTr("Extra usage, %1 percent, %2").arg(Math.round(root.extra.percent)).arg(UsageLogic.formatMoney(root.extra.used, root.extra.limit, root.extra.currency))
+              : qsTr("Extra usage")
+          }
+        }
+      }
+
+      Text {
+        Layout.alignment: Qt.AlignHCenter
+        color: Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        visible: root.showCards
+        text: qsTr("Updated %1").arg(UsageLogic.formatUpdated(AiUsage.nowMs - root.provider.fetchedAtMs))
+      }
     }
   }
 

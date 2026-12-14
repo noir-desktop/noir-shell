@@ -24,9 +24,11 @@ Rectangle {
   function play(): void {
     if (Motion.speed("panel") === 0) {
       fillFrac = 1;
+      opacity = 1;
       return;
     }
     fillFrac = 0;
+    opacity = 0;
     growAnim.restart();
   }
 
@@ -45,12 +47,22 @@ Rectangle {
     PauseAnimation {
       duration: Motion.stagger(root.order, Motion.cascadeStepMs, "panel")
     }
-    NumberAnimation {
-      target: root
-      property: "fillFrac"
-      from: 0
-      to: 1
-      duration: Motion.duration(Motion.blendMs, "panel")
+    ParallelAnimation {
+      NumberAnimation {
+        target: root
+        property: "fillFrac"
+        from: 0
+        to: 1
+        duration: Motion.duration(Motion.blendMs, "panel")
+      }
+
+      NumberAnimation {
+        target: root
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Motion.duration(Motion.blendMs, "panel")
+      }
     }
   }
 
@@ -77,6 +89,7 @@ Rectangle {
         font.pixelSize: 13
         font.weight: Font.Medium
         elide: Text.ElideRight
+        textFormat: Text.PlainText
         text: root.cardTitle
       }
 
@@ -158,6 +171,7 @@ Rectangle {
       font.family: root.captionMono ? "JetBrains Mono" : "Inter"
       font.pixelSize: 12
       elide: Text.ElideRight
+      textFormat: Text.PlainText
       text: root.caption
     }
   }
