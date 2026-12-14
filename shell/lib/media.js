@@ -1,0 +1,182 @@
+.pragma library
+
+var MAX_LENGTH_SECONDS = 604800;
+var MIN_BAR_WIDTH = 1000;
+var MAX_ART_URL_LENGTH = 2048;
+
+function isFiniteNumber(value) {
+  return typeof value === "number" && isFinite(value);
+}
+
+function formatTime(seconds) {
+  if (!isFiniteNumber(seconds) || seconds < 0) {
+    return "0:00";
+  }
+  var total = Math.floor(seconds);
+  var hours = Math.floor(total / 3600);
+  var minutes = Math.floor((total % 3600) / 60);
+  var secs = total % 60;
+  var mm = hours > 0 ? (minutes < 10 ? "0" + minutes : "" + minutes) : "" + minutes;
+  var ss = secs < 10 ? "0" + secs : "" + secs;
+  if (hours > 0) {
+    return hours + ":" + mm + ":" + ss;
+  }
+  return mm + ":" + ss;
+}
+
+function lengthKnown(length) {
+  if (!isFiniteNumber(length) || length <= 0 || length > MAX_LENGTH_SECONDS) {
+    return false;
+  }
+  return true;
+}
+
+function progress(position, length) {
+  if (!lengthKnown(length) || !isFiniteNumber(position)) {
+    return 0;
+  }
+  if (position <= 0) {
+    return 0;
+  }
+  if (position >= length) {
+    return 1;
+  }
+  return position / length;
+}
+
+function seekTarget(fraction, length) {
+  if (!lengthKnown(length) || !isFiniteNumber(fraction)) {
+    return null;
+  }
+  var clamped = fraction;
+  if (clamped < 0) {
+    clamped = 0;
+  }
+  if (clamped > 1) {
+    clamped = 1;
+  }
+  return Math.round(clamped * length);
+}
+
+function seekByTarget(position, delta, length) {
+  if (!lengthKnown(length) || !isFiniteNumber(position) || !isFiniteNumber(delta)) {
+    return null;
+  }
+  var next = position + delta;
+  if (next < 0) {
+    next = 0;
+  }
+  if (next > length) {
+    next = length;
+  }
+  return next;
+}
+
+function artSource(url) {
+  if (typeof url !== "string" || url === "" || url.length > MAX_ART_URL_LENGTH) {
+    return "";
+  }
+  for (var i = 0; i < url.length; i++) {
+    var code = url.charCodeAt(i);
+    if (code < 32 || code === 127) {
+      return "";
+    }
+  }
+  if (url.indexOf("file:///") === 0 && url.length > 8) {
+    return url;
+  }
+  if (url.indexOf("https://") === 0 && url.length > 8) {
+    return url;
+  }
+  return "";
+}
+
+function hasTitle(player) {
+  return !!player && typeof player.title === "string" && player.title.trim() !== "";
+}
+
+function pickPlayer(players, lastActiveId) {
+  if (!Array.isArray(players) || players.length === 0) {
+    return null;
+  }
+  var i;
+  for (i = 0; i < players.length; i++) {
+    if (players[i] && players[i].state === "playing" && players[i].id === lastActiveId) {
+      return players[i];
+    }
+  }
+  var playing = null;
+  for (i = 0; i < players.length; i++) {
+    if (players[i] && players[i].state === "playing") {
+      playing = players[i];
+    }
+  }
+  if (playing) {
+    return playing;
+  }
+  for (i = 0; i < players.length; i++) {
+    if (players[i] && players[i].id === lastActiveId && (players[i].state === "paused" || hasTitle(players[i]))) {
+      return players[i];
+    }
+  }
+  for (i = 0; i < players.length; i++) {
+    if (players[i] && players[i].state === "paused") {
+      return players[i];
+    }
+  }
+  for (i = 0; i < players.length; i++) {
+    if (hasTitle(players[i])) {
+      return players[i];
+    }
+  }
+  return null;
+}
+
+function barLabel(title, identity) {
+  var trimmed = typeof title === "string" ? title.trim() : "";
+  if (trimmed !== "") {
+    return trimmed;
+  }
+  if (typeof identity === "string" && identity.trim() !== "") {
+    return identity.trim();
+  }
+  return "";
+}
+
+function displayTitle(title) {
+  var trimmed = typeof title === "string" ? title.trim() : "";
+  if (trimmed === "") {
+    return "Unknown title";
+  }
+  return trimmed;
+}
+
+function describe(state, title, artist) {
+  var base = displayTitle(title);
+  if (typeof artist === "string" && artist.trim() !== "") {
+    base += " by " + artist.trim();
+  }
+  return base + ", " + state;
+}
+
+function playIconName(state) {
+  return state === "playing" ? "pause" : "play";
+}
+
+function playLabel(state) {
+  return state === "playing" ? "Pause" : "Play";
+}
+
+function chipIconName(state) {
+  if (state === "playing") {
+    return "play";
+  }
+  if (state === "paused") {
+    return "pause";
+  }
+  return "music";
+}
+
+function barVisible(width, enabled, hasPlayer) {
+  return enabled === true && hasPlayer === true && isFiniteNumber(width) && width >= MIN_BAR_WIDTH;
+}

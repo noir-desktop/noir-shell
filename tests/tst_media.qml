@@ -1,0 +1,87 @@
+import QtQuick
+import QtTest
+import "../shell/lib/media.js" as Media
+
+TestCase {
+  name: "MediaLogic"
+  function test_format_time() {
+    compare(Media.formatTime(84), "1:24");
+    compare(Media.formatTime(212), "3:32");
+    compare(Media.formatTime(3725), "1:02:05");
+    compare(Media.formatTime(59.9), "0:59");
+    compare(Media.formatTime(-1), "0:00");
+    compare(Media.formatTime("x"), "0:00");
+  }
+  function test_length_known() {
+    verify(Media.lengthKnown(212));
+    verify(!Media.lengthKnown(0));
+    verify(!Media.lengthKnown(-1));
+    verify(!Media.lengthKnown("x"));
+    verify(!Media.lengthKnown(9223372036854775807));
+    verify(Media.lengthKnown(604800));
+    verify(!Media.lengthKnown(604801));
+  }
+  function test_progress() {
+    verify(Math.abs(Media.progress(84, 212) - 0.396) < 0.01);
+    compare(Media.progress(300, 200), 1);
+    compare(Media.progress(-5, 200), 0);
+    compare(Media.progress(10, 0), 0);
+  }
+  function test_seek() {
+    compare(Media.seekTarget(0.5, 200), 100);
+    compare(Media.seekTarget(2, 200), 200);
+    compare(Media.seekTarget(-1, 200), 0);
+    compare(Media.seekTarget(0.5, 0), null);
+    compare(Media.seekByTarget(100, 5, 200), 105);
+    compare(Media.seekByTarget(2, -5, 200), 0);
+    compare(Media.seekByTarget(198, 5, 200), 200);
+    compare(Media.seekByTarget(100, 5, 0), null);
+  }
+  function test_art_source() {
+    compare(Media.artSource("file:///tmp/a.png"), "file:///tmp/a.png");
+    compare(Media.artSource("https://i.example/a.jpg"), "https://i.example/a.jpg");
+    compare(Media.artSource("http://x/a.jpg"), "");
+    compare(Media.artSource("data:image/png;base64,AA"), "");
+    compare(Media.artSource("ftp://x/a"), "");
+    compare(Media.artSource("/tmp/a.png"), "");
+    compare(Media.artSource(""), "");
+  }
+  function test_pick_player() {
+    compare(Media.pickPlayer([], null), null);
+    compare(Media.pickPlayer("x", null), null);
+    var players = [{id: 1, state: "paused", title: "A"}, {id: 2, state: "playing", title: "B"}];
+    compare(Media.pickPlayer(players, 1).id, 2);
+    var paused = [{id: 1, state: "paused", title: "A"}, {id: 2, state: "paused", title: "B"}];
+    compare(Media.pickPlayer(paused, 2).id, 2);
+    compare(Media.pickPlayer(paused, 9).id, 1);
+    var titled = [{id: 1, state: "stopped", title: ""}, {id: 2, state: "stopped", title: "B"}];
+    compare(Media.pickPlayer(titled, null).id, 2);
+    compare(Media.pickPlayer([{id: 1, state: "stopped", title: ""}], null), null);
+  }
+  function test_bar_label() {
+    compare(Media.barLabel("  Hello  ", "Spotify"), "Hello");
+    compare(Media.barLabel("", "Spotify"), "Spotify");
+    compare(Media.barLabel("", ""), "");
+    compare(Media.displayTitle(""), "Unknown title");
+    compare(Media.displayTitle("Hi"), "Hi");
+  }
+  function test_describe() {
+    compare(Media.describe("playing", "Title", "Artist"), "Title by Artist, playing");
+    compare(Media.describe("paused", "Title", ""), "Title, paused");
+  }
+  function test_icons() {
+    compare(Media.playIconName("playing"), "pause");
+    compare(Media.playIconName("paused"), "play");
+    compare(Media.playLabel("playing"), "Pause");
+    compare(Media.playLabel("paused"), "Play");
+    compare(Media.chipIconName("playing"), "play");
+    compare(Media.chipIconName("paused"), "pause");
+    compare(Media.chipIconName("stopped"), "music");
+  }
+  function test_bar_visible() {
+    verify(Media.barVisible(1200, true, true));
+    verify(!Media.barVisible(800, true, true));
+    verify(!Media.barVisible(1200, false, true));
+    verify(!Media.barVisible(1200, true, false));
+  }
+}

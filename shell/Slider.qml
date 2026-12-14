@@ -8,10 +8,11 @@ Controls.Slider {
   id: root
 
   property string accessibleName: ""
+  property real keyStep: 0.05
 
   from: 0
   to: 1
-  stepSize: 0.05
+  stepSize: keyStep
   implicitWidth: 180
   implicitHeight: 24
   hoverEnabled: true
