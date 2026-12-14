@@ -83,7 +83,7 @@ Singleton {
     return null;
   }
 
-  function mappedNodes(): var {
+  readonly property var mappedNodes: {
     const list = Pipewire.nodes.values;
     const out = [];
     for (let i = 0; i < list.length; i++) {
