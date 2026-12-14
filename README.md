@@ -57,6 +57,10 @@ Incoming notifications appear in up to three toasts on the bar's output. The bel
 
 Middle-click the bell to toggle Do not disturb. It suppresses non-critical toasts and still records their entries. For keyboard control, run `qs ipc call notifications dismissLatest` or `qs ipc call notifications openLatest`.
 
+### System tray
+
+The bar shows the pinned StatusNotifierItem apps next to a chevron. The other apps hide behind the chevron; open it to see them in a grid. Left-click activates an app, middle-click runs its secondary action, and right-click opens its menu when it has one. An app that only has a menu opens it on left-click instead. On the keyboard, Tab reaches each icon, Enter and Space activate it, and the Menu key (or Shift+F10) opens its menu. Inside the popover the arrows move between icons, Home and End jump to the ends, Enter activates, and Escape closes it.
+
 ### Settings
 
 The Settings tab of the Overview popover shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Middle-click the bar to open the tab.
@@ -71,6 +75,9 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
+| `bar.tray` | `true` | Show the system tray |
+| `bar.tray_pinned` | `[]` | Ids of tray apps shown in the bar, an array of strings |
+| `bar.tray_hide_rest` | `true` | Hide the other apps behind the chevron |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `wifi.settings_command` | `["nm-connection-editor"]` | Wi-Fi settings command, a non-empty array of non-empty strings |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
@@ -161,6 +168,8 @@ Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the
 Settings pages write `config.json`. They write only the keys `theme` and `bar.height`, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
+
+The shell reads application-provided tray data (icons, titles, tooltips and menus) over D-Bus from any app that registers a StatusNotifierItem. It shows all text as plain text and loads icons only as images (`image://icon/`, `image://qsimage/` or an image file under `/usr` or the home directory). It never runs menu text as code and logs counts only.
 
 ## Contributing
 
