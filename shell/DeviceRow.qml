@@ -206,10 +206,14 @@ ColumnLayout {
           }
         }
 
-        contentItem: Icon {
-          anchors.centerIn: parent
-          name: root.muteIcon
-          tint: root.hasDevice ? Theme.foreground : Theme.mutedForeground
+        contentItem: Item {
+          Icon {
+            anchors.centerIn: parent
+            width: 16
+            height: 16
+            name: root.muteIcon
+            tint: root.hasDevice ? Theme.foreground : Theme.mutedForeground
+          }
         }
 
         background: Rectangle {
