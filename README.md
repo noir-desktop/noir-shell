@@ -34,6 +34,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 |---|---|---|
 | `bar.height` | `34` | Bar height in pixels |
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
+| `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `launcher.command` | `["noir-launcher-toggle"]` | Launcher command, a non-empty array of strings, run when the launcher button is activated |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config |
 
@@ -67,7 +68,7 @@ Planned surfaces include system panels (Wi-Fi, Bluetooth, audio), notifications 
 
 ## Security
 
-The shell opens no network listeners. It reads only the system clock and the files above (`config.json` and the theme files) and talks to the Wayland compositor through layer-shell windows. It runs the configured launcher command when the launcher button is activated, with fixed arguments and no shell. Planned panels will use local D-Bus services, and this section will document each one before it ships.
+The shell opens no network listeners. It reads only the system clock and the files above (`config.json` and the theme files), talks to PipeWire (through the Quickshell PipeWire module) for audio devices and streams, and talks to the Wayland compositor through layer-shell windows. It runs the configured `launcher.command` or `audio.settings_command` through `setsid` when activated, with fixed arguments and no shell. Planned panels will use additional local D-Bus services, and this section will document each one before it ships.
 
 ## Contributing
 
