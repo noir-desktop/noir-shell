@@ -1,47 +1,68 @@
 import QtQuick
 import "lib/usage.js" as UsageLogic
 
-// AI usage bar item: asterisk icon, the session usage text and a mini usage
-// bar. First in the center group, before the metrics item. The click opens
-// the AI usage panel and every text comes from lib/usage.js.
 BarItem {
   id: root
 
-  readonly property var projected: AiUsage.snapshot ? UsageLogic.project(AiUsage.snapshot, AiUsage.nowMs) : null
+  readonly property string providerId: AiUsage.barProvider
+  readonly property var provider: AiUsage.providers[providerId]
+  readonly property string shortName: UsageLogic.providerShort(providerId)
+  readonly property var projected: provider.snapshot ? UsageLogic.project(provider.snapshot, AiUsage.nowMs) : null
   readonly property var primary: UsageLogic.primaryWindow(root.projected)
-  readonly property bool live: AiUsage.state === "ready" || AiUsage.state === "stale"
+  readonly property bool live: root.provider.state === "ready" || root.provider.state === "stale"
   readonly property string statusName: root.primary ? UsageLogic.status(root.primary, AiUsage.nowMs) : "ok"
   readonly property color statusColor: root.statusName === "critical"
     ? Theme.destructive
     : root.statusName === "ahead" ? Theme.warning : Theme.primary
 
-  iconName: "asterisk"
+  iconName: UsageLogic.providerIcon(providerId)
   iconTint: root.live ? root.statusColor : Theme.mutedForeground
   active: aiPanel.open
-  opacity: AiUsage.state === "stale" ? 0.6 : 1
+  opacity: root.provider.state === "stale" ? 0.6 : 1
   accessibleName: "AI usage"
   Accessible.description: {
-    if (AiUsage.state === "loading") {
-      return qsTr("Loading AI usage");
+    if (root.provider.state === "loading") {
+      return qsTr("Loading %1 usage").arg(root.shortName);
     }
-    if (AiUsage.state === "signed-out") {
-      return qsTr("Claude is not signed in");
+    if (root.provider.state === "signed-out") {
+      return qsTr("%1 is not signed in").arg(root.shortName);
     }
-    if (AiUsage.state === "expired") {
-      return qsTr("Claude session expired");
+    if (root.provider.state === "expired") {
+      return qsTr("%1 session expired").arg(root.shortName);
     }
-    if (AiUsage.state === "error") {
-      return qsTr("Usage service unreachable");
+    if (root.provider.state === "error") {
+      return qsTr("%1 usage is unavailable").arg(root.shortName);
     }
     if (!root.primary) {
-      return qsTr("No usage data");
+      return root.provider.state === "not-installed"
+        ? qsTr("%1 is not installed").arg(root.shortName)
+        : qsTr("No usage data for %1").arg(root.shortName);
     }
-    let text = qsTr("Claude %1 percent").arg(Math.round(root.primary.percent));
+    let text = qsTr("%1 %2 percent").arg(root.shortName).arg(Math.round(root.primary.percent));
     if (root.primary.endMs !== null && root.primary.endMs !== undefined) {
       text += qsTr(", resets in %1").arg(UsageLogic.spokenCountdown(root.primary.endMs - AiUsage.nowMs));
     }
     return text;
   }
+  function cycle(step: int): void {
+    AiUsage.selectProvider(UsageLogic.nextProvider(AiUsage.enabledProviders, providerId, step));
+  }
+
+  Keys.onLeftPressed: cycle(-1)
+  Keys.onRightPressed: cycle(1)
+
+  TapHandler {
+    acceptedButtons: Qt.MiddleButton
+    onTapped: root.cycle(1)
+  }
+
+  onProviderIdChanged: {
+    if (Motion.speed("bar") !== 0) {
+      providerFade.restart();
+      textFade.restart();
+    }
+  }
+
   onClicked: {
     overview.closeNow();
     audioPanel.closeNow();
@@ -63,9 +84,21 @@ BarItem {
     spacing: 6
 
     Icon {
+      id: providerGlyph
+
       anchors.verticalCenter: parent.verticalCenter
-      name: "asterisk"
+      name: root.iconName
       tint: root.iconTint
+    }
+
+    NumberAnimation {
+      id: providerFade
+
+      target: providerGlyph
+      property: "opacity"
+      from: 0.25
+      to: 1
+      duration: Motion.duration(Motion.blendMs, "bar")
     }
 
     Text {
@@ -77,7 +110,7 @@ BarItem {
       font.family: "JetBrains Mono"
       font.pixelSize: 12
       font.weight: Font.Medium
-      text: root.live ? UsageLogic.barLabel(AiUsage.snapshot, AiUsage.nowMs) : "--"
+      text: root.live ? UsageLogic.barLabel(root.provider.snapshot, AiUsage.nowMs) : "--"
       onTextChanged: {
         if (Motion.speed("bar") !== 0) {
           textFade.restart();

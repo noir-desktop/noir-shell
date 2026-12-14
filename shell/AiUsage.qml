@@ -55,12 +55,19 @@ Singleton {
     if (started) {
       return;
     }
-    started = true;
     const configured = Config.aiUsageBarProvider;
     barProvider = enabledProviders.includes(configured) ? configured : "claude";
+    started = true;
+    console.log("noir-shell: ai-usage bar " + barProvider);
     nowTimer.start();
     pollTimer.start();
     refresh();
+  }
+
+  onBarProviderChanged: {
+    if (started) {
+      console.log("noir-shell: ai-usage bar " + barProvider);
+    }
   }
 
   onEnabledProvidersChanged: {

@@ -233,6 +233,8 @@ Panel {
   }
 
   component Enter: ColumnLayout {
+    id: entry
+
     property int order: 0
 
     function play(): void {
@@ -251,7 +253,7 @@ Panel {
         duration: Motion.stagger(order, Motion.cascadeStepMs, "panel")
       }
       NumberAnimation {
-        target: parent
+        target: entry
         property: "opacity"
         from: 0
         to: 1
