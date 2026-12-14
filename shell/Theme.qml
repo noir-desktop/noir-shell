@@ -26,6 +26,7 @@ Singleton {
   readonly property color outline: palette?.variant === "light" ? Ui.Tokens.light.surface.outline : Ui.Tokens.dark.surface.outline
   readonly property color foreground: Ui.Theme.foreground
   readonly property color mutedForeground: Ui.Theme.mutedForeground
+  readonly property color faintForeground: Ui.Theme.faintForeground
   readonly property color success: Ui.Theme.success
   readonly property color warning: Ui.Theme.warning
   readonly property color destructive: Ui.Theme.destructive

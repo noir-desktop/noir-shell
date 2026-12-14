@@ -34,6 +34,7 @@ Singleton {
     && root.dismissedHash === UpdatesLogic.setHash(root.packages)
   readonly property string activeHelper: root.helperNames.indexOf(Config.updatesAurHelper) !== -1
     ? Config.updatesAurHelper : ""
+  readonly property bool flatpakAvailable: root.helperNames.indexOf("flatpak") !== -1
   readonly property var updateCommand: UpdatesLogic.resolveUpdateCommand(
     Config.updatesUpdateCommand, { terminal: root.foundTerminal }, root.activeHelper)
   readonly property string dbPath: Quickshell.cachePath("updates-checkup-db") + "/"
