@@ -67,9 +67,12 @@ Singleton {
   property double nowMs: Date.now()
   property bool started: false
   property bool checkingCache: false
+  property bool forceRefreshPending: false
   readonly property int pollIntervalMs: Config.aiUsagePollMinutes * 60000
   readonly property bool canRefresh: started && !checkingCache
     && Object.values(providers).some(provider => isDue(provider, nowMs))
+  readonly property bool canManualRefresh: started && !checkingCache
+    && Object.values(providers).some(provider => provider.enabled && !provider.busy && nowMs >= provider.nextAllowedMs)
 
   function start(): void {
     if (started) {
@@ -135,11 +138,12 @@ Singleton {
     }));
   }
 
-  function refresh(): void {
+  function refresh(force = false): void {
     nowMs = Date.now();
-    if (!canRefresh) {
+    if (force ? !canManualRefresh : !canRefresh) {
       return;
     }
+    forceRefreshPending = force;
     checkingCache = true;
     const lock = cacheLock.createObject(root);
     lock.running = true;
@@ -147,9 +151,14 @@ Singleton {
 
   function pollDueProviders(): void {
     const now = Date.now();
+    const forced = forceRefreshPending;
+    forceRefreshPending = false;
     for (const provider of Object.values(providers)) {
       restore(provider, now);
-      if (!isDue(provider, now)) {
+      const shouldPoll = forced
+        ? provider.enabled && !provider.busy && now >= provider.nextAllowedMs
+        : isDue(provider, now);
+      if (!shouldPoll) {
         continue;
       }
 

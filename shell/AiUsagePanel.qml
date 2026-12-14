@@ -127,10 +127,10 @@ Panel {
       implicitWidth: 28
       implicitHeight: 28
       hoverEnabled: true
-      enabled: AiUsage.canRefresh && !AiUsage.busy
+      enabled: AiUsage.canManualRefresh && !AiUsage.busy
       Accessible.role: Accessible.Button
       Accessible.name: qsTr("Refresh usage")
-      onClicked: AiUsage.refresh()
+      onClicked: AiUsage.refresh(true)
 
       HoverHandler {
         cursorShape: Qt.PointingHandCursor
@@ -391,8 +391,8 @@ Panel {
         message: qsTr("%1 is not signed in").arg(root.providerId === "claude" ? qsTr("Claude") : root.providerName)
         detail: root.signInHint()
         actionLabel: qsTr("Refresh usage")
-        actionEnabled: AiUsage.canRefresh && !AiUsage.busy
-        onActionTriggered: AiUsage.refresh()
+        actionEnabled: AiUsage.canManualRefresh && !AiUsage.busy
+        onActionTriggered: AiUsage.refresh(true)
       }
 
       StateRow {
@@ -402,8 +402,8 @@ Panel {
         message: root.providerId === "codex" ? qsTr("Codex session expired") : qsTr("Claude session expired")
         detail: qsTr("Open %1 once to renew it.").arg(root.providerName)
         actionLabel: qsTr("Refresh usage")
-        actionEnabled: AiUsage.canRefresh && !AiUsage.busy
-        onActionTriggered: AiUsage.refresh()
+        actionEnabled: AiUsage.canManualRefresh && !AiUsage.busy
+        onActionTriggered: AiUsage.refresh(true)
       }
 
       StateRow {
@@ -416,8 +416,8 @@ Panel {
           : root.cliParseError ? qsTr("The CLI answered something unexpected.") : qsTr("Check the connection and try again.")
         actionLabel: qsTr("Retry usage")
         emphasizeAction: true
-        actionEnabled: AiUsage.canRefresh && !AiUsage.busy && AiUsage.nowMs >= root.provider.nextAllowedMs
-        onActionTriggered: AiUsage.refresh()
+        actionEnabled: !AiUsage.busy && AiUsage.nowMs >= root.provider.nextAllowedMs
+        onActionTriggered: AiUsage.refresh(true)
       }
 
       StateRow {
@@ -425,6 +425,9 @@ Panel {
         iconName: "audio-waveform"
         message: qsTr("Muse did not report usage")
         detail: qsTr("Muse returned no subscription allowance.")
+        actionLabel: qsTr("Refresh")
+        actionEnabled: AiUsage.canManualRefresh && !AiUsage.busy
+        onActionTriggered: AiUsage.refresh(true)
       }
 
       StateRow {
