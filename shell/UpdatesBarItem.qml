@@ -38,6 +38,13 @@ BarItem {
     updatesPanel.open = !updatesPanel.open;
   }
 
+  MouseArea {
+    anchors.fill: parent
+    acceptedButtons: Qt.MiddleButton
+    cursorShape: Qt.PointingHandCursor
+    onClicked: Updates.check()
+  }
+
   contentItem: Row {
     anchors.centerIn: parent
     spacing: 6
