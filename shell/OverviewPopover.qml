@@ -24,8 +24,33 @@ Panel {
   contentPadding: 0
   contentWidth: 720
 
+  property int initialTabIndex: 0
+
   property alias monthLabel: overview.monthLabel
   property alias tabs: tabsRow
+
+  function tabIndex(id: string): int {
+    for (let i = 0; i < tabDefs.length; i++) {
+      if (tabDefs[i].id === id) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  function openTab(id: string): void {
+    const idx = tabIndex(id);
+    if (open) {
+      if (tabsRow.currentIndex === idx) {
+        open = false;
+      } else {
+        tabsRow.currentIndex = idx;
+      }
+      return;
+    }
+    initialTabIndex = idx;
+    open = true;
+  }
 
   function registerTab(tab: var): void {
     for (let i = 0; i < tabDefs.length; i++) {
@@ -41,15 +66,18 @@ Panel {
   }
 
   function reset(): void {
-    tabsRow.currentIndex = 0;
+    tabsRow.currentIndex = initialTabIndex;
+    initialTabIndex = 0;
     overview.reset();
   }
 
   onOpenChanged: {
     if (open) {
       reset();
-      overview.playCascade();
-      Qt.callLater(overview.focusGrid);
+      if (tabsRow.currentIndex === 0) {
+        overview.playCascade();
+        Qt.callLater(overview.focusGrid);
+      }
     }
   }
 

@@ -40,6 +40,9 @@ PanelWindow {
     id: inputMask
 
     Region {
+      item: strip
+    }
+    Region {
       item: launcherItem
     }
     Region {
@@ -102,6 +105,19 @@ PanelWindow {
   property bool bluetoothSettingsError: false
   property bool sessionError: false
   property string sessionFailedAction: ""
+  property string overviewSource: ""
+
+  function openOverviewTab(tabId: string, source: string): void {
+    audioPanel.closeNow();
+    aiPanel.closeNow();
+    bluetoothPanel.closeNow();
+    sessionMenu.closeNow();
+    systemPanel.closeNow();
+    wifiPanel.closeNow();
+    overviewSource = source;
+    overview.trigger = source === "clock" ? clockItem : overviewClickAnchor;
+    overview.openTab(tabId);
+  }
 
   function sessionLabel(action: string): string {
     for (let i = 0; i < SessionLogic.ACTIONS.length; i++) {
@@ -507,20 +523,12 @@ PanelWindow {
       leftPadding: bar.vertical ? 0 : 8
       rightPadding: bar.vertical ? 0 : 8
       text: clockText
-      active: overview.open
+      active: overview.open && bar.overviewSource === "clock"
       accessibleName: clockText
       Accessible.description: overview.open
         ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(overview.monthLabel)
         : qsTr("Open the overview")
-      onClicked: {
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        sessionMenu.closeNow();
-        systemPanel.closeNow();
-        wifiPanel.closeNow();
-        overview.open = !overview.open;
-      }
+      onClicked: bar.openOverviewTab("overview", "clock")
 
       contentItem: Item {
         implicitWidth: timeLayout.implicitWidth
@@ -608,16 +616,40 @@ PanelWindow {
     trigger: metricsItem
   }
 
+  Item {
+    id: overviewClickAnchor
+
+    width: bar.vertical ? bar.width : 2
+    height: bar.vertical ? 2 : bar.height
+    visible: false
+  }
+
   OverviewPopover {
     id: overview
     barEdge: bar.edge
     trigger: clockItem
     today: clock.date
+    onOpenChanged: if (!open) bar.overviewSource = ""
   }
 
   SessionMenu {
     id: sessionMenu
     barEdge: bar.edge
     trigger: sessionItem
+  }
+
+  TapHandler {
+    acceptedButtons: Qt.RightButton | Qt.MiddleButton
+    onTapped: (eventPoint, button) => {
+      const mx = eventPoint.position.x;
+      const my = eventPoint.position.y;
+      overviewClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - overviewClickAnchor.width, mx - overviewClickAnchor.width / 2));
+      overviewClickAnchor.y = bar.vertical ? Math.max(0, Math.min(bar.height - overviewClickAnchor.height, my - overviewClickAnchor.height / 2)) : 0;
+      if (button === Qt.RightButton) {
+        bar.openOverviewTab("overview", "bar");
+      } else if (button === Qt.MiddleButton) {
+        bar.openOverviewTab("settings", "bar");
+      }
+    }
   }
 }
