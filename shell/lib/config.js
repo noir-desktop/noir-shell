@@ -278,3 +278,76 @@ function parseConfig(text) {
 function parseHeight(text) {
   return parseConfig(text).height;
 }
+
+var CONFIG_SEGMENT = /^[A-Za-z_][A-Za-z0-9_]*(?![\s\S])/;
+var FORBIDDEN_KEYS = ["__proto__", "constructor", "prototype"];
+
+function isConfigSegment(segment) {
+  return typeof segment === "string" && CONFIG_SEGMENT.test(segment) && FORBIDDEN_KEYS.indexOf(segment) === -1;
+}
+
+function isStorableValue(value) {
+  if (value === null) {
+    return true;
+  }
+  if (typeof value === "string" || typeof value === "boolean") {
+    return true;
+  }
+  if (typeof value === "number") {
+    return isFinite(value);
+  }
+  if (Array.isArray(value)) {
+    for (var i = 0; i < value.length; i++) {
+      if (!isStorableValue(value[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+// Writes one key into a config file text without touching the other keys.
+// Never overwrites text that holds invalid JSON: ok is false and the input
+// text is returned unchanged.
+function setConfigValue(text, path, value) {
+  var input = typeof text === "string" ? text : "";
+  function fail() {
+    return { ok: false, text: input };
+  }
+  if (!Array.isArray(path) || path.length === 0) {
+    return fail();
+  }
+  for (var i = 0; i < path.length; i++) {
+    if (!isConfigSegment(path[i])) {
+      return fail();
+    }
+  }
+  if (!isStorableValue(value)) {
+    return fail();
+  }
+  var root;
+  if (input === "") {
+    root = {};
+  } else {
+    try {
+      root = JSON.parse(input);
+    } catch (error) {
+      return fail();
+    }
+    if (!isPlainObject(root)) {
+      return fail();
+    }
+  }
+  var node = root;
+  for (var j = 0; j < path.length - 1; j++) {
+    if (node[path[j]] === undefined) {
+      node[path[j]] = {};
+    } else if (!isPlainObject(node[path[j]])) {
+      return fail();
+    }
+    node = node[path[j]];
+  }
+  node[path[path.length - 1]] = value;
+  return { ok: true, text: JSON.stringify(root, null, 2) + "\n" };
+}

@@ -506,4 +506,67 @@ TestCase {
     compare(bad.media, true);
     verify(!bad.valid);
   }
+
+  function test_set_config_value_adds_nested_key() {
+    const result = ConfigModule.setConfigValue('{"theme": "noir"}', ["battery", "low_warning"], 20);
+    verify(result.ok);
+    compare(result.text, '{\n  "theme": "noir",\n  "battery": {\n    "low_warning": 20\n  }\n}\n');
+  }
+
+  function test_set_config_value_updates_key() {
+    const result = ConfigModule.setConfigValue('{"bar":{"height":34,"blur":false}}', ["bar", "height"], 40);
+    verify(result.ok);
+    compare(result.text, '{\n  "bar": {\n    "height": 40,\n    "blur": false\n  }\n}\n');
+  }
+
+  function test_set_config_value_empty_starts_from_object() {
+    const result = ConfigModule.setConfigValue("", ["theme"], "sunrise");
+    verify(result.ok);
+    compare(result.text, '{\n  "theme": "sunrise"\n}\n');
+  }
+
+  function test_set_config_value_rejects_bad_input() {
+    for (const text of ["{", "[]", '{"bar":5}']) {
+      const path = text === '{"bar":5}' ? ["bar", "height"] : ["theme"];
+      const result = ConfigModule.setConfigValue(text, path, "x");
+      verify(!result.ok);
+      compare(result.text, text);
+    }
+    const emptyPath = ConfigModule.setConfigValue("{}", [], "x");
+    verify(!emptyPath.ok);
+    compare(emptyPath.text, "{}");
+    const badPath = ConfigModule.setConfigValue("{}", "theme", "x");
+    verify(!badPath.ok);
+    compare(badPath.text, "{}");
+  }
+
+  function test_set_config_value_rejects_bad_segments() {
+    for (const segment of ["__proto__", "constructor", "prototype", "1a", "a-b", ""]) {
+      const result = ConfigModule.setConfigValue("{}", [segment], "x");
+      verify(!result.ok);
+      compare(result.text, "{}");
+    }
+    const upper = ConfigModule.setConfigValue("{}", ["A"], 1);
+    verify(upper.ok);
+    compare(upper.text, '{\n  "A": 1\n}\n');
+  }
+
+  function test_set_config_value_rejects_bad_values() {
+    const bad = [undefined, NaN, Infinity, function () {}, {}];
+    for (const value of bad) {
+      const result = ConfigModule.setConfigValue("{}", ["k"], value);
+      verify(!result.ok);
+      compare(result.text, "{}");
+    }
+    const nested = ConfigModule.setConfigValue("{}", ["k"], [1, undefined]);
+    verify(!nested.ok);
+    compare(nested.text, "{}");
+  }
+
+  function test_set_config_value_accepts_values() {
+    for (const value of ["x", 20, true, null, [1, "a", null]]) {
+      const result = ConfigModule.setConfigValue("{}", ["k"], value);
+      verify(result.ok);
+    }
+  }
 }
