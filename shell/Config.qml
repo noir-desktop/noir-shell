@@ -22,6 +22,8 @@ Singleton {
   readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand
   readonly property list<string> bluetoothSettingsCommand: settings.bluetoothSettingsCommand
   readonly property var sessionCommands: settings.sessionCommands
+  readonly property int aiUsagePollMinutes: settings.aiUsagePollMinutes
+  readonly property string aiUsageClaudeUserAgent: settings.aiUsageClaudeUserAgent
 
   FileView {
     id: source

@@ -12,6 +12,11 @@ var DEFAULT_BLUR = true;
 var DEFAULT_LAUNCHER_COMMAND = ["noir-launcher-toggle"];
 var DEFAULT_AUDIO_SETTINGS_COMMAND = ["pavucontrol"];
 var DEFAULT_BLUETOOTH_SETTINGS_COMMAND = ["blueman-manager"];
+var DEFAULT_AI_USAGE_POLL_MINUTES = 5;
+var MIN_AI_USAGE_POLL_MINUTES = 2;
+var MAX_AI_USAGE_POLL_MINUTES = 60;
+var DEFAULT_CLAUDE_USER_AGENT = "claude-cli/2.1.281 (external, cli)";
+var MAX_USER_AGENT_LENGTH = 200;
 
 function isCommand(value) {
   if (!Array.isArray(value) || value.length === 0) {
@@ -59,6 +64,26 @@ function isBoolean(value) {
   return typeof value === "boolean";
 }
 
+function isPollMinutes(value) {
+  return Number.isInteger(value) && value >= MIN_AI_USAGE_POLL_MINUTES && value <= MAX_AI_USAGE_POLL_MINUTES;
+}
+
+function isUserAgent(value) {
+  if (typeof value !== "string" || value === "" || value.length > MAX_USER_AGENT_LENGTH) {
+    return false;
+  }
+  if (value.indexOf('"') !== -1 || value.indexOf("\\") !== -1) {
+    return false;
+  }
+  for (var i = 0; i < value.length; i++) {
+    var code = value.charCodeAt(i);
+    if (code < 32 || code > 126) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function isMotionSpeed(value) {
   return typeof value === "number" && isFinite(value) && value >= 0 && value <= 3;
 }
@@ -100,6 +125,8 @@ function defaultSettings(valid, themeValid) {
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
     bluetoothSettingsCommand: DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(),
     sessionCommands: SessionLogic.defaultCommands(),
+    aiUsagePollMinutes: DEFAULT_AI_USAGE_POLL_MINUTES,
+    aiUsageClaudeUserAgent: DEFAULT_CLAUDE_USER_AGENT,
     valid: valid,
     themeValid: themeValid
   };
@@ -130,6 +157,9 @@ function parseConfig(text) {
   const bluetoothValid = parsed.bluetooth === undefined || isPlainObject(parsed.bluetooth);
   const bluetoothSettingsCommand = validated(bluetoothValid ? parsed.bluetooth?.settings_command : undefined, DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(), isCommand);
   const sessionResult = SessionLogic.parseSessionCommands(parsed.session);
+  const aiUsageValid = parsed.ai_usage === undefined || isPlainObject(parsed.ai_usage);
+  const pollMinutes = validated(aiUsageValid ? parsed.ai_usage?.poll_minutes : undefined, DEFAULT_AI_USAGE_POLL_MINUTES, isPollMinutes);
+  const claudeUserAgent = validated(aiUsageValid ? parsed.ai_usage?.claude_user_agent : undefined, DEFAULT_CLAUDE_USER_AGENT, isUserAgent);
   return {
     height: height.value,
     theme: theme.value,
@@ -140,7 +170,9 @@ function parseConfig(text) {
     audioSettingsCommand: audioSettingsCommand.value,
     bluetoothSettingsCommand: bluetoothSettingsCommand.value,
     sessionCommands: sessionResult.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid,
+    aiUsagePollMinutes: pollMinutes.value,
+    aiUsageClaudeUserAgent: claudeUserAgent.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid && aiUsageValid && pollMinutes.valid && claudeUserAgent.valid,
     themeValid: theme.valid
   };
 }
