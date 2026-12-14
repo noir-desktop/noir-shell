@@ -70,6 +70,7 @@ BarItem {
     overview.closeNow();
     audioPanel.closeNow();
     bluetoothPanel.closeNow();
+    brightnessPanel.closeNow();
     wifiPanel.closeNow();
     sessionMenu.closeNow();
     systemPanel.closeNow();
