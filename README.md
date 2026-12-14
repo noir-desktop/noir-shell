@@ -1,6 +1,6 @@
 # noir-shell
 
-Opening a terminal to check Claude Code usage interrupts work in Umbriel. The maintainer wanted the usage and reset time next to the clock and system controls he already uses.
+Umbriel users need to check network, audio and system state without leaving their workspace. The maintainer wanted a smaller set of controls after the Noctalia interface changed.
 
 noir-shell is a small Wayland desktop shell for Umbriel, built with Quickshell.
 
@@ -88,11 +88,17 @@ Run any `tests/tst_*.qml` the same way. `qmltestrunner` comes with Qt 6 declarat
 
 ## Roadmap
 
-Planned surfaces include the Wi-Fi panel and notifications. Follow progress in the [issues](https://github.com/noir-desktop/noir-shell/issues). The surfaces that exist today are the only ones this README documents.
+Planned surfaces include notifications. Follow progress in the [issues](https://github.com/noir-desktop/noir-shell/issues). The surfaces that exist today are the only ones this README documents.
 
 ## Security
 
-The shell opens no network listeners. It reads the system clock and the files above (`config.json` and the theme files), plus `/proc/stat`, `/proc/meminfo`, `/proc/net/dev` and `/proc/uptime` for the system values, the CPU temperature sensor under `/sys/class/hwmon/`, and the user's `~/.face` avatar image in the Overview profile card, talks to PipeWire (through the Quickshell PipeWire module) for audio devices and streams, talks to BlueZ (through the Quickshell Bluetooth module) for the radio state, discovery and device connect, disconnect and pair actions, and talks to the Wayland compositor through layer-shell windows. It runs `df -B1 --output=used,size /` for disk use and `ps -eo comm=,pcpu= --sort=-pcpu` for the top processes, both with fixed arguments and no shell; `ps` runs only while the System panel is open. It runs the configured `launcher.command`, `audio.settings_command` or `bluetooth.settings_command` through `setsid` when activated, with fixed arguments and no shell. It runs the five configured `session.commands.*` commands (fixed arguments, no shell) only when a session menu row is activated. Planned panels will use additional local D-Bus services, and this section will document each one before it ships.
+The shell opens no network listeners. It talks to the Wayland compositor through layer-shell windows. It uses the local PipeWire service for audio and BlueZ for Bluetooth discovery, pairing and connections.
+
+The shell reads its configuration, themes, the system clock and `~/.face`. It reads system metrics from `/proc/stat`, `/proc/meminfo`, `/proc/net/dev`, `/proc/uptime` and the CPU temperature sensor under `/sys/class/hwmon/`.
+
+For disk use it runs `df -B1 --output=used,size /`. For top processes it runs `ps -eo comm=,pcpu= --sort=-pcpu` while the System panel is open. Both use fixed arguments with no shell.
+
+The launcher and the Audio and Bluetooth settings buttons run their configured commands through `setsid`, with fixed arguments and no shell. Each session menu row runs its configured `session.commands.*` command only on activation.
 
 The AI usage service calls `api.anthropic.com` over HTTPS every `ai_usage.poll_minutes` minutes and on manual refresh. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`.
 
