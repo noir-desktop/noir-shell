@@ -100,6 +100,108 @@ TestCase {
     verify(!result.valid);
   }
 
+  function test_motion_defaults() {
+    for (const input of [undefined, "", "{}", '{"bar":{"height":48}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.motion.reduce, false);
+      compare(result.motion.speed, 1);
+      for (const surface of ["bar", "panel", "popover", "notification", "osd"]) {
+        compare(result.motion.surfaces[surface], 1);
+      }
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_motion_combined_speed() {
+    const result = ConfigModule.parseConfig('{"motion":{"speed":2,"surfaces":{"panel":0.5}}}');
+    compare(result.motion.speed, 2);
+    compare(result.motion.surfaces.panel, 0.5);
+    verify(result.valid);
+  }
+
+  function test_motion_invalid_marks_invalid() {
+    for (const motion of ['"yes"', '{"reduce":"yes"}', '{"speed":"fast"}', '{"speed":-1}', '{"speed":4}', '{"surfaces":{"panel":-1}}', '{"surfaces":{"panel":5}}']) {
+      const result = ConfigModule.parseConfig('{"motion":' + motion + ',"bar":{"height":48}}');
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+    // Bad surface entry resets only that entry.
+    const partial = ConfigModule.parseConfig('{"motion":{"surfaces":{"panel":"fast","bar":2}}}');
+    compare(partial.motion.surfaces.panel, 1);
+    compare(partial.motion.surfaces.bar, 2);
+    verify(!partial.valid);
+    // Unknown surfaces are ignored without marking invalid.
+    const unknown = ConfigModule.parseConfig('{"motion":{"surfaces":{"toast":2}}}');
+    compare(unknown.motion.surfaces.bar, 1);
+    verify(unknown.valid);
+    verify(!ConfigModule.parseConfig('{"motion":"x"}').valid);
+  }
+
+  function test_motion_early_returns_carry_defaults() {
+    for (const input of ["not json", "[]", "null"]) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.motion.reduce, false);
+      compare(result.motion.speed, 1);
+      compare(result.motion.surfaces.panel, 1);
+    }
+  }
+
+  function test_blur_defaults_to_true() {
+    for (const input of [undefined, "", "{}", '{"bar":{"height":40}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.blur, true);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+    verify(ConfigModule.parseConfig('{"bar":{"height":40}}').valid);
+  }
+
+  function test_blur_false_is_valid() {
+    const result = ConfigModule.parseConfig('{"bar":{"blur":false}}');
+    compare(result.blur, false);
+    verify(result.valid);
+  }
+
+  function test_blur_invalid_falls_back() {
+    for (const blur of ['"no"', "0", "1", "null", "[]"]) {
+      const result = ConfigModule.parseConfig('{"bar":{"blur":' + blur + ',"height":48}}');
+      compare(result.blur, true);
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+  }
+
+  function test_launcher_command_defaults() {
+    for (const input of [undefined, "", "{}", '{"launcher":{}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.launcherCommand, ["noir-launcher-toggle"]);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_launcher_command_custom() {
+    const result = ConfigModule.parseConfig('{"launcher":{"command":["fuzzel","--dmenu"]}}');
+    compare(result.launcherCommand, ["fuzzel", "--dmenu"]);
+    verify(result.valid);
+  }
+
+  function test_launcher_command_invalid_falls_back() {
+    for (const command of ['"fuzzel"', "[]", '["ok", 3]', '["ok", ""]', '"x"']) {
+      const text = command === '"x"'
+        ? '{"launcher":"x","bar":{"height":48}}'
+        : '{"launcher":{"command":' + command + '},"bar":{"height":48}}';
+      const result = ConfigModule.parseConfig(text);
+      compare(result.launcherCommand, ["noir-launcher-toggle"]);
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+  }
+
+  function test_launcher_command_early_returns_carry_default() {
+    for (const input of ["not json", "[]", "null"]) {
+      compare(ConfigModule.parseConfig(input).launcherCommand, ["noir-launcher-toggle"]);
+    }
+  }
+
   function test_invalid_theme_preserves_height() {
     for (const theme of ["../secret", "a/b", "", "Noir", 3, "a".repeat(65), "noir\n"]) {
       const result = ConfigModule.parseConfig(JSON.stringify({ theme, bar: { height: 48 } }));

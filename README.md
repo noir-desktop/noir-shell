@@ -33,9 +33,25 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | Key | Default | Meaning |
 |---|---|---|
 | `bar.height` | `34` | Bar height in pixels |
+| `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
+| `launcher.command` | `["noir-launcher-toggle"]` | Launcher command, a non-empty array of strings, run when the launcher button is activated |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config |
 
 Two themes ship today: `noir` (dark) and `noir-light`.
+
+### Blur
+
+The bar draws its strip with the background color at 50% opacity, and Umbriel blurs the wallpaper behind it. The shell sets the layer namespace `noir-shell-bar`; add this rule to the Umbriel config so the blur applies (the popups of the bar blur too):
+
+```toml
+[[layer_rule]]
+match.namespace = "^noir-shell-bar$"
+blur = true
+blur_ignore_alpha = 0.3
+blur_popups = true
+```
+
+`blur_ignore_alpha` must stay below `0.5`, or the 50% strip is skipped. Adjust it by eye for the wallpaper. With `"bar": { "blur": false }` the strip is the opaque background color and no rule is needed.
 
 ## Development
 
@@ -51,7 +67,7 @@ Planned surfaces include system panels (Wi-Fi, Bluetooth, audio), notifications 
 
 ## Security
 
-The shell opens no network listeners and runs no external commands. It reads only the system clock and the files above (`config.json` and the theme files) and talks to the Wayland compositor through layer-shell windows. Planned panels will use local D-Bus services, and this section will document each one before it ships.
+The shell opens no network listeners. It reads only the system clock and the files above (`config.json` and the theme files) and talks to the Wayland compositor through layer-shell windows. It runs the configured launcher command when the launcher button is activated, with fixed arguments and no shell. Planned panels will use local D-Bus services, and this section will document each one before it ships.
 
 ## Contributing
 

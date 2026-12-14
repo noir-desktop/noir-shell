@@ -1,11 +1,12 @@
 import QtQuick
-import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "lib/calendar.js" as CalendarLogic
 
 // Bottom bar for one screen. It reserves its height through the layer-shell
-// exclusive zone (F1).
+// exclusive zone (F1). Every later row adds its item to one group and one
+// child Region to the input mask.
 PanelWindow {
   id: bar
 
@@ -19,13 +20,45 @@ PanelWindow {
   }
   implicitHeight: Config.barHeight
   exclusiveZone: Config.barHeight
-  color: Theme.background
+  color: "transparent"
+  WlrLayershell.namespace: "noir-shell-bar"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-  mask: Region { item: clockButton }
+  // Every new interactive item adds one child Region.
+  mask: Region {
+    id: inputMask
+
+    Region {
+      item: launcherItem
+    }
+    Region {
+      item: clockItem
+    }
+  }
+
+  readonly property real glassAlpha: 0.5
 
   Component.onCompleted: {
     console.log("noir-shell: bar on " + modelData.name + " height=" + bar.implicitHeight + " zone=" + bar.exclusiveZone);
-    console.log("noir-shell: clock " + clockButton.text);
+    console.log("noir-shell: bar surface blur=" + Config.barBlur + " alpha=" + (Config.barBlur ? glassAlpha : 1) + " namespace=noir-shell-bar");
+    console.log("noir-shell: input regions " + inputMask.regions.length);
+    console.log("noir-shell: clock " + clockItem.text);
+  }
+
+  Rectangle {
+    id: strip
+
+    anchors.fill: parent
+    color: Config.barBlur ? Qt.alpha(Theme.background, glassAlpha) : Theme.background
+  }
+
+  Rectangle {
+    id: topBorder
+
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 1
+    color: Theme.border
   }
 
   SystemClock {
@@ -33,43 +66,85 @@ PanelWindow {
     precision: SystemClock.Minutes
   }
 
-  Controls.AbstractButton {
-    id: clockButton
+  property bool launcherError: false
+
+  Connections {
+    target: Launcher
+    function onFailed(program: string): void {
+      bar.launcherError = true;
+      errorClearTimer.restart();
+    }
+    function onSucceeded(): void {
+      bar.launcherError = false;
+    }
+  }
+
+  Timer {
+    id: errorClearTimer
+
+    interval: 2000
+    repeat: false
+    onTriggered: bar.launcherError = false
+  }
+
+  RowLayout {
+    id: leftGroup
+
+    anchors.left: parent.left
+    anchors.leftMargin: 8
+    anchors.verticalCenter: parent.verticalCenter
+    height: parent.height
+    spacing: 12
+
+    BarItem {
+      id: launcherItem
+
+      Layout.preferredWidth: 28
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignVCenter
+      iconName: "layout-grid"
+      accent: true
+      error: bar.launcherError
+      accessibleName: "Launcher"
+      Accessible.description: bar.launcherError ? qsTr("The launcher could not start") : qsTr("Open the launcher")
+      onClicked: Launcher.run()
+    }
+  }
+
+  RowLayout {
+    id: centerGroup
+
+    anchors.centerIn: parent
+    height: parent.height
+    spacing: 12
+  }
+
+  RowLayout {
+    id: rightGroup
+
     anchors.right: parent.right
     anchors.rightMargin: 8
     anchors.verticalCenter: parent.verticalCenter
     height: parent.height
-    implicitWidth: implicitContentWidth + leftPadding + rightPadding
-    leftPadding: 4
-    rightPadding: 4
-    hoverEnabled: true
-    font.family: "Inter"
-    font.pixelSize: 13
-    text: CalendarLogic.formatClock(clock.date, Qt.locale())
-    Accessible.description: calendar.visible
-      ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(calendar.monthLabel)
-      : qsTr("Open the monthly calendar")
-    onClicked: calendar.visible = !calendar.visible
+    spacing: 12
 
-    contentItem: Text {
-      color: Theme.foreground
-      font: clockButton.font
-      text: clockButton.text
-      verticalAlignment: Text.AlignVCenter
-    }
+    BarItem {
+      id: clockItem
 
-    background: Rectangle {
-      radius: 6
-      color: clockButton.down ? Theme.border
-        : clockButton.hovered || calendar.visible ? Theme.surface : "transparent"
-      border.width: clockButton.visualFocus ? 1 : 0
-      border.color: Theme.primary
+      Layout.fillHeight: true
+      text: CalendarLogic.formatClock(clock.date, Qt.locale())
+      active: calendar.open
+      accessibleName: CalendarLogic.formatClock(clock.date, Qt.locale())
+      Accessible.description: calendar.open
+        ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(calendar.monthLabel)
+        : qsTr("Open the monthly calendar")
+      onClicked: calendar.open = !calendar.open
     }
   }
 
   Calendar {
     id: calendar
-    trigger: clockButton
+    trigger: clockItem
     today: clock.date
   }
 }

@@ -5,6 +5,30 @@ var MIN_HEIGHT = 16;
 var MAX_HEIGHT = 120;
 var DEFAULT_THEME = "noir";
 var THEME_NAME = /^[a-z0-9][a-z0-9_-]{0,63}(?![\s\S])/;
+var MOTION_SURFACES = ["bar", "panel", "popover", "notification", "osd"];
+var DEFAULT_MOTION_SPEED = 1;
+var DEFAULT_BLUR = true;
+var DEFAULT_LAUNCHER_COMMAND = ["noir-launcher-toggle"];
+
+function isLauncherCommand(value) {
+  if (!Array.isArray(value) || value.length === 0) {
+    return false;
+  }
+  for (var i = 0; i < value.length; i++) {
+    if (typeof value[i] !== "string" || value[i] === "") {
+      return false;
+    }
+  }
+  return true;
+}
+
+function defaultMotion() {
+  var surfaces = {};
+  for (var i = 0; i < MOTION_SURFACES.length; i++) {
+    surfaces[MOTION_SURFACES[i]] = DEFAULT_MOTION_SPEED;
+  }
+  return { reduce: false, speed: DEFAULT_MOTION_SPEED, surfaces: surfaces };
+}
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -28,25 +52,78 @@ function isThemeName(value) {
   return typeof value === "string" && THEME_NAME.test(value);
 }
 
+function isBoolean(value) {
+  return typeof value === "boolean";
+}
+
+function isMotionSpeed(value) {
+  return typeof value === "number" && isFinite(value) && value >= 0 && value <= 3;
+}
+
+function parseMotion(raw) {
+  if (raw === undefined) {
+    return { value: defaultMotion(), valid: true };
+  }
+  if (!isPlainObject(raw)) {
+    return { value: defaultMotion(), valid: false };
+  }
+  var reduce = validated(raw.reduce, false, isBoolean);
+  var speed = validated(raw.speed, DEFAULT_MOTION_SPEED, isMotionSpeed);
+  var surfacesRaw = raw.surfaces;
+  var surfacesValid = surfacesRaw === undefined || isPlainObject(surfacesRaw);
+  var surfaces = {};
+  var surfacesOk = surfacesValid;
+  for (var i = 0; i < MOTION_SURFACES.length; i++) {
+    var name = MOTION_SURFACES[i];
+    var entry = validated(surfacesValid ? (surfacesRaw || {})[name] : undefined, DEFAULT_MOTION_SPEED, isMotionSpeed);
+    surfaces[name] = entry.value;
+    surfacesOk = surfacesOk && entry.valid;
+  }
+  // Unknown surface names are ignored without marking the config invalid.
+  return {
+    value: { reduce: reduce.value, speed: speed.value, surfaces: surfaces },
+    valid: reduce.valid && speed.valid && surfacesOk
+  };
+}
+
+function defaultSettings(valid, themeValid) {
+  return {
+    height: DEFAULT_HEIGHT,
+    theme: DEFAULT_THEME,
+    motion: defaultMotion(),
+    blur: DEFAULT_BLUR,
+    launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
+    valid: valid,
+    themeValid: themeValid
+  };
+}
+
 function parseConfig(text) {
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch (error) {
     const missing = text === undefined || text === null || text === "";
-    return { height: DEFAULT_HEIGHT, theme: DEFAULT_THEME, valid: false, themeValid: missing };
+    return defaultSettings(false, missing);
   }
   if (!isPlainObject(parsed)) {
-    return { height: DEFAULT_HEIGHT, theme: DEFAULT_THEME, valid: false, themeValid: false };
+    return defaultSettings(false, false);
   }
 
   const barValid = parsed.bar === undefined || isPlainObject(parsed.bar);
   const height = validated(barValid ? parsed.bar?.height : undefined, DEFAULT_HEIGHT, isBarHeight);
   const theme = validated(parsed.theme, DEFAULT_THEME, isThemeName);
+  const motion = parseMotion(parsed.motion);
+  const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
+  const launcherValid = parsed.launcher === undefined || isPlainObject(parsed.launcher);
+  const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isLauncherCommand);
   return {
     height: height.value,
     theme: theme.value,
-    valid: barValid && height.valid && theme.valid,
+    motion: motion.value,
+    blur: blur.value,
+    launcherCommand: launcherCommand.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid,
     themeValid: theme.valid
   };
 }

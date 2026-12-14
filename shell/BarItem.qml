@@ -1,0 +1,107 @@
+import QtQuick
+import QtQuick.Controls as Controls
+
+// One bar item with the Paper states: neutral tint on hover, border fill
+// while pressed, amber tint while its panel is open, a 2 px focus ring and
+// an optional unread dot.
+Controls.AbstractButton {
+  id: root
+
+  property string iconName: ""
+  property bool active: false
+  property bool badge: false
+  property bool accent: false
+  property bool error: false
+  property string accessibleName: text
+
+  leftPadding: 8
+  rightPadding: 8
+  topPadding: 0
+  bottomPadding: 0
+  implicitHeight: 24
+  implicitWidth: implicitContentWidth + leftPadding + rightPadding
+  hoverEnabled: true
+  font.family: "Inter"
+  font.pixelSize: 13
+
+  Accessible.name: accessibleName
+  Accessible.description: ""
+  Accessible.role: Accessible.Button
+
+  // AbstractButton answers Space on its own; Enter needs a handler.
+  Keys.onPressed: event => {
+    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+      root.clicked();
+      event.accepted = true;
+    }
+  }
+
+  contentItem: Row {
+    anchors.centerIn: parent
+    spacing: 6
+
+    Item {
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.iconName !== ""
+      width: 16
+      height: 16
+
+      Icon {
+        id: glyph
+
+        anchors.fill: parent
+        name: root.iconName
+        tint: Theme.foreground
+      }
+
+      Rectangle {
+        visible: root.badge
+        width: 6
+        height: 6
+        radius: 3
+        color: Theme.primary
+        anchors.top: parent.top
+        anchors.right: parent.right
+      }
+    }
+
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.text !== ""
+      color: Theme.foreground
+      font: root.font
+      text: root.text
+      verticalAlignment: Text.AlignVCenter
+    }
+  }
+
+  background: Rectangle {
+    radius: root.accent ? root.height / 2 : 6
+    color: root.down ? Theme.border : root.hovered ? Theme.surface : (root.active || root.accent) ? Qt.alpha(Theme.primary, 0.2) : "transparent"
+    border.width: root.visualFocus && !root.error ? 2 : 0
+    border.color: Theme.primary
+
+    Behavior on color {
+      enabled: Motion.speed("bar") !== 0
+      ColorAnimation {
+        duration: Motion.duration(Motion.blendMs, "bar")
+      }
+    }
+  }
+
+  Rectangle {
+    anchors.fill: parent
+    radius: root.accent ? root.height / 2 : 6
+    color: "transparent"
+    border.width: root.error ? 2 : 0
+    border.color: Theme.destructive
+    opacity: root.error ? 1 : 0
+
+    Behavior on opacity {
+      enabled: Motion.speed("panel") !== 0
+      NumberAnimation {
+        duration: Motion.duration(Motion.blendMs, "panel")
+      }
+    }
+  }
+}

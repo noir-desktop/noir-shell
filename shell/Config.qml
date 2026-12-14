@@ -15,6 +15,9 @@ Singleton {
   readonly property var settings: loadConfig()
   readonly property int barHeight: settings.height
   readonly property string theme: settings.theme
+  readonly property var motion: settings.motion
+  readonly property bool barBlur: settings.blur
+  readonly property list<string> launcherCommand: settings.launcherCommand
 
   FileView {
     id: source
