@@ -95,6 +95,7 @@ function defaultSettings(valid, themeValid) {
     theme: DEFAULT_THEME,
     motion: defaultMotion(),
     blur: DEFAULT_BLUR,
+    metrics: true,
     launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
     bluetoothSettingsCommand: DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(),
@@ -121,6 +122,7 @@ function parseConfig(text) {
   const theme = validated(parsed.theme, DEFAULT_THEME, isThemeName);
   const motion = parseMotion(parsed.motion);
   const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
+  const metrics = validated(barValid ? parsed.bar?.metrics : undefined, true, isBoolean);
   const launcherValid = parsed.launcher === undefined || isPlainObject(parsed.launcher);
   const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isCommand);
   const audioValid = parsed.audio === undefined || isPlainObject(parsed.audio);
@@ -133,11 +135,12 @@ function parseConfig(text) {
     theme: theme.value,
     motion: motion.value,
     blur: blur.value,
+    metrics: metrics.value,
     launcherCommand: launcherCommand.value,
     audioSettingsCommand: audioSettingsCommand.value,
     bluetoothSettingsCommand: bluetoothSettingsCommand.value,
     sessionCommands: sessionResult.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid,
     themeValid: theme.valid
   };
 }

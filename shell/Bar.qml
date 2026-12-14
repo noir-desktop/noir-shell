@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
 import "lib/bluetooth.js" as BluetoothLogic
+import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
 import "lib/session.js" as SessionLogic
 
@@ -35,6 +36,9 @@ PanelWindow {
 
     Region {
       item: launcherItem
+    }
+    Region {
+      item: metricsItem
     }
     Region {
       item: bluetoothItem
@@ -206,6 +210,92 @@ PanelWindow {
     anchors.centerIn: parent
     height: parent.height
     spacing: 12
+
+    BarItem {
+      id: metricsItem
+
+      visible: bar.width >= 1400 && Config.barMetrics && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
+      Layout.alignment: Qt.AlignVCenter
+      accessibleName: "System"
+      Accessible.description: {
+        const parts = [];
+        if (Metrics.cpu !== null) {
+          parts.push(qsTr("CPU %1 percent").arg(Metrics.cpu));
+        }
+        if (Metrics.memory !== null) {
+          parts.push(qsTr("%1 memory used").arg(MetricsLogic.formatBytes(Metrics.memory.used)));
+        }
+        if (Metrics.network !== null) {
+          parts.push(qsTr("%1 download").arg(MetricsLogic.formatRate(Metrics.network.down)));
+        }
+        return parts.join(", ");
+      }
+
+      contentItem: Row {
+        anchors.centerIn: parent
+        spacing: 12
+
+        Row {
+          visible: Metrics.cpu !== null
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 6
+
+          Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            name: "cpu"
+            tint: Theme.foreground
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            color: Theme.foreground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 13
+            text: Metrics.cpu !== null ? Metrics.cpu + "%" : ""
+          }
+        }
+
+        Row {
+          visible: Metrics.memory !== null
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 6
+
+          Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            name: "memory-stick"
+            tint: Theme.foreground
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            color: Theme.foreground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 13
+            text: Metrics.memory !== null ? MetricsLogic.formatBytes(Metrics.memory.used) : ""
+          }
+        }
+
+        Row {
+          visible: Metrics.network !== null
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 6
+
+          Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            name: "arrow-down-up"
+            tint: Theme.foreground
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            color: Theme.foreground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 13
+            text: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) : ""
+          }
+        }
+      }
+    }
   }
 
   RowLayout {

@@ -266,6 +266,29 @@ TestCase {
     }
   }
 
+  function test_bar_metrics_defaults_to_true() {
+    for (const input of [undefined, "", "{}", '{"bar":{}}', '{"bar":{"height":48}}']) {
+      compare(ConfigModule.parseConfig(input).metrics, true);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+    verify(ConfigModule.parseConfig('{"bar":{"height":48}}').valid);
+  }
+
+  function test_bar_metrics_false_is_valid() {
+    const result = ConfigModule.parseConfig('{"bar":{"metrics":false}}');
+    compare(result.metrics, false);
+    verify(result.valid);
+  }
+
+  function test_bar_metrics_invalid_falls_back() {
+    for (const metrics of ['"yes"', "0", "1", "null", "[]"]) {
+      const result = ConfigModule.parseConfig('{"bar":{"metrics":' + metrics + ',"height":48}}');
+      compare(result.metrics, true);
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+  }
+
   function test_bluetooth_settings_command_non_object_key_is_invalid() {
     const result = ConfigModule.parseConfig('{"bluetooth":[],"bar":{"height":48}}');
     compare(result.bluetoothSettingsCommand, ["blueman-manager"]);

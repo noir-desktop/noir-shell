@@ -17,6 +17,7 @@ Singleton {
   readonly property string theme: settings.theme
   readonly property var motion: settings.motion
   readonly property bool barBlur: settings.blur
+  readonly property bool barMetrics: settings.metrics
   readonly property list<string> launcherCommand: settings.launcherCommand
   readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand
   readonly property list<string> bluetoothSettingsCommand: settings.bluetoothSettingsCommand
