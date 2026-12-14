@@ -108,7 +108,10 @@ Item {
           Accessible.name: modelData.label
           Accessible.checked: checked
 
-          onClicked: host.currentId = modelData.id
+          onClicked: {
+            host.currentId = modelData.id;
+            checked = Qt.binding(() => modelData.id === host.currentId);
+          }
 
           HoverHandler {
             cursorShape: Qt.PointingHandCursor
@@ -118,6 +121,9 @@ Item {
             if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
               event.accepted = true;
               host.focusItem(SettingsLogic.nextIndex(index, event.key === Qt.Key_Down ? 1 : -1, host.ordered.length));
+            } else if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
+              event.accepted = true;
+              host.currentId = modelData.id;
             }
           }
 
@@ -204,7 +210,10 @@ Item {
           Accessible.name: modelData.label
           Accessible.checked: checked
 
-          onClicked: host.currentId = modelData.id
+          onClicked: {
+            host.currentId = modelData.id;
+            checked = Qt.binding(() => modelData.id === host.currentId);
+          }
 
           HoverHandler {
             cursorShape: Qt.PointingHandCursor
@@ -214,6 +223,9 @@ Item {
             if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
               event.accepted = true;
               host.focusItem(SettingsLogic.nextIndex(globalIndex, event.key === Qt.Key_Down ? 1 : -1, host.ordered.length));
+            } else if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
+              event.accepted = true;
+              host.currentId = modelData.id;
             }
           }
 
