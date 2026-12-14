@@ -8,6 +8,7 @@ Controls.AbstractButton {
   id: root
 
   property string iconName: ""
+  property color iconTint: Theme.foreground
   property bool active: false
   property bool badge: false
   property bool accent: false
@@ -51,7 +52,7 @@ Controls.AbstractButton {
 
         anchors.fill: parent
         name: root.iconName
-        tint: Theme.foreground
+        tint: root.iconTint
       }
 
       Rectangle {

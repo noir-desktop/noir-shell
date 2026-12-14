@@ -5,7 +5,7 @@ import Quickshell
 // One shared anchored panel. It opens upward from its trigger item with a
 // spring entry (a slight overshoot) and closes at the same pace without one.
 // Escape closes it; other keys reach handleKey, which the content overrides.
-PopupWindow {
+QtObject {
   id: root
 
   required property Item trigger
@@ -14,7 +14,10 @@ PopupWindow {
   property string title: ""
   property int contentWidth: 280
   property Component trailing
+  property alias visible: popup.visible
   default property alias content: contentSlot.data
+  readonly property bool topEdge: Quickshell.env("NOIR_SHELL_BAR_EDGE") === "top"
+  readonly property real startY: topEdge ? -Motion.riseDistance : Motion.riseDistance
 
   function handleKey(event: var): void {
   }
@@ -59,7 +62,7 @@ PopupWindow {
     if (speed === 0) {
       finishHide();
     } else {
-      exitRise.to = Motion.riseDistance;
+      exitRise.to = root.startY;
       exitRise.restart();
       fade.to = 0;
       fade.duration = Motion.duration(Motion.blendMs, "panel");
@@ -67,29 +70,44 @@ PopupWindow {
     }
   }
 
-  function finishHide(): void {
-    contentBox.y = Motion.riseDistance;
-    contentBox.opacity = 0;
+  function closeNow(): void {
+    if (!open && !popup.visible) {
+      return;
+    }
+    entryRise.stop();
+    exitRise.stop();
+    fade.stop();
+    const wasVisible = popup.visible;
     priv.closing = false;
-    visible = false;
-    logClosed();
-    trigger.forceActiveFocus(Qt.PopupFocusReason);
+    contentBox.y = root.startY;
+    contentBox.opacity = 0;
+    popup.visible = false;
+    open = false;
+    if (wasVisible) {
+      logClosed();
+    }
   }
 
-  anchor.item: trigger
-  anchor.edges: Edges.Top | Edges.Right
-  anchor.gravity: Edges.Top | Edges.Left
-  anchor.adjustment: PopupAdjustment.Slide
-  color: "transparent"
-  visible: false
-  grabFocus: true
+  function finishHide(): void {
+    contentBox.y = root.startY;
+    contentBox.opacity = 0;
+    priv.closing = false;
+    popup.visible = false;
+    logClosed();
+    root.trigger.forceActiveFocus(Qt.PopupFocusReason);
+  }
 
-  implicitWidth: frame.implicitWidth + 48
-  implicitHeight: frame.implicitHeight + 56
+  onOpenChanged: {
+    if (open) {
+      priv.closing = false;
+      popup.visible = true;
+      animateShow();
+    } else if (popup.visible) {
+      animateHide();
+    }
+  }
 
-  // Internal objects stay out of the default content slot: only the
-  // content assigned by the panel user lands in contentSlot.
-  data: [
+  property list<QtObject> _internals: [
     QtObject {
       id: priv
 
@@ -112,7 +130,7 @@ PopupWindow {
       target: contentBox
       property: "y"
       spring: Motion.stiffness
-      damping: 2 * Math.sqrt(Motion.stiffness * Motion.mass)
+      damping: 1.0
       mass: Motion.mass
     },
 
@@ -122,6 +140,7 @@ PopupWindow {
       target: contentBox
       property: "opacity"
       duration: Motion.blendMs
+      alwaysRunToEnd: true
       onStopped: {
         if (priv.closing && !root.open) {
           root.finishHide();
@@ -129,18 +148,45 @@ PopupWindow {
       }
     },
 
+    PopupWindow {
+      id: popup
+
+    anchor.item: root.trigger
+    anchor.edges: root.topEdge ? Edges.Bottom : Edges.Top
+    anchor.gravity: root.topEdge ? Edges.Bottom : Edges.Top
+    anchor.adjustment: PopupAdjustment.Slide
+    color: "transparent"
+    visible: false
+    grabFocus: true
+
+    implicitWidth: frame.implicitWidth + 48
+    implicitHeight: frame.implicitHeight + 32
+
+    onVisibleChanged: {
+      if (!visible && root.open) {
+        // Hidden from the outside (a click outside with grabFocus): this one
+        // path skips the exit animation, which is accepted.
+        priv.closing = false;
+        entryRise.stop();
+        exitRise.stop();
+        fade.stop();
+        contentBox.y = root.startY;
+        contentBox.opacity = 0;
+        root.open = false;
+        root.logClosed();
+      }
+    }
+
     Item {
       id: contentBox
 
-      width: parent.width
-      height: parent.height
-      y: Motion.riseDistance
+      width: popup.implicitWidth
+      height: popup.implicitHeight
+      y: root.startY
       opacity: 0
 
       MultiEffect {
-        anchors.fill: parent
-        anchors.margins: 24
-        anchors.bottomMargin: 32
+        anchors.fill: frame
         source: frame
         autoPaddingEnabled: true
         shadowEnabled: true
@@ -154,7 +200,7 @@ PopupWindow {
         id: frame
 
         x: 24
-        y: 24
+        y: root.topEdge ? 8 : 24
         width: root.contentWidth + 32
         height: layout.implicitHeight + 32
         implicitWidth: root.contentWidth + 32
@@ -217,31 +263,6 @@ PopupWindow {
         }
       }
     }
+  }
   ]
-
-  onOpenChanged: {
-    if (open) {
-      priv.closing = false;
-      visible = true;
-      animateShow();
-    } else if (visible) {
-      animateHide();
-    }
-  }
-
-  onVisibleChanged: {
-    if (!visible && open) {
-      // Hidden from the outside (a click outside with grabFocus): this one
-      // path skips the exit animation, which is accepted.
-      priv.closing = false;
-      entryRise.stop();
-      exitRise.stop();
-      fade.stop();
-      contentBox.y = Motion.riseDistance;
-      contentBox.opacity = 0;
-      open = false;
-      logClosed();
-    }
-  }
-
 }

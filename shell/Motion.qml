@@ -9,9 +9,9 @@ import "lib/motion.js" as MotionLogic
 Singleton {
   id: root
 
-  readonly property real stiffness: 300
-  readonly property real damping: 26
-  readonly property real mass: 1
+  readonly property real stiffness: 3.0
+  readonly property real damping: 0.25
+  readonly property real mass: 1.0
   readonly property real riseDistance: 12
   readonly property int blendMs: 120
 

@@ -33,7 +33,8 @@ Item {
   MultiEffect {
     anchors.fill: parent
     source: sourceImage
-    colorization: 1
+    brightness: 1.0
+    colorization: 1.0
     colorizationColor: root.tint
   }
 }
