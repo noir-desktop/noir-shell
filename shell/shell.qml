@@ -15,6 +15,13 @@ ShellRoot {
   }
 
   Component {
+    id: barPageComponent
+
+    BarPage {
+    }
+  }
+
+  Component {
     id: themePageComponent
 
     ThemePage {
@@ -35,6 +42,7 @@ ShellRoot {
       Metrics.start();
       AiUsage.start();
       Weather.start();
+      SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
     }
   }
