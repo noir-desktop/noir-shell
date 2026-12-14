@@ -85,3 +85,15 @@ function connectedLabel(networks) {
   }
   return network.name ? "Connected · " + network.name : "Connected";
 }
+
+function opOutcome(op, network, nowMs) {
+  var disconnect = op.kind === "disconnect";
+  if (disconnect && (!network || (!network.connected && !network.disconnecting))) {
+    return "done";
+  }
+  if (!disconnect && network && network.connected) {
+    return "done";
+  }
+  var timeout = disconnect ? 15000 : 20000;
+  return nowMs - op.since >= timeout ? "failed" : "pending";
+}

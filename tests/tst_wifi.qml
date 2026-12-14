@@ -62,6 +62,19 @@ TestCase {
     compare(Wifi.barIconName("connected", 0.15), "wifi-low");
   }
 
+  function test_operation_deadlines_and_success() {
+    const connect = { kind: "connect", since: 1000 };
+    const disconnect = { kind: "disconnect", since: 1000 };
+    compare(Wifi.opOutcome(connect, { connected: false }, 20999), "pending");
+    compare(Wifi.opOutcome(connect, { connected: false }, 21000), "failed");
+    compare(Wifi.opOutcome(connect, { connected: true }, 21000), "done");
+    compare(Wifi.opOutcome(connect, null, 21000), "failed");
+    compare(Wifi.opOutcome(disconnect, { connected: true }, 15999), "pending");
+    compare(Wifi.opOutcome(disconnect, { connected: true }, 16000), "failed");
+    compare(Wifi.opOutcome(disconnect, { connected: false, disconnecting: true }, 15000), "pending");
+    compare(Wifi.opOutcome(disconnect, { connected: false, disconnecting: false }, 16000), "done");
+  }
+
   function test_failure_text() {
     compare(Wifi.failureText("NoSecrets"), "Password needed");
     compare(Wifi.failureText("WifiAuthTimeout"), "Connection timed out");

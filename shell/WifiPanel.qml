@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import Quickshell.Networking
 import "lib/wifi.js" as WifiLogic
 
 Panel {
@@ -18,6 +19,8 @@ Panel {
   readonly property bool available: WifiState.backendAvailable && WifiState.device !== null
   readonly property bool scanning: scanTimer.running
   property var scanDevice: null
+  property var pendingOps: new Map()
+  property var failures: new Map()
 
   trailing: Toggle {
     checked: root.radioOn
@@ -47,7 +50,80 @@ Panel {
     }
   }
 
-  onRowsByNetworkChanged: syncRows()
+  onRowsByNetworkChanged: {
+    syncRows();
+    checkOps();
+    pruneFailures();
+  }
+
+  function pruneFailures(): void {
+    const keep = new Map();
+    for (const [network, failure] of failures) {
+      const row = rowsByNetwork.get(network);
+      if (row && (failure.kind === "disconnect" ? row.connected : !row.connected)) {
+        keep.set(network, failure);
+      }
+    }
+    failures = keep;
+  }
+
+  function setFailure(network: var, kind: string, reason: string): void {
+    const next = new Map(failures);
+    if (reason === "" || !rowsByNetwork.has(network)) {
+      next.delete(network);
+    } else {
+      const message = kind === "disconnect" ? qsTr("Disconnection failed") : WifiLogic.failureText(reason);
+      next.set(network, { kind: kind, reason: reason, message: message });
+    }
+    failures = next;
+  }
+
+  function completeOp(network: var, reason: string): void {
+    const op = pendingOps.get(network);
+    if (!op) {
+      return;
+    }
+    const next = new Map(pendingOps);
+    next.delete(network);
+    pendingOps = next;
+    setFailure(network, op.kind, reason);
+    if (reason !== "") {
+      console.log("noir-shell: wifi " + op.kind + " failed " + reason);
+    }
+  }
+
+  function checkOps(): void {
+    const now = Date.now();
+    for (const [network, op] of pendingOps) {
+      const outcome = WifiLogic.opOutcome(op, rowsByNetwork.get(network), now);
+      if (outcome !== "pending") {
+        completeOp(network, outcome === "failed" ? "timeout" : "");
+      }
+    }
+  }
+
+  function clearOps(): void {
+    pendingOps = new Map();
+    failures = new Map();
+  }
+
+  function failureReason(reason: int): string {
+    switch (reason) {
+    case ConnectionFailReason.NoSecrets: return "NoSecrets";
+    case ConnectionFailReason.WifiAuthTimeout: return "WifiAuthTimeout";
+    case ConnectionFailReason.WifiClientDisconnected: return "WifiClientDisconnected";
+    case ConnectionFailReason.WifiClientFailed: return "WifiClientFailed";
+    case ConnectionFailReason.WifiNetworkLost: return "WifiNetworkLost";
+    default: return "Unknown";
+    }
+  }
+
+  Timer {
+    interval: 1000
+    repeat: true
+    running: root.open && root.pendingOps.size > 0
+    onTriggered: root.checkOps()
+  }
 
   function startScan(): void {
     if (!open || !radioOn || scanning) {
@@ -78,6 +154,7 @@ Panel {
       startScan();
     } else {
       stopScan("closed");
+      clearOps();
     }
   }
 
@@ -86,6 +163,7 @@ Panel {
       startScan();
     } else {
       stopScan("off");
+      clearOps();
     }
   }
 
@@ -97,15 +175,22 @@ Panel {
   }
 
   function activate(row: var): void {
-    switch (WifiLogic.actionFor(row)) {
-    case "connect":
-      console.log("noir-shell: wifi connect");
+    if (!open || !radioOn || !row || pendingOps.has(row.network) || !rowsByNetwork.has(row.network)) {
+      return;
+    }
+    const action = WifiLogic.actionFor(row);
+    if (action === "none") {
+      return;
+    }
+    const next = new Map(pendingOps);
+    next.set(row.network, { kind: action, since: Date.now() });
+    pendingOps = next;
+    setFailure(row.network, action, "");
+    console.log("noir-shell: wifi " + action);
+    if (action === "connect") {
       row.network.connect();
-      break;
-    case "disconnect":
-      console.log("noir-shell: wifi disconnect");
+    } else {
       row.network.disconnect();
-      break;
     }
   }
 
@@ -193,6 +278,8 @@ Panel {
     }
 
     Flickable {
+      id: networkScroll
+
       visible: root.radioOn && networkModel.count > 0
       Layout.fillWidth: true
       implicitHeight: Math.min(networkList.implicitHeight, 360)
@@ -219,8 +306,19 @@ Panel {
             required property int index
 
             readonly property var row: root.rowsByNetwork.get(networkRef) ?? null
+            readonly property var op: root.pendingOps.get(networkRef) ?? null
+            readonly property var failure: root.failures.get(networkRef) ?? null
+            readonly property bool disconnecting: op?.kind === "disconnect" || row?.disconnecting === true
             readonly property string action: row ? WifiLogic.actionFor(row) : "none"
-            readonly property string status: row ? WifiLogic.statusText(row) : ""
+            readonly property string status: {
+              if (op) {
+                return disconnecting ? qsTr("Disconnecting...") : qsTr("Connecting...");
+              }
+              if (failure?.reason === "NoSecrets") {
+                return qsTr("Use Wi-Fi settings to enter a password.");
+              }
+              return row ? WifiLogic.statusText(row) : "";
+            }
 
             visible: row !== null
             Layout.fillWidth: true
@@ -229,7 +327,14 @@ Panel {
             color: Theme.elevated
             Accessible.role: Accessible.Grouping
             Accessible.name: row?.name ?? ""
-            Accessible.description: status
+            Accessible.description: failure ? failure.message + ". " + status : status
+
+            Connections {
+              target: networkRow.networkRef
+              function onConnectionFailed(reason): void {
+                root.completeOp(networkRow.networkRef, root.failureReason(reason));
+              }
+            }
 
             Component.onCompleted: {
               if (Motion.speed("panel") !== 0) {
@@ -292,6 +397,38 @@ Panel {
                 }
 
                 Text {
+                  id: failureText
+
+                  Layout.fillWidth: true
+                  visible: text !== ""
+                  text: networkRow.failure?.message ?? ""
+                  textFormat: Text.PlainText
+                  wrapMode: Text.Wrap
+                  font.family: "Inter"
+                  font.pixelSize: 12
+                  color: Theme.destructive
+                  Accessible.ignored: true
+
+                  onTextChanged: {
+                    if (failureText.text !== "" && Motion.speed("panel") !== 0) {
+                      failureFade.restart();
+                    } else {
+                      failureText.opacity = 1;
+                    }
+                  }
+
+                  NumberAnimation {
+                    id: failureFade
+
+                    target: failureText
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Motion.duration(Motion.blendMs, "panel")
+                  }
+                }
+
+                Text {
                   Layout.fillWidth: true
                   text: networkRow.status
                   textFormat: Text.PlainText
@@ -304,12 +441,25 @@ Panel {
               }
 
               PanelPill {
-                label: networkRow.row?.connected || networkRow.row?.disconnecting ? qsTr("Disconnect") : qsTr("Connect")
+                label: networkRow.row?.connected || networkRow.disconnecting ? qsTr("Disconnect") : qsTr("Connect")
                 Layout.preferredHeight: 28
-                enabled: networkRow.action !== "none"
+                enabled: !networkRow.op && networkRow.action !== "none"
                 opacity: enabled ? 1 : 0.5
                 Accessible.name: qsTr("%1 %2").arg(label).arg(networkRow.row?.name ?? "")
+                Accessible.description: networkRow.Accessible.description
                 onClicked: root.activate(networkRow.row)
+                onActiveFocusChanged: {
+                  if (!activeFocus) {
+                    return;
+                  }
+                  const top = networkRow.y;
+                  const bottom = top + networkRow.height;
+                  if (top < networkScroll.contentY) {
+                    networkScroll.contentY = top;
+                  } else if (bottom > networkScroll.contentY + networkScroll.height) {
+                    networkScroll.contentY = bottom - networkScroll.height;
+                  }
+                }
               }
             }
           }
