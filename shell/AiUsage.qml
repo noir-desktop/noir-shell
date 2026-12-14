@@ -5,25 +5,37 @@ import Quickshell
 import Quickshell.Io
 import "lib/usage.js" as UsageLogic
 
-// Polls the Claude usage endpoint with the Claude Code login token and
-// exposes one snapshot for every bar and panel. All parsing and state rules
-// live in lib/usage.js; this singleton only runs curl and the timers.
-// The token travels to curl through standard input (never argv), and no log
-// line carries a token, a header, a body or a credentials path.
 Singleton {
   id: root
 
-  property string state: "loading"
-  property var snapshot: null
-  property string plan: ""
-  property double fetchedAtMs: 0
-  property bool busy: false
+  component Provider: QtObject {
+    required property string providerId
+    property bool enabled: true
+    property string state: "loading"
+    property var snapshot: null
+    readonly property string plan: snapshot ? snapshot.plan : ""
+    readonly property double fetchedAtMs: snapshot ? snapshot.fetchedAt : 0
+    property bool busy: false
+    property string outcome: ""
+  }
+
+  property Provider claude: Provider {
+    providerId: "claude"
+  }
+  property Provider codex: Provider {
+    providerId: "codex"
+    enabled: Config.aiUsageShowCodex
+    onEnabledChanged: if (enabled) root.fetchCodex()
+  }
+
+  readonly property var providers: ({ claude: claude, codex: codex })
+  readonly property string state: claude.state
+  readonly property var snapshot: claude.snapshot
+  readonly property string plan: claude.plan
+  readonly property double fetchedAtMs: claude.fetchedAtMs
+  readonly property bool busy: claude.busy || (codex.enabled && codex.busy)
   property double nowMs: Date.now()
-
-  readonly property string endpoint: "https://api.anthropic.com/api/oauth/usage"
-
   property bool started: false
-  property bool fetchRunning: false
 
   function start(): void {
     if (started) {
@@ -32,108 +44,106 @@ Singleton {
     started = true;
     nowTimer.start();
     pollTimer.start();
-    fetch();
+    refresh();
   }
 
   function refresh(): void {
-    fetch();
+    fetchClaude();
+    fetchCodex();
   }
 
-  function fetch(): void {
-    if (!started || fetchRunning) {
+  function fetchClaude(): void {
+    if (!started || claude.busy) {
       return;
     }
-    credentialsView.reload();
-    const now = Date.now();
-    const raw = credentialsView.text();
-    let data = null;
-    if (typeof raw === "string" && raw !== "") {
-      try {
-        data = JSON.parse(raw);
-      } catch (error) {
-        data = null;
-      }
-    }
-    const token = UsageLogic.claudeToken(data, now);
+    claudeCredentials.reload();
+    const token = UsageLogic.claudeToken(UsageLogic.decodeJson(claudeCredentials.text()), Date.now());
     if (!token.ok) {
-      applyOutcome(token.error === "claude-expired" ? "expired" : "login", now);
+      applyOutcome(claude, token.error === "claude-expired" ? "expired" : "login", null);
       return;
     }
-    const configText = UsageLogic.buildCurlConfig(token.token, Config.aiUsageClaudeUserAgent);
-    if (configText === null) {
-      applyOutcome("login", now);
+    runFetch(claude, "https://api.anthropic.com/api/oauth/usage",
+      UsageLogic.buildCurlConfig(token.token, Config.aiUsageClaudeUserAgent),
+      (data, now) => UsageLogic.parseClaudeUsage(data, token.plan, now));
+  }
+
+  function fetchCodex(): void {
+    if (!started || !codex.enabled || codex.busy) {
       return;
     }
-    fetchRunning = true;
-    busy = true;
-    const child = fetchComponent.createObject(root, {
-      configText: configText,
-      planName: token.plan
+    codexCredentials.reload();
+    const token = UsageLogic.codexToken(UsageLogic.decodeJson(codexCredentials.text()));
+    if (!token.ok) {
+      applyOutcome(codex, "login", null);
+      return;
+    }
+    runFetch(codex, "https://chatgpt.com/backend-api/wham/usage",
+      UsageLogic.buildCodexConfig(token.token, token.accountId),
+      UsageLogic.parseCodexUsage);
+  }
+
+  function runFetch(provider: Provider, url: string, config: var, parser: var): void {
+    if (config === null) {
+      applyOutcome(provider, "login", null);
+      return;
+    }
+    const child = fetcher.createObject(root, { url: url, configText: config, parseUsage: parser });
+    child.completed.connect((outcome, result) => {
+      provider.busy = false;
+      if (provider.enabled) {
+        applyOutcome(provider, outcome, result);
+      }
     });
+    provider.busy = true;
     child.running = true;
   }
 
-  function finishFetch(exitCode: int, output: string, planName: string): void {
-    const now = Date.now();
-    let outcome = "offline";
-    if (exitCode === 0) {
-      const split = UsageLogic.splitResponse(output);
-      if (split.status === 200) {
-        let data = null;
-        try {
-          data = JSON.parse(split.body);
-        } catch (error) {
-          data = null;
-        }
-        const parsed = UsageLogic.parseClaudeUsage(data, planName, now);
-        if (parsed.ok) {
-          snapshot = parsed.snapshot;
-          plan = planName;
-          fetchedAtMs = now;
-          outcome = "ok";
-        } else {
-          outcome = "parse";
-        }
-      } else if (split.status === 401 || split.status === 403) {
-        outcome = "denied";
-      } else if (split.status === 429) {
-        outcome = "rate-limited";
-      } else {
-        outcome = "offline";
-      }
+  function applyOutcome(provider: Provider, outcome: string, result: var): void {
+    const id = provider.providerId;
+    const next = UsageLogic.nextState(provider.state, {
+      kind: outcome, hasSnapshot: provider.snapshot !== null
+    });
+    nowMs = Date.now();
+    provider.outcome = outcome;
+    if (outcome === "ok") {
+      provider.snapshot = result;
+    } else if (!next.keepSnapshot) {
+      provider.snapshot = null;
     }
-    applyOutcome(outcome, now);
-    fetchRunning = false;
-    busy = false;
-  }
-
-  function applyOutcome(outcome: string, now: real): void {
-    const hasSnapshot = snapshot !== null;
-    const next = UsageLogic.nextState(state, { kind: outcome, hasSnapshot: hasSnapshot });
-    state = next.state;
-    if (!next.keepSnapshot) {
-      snapshot = null;
-      plan = "";
-    }
-    if (state === "ready" && snapshot !== null) {
-      const primary = UsageLogic.primaryWindow(snapshot);
-      console.log("noir-shell: ai-usage claude ok session=" + Math.round(primary.percent));
+    provider.state = next.state;
+    const prefix = "noir-shell: ai-usage " + id + " ";
+    if (outcome === "ok") {
+      const percent = Math.round(UsageLogic.primaryWindow(result).percent);
+      console.log(prefix + (id === "claude" ? "ok session=" : "ok primary=") + percent);
     } else {
-      console.log("noir-shell: ai-usage claude " + state);
+      console.log(prefix + next.state);
     }
   }
 
   FileView {
-    id: credentialsView
+    id: claudeCredentials
 
     path: Quickshell.env("HOME") + "/.claude/.credentials.json"
-    blockLoading: true
+    blockAllReads: true
     watchChanges: true
     printErrors: false
     onFileChanged: {
-      reload();
-      if (root.state === "signed-out" || root.state === "expired") {
-        root.fetch();
+      if (root.claude.state === "signed-out" || root.claude.state === "expired") {
+        root.fetchClaude();
+      }
+    }
+  }
+
+  FileView {
+    id: codexCredentials
+
+    path: root.codex.enabled ? Quickshell.env("HOME") + "/.codex/auth.json" : ""
+    blockAllReads: true
+    watchChanges: root.codex.enabled
+    printErrors: false
+    onFileChanged: {
+      if (root.codex.state === "signed-out" || root.codex.state === "expired") {
+        root.fetchCodex();
       }
     }
   }
@@ -143,7 +153,7 @@ Singleton {
 
     interval: Config.aiUsagePollMinutes * 60000
     repeat: true
-    onTriggered: root.fetch()
+    onTriggered: root.refresh()
   }
 
   Timer {
@@ -155,28 +165,8 @@ Singleton {
   }
 
   Component {
-    id: fetchComponent
+    id: fetcher
 
-    Process {
-      property string configText: ""
-      property string planName: ""
-
-      command: ["curl", "-sS", "--max-time", "15", "--proto", "=https", "--config", "-", "-w", "\n%{http_code}", root.endpoint]
-      stdinEnabled: true
-      stdout: StdioCollector {
-        id: fetchOut
-      }
-      // Probe result (cat, 2026-12-14): write() followed by
-      // stdinEnabled = false delivers EOF, so curl reads the config
-      // from stdin and exits instead of waiting for more input.
-      onStarted: {
-        write(configText);
-        stdinEnabled = false;
-      }
-      onExited: (exitCode) => {
-        root.finishFetch(exitCode, fetchOut.text, planName);
-        destroy();
-      }
-    }
+    UsageFetcher {}
   }
 }

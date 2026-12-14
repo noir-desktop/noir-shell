@@ -568,3 +568,11 @@ function cardTitle(window, provider) {
   }
   return windowTitle(window.id);
 }
+
+function decodeJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    return null;
+  }
+}

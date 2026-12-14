@@ -15,6 +15,7 @@ var DEFAULT_BLUETOOTH_SETTINGS_COMMAND = ["blueman-manager"];
 var DEFAULT_AI_USAGE_POLL_MINUTES = 5;
 var MIN_AI_USAGE_POLL_MINUTES = 2;
 var MAX_AI_USAGE_POLL_MINUTES = 60;
+var AI_PROVIDERS = ["claude", "codex", "agy", "muse"];
 var DEFAULT_CLAUDE_USER_AGENT = "claude-cli/2.1.281 (external, cli)";
 var MAX_USER_AGENT_LENGTH = 200;
 
@@ -125,6 +126,10 @@ function defaultSettings(valid, themeValid) {
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
     bluetoothSettingsCommand: DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(),
     sessionCommands: SessionLogic.defaultCommands(),
+    aiUsageShowCodex: true,
+    aiUsageShowAgy: true,
+    aiUsageShowMuse: true,
+    aiUsageBarProvider: "claude",
     aiUsagePollMinutes: DEFAULT_AI_USAGE_POLL_MINUTES,
     aiUsageClaudeUserAgent: DEFAULT_CLAUDE_USER_AGENT,
     valid: valid,
@@ -158,6 +163,11 @@ function parseConfig(text) {
   const bluetoothSettingsCommand = validated(bluetoothValid ? parsed.bluetooth?.settings_command : undefined, DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(), isCommand);
   const sessionResult = SessionLogic.parseSessionCommands(parsed.session);
   const aiUsageValid = parsed.ai_usage === undefined || isPlainObject(parsed.ai_usage);
+  const aiUsage = aiUsageValid ? parsed.ai_usage : undefined;
+  const showCodex = validated(aiUsage?.show_codex, true, isBoolean);
+  const showAgy = validated(aiUsage?.show_agy, true, isBoolean);
+  const showMuse = validated(aiUsage?.show_muse, true, isBoolean);
+  const barProvider = validated(aiUsage?.bar_provider, "claude", value => AI_PROVIDERS.includes(value));
   const pollMinutes = validated(aiUsageValid ? parsed.ai_usage?.poll_minutes : undefined, DEFAULT_AI_USAGE_POLL_MINUTES, isPollMinutes);
   const claudeUserAgent = validated(aiUsageValid ? parsed.ai_usage?.claude_user_agent : undefined, DEFAULT_CLAUDE_USER_AGENT, isUserAgent);
   return {
@@ -170,9 +180,13 @@ function parseConfig(text) {
     audioSettingsCommand: audioSettingsCommand.value,
     bluetoothSettingsCommand: bluetoothSettingsCommand.value,
     sessionCommands: sessionResult.value,
+    aiUsageShowCodex: showCodex.value,
+    aiUsageShowAgy: showAgy.value,
+    aiUsageShowMuse: showMuse.value,
+    aiUsageBarProvider: barProvider.value,
     aiUsagePollMinutes: pollMinutes.value,
     aiUsageClaudeUserAgent: claudeUserAgent.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid && aiUsageValid && pollMinutes.valid && claudeUserAgent.valid,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid,
     themeValid: theme.valid
   };
 }

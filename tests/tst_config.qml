@@ -6,6 +6,28 @@ import "../shell/lib/config.js" as ConfigModule
 TestCase {
   name: "ConfigParseHeight"
 
+  function test_usage_provider_defaults() {
+    for (const input of ["", "invalid", "{}", '{"ai_usage":{}}', '{"ai_usage":false}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.aiUsageShowCodex, true);
+      compare(config.aiUsageShowAgy, true);
+      compare(config.aiUsageShowMuse, true);
+      compare(config.aiUsageBarProvider, "claude");
+    }
+  }
+
+  function test_usage_provider_validation() {
+    const config = ConfigModule.parseConfig('{"ai_usage":{"show_codex":false,"show_agy":1,"show_muse":false,"bar_provider":"muse","poll_minutes":9}}');
+    compare(config.valid, false);
+    compare(config.aiUsageShowCodex, false);
+    compare(config.aiUsageShowAgy, true);
+    compare(config.aiUsageShowMuse, false);
+    compare(config.aiUsageBarProvider, "muse");
+    compare(config.aiUsagePollMinutes, 9);
+    compare(ConfigModule.parseConfig('{"ai_usage":{"bar_provider":"other"}}').aiUsageBarProvider, "claude");
+    compare(ConfigModule.parseConfig('{"ai_usage":{"bar_provider":"other"}}').valid, false);
+  }
+
   function test_empty_returns_default() {
     compare(ConfigModule.parseHeight(""), ConfigModule.DEFAULT_HEIGHT);
   }
