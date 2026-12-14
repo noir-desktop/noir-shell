@@ -1,11 +1,11 @@
 .pragma library
 
-// Pure Claude AI-usage logic for the bar item and the panel.
+// Pure AI usage logic for the bar item and the panel.
 // The QML layer reads files and runs curl; every rule lives here so the
 // tests need no Quickshell module and no network.
 // Tested without a compositor by tst_usage.qml.
 
-var TOKEN_RE = /^[A-Za-z0-9._~+/=-]+$/;
+var TOKEN_RE = /^[A-Za-z0-9._~+/=-]+(?![\s\S])/;
 var EXPIRY_MARGIN_MS = 60000;
 var DEFAULT_USER_AGENT = "claude-cli/2.1.281 (external, cli)";
 var FIVE_HOURS_MS = 5 * 3600 * 1000;
@@ -79,13 +79,7 @@ function parseWindow(key, entry) {
     var parsed = Date.parse(entry.resets_at);
     endMs = isFinite(parsed) ? parsed : null;
   }
-  var lengthMs = key.lengthMs;
-  return {
-    id: key.id,
-    percent: entry.utilization,
-    startMs: endMs !== null ? endMs - lengthMs : null,
-    endMs: endMs
-  };
+  return makeWindow(key.id, entry.utilization, endMs, key.lengthMs);
 }
 
 function parseExtra(raw) {
@@ -159,20 +153,14 @@ function project(snapshot, nowMs) {
   var windows = snapshot.windows.map(function (window) {
     if (window.endMs !== null && window.endMs !== undefined && window.endMs <= nowMs) {
       ended = true;
-      return { id: window.id, percent: 0, startMs: null, endMs: null };
+      return Object.assign({}, window, { percent: 0, startMs: null, endMs: null });
     }
     return window;
   });
   if (!ended) {
     return snapshot;
   }
-  return {
-    provider: snapshot.provider,
-    plan: snapshot.plan,
-    windows: windows,
-    extra: snapshot.extra,
-    fetchedAt: snapshot.fetchedAt
-  };
+  return Object.assign({}, snapshot, { windows: windows });
 }
 
 function formatCountdown(ms) {
@@ -232,6 +220,11 @@ function primaryWindow(snapshot) {
   if (!snapshot || !Array.isArray(snapshot.windows) || snapshot.windows.length === 0) {
     return null;
   }
+  if (snapshot.primary === "max") {
+    return snapshot.windows.reduce(function (best, window) {
+      return window.percent > best.percent ? window : best;
+    });
+  }
   for (var i = 0; i < snapshot.windows.length; i++) {
     if (snapshot.windows[i].id === "session") {
       return snapshot.windows[i];
@@ -254,7 +247,7 @@ function barLabel(snapshot, nowMs) {
 }
 
 function windowTitle(id) {
-  return WINDOW_TITLES[id] || id;
+  return Object.prototype.hasOwnProperty.call(WINDOW_TITLES, id) ? WINDOW_TITLES[id] : id;
 }
 
 function buildCurlConfig(token, userAgent) {
@@ -318,8 +311,8 @@ function spokenCountdown(ms) {
   return "less than a minute";
 }
 
-function describeWindow(window, nowMs) {
-  var text = windowTitle(window.id) + ", " + Math.round(window.percent) + " percent";
+function describeWindow(window, nowMs, title) {
+  var text = (title || windowTitle(window.id)) + ", " + Math.round(window.percent) + " percent";
   if (window.endMs === null || window.endMs === undefined) {
     return text;
   }
@@ -335,4 +328,243 @@ function describeWindow(window, nowMs) {
     return text + ", " + (-p.delta) + " points behind";
   }
   return text + ", on pace";
+}
+
+var PROVIDER_LABELS = {
+  claude: { icon: "asterisk", name: "Claude Code", short: "Claude" },
+  codex: { icon: "terminal", name: "Codex", short: "Codex" },
+  agy: { icon: "orbit", name: "Antigravity", short: "Agy" },
+  muse: { icon: "audio-waveform", name: "Muse", short: "Muse" }
+};
+
+function providerIcon(id) {
+  return PROVIDER_LABELS[id].icon;
+}
+
+function providerName(id) {
+  return PROVIDER_LABELS[id].name;
+}
+
+function providerShort(id) {
+  return PROVIDER_LABELS[id].short;
+}
+
+function nextProvider(enabled, current, step) {
+  if (!enabled.length) {
+    return "claude";
+  }
+  var index = enabled.indexOf(current);
+  return index < 0 ? enabled[0] : enabled[(index + step + enabled.length) % enabled.length];
+}
+
+function slug(name, index) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || String(index);
+}
+
+function validAccountId(accountId) {
+  return typeof accountId === "string" && /^[A-Za-z0-9_-]+(?![\s\S])/.test(accountId);
+}
+
+function codexToken(data) {
+  var tokens = isPlainObject(data) ? data.tokens : null;
+  if (!isPlainObject(tokens) || !isValidToken(tokens.access_token)) {
+    return { ok: false, error: "codex-login" };
+  }
+  var accountId = tokens.account_id ?? "";
+  if (accountId !== "" && !validAccountId(accountId)) {
+    return { ok: false, error: "codex-login" };
+  }
+  return { ok: true, token: tokens.access_token, accountId: accountId };
+}
+
+function buildCodexConfig(token, accountId) {
+  if (!isValidToken(token) || (accountId !== "" && !validAccountId(accountId))) {
+    return null;
+  }
+  var config = 'header = "Authorization: Bearer ' + token + '"\n'
+    + 'header = "User-Agent: codex-cli"\n';
+  return accountId === "" ? config : config + 'header = "ChatGPT-Account-Id: ' + accountId + '"\n';
+}
+
+function number(value) {
+  return typeof value === "number" && isFinite(value);
+}
+
+function clampPercent(value) {
+  return Math.min(100, Math.max(0, value));
+}
+
+function makeWindow(id, percent, endMs, lengthMs) {
+  return {
+    id: id,
+    percent: percent,
+    startMs: endMs !== null && lengthMs > 0 ? endMs - lengthMs : null,
+    endMs: endMs
+  };
+}
+
+function resultFor(provider, plan, windows, nowMs, primary) {
+  if (!windows.length) {
+    return { ok: false, error: "parse" };
+  }
+  return {
+    ok: true,
+    snapshot: { provider: provider, plan: plan, windows: windows, fetchedAt: nowMs, primary: primary }
+  };
+}
+
+function uniqueId(base, ids) {
+  var id = base;
+  var suffix = 2;
+  while (ids.has(id)) {
+    id = base + "-" + suffix++;
+  }
+  ids.add(id);
+  return id;
+}
+
+function codexWindows(block, nowMs, ids, group, prefix) {
+  if (!isPlainObject(block)) {
+    return [];
+  }
+  var windows = [];
+  [block.primary_window, block.secondary_window].forEach(function (entry, index) {
+    if (!isPlainObject(entry) || !number(entry.used_percent)) {
+      return;
+    }
+    var seconds = number(entry.limit_window_seconds) && entry.limit_window_seconds > 0
+      ? entry.limit_window_seconds : null;
+    var span = index === 0 ? "session" : "weekly";
+    if (seconds !== null && seconds <= 21600) {
+      span = "session";
+    } else if (seconds !== null && seconds >= 518400) {
+      span = "weekly";
+    }
+    var endMs = null;
+    if (number(entry.reset_at) && entry.reset_at > 0) {
+      endMs = entry.reset_at * 1000;
+    } else if (number(entry.reset_after_seconds) && entry.reset_after_seconds >= 0) {
+      endMs = nowMs + entry.reset_after_seconds * 1000;
+    }
+    var id = uniqueId(prefix + span, ids);
+    var window = makeWindow(id, clampPercent(entry.used_percent), endMs, seconds * 1000);
+    if (prefix) {
+      window.group = group;
+      window.span = span;
+    }
+    windows.push(window);
+  });
+  return windows;
+}
+
+function parseCodexUsage(data, nowMs) {
+  if (!isPlainObject(data)) {
+    return { ok: false, error: "parse" };
+  }
+  var ids = new Set();
+  var windows = codexWindows(data.rate_limit, nowMs, ids, "", "");
+  if (Array.isArray(data.additional_rate_limits)) {
+    data.additional_rate_limits.forEach(function (entry, index) {
+      if (!isPlainObject(entry)) {
+        return;
+      }
+      var name = nonEmptyText(entry.limit_name) || nonEmptyText(entry.metered_feature) || "#" + (index + 1);
+      windows.push.apply(windows, codexWindows(entry.rate_limit, nowMs, ids, name, "extra:" + slug(name, index + 1) + ":"));
+    });
+  }
+  return resultFor("codex", capitalize(data.plan_type), windows, nowMs);
+}
+
+function nonEmptyText(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function parseAgyQuota(data, nowMs) {
+  if (!isPlainObject(data) || data.status !== "SUCCESS") {
+    return { ok: false, error: "agy-login" };
+  }
+  var groups = data.command?.data?.groups;
+  var ids = new Set();
+  var windows = [];
+  if (Array.isArray(groups)) {
+    groups.forEach(function (group) {
+      if (!isPlainObject(group) || !Array.isArray(group.buckets)) {
+        return;
+      }
+      group.buckets.forEach(function (bucket) {
+        if (!isPlainObject(bucket) || !number(bucket.remaining_fraction)) {
+          return;
+        }
+        var span = "quota";
+        var lengthMs = null;
+        if (bucket.window === "5h") {
+          span = "session";
+          lengthMs = FIVE_HOURS_MS;
+        } else if (bucket.window === "weekly") {
+          span = "weekly";
+          lengthMs = WEEK_MS;
+        }
+        var reset = typeof bucket.reset_time === "string" ? Date.parse(bucket.reset_time) : NaN;
+        var id = uniqueId(nonEmptyText(bucket.id) || span, ids);
+        var window = makeWindow(id, clampPercent((1 - bucket.remaining_fraction) * 100), number(reset) ? reset : null, lengthMs);
+        window.group = nonEmptyText(group.name);
+        window.span = span;
+        windows.push(window);
+      });
+    });
+  }
+  return resultFor("agy", "", windows, nowMs, "max");
+}
+
+function parseMuseUsage(data, nowMs) {
+  if (data === null) {
+    return { ok: false, error: "muse-login" };
+  }
+  var allowance = isPlainObject(data) ? data.allowance : null;
+  if (!isPlainObject(allowance)) {
+    return { ok: false, error: "parse" };
+  }
+  var windows = [];
+  var entries = [allowance.window, allowance.weekly];
+  for (var i = 0; i < entries.length; i++) {
+    var entry = entries[i];
+    if (!isPlainObject(entry) || !number(entry.usedPercent)
+        || entry.usedPercent < 0 || entry.usedPercent > 100
+        || !number(entry.resetsAtMs) || entry.resetsAtMs <= 0) {
+      return { ok: false, error: "parse" };
+    }
+    windows.push(makeWindow(i === 0 ? "session" : "weekly", entry.usedPercent, entry.resetsAtMs, null));
+  }
+  return resultFor("muse", capitalize(allowance.tier), windows, nowMs, "max");
+}
+
+function groupWindows(snapshot) {
+  if (snapshot.provider !== "agy") {
+    return [{ heading: "", cards: snapshot.windows }];
+  }
+  var groups = new Map();
+  snapshot.windows.forEach(function (window) {
+    if (!groups.has(window.group)) {
+      groups.set(window.group, { heading: window.group, cards: [] });
+    }
+    groups.get(window.group).cards.push(window);
+  });
+  return Array.from(groups.values());
+}
+
+function cardTitle(window, provider) {
+  if (provider === "agy") {
+    return window.span === "session" ? "5h" : window.span === "weekly" ? "Weekly" : "Quota";
+  }
+  if (provider === "codex") {
+    var duplicate = /-(\d+)$/.exec(window.id);
+    var suffix = duplicate ? " (" + duplicate[1] + ")" : "";
+    if (window.group) {
+      return window.group + (window.span === "session" ? " (5h)" : " weekly") + suffix;
+    }
+    if (duplicate) {
+      return windowTitle(window.id.slice(0, duplicate.index)) + suffix;
+    }
+  }
+  return windowTitle(window.id);
 }
