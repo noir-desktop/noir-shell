@@ -1,4 +1,5 @@
 .pragma library
+.import "session.js" as SessionLogic
 
 var DEFAULT_HEIGHT = 34;
 var MIN_HEIGHT = 16;
@@ -95,6 +96,7 @@ function defaultSettings(valid, themeValid) {
     blur: DEFAULT_BLUR,
     launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
+    sessionCommands: SessionLogic.defaultCommands(),
     valid: valid,
     themeValid: themeValid
   };
@@ -121,6 +123,7 @@ function parseConfig(text) {
   const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isCommandArray);
   const audioValid = parsed.audio === undefined || isPlainObject(parsed.audio);
   const audioSettingsCommand = validated(audioValid ? parsed.audio?.settings_command : undefined, DEFAULT_AUDIO_SETTINGS_COMMAND.slice(), isCommandArray);
+  const sessionResult = SessionLogic.parseSessionCommands(parsed.session);
   return {
     height: height.value,
     theme: theme.value,
@@ -128,7 +131,8 @@ function parseConfig(text) {
     blur: blur.value,
     launcherCommand: launcherCommand.value,
     audioSettingsCommand: audioSettingsCommand.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid,
+    sessionCommands: sessionResult.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && sessionResult.valid,
     themeValid: theme.valid
   };
 }

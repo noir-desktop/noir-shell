@@ -234,6 +234,47 @@ TestCase {
     }
   }
 
+  function test_session_commands_defaults() {
+    for (const input of [undefined, "", "{}", '{"session":{}}', '{"session":{"commands":{}}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.sessionCommands.lock, ["noir-lock"]);
+      compare(result.sessionCommands.sleep, ["systemctl", "suspend"]);
+      compare(result.sessionCommands.restart, ["systemctl", "reboot"]);
+      compare(result.sessionCommands.shutdown, ["systemctl", "poweroff"]);
+      compare(result.sessionCommands.logout, ["umbriel", "msg", "session-quit", "skip-confirmation"]);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_session_commands_custom() {
+    const result = ConfigModule.parseConfig('{"session":{"commands":{"lock":["loginctl","lock-session"]}}}');
+    compare(result.sessionCommands.lock, ["loginctl", "lock-session"]);
+    compare(result.sessionCommands.sleep, ["systemctl", "suspend"]);
+    verify(result.valid);
+  }
+
+  function test_session_commands_invalid_falls_back() {
+    for (const command of ['"loginctl"', "[]", '["ok", 3]', '["ok", ""]', '"x"']) {
+      const text = command === '"x"'
+        ? '{"session":"x","bar":{"height":48}}'
+        : '{"session":{"commands":{"lock":' + command + '}},"bar":{"height":48}}';
+      const result = ConfigModule.parseConfig(text);
+      compare(result.sessionCommands.lock, ["noir-lock"]);
+      compare(result.sessionCommands.sleep, ["systemctl", "suspend"]);
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+    const unknown = ConfigModule.parseConfig('{"session":{"commands":{"hibernate":["systemctl","hibernate"]}},"bar":{"height":48}}');
+    compare(unknown.sessionCommands.lock, ["noir-lock"]);
+    verify(!unknown.valid);
+  }
+
+  function test_session_commands_early_returns_carry_default() {
+    for (const input of ["not json", "[]", "null"]) {
+      compare(ConfigModule.parseConfig(input).sessionCommands.lock, ["noir-lock"]);
+    }
+  }
+
   function test_invalid_theme_preserves_height() {
     for (const theme of ["../secret", "a/b", "", "Noir", 3, "a".repeat(65), "noir\n"]) {
       const result = ConfigModule.parseConfig(JSON.stringify({ theme, bar: { height: 48 } }));
