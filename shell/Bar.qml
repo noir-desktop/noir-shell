@@ -62,9 +62,6 @@ PanelWindow {
       item: brightnessItem
     }
     Region {
-      item: notificationItem
-    }
-    Region {
       item: wifiItem
     }
     Region {
@@ -75,6 +72,9 @@ PanelWindow {
     }
     Region {
       item: clockItem
+    }
+    Region {
+      item: notificationItem
     }
     Region {
       item: sessionItem
@@ -507,30 +507,6 @@ PanelWindow {
     }
 
     BarItem {
-      id: notificationItem
-
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-      iconName: Notifications.dnd ? "bell-off" : "bell"
-      badge: !Notifications.dnd && Notifications.unseen > 0
-      active: notificationPanel.open
-      accessibleName: qsTr("Notifications")
-      Accessible.description: NotificationsLogic.bellDescription(Notifications.entries.length, Notifications.dnd)
-      onClicked: {
-        overview.closeNow();
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        brightnessPanel.closeNow();
-        wifiPanel.closeNow();
-        sessionMenu.closeNow();
-        systemPanel.closeNow();
-        notificationPanel.open = !notificationPanel.open;
-      }
-    }
-
-    BarItem {
       id: wifiItem
 
       Layout.preferredWidth: rightGroup.itemWidth
@@ -736,6 +712,35 @@ PanelWindow {
         acceptedButtons: Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: clockItem.formatMode = (clockItem.formatMode + 1) % 3
+      }
+    }
+
+    BarItem {
+      id: notificationItem
+
+      Layout.preferredWidth: rightGroup.itemWidth
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      iconName: Notifications.dnd ? "bell-off" : "bell"
+      badge: !Notifications.dnd && Notifications.unseen > 0
+      active: notificationPanel.open
+      accessibleName: qsTr("Notifications")
+      Accessible.description: NotificationsLogic.bellDescription(Notifications.entries.length, Notifications.dnd)
+      onClicked: {
+        overview.closeNow();
+        audioPanel.closeNow();
+        aiPanel.closeNow();
+        bluetoothPanel.closeNow();
+        brightnessPanel.closeNow();
+        wifiPanel.closeNow();
+        sessionMenu.closeNow();
+        systemPanel.closeNow();
+        notificationPanel.open = !notificationPanel.open;
+      }
+
+      TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        onTapped: Notifications.dnd = !Notifications.dnd
       }
     }
 

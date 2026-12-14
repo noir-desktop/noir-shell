@@ -11,7 +11,14 @@ Panel {
 
   panelId: "notifications"
   title: qsTr("Notifications")
-  contentWidth: 404
+  contentWidth: 402
+  contentPadding: 17
+  titleHeight: 40
+  titlePixelSize: 20
+  titleSpacing: 8
+  frameColor: Theme.neutral
+  horizontalInset: 12
+  gapFromBar: 8
 
   readonly property var groups: Logic.groupByApp(Notifications.entries)
   readonly property var groupKeys: groups.map(group => group.appName)
@@ -72,13 +79,12 @@ Panel {
 
     enabled: hasEntries
     implicitWidth: clearAllRow.implicitWidth + 16
-    implicitHeight: 26
-    radius: 13
-    color: (enabled && clearHover.hovered) ? Theme.elevated : "transparent"
+    implicitHeight: 28
+    radius: height / 2
+    color: (enabled && clearHover.hovered) ? Theme.elevated : Theme.border
     border.width: activeFocus ? 1 : 0
     border.color: Theme.primary
     activeFocusOnTab: enabled
-    opacity: enabled ? 1.0 : 0.5
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Clear all")
@@ -114,8 +120,8 @@ Panel {
       Ui.Icon {
         anchors.verticalCenter: parent.verticalCenter
         name: "x"
-        width: 14
-        height: 14
+        width: 18
+        height: 18
         tint: clearAllButton.enabled ? Theme.foreground : Theme.mutedForeground
       }
 
@@ -123,6 +129,7 @@ Panel {
         anchors.verticalCenter: parent.verticalCenter
         text: qsTr("Clear all")
         color: clearAllButton.enabled ? Theme.foreground : Theme.mutedForeground
+        font.family: "Inter"
         font.pixelSize: 12
         font.weight: Font.Medium
       }
@@ -150,41 +157,80 @@ Panel {
       id: dndRow
 
       Layout.fillWidth: true
-      implicitHeight: 36
-      radius: 8
-      color: Theme.surface
+      implicitHeight: 48
+      radius: 12
+      color: Theme.elevated
 
       RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
         spacing: 8
 
-        Ui.Icon {
-          name: "bell-off"
-          width: 16
-          height: 16
-          tint: Theme.mutedForeground
+        Item {
+          Layout.preferredWidth: 24
+          Layout.preferredHeight: 18
+
+          Ui.Icon {
+            anchors.centerIn: parent
+            name: "bell-off"
+            width: 18
+            height: 18
+            tint: Theme.mutedForeground
+          }
         }
 
         Text {
           Layout.fillWidth: true
           text: qsTr("Do not disturb")
           color: Theme.foreground
-          font.pixelSize: 13
+          font.family: "Inter"
+          font.pixelSize: 14
+          font.weight: Font.Medium
         }
 
         Ui.Toggle {
+          id: dndToggle
+
+          implicitWidth: 32
           checked: Notifications.dnd
           Accessible.name: qsTr("Do not disturb")
           onToggled: Notifications.dnd = checked
+
+          background: Item {
+            Rectangle {
+              anchors.centerIn: parent
+              width: 32
+              height: 20
+              radius: height / 2
+              color: dndToggle.checked ? Theme.primary : Theme.elevated
+              border.width: dndToggle.visualFocus ? 2 : 1
+              border.color: dndToggle.checked || dndToggle.visualFocus ? Theme.primary : Theme.outline
+
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                x: dndToggle.checked ? 16 : 4
+                width: 12
+                height: 12
+                radius: height / 2
+                color: dndToggle.checked ? Theme.background : Theme.mutedForeground
+
+                Behavior on x {
+                  enabled: root.animationMs > 0
+                  NumberAnimation { duration: root.animationMs }
+                }
+              }
+            }
+          }
         }
       }
     }
 
+    Item { Layout.preferredHeight: 0 }
+
     Item {
       Layout.fillWidth: true
-      implicitHeight: 160
+      implicitHeight: 118
       visible: !root.showingGroups
 
       Column {
@@ -194,8 +240,8 @@ Panel {
         Ui.Icon {
           anchors.horizontalCenter: parent.horizontalCenter
           name: "bell"
-          width: 28
-          height: 28
+          width: 18
+          height: 18
           tint: Theme.mutedForeground
         }
 
@@ -203,7 +249,8 @@ Panel {
           anchors.horizontalCenter: parent.horizontalCenter
           text: qsTr("No notifications")
           color: Theme.foreground
-          font.pixelSize: 14
+          font.family: "Inter"
+          font.pixelSize: 20
           font.weight: Font.DemiBold
         }
 
@@ -211,6 +258,7 @@ Panel {
           anchors.horizontalCenter: parent.horizontalCenter
           text: qsTr("New notifications will appear here.")
           color: Theme.mutedForeground
+          font.family: "Inter"
           font.pixelSize: 12
         }
       }
@@ -223,7 +271,7 @@ Panel {
 
       Layout.fillWidth: true
       Layout.preferredHeight: emptyTransition.running ? root.lastListHeight
-        : Math.min(contentHeight, 520 - dndRow.height - 8)
+        : Math.min(contentHeight, 520 - dndRow.height - 16)
       visible: root.showingGroups
       clip: true
       boundsBehavior: Flickable.StopAtBounds

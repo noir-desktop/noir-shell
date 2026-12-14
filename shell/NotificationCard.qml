@@ -92,22 +92,6 @@ Item {
     }
   }
 
-  Behavior on x {
-    enabled: Motion.speed("notification") > 0
-    NumberAnimation {
-      duration: Motion.duration(Motion.blendMs, "notification")
-      easing.type: Easing.OutCubic
-    }
-  }
-
-  Behavior on y {
-    enabled: Motion.speed("notification") > 0
-    NumberAnimation {
-      duration: Motion.duration(Motion.blendMs, "notification")
-      easing.type: Easing.OutCubic
-    }
-  }
-
   SystemClock {
     id: minuteClock
     precision: SystemClock.Minutes
@@ -175,8 +159,9 @@ Item {
         spacing: 8
 
         Item {
-          width: 16
-          height: 16
+          Layout.preferredWidth: 24
+          Layout.preferredHeight: 18
+          Layout.alignment: Qt.AlignTop
 
           readonly property string resolvedIcon: root.entry && root.entry.appIcon !== ""
             ? Quickshell.iconPath(root.entry.appIcon, true)
@@ -184,69 +169,73 @@ Item {
 
           Image {
             id: appIconImage
-            anchors.fill: parent
+            anchors.centerIn: parent
+            width: 18
+            height: 18
             source: parent.resolvedIcon
-            sourceSize.width: 16
-            sourceSize.height: 16
+            sourceSize.width: 18
+            sourceSize.height: 18
             visible: parent.resolvedIcon !== "" && status === Image.Ready
           }
 
           Ui.Icon {
             anchors.centerIn: parent
             name: "app-window"
-            width: 16
-            height: 16
+            width: 18
+            height: 18
             tint: Theme.mutedForeground
             visible: !appIconImage.visible
           }
         }
 
-        Text {
-          text: root.entry && root.entry.appName !== "" ? root.entry.appName : qsTr("Unknown app")
-          textFormat: Text.PlainText
-          maximumLineCount: 1
-          elide: Text.ElideRight
-          color: Theme.mutedForeground
-          font.pixelSize: 12
+        Column {
           Layout.fillWidth: true
-        }
+          spacing: 2
 
-        Row {
-          spacing: 4
-          visible: root.isCritical
-
-          Ui.Icon {
-            name: "circle-alert"
-            width: 14
-            height: 14
-            tint: Theme.destructive
-            anchors.verticalCenter: parent.verticalCenter
+          Text {
+            width: parent.width
+            text: root.entry && root.entry.appName !== "" ? root.entry.appName : qsTr("Unknown app")
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: 17
+            color: Theme.mutedForeground
+            font.family: "Inter"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
           }
 
           Text {
-            text: qsTr("Critical")
-            color: Theme.destructive
-            font.pixelSize: 11
-            font.weight: Font.Medium
-            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            text: root.entry ? root.entry.summary : ""
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: 19
+            color: Theme.foreground
+            font.family: "Inter"
+            font.pixelSize: 14
           }
         }
 
         Text {
+          Layout.alignment: Qt.AlignTop
           text: root.entry ? Logic.relativeTime(minuteClock.date.getTime(), root.entry.receivedMs) : ""
           color: Theme.mutedForeground
-          font.pixelSize: 11
+          font.family: "Inter"
+          font.pixelSize: 12
         }
 
         Rectangle {
           id: dismissButton
 
-          width: 24
-          height: 24
-          radius: 12
-          color: dismissHover.hovered ? Theme.elevated : "transparent"
+          Layout.preferredWidth: 28
+          Layout.preferredHeight: 28
+          Layout.alignment: Qt.AlignTop
+          radius: height / 2
+          color: dismissHover.hovered ? Theme.elevated : Theme.border
           border.width: root.isCritical ? 1 : 0
-          border.color: Theme.destructive
+          border.color: Theme.primary
 
           Accessible.role: Accessible.Button
           Accessible.name: qsTr("Dismiss")
@@ -261,9 +250,9 @@ Item {
           Ui.Icon {
             anchors.centerIn: parent
             name: "x"
-            width: 14
-            height: 14
-            tint: root.isCritical ? Theme.destructive : Theme.mutedForeground
+            width: 18
+            height: 18
+            tint: Theme.mutedForeground
           }
 
           HoverHandler {
@@ -275,15 +264,25 @@ Item {
         }
       }
 
-      Text {
+      RowLayout {
         Layout.fillWidth: true
-        text: root.entry ? root.entry.summary : ""
-        textFormat: Text.PlainText
-        maximumLineCount: 1
-        elide: Text.ElideRight
-        color: Theme.foreground
-        font.pixelSize: 13
-        font.weight: Font.DemiBold
+        spacing: 6
+        visible: root.isCritical
+
+        Ui.Icon {
+          name: "circle-alert"
+          width: 18
+          height: 18
+          tint: Theme.destructive
+        }
+
+        Text {
+          text: qsTr("Critical")
+          color: Theme.destructive
+          font.family: "Inter"
+          font.pixelSize: 12
+          font.weight: Font.DemiBold
+        }
       }
 
       Text {
@@ -291,24 +290,25 @@ Item {
         visible: text !== ""
         text: root.entry ? root.entry.body : ""
         textFormat: Text.PlainText
-        maximumLineCount: 3
-        elide: Text.ElideRight
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: 19
         color: Theme.mutedForeground
-        font.pixelSize: 12
+        font.family: "Inter"
+        font.pixelSize: 14
       }
 
       Rectangle {
         id: actionButton
 
         visible: !!root.entry && root.entry.hasAction
-        implicitWidth: Math.min(actionLabel.implicitWidth + 24, layout.width)
-        implicitHeight: 28
+        implicitWidth: Math.min(actionLabel.implicitWidth + 16, layout.width)
+        implicitHeight: Math.max(28, actionLabel.implicitHeight + 8)
         Layout.alignment: Qt.AlignRight
-        radius: 8
-        color: actionHover.hovered ? Theme.elevated : Theme.secondary
-        border.width: 1
-        border.color: (root.isNewest || activeFocus) ? Theme.primary : Theme.border
+        radius: height / 2
+        color: actionHover.hovered ? Theme.elevated : Theme.border
+        border.width: root.isNewest || activeFocus ? 1 : 0
+        border.color: Theme.primary
 
         Accessible.role: Accessible.Button
         Accessible.name: root.entry ? root.entry.destinationLabel : ""
@@ -323,11 +323,13 @@ Item {
         Text {
           id: actionLabel
           anchors.centerIn: parent
-          width: parent.width - 24
+          width: parent.width - 16
+          horizontalAlignment: Text.AlignHCenter
           text: root.entry ? root.entry.destinationLabel : ""
           textFormat: Text.PlainText
-          elide: Text.ElideRight
+          wrapMode: Text.Wrap
           color: Theme.foreground
+          font.family: "Inter"
           font.pixelSize: 12
           font.weight: Font.Medium
         }

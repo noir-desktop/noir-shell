@@ -16,6 +16,12 @@ QtObject {
   property string title: ""
   property int contentWidth: 280
   property int contentPadding: 16
+  property int titleHeight: 32
+  property int titlePixelSize: 18
+  property int titleSpacing: 12
+  property color frameColor: Config.barBlur ? Qt.alpha(Theme.neutral, 0.72) : Theme.neutral
+  property int horizontalInset: 4
+  property int gapFromBar: -1
   property Component trailing
   property bool durationEntry: false
   property int entryMs: 160
@@ -204,8 +210,9 @@ QtObject {
     readonly property real triggerThickness: root.sideways ? root.trigger.width : root.trigger.height
     readonly property int triggerInset: Math.max(0, Math.round((Config.barHeight - triggerThickness) / 2))
 
-    implicitWidth: frame.implicitWidth + (root.sideways ? 28 + triggerInset : 8)
-    implicitHeight: frame.implicitHeight + (root.sideways ? 8 : 28 + triggerInset)
+    implicitWidth: frame.implicitWidth + (root.sideways ? 28 + triggerInset : 2 * root.horizontalInset)
+    implicitHeight: frame.implicitHeight + (root.sideways ? 8
+      : root.gapFromBar >= 0 ? 24 + triggerInset + root.gapFromBar : 28 + triggerInset)
 
     onVisibleChanged: {
       if (!visible && root.open) {
@@ -250,14 +257,15 @@ QtObject {
       Rectangle {
         id: frame
 
-        x: root.direction === "left" ? 24 : 4
-        y: root.direction === "top" ? 24 : 4
+        x: root.sideways ? (root.direction === "left" ? 24 : 4) : root.horizontalInset
+        y: root.direction === "top" ? 24
+          : !root.sideways && root.gapFromBar >= 0 ? popup.triggerInset + root.gapFromBar : 4
         width: root.contentWidth + root.contentPadding * 2
         height: layout.implicitHeight + root.contentPadding * 2
         implicitWidth: root.contentWidth + root.contentPadding * 2
         implicitHeight: layout.implicitHeight + root.contentPadding * 2
         radius: 16
-        color: Config.barBlur ? Qt.alpha(Theme.neutral, 0.72) : Theme.neutral
+        color: root.frameColor
         border.width: 1
         border.color: Theme.border
 
@@ -277,21 +285,21 @@ QtObject {
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.margins: root.contentPadding
-          spacing: titleRow.visible ? 12 : 0
+          spacing: titleRow.visible ? root.titleSpacing : 0
 
           Item {
             id: titleRow
 
             visible: root.title !== ""
             width: parent.width
-            height: visible ? 32 : 0
+            height: visible ? root.titleHeight : 0
 
             Text {
               anchors.left: parent.left
               anchors.verticalCenter: parent.verticalCenter
               color: Theme.foreground
               font.family: "Inter"
-              font.pixelSize: 18
+              font.pixelSize: root.titlePixelSize
               font.weight: Font.DemiBold
               text: root.title
               Accessible.role: Accessible.Heading

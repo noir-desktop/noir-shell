@@ -13,7 +13,7 @@ Item {
 
   readonly property bool isCritical: entry?.urgency === "critical"
 
-  implicitWidth: parent ? parent.width : 404
+  implicitWidth: parent ? parent.width : 402
   implicitHeight: rowRect.implicitHeight
   opacity: 0
 
@@ -35,23 +35,13 @@ Item {
     easing.type: Easing.OutCubic
   }
 
-  Behavior on y {
-    enabled: Motion.speed("panel") > 0
-    NumberAnimation {
-      duration: Motion.duration(Motion.blendMs, "panel")
-      easing.type: Easing.OutCubic
-    }
-  }
-
   Rectangle {
     id: rowRect
 
     width: root.width
-    implicitHeight: rowLayout.implicitHeight + 16
-    radius: 8
-    color: bodyHover.hovered ? Theme.elevated : Theme.neutral
-    border.width: 1
-    border.color: Theme.border
+    implicitHeight: Math.max(48, rowLayout.implicitHeight + 10)
+    radius: 12
+    color: bodyHover.hovered ? Theme.border : Theme.elevated
 
     RowLayout {
       id: rowLayout
@@ -60,8 +50,8 @@ Item {
         left: parent.left
         right: parent.right
         verticalCenter: parent.verticalCenter
-        leftMargin: 10
-        rightMargin: 10
+        leftMargin: 12
+        rightMargin: 12
       }
       spacing: 8
 
@@ -80,11 +70,17 @@ Item {
           onTapped: Notifications.open(root.entry.id)
         }
 
-        Ui.Icon {
-          name: root.isCritical ? "circle-alert" : "check"
-          width: 14
-          height: 14
-          tint: root.isCritical ? Theme.destructive : Theme.mutedForeground
+        Item {
+          Layout.preferredWidth: 24
+          Layout.preferredHeight: 18
+
+          Ui.Icon {
+            anchors.centerIn: parent
+            name: root.isCritical ? "circle-alert" : "check"
+            width: 18
+            height: width
+            tint: root.isCritical ? Theme.destructive : Theme.success
+          }
         }
 
         ColumnLayout {
@@ -95,18 +91,30 @@ Item {
             Layout.fillWidth: true
             text: root.entry ? root.entry.summary : ""
             textFormat: Text.PlainText
-            maximumLineCount: 1
-            elide: Text.ElideRight
+            wrapMode: Text.Wrap
             color: Theme.foreground
-            font.pixelSize: 12
+            font.family: "Inter"
+            font.pixelSize: 14
             font.weight: Font.Medium
+          }
+
+          Text {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: root.entry?.body ?? ""
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: Theme.mutedForeground
+            font.family: "Inter"
+            font.pixelSize: 14
           }
 
           Text {
             Layout.fillWidth: true
             text: root.entry ? Logic.relativeTime(root.nowMs, root.entry.receivedMs) : ""
             color: Theme.mutedForeground
-            font.pixelSize: 11
+            font.family: "Inter"
+            font.pixelSize: 12
           }
         }
       }
@@ -116,11 +124,11 @@ Item {
 
         visible: !!root.entry && root.entry.hasAction
         implicitWidth: Math.min(actionText.implicitWidth + 16, root.width / 2)
-        implicitHeight: 24
-        radius: 6
-        color: actionHover.hovered ? Theme.elevated : Theme.secondary
-        border.width: 1
-        border.color: (root.isFirstRowInFirstGroup || activeFocus) ? Theme.primary : Theme.border
+        implicitHeight: Math.max(28, actionText.implicitHeight + 8)
+        radius: height / 2
+        color: actionHover.hovered ? Theme.elevated : Theme.border
+        border.width: root.isFirstRowInFirstGroup || activeFocus ? 1 : 0
+        border.color: Theme.primary
         activeFocusOnTab: visible && root.rowActive
 
         Accessible.role: Accessible.Button
@@ -141,11 +149,13 @@ Item {
           id: actionText
           anchors.centerIn: parent
           width: parent.width - 16
-          elide: Text.ElideRight
+          horizontalAlignment: Text.AlignHCenter
+          wrapMode: Text.Wrap
           text: root.entry ? root.entry.destinationLabel : ""
           textFormat: Text.PlainText
           color: Theme.foreground
-          font.pixelSize: 11
+          font.family: "Inter"
+          font.pixelSize: 12
           font.weight: Font.Medium
         }
 
@@ -160,10 +170,10 @@ Item {
       Rectangle {
         id: dismissButton
 
-        width: 24
-        height: 24
-        radius: 12
-        color: dismissHover.hovered ? Theme.elevated : "transparent"
+        width: 28
+        height: 28
+        radius: height / 2
+        color: dismissHover.hovered ? Theme.elevated : Theme.border
         border.width: activeFocus ? 1 : (root.isCritical ? 1 : 0)
         border.color: activeFocus ? Theme.primary : Theme.destructive
         activeFocusOnTab: root.rowActive
@@ -185,8 +195,8 @@ Item {
         Ui.Icon {
           anchors.centerIn: parent
           name: "x"
-          width: 14
-          height: 14
+          width: 18
+          height: 18
           tint: root.isCritical ? Theme.destructive : Theme.mutedForeground
         }
 

@@ -30,16 +30,16 @@ Column {
     Logic.syncModel(rowModel, rowKeys);
   }
 
-  width: parent ? parent.width : 404
+  width: parent ? parent.width : 402
   spacing: 0
 
   Rectangle {
     id: headerButton
 
     width: root.width
-    implicitHeight: 36
-    radius: 8
-    color: headerHover.hovered ? Theme.elevated : Theme.surface
+    implicitHeight: Math.max(48, headerLayout.implicitHeight + 12)
+    radius: 12
+    color: headerHover.hovered ? Theme.border : Theme.elevated
     border.width: activeFocus ? 1 : 0
     border.color: Theme.primary
     activeFocusOnTab: root.groupActive
@@ -72,14 +72,16 @@ Column {
     }
 
     RowLayout {
+      id: headerLayout
+
       anchors.fill: parent
-      anchors.leftMargin: 10
-      anchors.rightMargin: 10
+      anchors.leftMargin: 12
+      anchors.rightMargin: 12
       spacing: 8
 
       Item {
-        width: 16
-        height: 16
+        Layout.preferredWidth: 24
+        Layout.preferredHeight: 18
 
         readonly property string resolvedIcon: root.firstAppIcon !== ""
           ? Quickshell.iconPath(root.firstAppIcon, true)
@@ -87,18 +89,20 @@ Column {
 
         Image {
           id: groupIconImage
-          anchors.fill: parent
+          anchors.centerIn: parent
+          width: 18
+          height: 18
           source: parent.resolvedIcon
-          sourceSize.width: 16
-          sourceSize.height: 16
+          sourceSize.width: 18
+          sourceSize.height: 18
           visible: parent.resolvedIcon !== "" && status === Image.Ready
         }
 
         Ui.Icon {
           anchors.centerIn: parent
           name: "app-window"
-          width: 16
-          height: 16
+          width: 18
+          height: 18
           tint: Theme.mutedForeground
           visible: !groupIconImage.visible
         }
@@ -108,24 +112,36 @@ Column {
         Layout.fillWidth: true
         text: root.group ? root.group.appName : ""
         textFormat: Text.PlainText
-        maximumLineCount: 1
-        elide: Text.ElideRight
+        wrapMode: Text.Wrap
         color: Theme.foreground
-        font.pixelSize: 13
+        font.family: "Inter"
+        font.pixelSize: 14
         font.weight: Font.Medium
       }
 
       Text {
+        Layout.preferredWidth: implicitWidth + 12
+        horizontalAlignment: Text.AlignHCenter
         text: root.group ? String(root.group.count) : "0"
         color: Theme.mutedForeground
+        font.family: "Inter"
         font.pixelSize: 12
+        font.weight: Font.Medium
       }
 
-      Ui.Icon {
-        name: root.isExpanded ? "chevron-up" : "chevron-down"
-        width: 14
-        height: 14
-        tint: Theme.mutedForeground
+      Rectangle {
+        Layout.preferredWidth: 28
+        Layout.preferredHeight: 28
+        radius: height / 2
+        color: headerHover.hovered ? Theme.elevated : Theme.border
+
+        Ui.Icon {
+          anchors.centerIn: parent
+          name: root.isExpanded ? "chevron-up" : "chevron-down"
+          width: 18
+          height: 18
+          tint: Theme.mutedForeground
+        }
       }
     }
   }
@@ -135,7 +151,7 @@ Column {
 
     width: root.width
     clip: !root.isExpanded
-    implicitHeight: root.isExpanded ? rowsColumn.height + 4 : 0
+    implicitHeight: root.isExpanded ? rowsColumn.height + 8 : 0
     opacity: root.isExpanded ? 1 : 0
     visible: implicitHeight > 0 || opacity > 0
 
@@ -162,9 +178,9 @@ Column {
 
       width: rowsContainer.width
       height: contentHeight
-      y: 4
+      y: 8
       interactive: false
-      spacing: 4
+      spacing: 8
       model: rowModel
 
       displaced: Transition {

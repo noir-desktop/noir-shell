@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "lib/notifications.js" as Logic
 import "lib/placement.js" as Placement
@@ -8,16 +9,35 @@ import "lib/screens.js" as Screens
 PanelWindow {
   id: root
 
-  readonly property var targetScreens: Screens.select(Quickshell.screens, Quickshell.env("NOIR_SHELL_MONITOR"))
+  readonly property string monitor: Quickshell.env("NOIR_SHELL_MONITOR")
+  property string focusedOutput: ""
+  readonly property var targetScreens: monitor !== ""
+    ? Screens.select(Quickshell.screens, monitor)
+    : Screens.select(Quickshell.screens, focusedOutput)
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property string direction: Placement.panelEdge(edge)
   readonly property var desiredIds: Notifications.toastIds
   readonly property int animationMs: Motion.duration(Motion.blendMs, "notification")
+  readonly property int maxHeight: screen ? Math.max(1, screen.height - margins.top - margins.bottom) : 1
   property int lastNonemptyHeight: 12
 
   onDesiredIdsChanged: Qt.callLater(syncToasts)
   onScreenChanged: Qt.callLater(syncToasts)
   Component.onCompleted: syncToasts()
+
+  Process {
+    running: root.monitor === ""
+    command: ["umbriel", "subscribe", "workspaces"]
+
+    stdout: SplitParser {
+      onRead: data => {
+        const output = Screens.focusedOutput(data);
+        if (output !== "") {
+          root.focusedOutput = output;
+        }
+      }
+    }
+  }
 
   Connections {
     target: Notifications
@@ -53,7 +73,7 @@ PanelWindow {
   }
 
   implicitWidth: edge === "right" ? 412 : 424
-  implicitHeight: toastModel.count === 0 ? lastNonemptyHeight : Math.ceil(stack.contentHeight) + 12
+  implicitHeight: Math.min(maxHeight, toastModel.count === 0 ? lastNonemptyHeight : Math.ceil(stack.contentHeight) + 12)
   onImplicitHeightChanged: {
     if (toastModel.count > 0) {
       lastNonemptyHeight = implicitHeight;
@@ -102,7 +122,7 @@ PanelWindow {
     height: root.height
     anchors.right: parent.right
     anchors.rightMargin: root.edge === "right" ? 0 : 12
-    interactive: false
+    interactive: contentHeight > height
     cacheBuffer: 1024
     verticalLayoutDirection: root.edge === "bottom" ? ListView.BottomToTop : ListView.TopToBottom
     spacing: 8
@@ -110,9 +130,9 @@ PanelWindow {
 
     onCountChanged: Qt.callLater(updateMask)
 
-    displaced: Transition {
+    removeDisplaced: Transition {
       NumberAnimation {
-        properties: "x,y"
+        property: "y"
         duration: root.animationMs
         easing.type: Easing.OutCubic
       }

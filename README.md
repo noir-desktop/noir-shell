@@ -55,7 +55,7 @@ busctl --user list | grep org.freedesktop.Notifications
 
 Incoming notifications appear in up to three toasts on the bar's output. The bell opens the grouped list and hides the toasts while the list is open. A toast uses the default timeout when the notification specifies no timeout or sets it to `0`. Critical notifications without a timeout stay until dismissed or opened. Hovering a toast pauses its timer. The entry stays in the list when the toast times out.
 
-Do not disturb suppresses non-critical toasts and still records their entries. For keyboard control, run `qs ipc call notifications dismissLatest` or `qs ipc call notifications openLatest`.
+Middle-click the bell to toggle Do not disturb. It suppresses non-critical toasts and still records their entries. For keyboard control, run `qs ipc call notifications dismissLatest` or `qs ipc call notifications openLatest`.
 
 ### Settings
 

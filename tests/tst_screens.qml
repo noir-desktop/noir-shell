@@ -19,4 +19,18 @@ TestCase {
     compare(Screens.select(outputs, "HDMI-A-1"), []);
     compare(Screens.select([], "DP-1"), []);
   }
+
+  function test_focused_output_comes_from_focused_workspace() {
+    const line = JSON.stringify({ event: "workspaces", data: [
+      { output: "eDP-1", focused: false },
+      { output: "DP-1", focused: true }
+    ] });
+    compare(Screens.focusedOutput(line), "DP-1");
+  }
+
+  function test_focused_output_rejects_invalid_snapshots() {
+    compare(Screens.focusedOutput("invalid"), "");
+    compare(Screens.focusedOutput(JSON.stringify({ data: [{ output: "DP-1", focused: false }] })), "");
+    compare(Screens.focusedOutput(JSON.stringify({ data: [{ output: "", focused: true }] })), "");
+  }
 }
