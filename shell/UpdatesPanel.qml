@@ -360,85 +360,87 @@ Panel {
     }
   }
 
-  Rectangle {
-    visible: root.showGroups
-    width: parent.width
-    implicitHeight: groupsColumn.implicitHeight + 8
-    radius: 12
-    color: Theme.elevated
-    border.width: 1
-    border.color: Theme.border
-    opacity: root.showError ? 0.5 : 1
+    Rectangle {
+      visible: root.showGroups
+      width: parent.width
+      implicitHeight: groupsColumn.implicitHeight
+      clip: true
+      radius: 12
+      color: Theme.elevated
+      border.width: 1
+      border.color: Theme.border
+      opacity: root.showError ? 0.5 : 1
 
-    Column {
-      id: groupsColumn
+      Column {
+        id: groupsColumn
 
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: parent.top
-      anchors.margins: 4
-      spacing: 2
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: 0
 
-      Controls.AbstractButton {
-        visible: root.pacmanRows.length > 0
-        width: parent.width
-        implicitHeight: 44
-        leftPadding: 12
-        rightPadding: 12
-        hoverEnabled: true
-        focusPolicy: Qt.StrongFocus
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Pacman updates")
+        Controls.AbstractButton {
+          visible: root.pacmanRows.length > 0
+          width: parent.width
+          implicitHeight: 44
+          leftPadding: 12
+          rightPadding: 12
+          hoverEnabled: true
+          focusPolicy: Qt.StrongFocus
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Pacman updates")
 
-        contentItem: Row {
-          spacing: 8
+          contentItem: RowLayout {
+            spacing: 8
 
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            name: root.pacmanExpanded ? "chevron-down" : "chevron-right"
-            tint: Theme.mutedForeground
+            Ui.Icon {
+              Layout.alignment: Qt.AlignVCenter
+              width: 16
+              height: 16
+              name: root.pacmanExpanded ? "chevron-down" : "chevron-right"
+              tint: Theme.mutedForeground
+            }
+
+            Ui.Icon {
+              Layout.alignment: Qt.AlignVCenter
+              width: 16
+              height: 16
+              name: "package"
+              tint: Theme.foreground
+            }
+
+            Text {
+              Layout.fillWidth: true
+              Layout.alignment: Qt.AlignVCenter
+              color: Theme.foreground
+              font.family: "Inter"
+              font.pixelSize: 14
+              font.weight: Font.DemiBold
+              text: qsTr("Pacman")
+            }
+
+            Text {
+              Layout.alignment: Qt.AlignVCenter
+              color: Theme.primary
+              font.family: "JetBrains Mono"
+              font.pixelSize: 14
+              font.weight: Font.DemiBold
+              text: String(root.pacmanRows.length)
+            }
           }
 
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            name: "package"
-            tint: Theme.foreground
+          background: Rectangle {
+            color: parent.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.06)) : "transparent"
+            border.width: parent.visualFocus ? 1 : 0
+            border.color: Theme.primary
           }
 
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
-            text: qsTr("Pacman")
-          }
+          onClicked: root.pacmanExpanded = !root.pacmanExpanded
 
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.primary
-            font.family: "JetBrains Mono"
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
-            text: String(root.pacmanRows.length)
+          HoverHandler {
+            cursorShape: Qt.PointingHandCursor
           }
         }
-
-        background: Rectangle {
-          radius: 8
-          color: parent.hovered || parent.visualFocus ? Theme.elevated : "transparent"
-        }
-
-        onClicked: root.pacmanExpanded = !root.pacmanExpanded
-
-        HoverHandler {
-          cursorShape: Qt.PointingHandCursor
-        }
-      }
 
       Column {
         visible: root.pacmanExpanded && root.pacmanRows.length > 0
@@ -513,6 +515,13 @@ Panel {
         }
       }
 
+      Rectangle {
+        visible: root.pacmanRows.length > 0 && root.aurRows.length > 0
+        width: parent.width
+        height: 1
+        color: Theme.border
+      }
+
       Controls.AbstractButton {
         visible: root.aurRows.length > 0
         width: parent.width
@@ -524,11 +533,11 @@ Panel {
         Accessible.role: Accessible.Button
         Accessible.name: root.helperLabel + qsTr(" updates")
 
-        contentItem: Row {
+        contentItem: RowLayout {
           spacing: 8
 
           Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.alignment: Qt.AlignVCenter
             width: 16
             height: 16
             name: root.aurExpanded ? "chevron-down" : "chevron-right"
@@ -536,7 +545,7 @@ Panel {
           }
 
           Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.alignment: Qt.AlignVCenter
             width: 16
             height: 16
             name: "cloud"
@@ -544,7 +553,8 @@ Panel {
           }
 
           Text {
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
             color: Theme.foreground
             font.family: "Inter"
             font.pixelSize: 14
@@ -553,7 +563,7 @@ Panel {
           }
 
           Text {
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.alignment: Qt.AlignVCenter
             color: Theme.primary
             font.family: "JetBrains Mono"
             font.pixelSize: 14
@@ -563,8 +573,9 @@ Panel {
         }
 
         background: Rectangle {
-          radius: 8
-          color: parent.hovered || parent.visualFocus ? Theme.elevated : "transparent"
+          color: parent.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.06)) : "transparent"
+          border.width: parent.visualFocus ? 1 : 0
+          border.color: Theme.primary
         }
 
         onClicked: root.aurExpanded = !root.aurExpanded
@@ -976,12 +987,17 @@ Panel {
         color: Theme.mutedForeground
         font.family: "Inter"
         font.pixelSize: 14
+        font.weight: Font.Medium
         text: Updates.dismissed ? qsTr("Dismissed") : qsTr("Dismiss")
       }
 
       background: Rectangle {
         radius: 8
         color: dismissButton.down ? Theme.border : dismissButton.hovered ? Theme.elevated : "transparent"
+      }
+
+      HoverHandler {
+        cursorShape: dismissButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
       }
 
       onClicked: Updates.dismiss()
@@ -1024,6 +1040,10 @@ Panel {
       background: Rectangle {
         radius: 8
         color: updateButton.enabled ? Theme.primary : Theme.border
+      }
+
+      HoverHandler {
+        cursorShape: updateButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
       }
 
       onClicked: Updates.runUpdate()
