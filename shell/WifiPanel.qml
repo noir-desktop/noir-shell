@@ -15,6 +15,7 @@ Panel {
 
   readonly property bool radioOn: WifiState.device !== null && WifiState.enabled && WifiState.hardwareEnabled
   readonly property var rows: open && radioOn ? WifiState.networks : []
+  readonly property var groups: WifiLogic.groupNetworks(rows)
   readonly property var rowsByNetwork: new Map(rows.map(row => [row.network, row]))
   readonly property bool available: WifiState.backendAvailable && WifiState.device !== null
   readonly property bool scanning: scanTimer.running
@@ -33,29 +34,7 @@ Panel {
     onToggled: WifiState.setEnabled(checked)
   }
 
-  // Keep delegates attached to the same network when the signal order changes.
-  function syncRows(): void {
-    for (let i = networkModel.count - 1; i >= 0; i--) {
-      if (!rowsByNetwork.has(networkModel.get(i).networkRef)) {
-        networkModel.remove(i);
-      }
-    }
-    for (let i = 0; i < rows.length; i++) {
-      const network = rows[i].network;
-      let existing = i;
-      while (existing < networkModel.count && networkModel.get(existing).networkRef !== network) {
-        existing++;
-      }
-      if (existing === networkModel.count) {
-        networkModel.insert(i, { networkRef: network });
-      } else if (existing !== i) {
-        networkModel.move(existing, i, 1);
-      }
-    }
-  }
-
   onRowsByNetworkChanged: {
-    syncRows();
     checkOps();
     pruneFailures();
   }
@@ -198,8 +177,212 @@ Panel {
     }
   }
 
-  ListModel {
-    id: networkModel
+  component WifiSection: PanelSection {
+    id: section
+
+    required property var entries
+
+    visible: entries.length > 0
+    onEntriesChanged: syncRows()
+    Component.onCompleted: syncRows()
+
+    ListModel {
+      id: networkModel
+    }
+
+    // Keep delegates attached to the same network when the signal order changes.
+    function syncRows(): void {
+      for (let i = networkModel.count - 1; i >= 0; i--) {
+        if (!section.entries.some(row => row.network === networkModel.get(i).networkRef)) {
+          networkModel.remove(i);
+        }
+      }
+      for (let i = 0; i < section.entries.length; i++) {
+        const network = section.entries[i].network;
+        let existing = i;
+        while (existing < networkModel.count && networkModel.get(existing).networkRef !== network) {
+          existing++;
+        }
+        if (existing === networkModel.count) {
+          networkModel.insert(i, { networkRef: network });
+        } else if (existing !== i) {
+          networkModel.move(existing, i, 1);
+        }
+      }
+    }
+
+    Repeater {
+      model: networkModel
+
+      Rectangle {
+        id: networkRow
+
+        required property var networkRef
+        required property int index
+
+        readonly property var row: root.rowsByNetwork.get(networkRef) ?? null
+        readonly property var op: root.pendingOps.get(networkRef) ?? null
+        readonly property var failure: root.failures.get(networkRef) ?? null
+        readonly property bool disconnecting: op?.kind === "disconnect" || row?.disconnecting === true
+        readonly property string action: row ? WifiLogic.actionFor(row) : "none"
+        readonly property string status: {
+          if (op) {
+            return disconnecting ? qsTr("Disconnecting...") : qsTr("Connecting...");
+          }
+          if (failure?.reason === "NoSecrets") {
+            return qsTr("Use Wi-Fi settings to enter a password.");
+          }
+          return row ? WifiLogic.statusText(row) : "";
+        }
+
+        visible: row !== null
+        Layout.fillWidth: true
+        implicitHeight: Math.max(48, rowContent.implicitHeight + 12)
+        radius: 10
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.border
+        Accessible.role: Accessible.Grouping
+        Accessible.name: row?.name ?? ""
+        Accessible.description: failure ? failure.message + ". " + status : status
+
+        Connections {
+          target: networkRow.networkRef
+          function onConnectionFailed(reason): void {
+            root.completeOp(networkRow.networkRef, root.failureReason(reason));
+          }
+        }
+
+        Component.onCompleted: {
+          if (Motion.speed("panel") !== 0) {
+            opacity = 0;
+            appear.start();
+          }
+        }
+
+        SequentialAnimation {
+          id: appear
+
+          PauseAnimation {
+            duration: Motion.stagger(Math.max(0, networkRow.index), Motion.cascadeStepMs, "panel")
+          }
+          NumberAnimation {
+            target: networkRow
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Motion.duration(Motion.blendMs, "panel")
+          }
+        }
+
+        RowLayout {
+          id: rowContent
+
+          anchors.fill: parent
+          anchors.margins: 6
+          anchors.leftMargin: 8
+          anchors.rightMargin: 8
+          spacing: 8
+
+          Rectangle {
+            Layout.preferredWidth: 32
+            Layout.preferredHeight: 32
+            radius: 16
+            color: networkRow.row?.connected ? Qt.alpha(Theme.success, 0.14) : Qt.alpha(Theme.foreground, 0.06)
+            border.width: 1
+            border.color: networkRow.row?.connected ? Qt.alpha(Theme.success, 0.35) : Theme.border
+
+            Icon {
+              anchors.centerIn: parent
+              name: networkRow.row ? WifiLogic.rowIconName(networkRow.row) : ""
+              tint: networkRow.row?.connected ? Theme.success : Theme.mutedForeground
+            }
+          }
+
+          ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+
+            Text {
+              Layout.fillWidth: true
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              text: networkRow.row?.name ?? ""
+              font.family: "Inter"
+              font.pixelSize: 13
+              font.weight: Font.DemiBold
+              color: Theme.foreground
+              Accessible.ignored: true
+            }
+
+            Text {
+              id: failureText
+
+              Layout.fillWidth: true
+              visible: text !== ""
+              text: networkRow.failure?.message ?? ""
+              textFormat: Text.PlainText
+              wrapMode: Text.Wrap
+              font.family: "Inter"
+              font.pixelSize: 12
+              color: Theme.destructive
+              Accessible.ignored: true
+
+              onTextChanged: {
+                if (failureText.text !== "" && Motion.speed("panel") !== 0) {
+                  failureFade.restart();
+                } else {
+                  failureText.opacity = 1;
+                }
+              }
+
+              NumberAnimation {
+                id: failureFade
+
+                target: failureText
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: Motion.duration(Motion.blendMs, "panel")
+              }
+            }
+
+            Text {
+              Layout.fillWidth: true
+              text: networkRow.status
+              textFormat: Text.PlainText
+              elide: Text.ElideRight
+              font.family: "Inter"
+              font.pixelSize: 12
+              color: Theme.mutedForeground
+              Accessible.ignored: true
+            }
+          }
+
+          PanelPill {
+            label: networkRow.row?.connected || networkRow.disconnecting ? qsTr("Disconnect") : qsTr("Connect")
+            Layout.preferredHeight: 28
+            enabled: !networkRow.op && networkRow.action !== "none"
+            opacity: enabled ? 1 : 0.5
+            Accessible.name: qsTr("%1 %2").arg(label).arg(networkRow.row?.name ?? "")
+            Accessible.description: networkRow.Accessible.description
+            onClicked: root.activate(networkRow.row)
+            onActiveFocusChanged: {
+              if (!activeFocus) {
+                return;
+              }
+              const top = networkRow.mapToItem(networkList, 0, 0).y;
+              const bottom = top + networkRow.height;
+              if (top < networkScroll.contentY) {
+                networkScroll.contentY = top;
+              } else if (bottom > networkScroll.contentY + networkScroll.height) {
+                networkScroll.contentY = bottom - networkScroll.height;
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
   ColumnLayout {
@@ -333,7 +516,7 @@ Panel {
     Flickable {
       id: networkScroll
 
-      visible: root.radioOn && networkModel.count > 0
+      visible: root.radioOn && root.rows.length > 0
       Layout.fillWidth: true
       implicitHeight: Math.min(networkList.implicitHeight, 360)
       contentWidth: width
@@ -349,173 +532,19 @@ Panel {
         width: parent.width
         spacing: 8
 
-        Repeater {
-          model: networkModel
+        WifiSection {
+          title: qsTr("Connected")
+          entries: root.groups.connected
+        }
 
-          Rectangle {
-            id: networkRow
+        WifiSection {
+          title: qsTr("Saved")
+          entries: root.groups.saved
+        }
 
-            required property var networkRef
-            required property int index
-
-            readonly property var row: root.rowsByNetwork.get(networkRef) ?? null
-            readonly property var op: root.pendingOps.get(networkRef) ?? null
-            readonly property var failure: root.failures.get(networkRef) ?? null
-            readonly property bool disconnecting: op?.kind === "disconnect" || row?.disconnecting === true
-            readonly property string action: row ? WifiLogic.actionFor(row) : "none"
-            readonly property string status: {
-              if (op) {
-                return disconnecting ? qsTr("Disconnecting...") : qsTr("Connecting...");
-              }
-              if (failure?.reason === "NoSecrets") {
-                return qsTr("Use Wi-Fi settings to enter a password.");
-              }
-              return row ? WifiLogic.statusText(row) : "";
-            }
-
-            visible: row !== null
-            Layout.fillWidth: true
-            implicitHeight: Math.max(48, rowContent.implicitHeight + 12)
-            radius: 12
-            color: Theme.elevated
-            Accessible.role: Accessible.Grouping
-            Accessible.name: row?.name ?? ""
-            Accessible.description: failure ? failure.message + ". " + status : status
-
-            Connections {
-              target: networkRow.networkRef
-              function onConnectionFailed(reason): void {
-                root.completeOp(networkRow.networkRef, root.failureReason(reason));
-              }
-            }
-
-            Component.onCompleted: {
-              if (Motion.speed("panel") !== 0) {
-                opacity = 0;
-                appear.start();
-              }
-            }
-
-            SequentialAnimation {
-              id: appear
-
-              PauseAnimation {
-                duration: Motion.stagger(Math.max(0, networkRow.index), Motion.cascadeStepMs, "panel")
-              }
-              NumberAnimation {
-                target: networkRow
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Motion.duration(Motion.blendMs, "panel")
-              }
-            }
-
-            RowLayout {
-              id: rowContent
-
-              anchors.fill: parent
-              anchors.margins: 6
-              anchors.leftMargin: 8
-              anchors.rightMargin: 8
-              spacing: 8
-
-              Rectangle {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                radius: 8
-                color: Theme.border
-
-                Icon {
-                  anchors.centerIn: parent
-                  name: networkRow.row ? WifiLogic.rowIconName(networkRow.row) : ""
-                  tint: networkRow.row?.connected ? Theme.success : Theme.mutedForeground
-                }
-              }
-
-              ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-
-                Text {
-                  Layout.fillWidth: true
-                  textFormat: Text.PlainText
-                  elide: Text.ElideRight
-                  text: networkRow.row?.name ?? ""
-                  font.family: "Inter"
-                  font.pixelSize: 13
-                  font.weight: Font.DemiBold
-                  color: Theme.foreground
-                  Accessible.ignored: true
-                }
-
-                Text {
-                  id: failureText
-
-                  Layout.fillWidth: true
-                  visible: text !== ""
-                  text: networkRow.failure?.message ?? ""
-                  textFormat: Text.PlainText
-                  wrapMode: Text.Wrap
-                  font.family: "Inter"
-                  font.pixelSize: 12
-                  color: Theme.destructive
-                  Accessible.ignored: true
-
-                  onTextChanged: {
-                    if (failureText.text !== "" && Motion.speed("panel") !== 0) {
-                      failureFade.restart();
-                    } else {
-                      failureText.opacity = 1;
-                    }
-                  }
-
-                  NumberAnimation {
-                    id: failureFade
-
-                    target: failureText
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: Motion.duration(Motion.blendMs, "panel")
-                  }
-                }
-
-                Text {
-                  Layout.fillWidth: true
-                  text: networkRow.status
-                  textFormat: Text.PlainText
-                  elide: Text.ElideRight
-                  font.family: "Inter"
-                  font.pixelSize: 12
-                  color: Theme.mutedForeground
-                  Accessible.ignored: true
-                }
-              }
-
-              PanelPill {
-                label: networkRow.row?.connected || networkRow.disconnecting ? qsTr("Disconnect") : qsTr("Connect")
-                Layout.preferredHeight: 28
-                enabled: !networkRow.op && networkRow.action !== "none"
-                opacity: enabled ? 1 : 0.5
-                Accessible.name: qsTr("%1 %2").arg(label).arg(networkRow.row?.name ?? "")
-                Accessible.description: networkRow.Accessible.description
-                onClicked: root.activate(networkRow.row)
-                onActiveFocusChanged: {
-                  if (!activeFocus) {
-                    return;
-                  }
-                  const top = networkRow.y;
-                  const bottom = top + networkRow.height;
-                  if (top < networkScroll.contentY) {
-                    networkScroll.contentY = top;
-                  } else if (bottom > networkScroll.contentY + networkScroll.height) {
-                    networkScroll.contentY = bottom - networkScroll.height;
-                  }
-                }
-              }
-            }
-          }
+        WifiSection {
+          title: qsTr("Available")
+          entries: root.groups.available
         }
       }
     }
@@ -530,7 +559,7 @@ Panel {
         Layout.preferredHeight: 28
         onClicked: {
           WifiState.openSettings();
-          root.closeNow();
+          root.open = false;
         }
       }
 

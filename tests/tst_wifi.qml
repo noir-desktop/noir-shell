@@ -39,6 +39,21 @@ TestCase {
     compare(Wifi.connectedLabel([]), "Not connected");
   }
 
+  function test_network_sections_keep_signal_order() {
+    const sorted = Wifi.sortNetworks([
+      { name: "Open", strength: 0.9, connected: false, known: false },
+      { name: "Saved weak", strength: 0.2, connected: false, known: true },
+      { name: "Current", strength: 0.1, connected: true, known: true },
+      { name: "Saved strong", strength: 0.8, connected: false, known: true },
+      { name: "Unknown profile", strength: 0.4 }
+    ]);
+    const groups = Wifi.groupNetworks(sorted);
+    compare(groups.connected.map(row => row.name), ["Current"]);
+    compare(groups.saved.map(row => row.name), ["Saved strong", "Saved weak"]);
+    compare(groups.available.map(row => row.name), ["Open", "Unknown profile"]);
+    compare(Wifi.groupNetworks([]), {connected: [], saved: [], available: []});
+  }
+
   function test_bar_states_and_icons() {
     const info = { ready: false, hasDevice: false, enabled: false, hardwareEnabled: false, connected: false };
     compare(Wifi.barState(info), "unavailable");

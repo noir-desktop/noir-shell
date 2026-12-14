@@ -27,6 +27,7 @@ Singleton {
       strength: network.signalStrength,
       secured: network.security !== WifiSecurityType.Open,
       connected: network.connected,
+      known: network.known,
       connecting: network.state === ConnectionState.Connecting,
       disconnecting: network.state === ConnectionState.Disconnecting
     }));

@@ -26,7 +26,7 @@ A 34 px bar appears on the bottom edge of every output and reserves its height. 
 
 ### Wi-Fi
 
-Open the Wi-Fi item to switch the radio on or off and connect to or disconnect from networks. The panel keeps the available network list current while open. The scan indicator ends after ten seconds. Use **Wi-Fi settings** to enter a password for a new secured network.
+Open the Wi-Fi item to switch the radio on or off and connect to or disconnect from networks. The panel groups connected, saved and available networks. It keeps the available network list current while open. The scan indicator ends after ten seconds. Use **Wi-Fi settings** to enter a password for a new secured network.
 
 ### AI usage
 

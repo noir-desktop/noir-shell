@@ -194,242 +194,215 @@ Panel {
     onTriggered: root.checkOps()
   }
 
-  component DeviceSection: Rectangle {
+  component DeviceSection: PanelSection {
     id: section
 
-    property string title: ""
     property var devices: []
-
     visible: devices.length > 0
-    Layout.fillWidth: true
-    implicitHeight: sectionColumn.implicitHeight + 20
-    radius: 12
-    color: Theme.elevated
-    border.width: 1
-    border.color: Theme.border
 
-    ColumnLayout {
-      id: sectionColumn
+    Repeater {
+      model: section.devices
 
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: parent.top
-      anchors.margins: 10
-      spacing: 8
+      Rectangle {
+        id: deviceRow
 
-      Text {
+        required property var modelData
+        required property int index
+
+        readonly property string rowName: BluetoothLogic.displayName(modelData)
+        readonly property string action: BluetoothLogic.actionFor(modelData)
+        readonly property bool busy: action === "none"
+        readonly property string busyAction: modelData.state === "Connecting" ? "connect" : modelData.state === "Disconnecting" ? "disconnect" : modelData.pairing === true ? "pair" : ""
+        readonly property string shownAction: busy ? busyAction : action
+        readonly property bool hasAction: shownAction === "connect" || shownAction === "disconnect" || shownAction === "pair"
+        readonly property bool canRename: modelData.connected === true || modelData.paired === true
+        readonly property string failure: {
+          if (busy || modelData.connected === true || modelData.paired === true) {
+            return "";
+          }
+          return rowFailure(rowName);
+        }
+        readonly property string failureText: failure === "pair" ? qsTr("Pairing failed") : failure === "connect" ? qsTr("Connection failed") : failure === "disconnect" ? qsTr("Disconnection failed") : ""
+
         Layout.fillWidth: true
-        color: Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 12
-        font.weight: Font.Medium
-        text: section.title
-      }
+        implicitHeight: deviceRowLayout.implicitHeight + 16
+        radius: 10
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.border
+        opacity: Motion.speed("panel") === 0 ? 1 : 0
 
-      Repeater {
-        model: section.devices
-
-        Rectangle {
-          id: deviceRow
-
-          required property var modelData
-          required property int index
-
-          readonly property string rowName: BluetoothLogic.displayName(modelData)
-          readonly property string action: BluetoothLogic.actionFor(modelData)
-          readonly property bool busy: action === "none"
-          readonly property string busyAction: modelData.state === "Connecting" ? "connect" : modelData.state === "Disconnecting" ? "disconnect" : modelData.pairing === true ? "pair" : ""
-          readonly property string shownAction: busy ? busyAction : action
-          readonly property bool hasAction: shownAction === "connect" || shownAction === "disconnect" || shownAction === "pair"
-          readonly property bool canRename: modelData.connected === true || modelData.paired === true
-          readonly property string failure: {
-            if (busy || modelData.connected === true || modelData.paired === true) {
-              return "";
-            }
-            return rowFailure(rowName);
+        Component.onCompleted: {
+          if (Motion.speed("panel") !== 0) {
+            appearAnim.start();
           }
-          readonly property string failureText: failure === "pair" ? qsTr("Pairing failed") : failure === "connect" ? qsTr("Connection failed") : failure === "disconnect" ? qsTr("Disconnection failed") : ""
+        }
 
-          Layout.fillWidth: true
-          implicitHeight: deviceRowLayout.implicitHeight + 16
-          radius: 10
-          color: Theme.surface
-          border.width: 1
-          border.color: Theme.border
-          opacity: Motion.speed("panel") === 0 ? 1 : 0
+        SequentialAnimation {
+          id: appearAnim
 
-          Component.onCompleted: {
-            if (Motion.speed("panel") !== 0) {
-              appearAnim.start();
-            }
+          PauseAnimation {
+            duration: Motion.stagger(deviceRow.index, Motion.cascadeStepMs, "panel")
           }
+          NumberAnimation {
+            target: deviceRow
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Motion.duration(Motion.blendMs, "panel")
+          }
+        }
 
-          SequentialAnimation {
-            id: appearAnim
+        RowLayout {
+          id: deviceRowLayout
 
-            PauseAnimation {
-              duration: Motion.stagger(deviceRow.index, Motion.cascadeStepMs, "panel")
-            }
-            NumberAnimation {
-              target: deviceRow
-              property: "opacity"
-              from: 0
-              to: 1
-              duration: Motion.duration(Motion.blendMs, "panel")
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.margins: 8
+          spacing: 10
+
+          Rectangle {
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: 32
+            implicitHeight: 32
+            radius: 16
+            color: deviceRow.modelData.connected === true ? Qt.alpha(Theme.success, 0.14) : Qt.alpha(Theme.foreground, 0.06)
+            border.width: 1
+            border.color: deviceRow.modelData.connected === true ? Qt.alpha(Theme.success, 0.35) : Theme.border
+
+            Icon {
+              anchors.centerIn: parent
+              name: BluetoothLogic.iconName(deviceRow.modelData.icon)
+              tint: deviceRow.modelData.connected === true ? Theme.success : Theme.mutedForeground
             }
           }
 
-          RowLayout {
-            id: deviceRowLayout
+          ColumnLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 2
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 8
-            spacing: 10
+            readonly property bool editing: deviceRow.canRename && root.editingDevice === modelData.device
+
+            function commitRename(): void {
+              if (!editing) {
+                return;
+              }
+              const trimmed = nameInput.text.trim();
+              root.editingDevice = null;
+              if (trimmed !== deviceRow.rowName) {
+                console.log("noir-shell: bluetooth rename " + deviceRow.rowName + " -> " + (trimmed === "" ? "(default)" : trimmed));
+                modelData.device.name = trimmed;
+              }
+            }
+
+            Text {
+              visible: !parent.editing
+              Layout.fillWidth: true
+              color: Theme.foreground
+              font.family: "Inter"
+              font.pixelSize: 13
+              elide: Text.ElideRight
+              text: deviceRow.rowName
+
+              MouseArea {
+                anchors.fill: parent
+                enabled: deviceRow.canRename
+                cursorShape: deviceRow.canRename ? Qt.IBeamCursor : Qt.ArrowCursor
+                onClicked: {
+                  root.editingDevice = modelData.device;
+                  nameInput.text = deviceRow.rowName;
+                  nameInput.forceActiveFocus();
+                  nameInput.selectAll();
+                }
+              }
+            }
 
             Rectangle {
-              Layout.alignment: Qt.AlignVCenter
-              implicitWidth: 32
-              implicitHeight: 32
-              radius: 16
-              color: deviceRow.modelData.connected === true ? Qt.alpha(Theme.success, 0.14) : Qt.alpha(Theme.foreground, 0.06)
-              border.width: 1
-              border.color: deviceRow.modelData.connected === true ? Qt.alpha(Theme.success, 0.35) : Theme.border
-
-              Icon {
-                anchors.centerIn: parent
-                name: BluetoothLogic.iconName(deviceRow.modelData.icon)
-                tint: deviceRow.modelData.connected === true ? Theme.success : Theme.mutedForeground
-              }
-            }
-
-            ColumnLayout {
+              visible: parent.editing
               Layout.fillWidth: true
-              Layout.alignment: Qt.AlignVCenter
-              spacing: 2
+              implicitHeight: 24
+              radius: 6
+              color: Theme.elevated
+              border.width: 1
+              border.color: Theme.primary
 
-              readonly property bool editing: deviceRow.canRename && root.editingDevice === modelData.device
+              TextInput {
+                id: nameInput
 
-              function commitRename(): void {
-                if (!editing) {
-                  return;
-                }
-                const trimmed = nameInput.text.trim();
-                root.editingDevice = null;
-                if (trimmed !== deviceRow.rowName) {
-                  console.log("noir-shell: bluetooth rename " + deviceRow.rowName + " -> " + (trimmed === "" ? "(default)" : trimmed));
-                  modelData.device.name = trimmed;
-                }
-              }
-
-              Text {
-                visible: !parent.editing
-                Layout.fillWidth: true
+                anchors.fill: parent
+                anchors.leftMargin: 6
+                anchors.rightMargin: 6
+                verticalAlignment: TextInput.AlignVCenter
                 color: Theme.foreground
+                selectionColor: Theme.primary
+                selectedTextColor: Theme.background
                 font.family: "Inter"
                 font.pixelSize: 13
-                elide: Text.ElideRight
-                text: deviceRow.rowName
-
-                MouseArea {
-                  anchors.fill: parent
-                  enabled: deviceRow.canRename
-                  cursorShape: deviceRow.canRename ? Qt.IBeamCursor : Qt.ArrowCursor
-                  onClicked: {
-                    root.editingDevice = modelData.device;
-                    nameInput.text = deviceRow.rowName;
-                    nameInput.forceActiveFocus();
-                    nameInput.selectAll();
+                clip: true
+                Accessible.role: Accessible.EditableText
+                Accessible.name: qsTr("Rename %1").arg(deviceRow.rowName)
+                onAccepted: parent.parent.commitRename()
+                onActiveFocusChanged: {
+                  if (!activeFocus && parent.parent.editing) {
+                    parent.parent.commitRename();
                   }
                 }
-              }
-
-              Rectangle {
-                visible: parent.editing
-                Layout.fillWidth: true
-                implicitHeight: 24
-                radius: 6
-                color: Theme.elevated
-                border.width: 1
-                border.color: Theme.primary
-
-                TextInput {
-                  id: nameInput
-
-                  anchors.fill: parent
-                  anchors.leftMargin: 6
-                  anchors.rightMargin: 6
-                  verticalAlignment: TextInput.AlignVCenter
-                  color: Theme.foreground
-                  selectionColor: Theme.primary
-                  selectedTextColor: Theme.background
-                  font.family: "Inter"
-                  font.pixelSize: 13
-                  clip: true
-                  Accessible.role: Accessible.EditableText
-                  Accessible.name: qsTr("Rename %1").arg(deviceRow.rowName)
-                  onAccepted: parent.parent.commitRename()
-                  onActiveFocusChanged: {
-                    if (!activeFocus && parent.parent.editing) {
-                      parent.parent.commitRename();
-                    }
-                  }
-                  Keys.onEscapePressed: event => {
-                    root.editingDevice = null;
-                    event.accepted = true;
-                  }
-                }
-              }
-
-              Text {
-                Layout.fillWidth: true
-                color: deviceRow.failure !== "" ? Theme.destructive : Theme.mutedForeground
-                font.family: "Inter"
-                font.pixelSize: 11
-                elide: Text.ElideRight
-                text: deviceRow.failure !== "" ? deviceRow.failureText : BluetoothLogic.statusText(deviceRow.modelData)
-              }
-            }
-
-            PanelPill {
-              id: actionButton
-
-              visible: deviceRow.hasAction
-              enabled: !deviceRow.busy
-              opacity: deviceRow.busy ? 0.5 : 1
-              label: deviceRow.shownAction === "disconnect" ? qsTr("Disconnect") : deviceRow.shownAction === "connect" ? qsTr("Connect") : qsTr("Pair")
-              Accessible.name: (deviceRow.shownAction === "disconnect" ? qsTr("Disconnect %1") : deviceRow.shownAction === "connect" ? qsTr("Connect %1") : qsTr("Pair %1")).arg(deviceRow.rowName)
-              onClicked: {
-                root.clearRowFailure(deviceRow.rowName);
-                if (deviceRow.shownAction === "disconnect") {
-                  console.log("noir-shell: bluetooth disconnect " + deviceRow.rowName);
-                  modelData.device.disconnect();
-                  root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "disconnect", since: Date.now() }]);
-                } else if (deviceRow.shownAction === "connect") {
-                  console.log("noir-shell: bluetooth connect " + deviceRow.rowName);
-                  modelData.device.connect();
-                  root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "connect", since: Date.now() }]);
-                } else if (deviceRow.shownAction === "pair") {
-                  console.log("noir-shell: bluetooth pair " + deviceRow.rowName);
-                  modelData.device.pair();
-                  root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "pair", since: Date.now() }]);
+                Keys.onEscapePressed: event => {
+                  root.editingDevice = null;
+                  event.accepted = true;
                 }
               }
             }
 
-            PanelPill {
-              id: forgetButton
+            Text {
+              Layout.fillWidth: true
+              color: deviceRow.failure !== "" ? Theme.destructive : Theme.mutedForeground
+              font.family: "Inter"
+              font.pixelSize: 11
+              elide: Text.ElideRight
+              text: deviceRow.failure !== "" ? deviceRow.failureText : BluetoothLogic.statusText(deviceRow.modelData)
+            }
+          }
 
-              visible: deviceRow.modelData.paired === true && deviceRow.modelData.connected !== true && !deviceRow.busy
-              iconName: "trash-2"
-              iconTint: forgetButton.hovered ? Theme.destructive : Theme.mutedForeground
-              Accessible.name: qsTr("Forget %1").arg(deviceRow.rowName)
-              onClicked: {
-                root.clearRowFailure(deviceRow.rowName);
-                console.log("noir-shell: bluetooth forget " + deviceRow.rowName);
-                modelData.device.forget();
+          PanelPill {
+            id: actionButton
+
+            visible: deviceRow.hasAction
+            enabled: !deviceRow.busy
+            opacity: deviceRow.busy ? 0.5 : 1
+            label: deviceRow.shownAction === "disconnect" ? qsTr("Disconnect") : deviceRow.shownAction === "connect" ? qsTr("Connect") : qsTr("Pair")
+            Accessible.name: (deviceRow.shownAction === "disconnect" ? qsTr("Disconnect %1") : deviceRow.shownAction === "connect" ? qsTr("Connect %1") : qsTr("Pair %1")).arg(deviceRow.rowName)
+            onClicked: {
+              root.clearRowFailure(deviceRow.rowName);
+              if (deviceRow.shownAction === "disconnect") {
+                console.log("noir-shell: bluetooth disconnect " + deviceRow.rowName);
+                modelData.device.disconnect();
+                root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "disconnect", since: Date.now() }]);
+              } else if (deviceRow.shownAction === "connect") {
+                console.log("noir-shell: bluetooth connect " + deviceRow.rowName);
+                modelData.device.connect();
+                root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "connect", since: Date.now() }]);
+              } else if (deviceRow.shownAction === "pair") {
+                console.log("noir-shell: bluetooth pair " + deviceRow.rowName);
+                modelData.device.pair();
+                root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "pair", since: Date.now() }]);
               }
+            }
+          }
+
+          PanelPill {
+            id: forgetButton
+
+            visible: deviceRow.modelData.paired === true && deviceRow.modelData.connected !== true && !deviceRow.busy
+            iconName: "trash-2"
+            iconTint: forgetButton.hovered ? Theme.destructive : Theme.mutedForeground
+            Accessible.name: qsTr("Forget %1").arg(deviceRow.rowName)
+            onClicked: {
+              root.clearRowFailure(deviceRow.rowName);
+              console.log("noir-shell: bluetooth forget " + deviceRow.rowName);
+              modelData.device.forget();
             }
           }
         }

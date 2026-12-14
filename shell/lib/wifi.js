@@ -97,3 +97,13 @@ function opOutcome(op, network, nowMs) {
   var timeout = disconnect ? 15000 : 20000;
   return nowMs - op.since >= timeout ? "failed" : "pending";
 }
+
+function groupNetworks(networks) {
+  var groups = { connected: [], saved: [], available: [] };
+  for (var i = 0; i < networks.length; i++) {
+    var network = networks[i];
+    var group = network.connected ? "connected" : network.known ? "saved" : "available";
+    groups[group].push(network);
+  }
+  return groups;
+}
