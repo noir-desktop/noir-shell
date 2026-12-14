@@ -1,0 +1,130 @@
+import QtQuick
+
+// Overview popover on the shared panel frame: the tab row (hidden until a
+// second tab registers) above the Overview body. It fades in and rises
+// 8 px over the popover duration; the cards arrive with a 30 ms cascade.
+// Later rows register their own tab and fill their Overview slot.
+Panel {
+  id: root
+
+  required property date today
+
+  property var tabDefs: [
+    { id: "overview", label: qsTr("Overview"), icon: "layout-grid" },
+    { id: "media", label: qsTr("Media"), icon: "music" },
+    { id: "weather", label: qsTr("Weather"), icon: "cloud-sun" },
+    { id: "settings", label: qsTr("Settings"), icon: "settings" }
+  ]
+  property var tabContents: [null, null, null, null]
+
+  panelId: "overview"
+  durationEntry: true
+  entryMs: Motion.popoverEnterMs
+  motionSurface: "popover"
+  contentPadding: 0
+  contentWidth: 720
+
+  property alias monthLabel: overview.monthLabel
+  property alias tabs: tabsRow
+
+  function registerTab(tab: var): void {
+    for (let i = 0; i < tabDefs.length; i++) {
+      if (tabDefs[i].id === tab.id) {
+        const nextContents = tabContents.slice();
+        nextContents[i] = tab.content;
+        tabContents = nextContents;
+        return;
+      }
+    }
+    tabDefs = tabDefs.concat([{ id: tab.id, label: tab.label, icon: tab.icon }]);
+    tabContents = tabContents.concat([tab.content]);
+  }
+
+  function reset(): void {
+    tabsRow.currentIndex = 0;
+    overview.reset();
+  }
+
+  onOpenChanged: {
+    if (open) {
+      reset();
+      overview.playCascade();
+      Qt.callLater(overview.focusGrid);
+    }
+  }
+
+  Column {
+    width: 720
+    spacing: 0
+
+    PopoverTabs {
+      id: tabsRow
+
+      width: 720
+      tabs: root.tabDefs
+      currentIndex: 0
+      onSelected: index => tabsRow.currentIndex = index
+    }
+
+    Item {
+      width: 720
+      height: bodyColumn.implicitHeight + 24
+
+      Column {
+        id: bodyColumn
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 12
+
+        Overview {
+          id: overview
+
+          width: 696
+          today: root.today
+          visible: tabsRow.currentIndex === 0
+          height: visible ? implicitHeight : 0
+        }
+
+        Loader {
+          width: 696
+          height: active && item ? item.implicitHeight : (active ? overview.implicitHeight : 0)
+          active: tabsRow.currentIndex > 0 && root.tabContents[tabsRow.currentIndex] !== null
+          sourceComponent: active ? root.tabContents[tabsRow.currentIndex] : null
+        }
+
+        Rectangle {
+          visible: tabsRow.currentIndex > 0 && root.tabContents[tabsRow.currentIndex] === null
+          width: 696
+          height: overview.implicitHeight
+          radius: 12
+          color: Theme.surface
+          border.width: 1
+          border.color: Theme.border
+
+          Column {
+            anchors.centerIn: parent
+            spacing: 10
+
+            Icon {
+              anchors.horizontalCenter: parent.horizontalCenter
+              width: 28
+              height: 28
+              name: root.tabDefs[tabsRow.currentIndex].icon
+              tint: Theme.mutedForeground
+            }
+
+            Text {
+              anchors.horizontalCenter: parent.horizontalCenter
+              color: Theme.mutedForeground
+              font.family: "Inter"
+              font.pixelSize: 13
+              text: root.tabDefs[tabsRow.currentIndex].label
+            }
+          }
+        }
+      }
+    }
+  }
+}
