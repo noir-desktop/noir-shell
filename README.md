@@ -20,7 +20,7 @@ There is no package yet. Run it from a checkout. You need:
 ## Usage
 
 ```bash
-git clone git@github.com:noir-desktop/noir-shell.git
+git clone --recurse-submodules git@github.com:noir-desktop/noir-shell.git
 cd noir-shell
 qs -p shell
 ```
@@ -104,13 +104,15 @@ qmltestrunner -input tests/tst_config.qml
 
 Run any `tests/tst_*.qml` the same way. `qmltestrunner` comes with Qt 6 declarative tools. The theme file tests read files from disk, so run them with `QML_XHR_ALLOW_FILE_READ=1`.
 
+Motion numbers and the palette come from the [`noir-ui`](https://github.com/noir-desktop/noir-ui) submodule at `vendor/noir-ui` (pinned at `v0.1.0`, read through the `shell/Tokens.qml` symlink). To bump it, check out the new tag inside `vendor/noir-ui` and commit the changed gitlink. A clone without `--recurse-submodules` leaves a dangling symlink and the shell fails naming `Tokens`; run `git submodule update --init` in that case.
+
 ## Roadmap
 
 Planned surfaces include notifications. Follow progress in the [issues](https://github.com/noir-desktop/noir-shell/issues). The surfaces that exist today are the only ones this README documents.
 
 ## Security
 
-The shell opens no network listeners. It talks to the Wayland compositor through layer-shell windows. It uses the local PipeWire service for audio and BlueZ for Bluetooth discovery, pairing and connections.
+The shell opens no network listeners. It talks to the Wayland compositor through layer-shell windows. It uses the local PipeWire service for audio and BlueZ for Bluetooth discovery, pairing and connections. The vendored `noir-ui` submodule holds token files only and runs no network code.
 
 The shell reads its configuration, themes, the system clock and `~/.face`. It reads system metrics from `/proc/stat`, `/proc/meminfo`, `/proc/net/dev`, `/proc/uptime` and the CPU temperature sensor under `/sys/class/hwmon/`.
 
