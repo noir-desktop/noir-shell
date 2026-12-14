@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
 import "lib/media.js" as MediaLogic
+import "lib/audio.js" as AudioLogic
 
 // Picks one active MPRIS player and exposes its fields to the bar,
 // the Media tab and the Overview card.
@@ -61,8 +62,26 @@ Singleton {
   readonly property bool canSeek: player ? (player.canSeek && player.positionSupported && player.lengthSupported) : false
   readonly property real position: player ? player.position : 0
   readonly property real length: player ? player.length : 0
-  readonly property real volume: player ? player.volume : 0
-  readonly property bool volumeSupported: player ? player.volumeSupported : false
+  readonly property var streamNode: {
+    if (!player) {
+      return null;
+    }
+    const streams = AudioLogic.appStreams(Audio.mappedNodes);
+    const matched = MediaLogic.matchStream(identity, player.dbusName || "", streams);
+    return matched ? Audio.findNode(matched.id) : null;
+  }
+  readonly property real volume: {
+    if (streamNode && streamNode.audio) {
+      return AudioLogic.clampVolume(streamNode.audio.volume);
+    }
+    return player ? player.volume : 0;
+  }
+  readonly property bool volumeSupported: {
+    if (streamNode && streamNode.audio) {
+      return true;
+    }
+    return player ? player.volumeSupported : false;
+  }
 
   function track(): void {
     trackingRefs++;
@@ -83,6 +102,10 @@ Singleton {
   }
 
   function setVolume(value: real): void {
+    if (streamNode && streamNode.audio) {
+      streamNode.audio.volume = AudioLogic.clampVolume(value);
+      return;
+    }
     if (player) {
       player.volume = value;
     }

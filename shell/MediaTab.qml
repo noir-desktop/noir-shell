@@ -261,10 +261,16 @@ RowLayout {
         }
 
         Slider {
+          id: volumeSlider
           Layout.preferredWidth: 282
-          value: Media.volume
           accessibleName: qsTr("Player volume")
           Accessible.description: AudioLogic.volumePercent(Media.volume) + "%"
+          Binding {
+            target: volumeSlider
+            property: "value"
+            value: Media.volume
+            when: !volumeSlider.pressed
+          }
           onMoved: {
             Media.setVolume(value);
           }

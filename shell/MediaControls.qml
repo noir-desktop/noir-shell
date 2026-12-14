@@ -36,11 +36,14 @@ RowLayout {
       cursorShape: Qt.PointingHandCursor
     }
 
-    contentItem: Icon {
-      width: 22
-      height: 22
-      name: "skip-back"
-      tint: Theme.foreground
+    contentItem: Item {
+      Icon {
+        anchors.centerIn: parent
+        width: 22
+        height: 22
+        name: "skip-back"
+        tint: Theme.foreground
+      }
     }
 
     background: Rectangle {
@@ -84,12 +87,14 @@ RowLayout {
       cursorShape: Qt.PointingHandCursor
     }
 
-    contentItem: Icon {
-      anchors.centerIn: parent
-      width: 22
-      height: 22
-      name: MediaLogic.playIconName(Media.state)
-      tint: Theme.background
+    contentItem: Item {
+      Icon {
+        anchors.centerIn: parent
+        width: 22
+        height: 22
+        name: MediaLogic.playIconName(Media.state)
+        tint: Theme.background
+      }
     }
 
     background: Rectangle {
@@ -134,11 +139,14 @@ RowLayout {
       cursorShape: Qt.PointingHandCursor
     }
 
-    contentItem: Icon {
-      width: 22
-      height: 22
-      name: "skip-forward"
-      tint: Theme.foreground
+    contentItem: Item {
+      Icon {
+        anchors.centerIn: parent
+        width: 22
+        height: 22
+        name: "skip-forward"
+        tint: Theme.foreground
+      }
     }
 
     background: Rectangle {

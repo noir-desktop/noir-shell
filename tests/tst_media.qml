@@ -84,4 +84,11 @@ TestCase {
     verify(!Media.barVisible(1200, false, true));
     verify(!Media.barVisible(1200, true, false));
   }
+  function test_match_stream() {
+    var streams = [{id: 1, name: "Google Chrome"}, {id: 2, name: "Spotify"}];
+    compare(Media.matchStream("Spotify", "", streams).id, 2);
+    compare(Media.matchStream("Chrome", "org.mpris.MediaPlayer2.chromium.instance1", streams).id, 1);
+    compare(Media.matchStream("VLC", "", streams), null);
+    compare(Media.matchStream("", "", streams), null);
+  }
 }

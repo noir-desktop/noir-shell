@@ -180,3 +180,38 @@ function chipIconName(state) {
 function barVisible(width, enabled, hasPlayer) {
   return enabled === true && hasPlayer === true && isFiniteNumber(width) && width >= MIN_BAR_WIDTH;
 }
+
+function matchStream(identity, dbusName, streams) {
+  if (!Array.isArray(streams) || streams.length === 0) {
+    return null;
+  }
+  var idLower = typeof identity === "string" ? identity.trim().toLowerCase() : "";
+  var dbusLower = typeof dbusName === "string" ? dbusName.toLowerCase() : "";
+  var i;
+  if (idLower !== "") {
+    for (i = 0; i < streams.length; i++) {
+      if (streams[i] && typeof streams[i].name === "string" && streams[i].name.toLowerCase() === idLower) {
+        return streams[i];
+      }
+    }
+    for (i = 0; i < streams.length; i++) {
+      if (streams[i] && typeof streams[i].name === "string") {
+        var nameLower = streams[i].name.toLowerCase();
+        if (nameLower.indexOf(idLower) !== -1 || idLower.indexOf(nameLower) !== -1) {
+          return streams[i];
+        }
+      }
+    }
+  }
+  if (dbusLower !== "") {
+    for (i = 0; i < streams.length; i++) {
+      if (streams[i] && typeof streams[i].name === "string") {
+        var token = streams[i].name.toLowerCase().split(" ")[0];
+        if (token.length >= 3 && dbusLower.indexOf(token) !== -1) {
+          return streams[i];
+        }
+      }
+    }
+  }
+  return null;
+}
