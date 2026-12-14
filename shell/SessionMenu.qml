@@ -11,7 +11,7 @@ import "lib/session.js" as SessionLogic
 Panel {
   id: root
 
-  property int selectedIndex: 0
+  property int selectedIndex: -1
 
   panelId: "session"
   title: qsTr("Session")
@@ -19,11 +19,14 @@ Panel {
 
   onOpenChanged: {
     if (open) {
-      selectedIndex = 0;
+      selectedIndex = -1;
     }
   }
 
   function activateSelected(): void {
+    if (selectedIndex < 0 || selectedIndex >= SessionLogic.ACTIONS.length) {
+      return;
+    }
     const action = SessionLogic.ACTIONS[selectedIndex].id;
     Session.run(action);
     root.open = false;
@@ -32,10 +35,14 @@ Panel {
   function handleKey(event: var): void {
     switch (event.key) {
     case Qt.Key_Up:
-      selectedIndex = SessionLogic.moveSelection(selectedIndex, -1, SessionLogic.ACTIONS.length);
+      selectedIndex = selectedIndex < 0
+        ? SessionLogic.ACTIONS.length - 1
+        : SessionLogic.moveSelection(selectedIndex, -1, SessionLogic.ACTIONS.length);
       break;
     case Qt.Key_Down:
-      selectedIndex = SessionLogic.moveSelection(selectedIndex, 1, SessionLogic.ACTIONS.length);
+      selectedIndex = selectedIndex < 0
+        ? 0
+        : SessionLogic.moveSelection(selectedIndex, 1, SessionLogic.ACTIONS.length);
       break;
     case Qt.Key_Home:
       selectedIndex = 0;
@@ -87,6 +94,8 @@ Panel {
         onHoveredChanged: {
           if (hovered) {
             root.selectedIndex = index;
+          } else if (root.selectedIndex === index) {
+            root.selectedIndex = -1;
           }
         }
         onClicked: {
