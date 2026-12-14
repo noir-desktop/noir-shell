@@ -12,6 +12,7 @@ Panel {
   id: root
 
   property int currentIndex: 0
+  property var menu: null
 
   panelId: "tray"
   contentWidth: root.hasHidden ? 172 : 208
@@ -70,6 +71,15 @@ Panel {
     entry.ref.secondaryActivate();
     console.log("noir-shell: tray secondary");
     root.closeNow();
+  }
+
+  function openCellMenu(index: int): void {
+    const entry = root.split.hidden[index];
+    if (!entry || entry.hasMenu !== true || !root.menu) {
+      return;
+    }
+    root.closeNow();
+    root.menu.openFor(entry.ref.menu, root.trigger, root.trigger);
   }
 
   function handleKey(event: var): void {
@@ -152,16 +162,19 @@ Panel {
           accessibleName: root.itemLabel(modelData)
           Accessible.description: root.itemLabel(modelData)
           onClicked: {
+            root.currentIndex = index;
             if (modelData.onlyMenu) {
+              root.openCellMenu(index);
               return;
             }
-            root.currentIndex = index;
             root.activateAt(index);
           }
           onSecondaryClicked: {
             root.currentIndex = index;
             root.secondaryAt(index);
           }
+          onMenuRequested: root.openCellMenu(index)
+          onMenuKeyPressed: root.openCellMenu(index)
           onHoveredChanged: {
             if (hovered) {
               cellTip.requestShow(cell, root.itemLabel(modelData));

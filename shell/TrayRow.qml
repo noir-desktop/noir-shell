@@ -11,9 +11,18 @@ Item {
 
   property bool vertical: false
   property bool panelOpen: false
+  property var menu: null
 
   readonly property Item chevron: root.vertical ? columnChevron : rowChevron
   signal chevronClicked()
+
+  function openIconMenu(index: int, icon: Item): void {
+    const entry = root.split.bar[index];
+    if (!entry || entry.hasMenu !== true || !root.menu) {
+      return;
+    }
+    root.menu.openFor(entry.ref.menu, icon, icon);
+  }
 
   readonly property string home: Quickshell.env("HOME") || ""
   readonly property var liveItems: SystemTray.items ? SystemTray.items.values : []
@@ -71,14 +80,19 @@ Item {
       model: root.split.bar
 
       TrayIcon {
+        id: barIcon
+
         required property var modelData
+        required property int index
 
         iconSource: modelData.icon || ""
         attention: modelData.status === "attention"
         accessibleName: TrayLogic.tooltipText(modelData)
         Accessible.description: TrayLogic.tooltipText(modelData)
         onClicked: {
-          if (!modelData.onlyMenu) {
+          if (modelData.onlyMenu) {
+            root.openIconMenu(index, barIcon);
+          } else {
             modelData.ref.activate();
             console.log("noir-shell: tray activate");
           }
@@ -87,6 +101,8 @@ Item {
           modelData.ref.secondaryActivate();
           console.log("noir-shell: tray secondary");
         }
+        onMenuRequested: root.openIconMenu(index, barIcon)
+        onMenuKeyPressed: root.openIconMenu(index, barIcon)
       }
     }
 
@@ -115,14 +131,19 @@ Item {
       model: root.split.bar
 
       TrayIcon {
+        id: columnIcon
+
         required property var modelData
+        required property int index
 
         iconSource: modelData.icon || ""
         attention: modelData.status === "attention"
         accessibleName: TrayLogic.tooltipText(modelData)
         Accessible.description: TrayLogic.tooltipText(modelData)
         onClicked: {
-          if (!modelData.onlyMenu) {
+          if (modelData.onlyMenu) {
+            root.openIconMenu(index, columnIcon);
+          } else {
             modelData.ref.activate();
             console.log("noir-shell: tray activate");
           }
@@ -131,6 +152,8 @@ Item {
           modelData.ref.secondaryActivate();
           console.log("noir-shell: tray secondary");
         }
+        onMenuRequested: root.openIconMenu(index, columnIcon)
+        onMenuKeyPressed: root.openIconMenu(index, columnIcon)
       }
     }
 

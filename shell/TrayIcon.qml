@@ -16,6 +16,7 @@ Controls.AbstractButton {
 
   signal secondaryClicked()
   signal menuRequested()
+  signal menuKeyPressed()
 
   implicitWidth: 28
   implicitHeight: 28
@@ -28,6 +29,10 @@ Controls.AbstractButton {
   Keys.onPressed: event => {
     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
       root.clicked();
+      event.accepted = true;
+    } else if (event.key === Qt.Key_Menu
+      || ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_F10)) {
+      root.menuKeyPressed();
       event.accepted = true;
     }
   }
