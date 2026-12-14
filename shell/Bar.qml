@@ -346,8 +346,10 @@ PanelWindow {
   GridLayout {
     id: rightGroup
 
+    readonly property int itemWidth: bar.vertical ? bar.iconButtonWidth : 28
+
     anchors.right: bar.vertical ? undefined : parent.right
-    anchors.rightMargin: 8
+    anchors.rightMargin: 12
     anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
     anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
     anchors.bottom: bar.vertical ? parent.bottom : undefined
@@ -355,12 +357,12 @@ PanelWindow {
     height: bar.vertical ? implicitHeight : parent.height
     columns: bar.vertical ? 1 : 5
     rowSpacing: 8
-    columnSpacing: 12
+    columnSpacing: 4
 
     BarItem {
       id: wifiItem
 
-      Layout.preferredWidth: bar.iconButtonWidth
+      Layout.preferredWidth: rightGroup.itemWidth
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
       iconName: WifiLogic.barIconName(WifiState.state, WifiState.strength)
@@ -395,7 +397,7 @@ PanelWindow {
     BarItem {
       id: bluetoothItem
 
-      Layout.preferredWidth: bar.iconButtonWidth
+      Layout.preferredWidth: rightGroup.itemWidth
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
       iconName: BluetoothLogic.barIconName(BluetoothState.state)
@@ -438,7 +440,7 @@ PanelWindow {
 
       property real wheelDelta: 0
 
-      Layout.preferredWidth: bar.iconButtonWidth
+      Layout.preferredWidth: rightGroup.itemWidth
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
       iconName: Audio.available ? AudioLogic.iconName(Audio.volume, Audio.muted) : "volume-x"
@@ -500,6 +502,8 @@ PanelWindow {
       Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
       Layout.preferredHeight: bar.vertical ? 32 : implicitHeight
       Layout.alignment: Qt.AlignCenter
+      Layout.leftMargin: bar.vertical ? 0 : 8
+      Layout.rightMargin: bar.vertical ? 0 : 8
       leftPadding: bar.vertical ? 0 : 8
       rightPadding: bar.vertical ? 0 : 8
       text: clockText
@@ -551,7 +555,7 @@ PanelWindow {
     BarItem {
       id: sessionItem
 
-      Layout.preferredWidth: bar.iconButtonWidth
+      Layout.preferredWidth: rightGroup.itemWidth
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
       iconName: "power"
