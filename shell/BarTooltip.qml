@@ -136,7 +136,7 @@ PopupWindow {
   Timer {
     id: showTimer
 
-    interval: 200
+    interval: 400
     repeat: false
     onTriggered: root.showNow()
   }
