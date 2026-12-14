@@ -27,6 +27,7 @@ ShellRoot {
       Theme.logLoadedTheme();
       Metrics.start();
       AiUsage.start();
+      Weather.start();
     }
   }
 }

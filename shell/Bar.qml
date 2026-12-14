@@ -8,6 +8,8 @@ import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
 import "lib/session.js" as SessionLogic
 import "lib/wifi.js" as WifiLogic
+import "lib/brightness.js" as BrightnessLogic
+import "lib/media.js" as MediaLogic
 import "lib/placement.js" as Placement
 
 // Edge bar for one screen. It reserves its thickness through the layer-shell
@@ -46,10 +48,16 @@ PanelWindow {
       item: launcherItem
     }
     Region {
+      item: mediaItem
+    }
+    Region {
       item: aiItem
     }
     Region {
       item: metricsItem
+    }
+    Region {
+      item: brightnessItem
     }
     Region {
       item: wifiItem
@@ -111,11 +119,12 @@ PanelWindow {
     audioPanel.closeNow();
     aiPanel.closeNow();
     bluetoothPanel.closeNow();
+    brightnessPanel.closeNow();
     sessionMenu.closeNow();
     systemPanel.closeNow();
     wifiPanel.closeNow();
     overviewSource = source;
-    overview.trigger = source === "clock" ? clockItem : overviewClickAnchor;
+    overview.trigger = source === "clock" ? clockItem : (source === "media" ? mediaItem : overviewClickAnchor);
     overview.openTab(tabId);
   }
 
@@ -231,8 +240,82 @@ PanelWindow {
       Accessible.description: bar.launcherError ? qsTr("The launcher could not start") : qsTr("Open the launcher")
       onClicked: {
         wifiPanel.closeNow();
+        brightnessPanel.closeNow();
         Launcher.run();
       }
+    }
+
+    BarItem {
+      id: mediaItem
+
+      property string shownTitle: Media.title
+
+      visible: !bar.vertical && bar.width >= 1000 && Config.barMedia && Media.available
+      Layout.preferredWidth: Math.min(implicitWidth, 240)
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      Layout.leftMargin: 8
+      leftPadding: 12
+      rightPadding: 16
+      iconName: "music"
+      font.weight: Font.Medium
+      font.pixelSize: 14
+      active: overview.open && bar.overviewSource === "media"
+      contentItem: Row {
+        anchors.centerIn: parent
+        spacing: 8
+
+        Icon {
+          anchors.verticalCenter: parent.verticalCenter
+          width: 16
+          height: 16
+          name: "music"
+          tint: Theme.foreground
+        }
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          width: Math.min(implicitWidth, 188)
+          color: Theme.foreground
+          font: mediaItem.font
+          text: mediaItem.shownTitle
+          elide: Text.ElideRight
+          verticalAlignment: Text.AlignVCenter
+        }
+      }
+      accessibleName: "Media"
+      Accessible.description: Media.available ? MediaLogic.describe(Media.state, Media.title, Media.artist) : qsTr("No media playing")
+
+      Behavior on opacity {
+        enabled: Motion.speed("bar") !== 0
+        NumberAnimation {
+          duration: Motion.duration(Motion.blendMs, "bar")
+        }
+      }
+
+      onShownTitleChanged: {
+        if (Motion.speed("bar") !== 0) {
+          titleFadeOut.restart();
+        }
+      }
+
+      SequentialAnimation {
+        id: titleFadeOut
+        NumberAnimation {
+          target: mediaItem.contentItem
+          property: "opacity"
+          to: 0
+          duration: Motion.duration(Motion.fadeMs, "bar") / 2
+        }
+        NumberAnimation {
+          target: mediaItem.contentItem
+          property: "opacity"
+          to: 1
+          duration: Motion.duration(Motion.fadeMs, "bar") / 2
+        }
+      }
+
+      onClicked: bar.openOverviewTab("media", "media")
     }
   }
 
@@ -281,6 +364,7 @@ PanelWindow {
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
+        brightnessPanel.closeNow();
         wifiPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.open = !systemPanel.open;
@@ -371,9 +455,34 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 5
+    columns: bar.vertical ? 1 : 6
     rowSpacing: 8
     columnSpacing: 4
+
+    BarItem {
+      id: brightnessItem
+
+      Layout.preferredWidth: rightGroup.itemWidth
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      iconName: "sun"
+      active: brightnessPanel.open
+      accessibleName: "Brightness"
+      Accessible.description: {
+        const header = BrightnessLogic.headerPercent(Brightness.displays.map(row => ({percent: row.percent})));
+        return header !== "" ? qsTr("Brightness %1 percent").arg(header.replace("%", "")) : qsTr("Open the brightness panel");
+      }
+      onClicked: {
+        overview.closeNow();
+        audioPanel.closeNow();
+        aiPanel.closeNow();
+        bluetoothPanel.closeNow();
+        sessionMenu.closeNow();
+        systemPanel.closeNow();
+        wifiPanel.closeNow();
+        brightnessPanel.open = !brightnessPanel.open;
+      }
+    }
 
     BarItem {
       id: wifiItem
@@ -404,6 +513,7 @@ PanelWindow {
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
+        brightnessPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
         wifiPanel.open = !wifiPanel.open;
@@ -445,6 +555,7 @@ PanelWindow {
         wifiPanel.closeNow();
         audioPanel.closeNow();
         aiPanel.closeNow();
+        brightnessPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
         bluetoothPanel.open = !bluetoothPanel.open;
@@ -477,6 +588,7 @@ PanelWindow {
         sessionMenu.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
+        brightnessPanel.closeNow();
         systemPanel.closeNow();
         audioPanel.open = !audioPanel.open;
       }
@@ -577,6 +689,7 @@ PanelWindow {
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
+        brightnessPanel.closeNow();
         overview.closeNow();
         wifiPanel.closeNow();
         systemPanel.closeNow();
@@ -596,6 +709,12 @@ PanelWindow {
     id: audioPanel
     barEdge: bar.edge
     trigger: audioItem
+  }
+
+  BrightnessPanel {
+    id: brightnessPanel
+    barEdge: bar.edge
+    trigger: brightnessItem
   }
 
   WifiPanel {

@@ -72,12 +72,34 @@ Panel {
   }
 
   onOpenChanged: {
+    Weather.setPanelOpen(open);
     if (open) {
       reset();
       if (tabsRow.currentIndex === 0) {
         overview.playCascade();
         Qt.callLater(overview.focusGrid);
       }
+    }
+  }
+
+  Component.onCompleted: {
+    overview.openWeather.connect(() => root.openTab("weather"));
+    overview.openMedia.connect(() => root.openTab("media"));
+    registerTab({id: "weather", label: qsTr("Weather"), icon: "cloud-sun", content: weatherTabComponent});
+    registerTab({id: "media", label: qsTr("Media"), icon: "music", content: mediaTabComponent});
+  }
+
+  Component {
+    id: weatherTabComponent
+
+    WeatherTab {
+    }
+  }
+
+  Component {
+    id: mediaTabComponent
+
+    MediaTab {
     }
   }
 

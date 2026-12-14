@@ -25,11 +25,15 @@ cd noir-shell
 qs -p shell
 ```
 
-A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Overview popover. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
+A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Overview popover. On bars at least 1000 px wide the launcher is followed by the media item with the current track; click it to open the Media tab. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
 
 ### Wi-Fi
 
 Open the Wi-Fi item to switch the radio on or off and connect to or disconnect from networks. The panel groups connected, saved and available networks. It keeps the available network list current while open. The scan indicator ends after ten seconds. Use **Wi-Fi settings** to enter a password for a new secured network.
+
+### Brightness
+
+The bar shows a brightness item at the left of the right group. Open it to change each display with its own slider and to switch the night light on or off. The internal display writes through logind, external displays use DDC/CI, and unsupported displays stay disabled with a reason. `ddcutil` and `wlsunset` are optional runtime dependencies.
 
 ### AI usage
 
@@ -50,9 +54,18 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.height` | `34` | Bar height in pixels |
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
+| `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `wifi.settings_command` | `["nm-connection-editor"]` | Wi-Fi settings command, a non-empty array of non-empty strings |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
+| `brightness.night_light.temperature` | `4000` | Night light color temperature in kelvin, an integer from 1000 to 6500 |
+| `brightness.night_light.sunrise` | `"06:30"` | Night light sunrise in `HH:MM` 24 h |
+| `brightness.night_light.sunset` | `"18:30"` | Night light sunset in `HH:MM` 24 h |
+| `weather.latitude` | — | Latitude from -90 to 90, a number; the location counts as set only with longitude |
+| `weather.longitude` | — | Longitude from -180 to 180, a number |
+| `weather.location_name` | `""` | Place label, 1 to 64 characters; look it up in a map app, the shell never detects it |
+| `weather.units` | `"metric"` | `"metric"` (°C, km/h) or `"imperial"` (°F, mph) |
+| `weather.refresh_minutes` | `30` | Forecast refresh in minutes while the popover stays open, an integer from 10 to 180 |
 | `ai_usage.show_codex` | `true` | Show and poll Codex, a boolean |
 | `ai_usage.show_agy` | `true` | Show and poll Antigravity, a boolean |
 | `ai_usage.show_muse` | `true` | Show and poll Muse, a boolean |
@@ -115,13 +128,20 @@ The shell runs `agy -p "/quota" --output-format json` and `muse usage --json` us
 
 The Wi-Fi panel talks to the local NetworkManager service through the Quickshell Networking module. The shell does not log network names. The Wi-Fi settings button runs `wifi.settings_command` through `setsid` with fixed arguments and no shell.
 
+The shell talks to MPRIS players over the D-Bus session bus through the Quickshell module. It can play, pause, skip, seek and set the volume of any player. It shows player-supplied text as plain text. It loads a cover-art image from a `file:` or `https:` URL that the player reports, and rejects other schemes.
+
+The Brightness panel runs `busctl` (logind `SetBrightness`), `ddcutil` and `wlsunset` through `setsid` with fixed arguments and no shell. It reads the backlight from `/sys/class/backlight/` and never writes the `brightness` sysfs file. The user types no value that reaches an argument list.
+
+The Overview shows the weather card and the Weather tab shows the forecast. The only remote host is `api.open-meteo.com`, over HTTPS.
+Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the tab draws. It receives the configured coordinates and the user IP address. The request starts only when the Overview popover opens and a location is set. The shell never detects the location, and the data never touches the disk.
+
 ## Contributing
 
 This is a personal experiment, and pull requests are not open yet. Questions and ideas are welcome in the [issues](https://github.com/noir-desktop/noir-shell/issues).
 
 ## Acknowledgements
 
-Inspired by [Noctalia](https://github.com/noctalia-dev/noctalia). Architecture notes compare [Dux Shell](https://github.com/duxlabs-dev/dux-shell) and [Mandara](https://github.com/theHamdiz/mandara). These projects are independent and not affiliated with noir-shell.
+Inspired by [Noctalia](https://github.com/noctalia-dev/noctalia). Architecture notes compare [Dux Shell](https://github.com/duxlabs-dev/dux-shell) and [Mandara](https://github.com/theHamdiz/mandara). These projects are independent and not affiliated with noir-shell. Weather data by Open-Meteo.com (CC BY 4.0, free for non-commercial use).
 
 ## License
 

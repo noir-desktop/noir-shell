@@ -8,6 +8,9 @@ Row {
 
   required property date today
 
+  signal openWeather
+  signal openMedia
+
   property alias monthLabel: calendarCard.monthLabel
   property alias weatherSlot: weatherSlot
   property alias slidersSlot: slidersSlot
@@ -161,50 +164,19 @@ Row {
       Loader {
         id: weatherSlot
 
-        active: false
+        active: true
+        sourceComponent: weatherCardComponent
+        onLoaded: {
+          if (item && item.openWeather) {
+            item.openWeather.connect(root.openWeather);
+          }
+        }
       }
 
-      Rectangle {
-        visible: !weatherSlot.active
-        width: 276
-        height: 98
-        radius: 12
-        color: Theme.elevated
-        border.width: 1
-        border.color: weatherHover.hovered ? Theme.mutedForeground : Theme.border
+      Component {
+        id: weatherCardComponent
 
-        HoverHandler {
-          id: weatherHover
-
-          cursorShape: Qt.PointingHandCursor
-        }
-
-        Behavior on border.color {
-          enabled: Motion.speed("popover") !== 0
-          ColorAnimation {
-            duration: Motion.duration(Motion.fadeMs, "popover")
-          }
-        }
-
-        Row {
-          anchors.centerIn: parent
-          spacing: 12
-
-          Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 28
-            height: 28
-            name: "cloud-sun"
-            tint: Theme.mutedForeground
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.mutedForeground
-            font.family: "Inter"
-            font.pixelSize: 13
-            text: qsTr("No weather data")
-          }
+        WeatherCard {
         }
       }
 
@@ -293,50 +265,19 @@ Row {
       Loader {
         id: mediaSlot
 
-        active: false
+        active: true
+        sourceComponent: mediaCardComponent
+        onLoaded: {
+          if (item && item.openMedia) {
+            item.openMedia.connect(root.openMedia);
+          }
+        }
       }
 
-      Rectangle {
-        visible: !mediaSlot.active
-        width: 252
-        height: calendarCard.height
-        radius: 12
-        color: Theme.elevated
-        border.width: 1
-        border.color: mediaHover.hovered ? Theme.mutedForeground : Theme.border
+      Component {
+        id: mediaCardComponent
 
-        HoverHandler {
-          id: mediaHover
-
-          cursorShape: Qt.PointingHandCursor
-        }
-
-        Behavior on border.color {
-          enabled: Motion.speed("popover") !== 0
-          ColorAnimation {
-            duration: Motion.duration(Motion.fadeMs, "popover")
-          }
-        }
-
-        Column {
-          anchors.centerIn: parent
-          spacing: 10
-
-          Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 28
-            height: 28
-            name: "music"
-            tint: Theme.mutedForeground
-          }
-
-          Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: Theme.mutedForeground
-            font.family: "Inter"
-            font.pixelSize: 13
-            text: qsTr("No media playing")
-          }
+        MediaCard {
         }
       }
     }
