@@ -261,6 +261,7 @@ PanelWindow {
       font.weight: Font.Medium
       font.pixelSize: 14
       active: overview.open && bar.overviewSource === "media"
+      opacity: Media.state === "playing" ? 1 : 0.6
       contentItem: Row {
         anchors.centerIn: parent
         spacing: 8
@@ -316,6 +317,18 @@ PanelWindow {
       }
 
       onClicked: bar.openOverviewTab("media", "media")
+
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.MiddleButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+          if (Media.player && Media.canToggle) {
+            Media.player.togglePlaying();
+            console.log("noir-shell: media toggle");
+          }
+        }
+      }
     }
   }
 
@@ -570,10 +583,18 @@ PanelWindow {
       Layout.preferredWidth: rightGroup.itemWidth
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
-      iconName: Audio.available ? AudioLogic.iconName(Audio.volume, Audio.muted) : "volume-x"
+      iconName: Audio.available ? AudioLogic.iconName(Audio.volume, Audio.muted || Audio.sourceMuted) : "volume-x"
       iconTint: Audio.available ? Theme.foreground : Theme.mutedForeground
       active: audioPanel.open
+      opacity: (Audio.muted || Audio.sourceMuted) ? 0.6 : 1
       error: bar.audioSettingsError
+
+      Behavior on opacity {
+        enabled: Motion.speed("bar") !== 0
+        NumberAnimation {
+          duration: Motion.duration(Motion.blendMs, "bar")
+        }
+      }
       accessibleName: "Audio"
       Accessible.description: bar.audioSettingsError
         ? qsTr("No audio settings program found")
@@ -581,7 +602,9 @@ PanelWindow {
           ? qsTr("Audio is not available")
           : Audio.muted
             ? qsTr("Muted")
-            : qsTr("Volume %1 percent").arg(Audio.volumePercent)
+            : Audio.sourceMuted
+              ? qsTr("Microphone muted, volume %1 percent").arg(Audio.volumePercent)
+              : qsTr("Volume %1 percent").arg(Audio.volumePercent)
       onClicked: {
         overview.closeNow();
         wifiPanel.closeNow();
@@ -598,8 +621,8 @@ PanelWindow {
         acceptedButtons: Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-          if (Audio.available) {
-            Audio.toggleMute();
+          if (Audio.source !== null) {
+            Audio.toggleSourceMute();
           }
         }
         onWheel: wheel => {
@@ -622,8 +645,9 @@ PanelWindow {
     BarItem {
       id: clockItem
 
-      readonly property string clockTime: CalendarLogic.formatBarTime(clock.date, Qt.locale())
-      readonly property string clockDate: CalendarLogic.formatBarDate(clock.date, Qt.locale())
+      property int formatMode: 0
+      readonly property string clockTime: CalendarLogic.formatBarTime(clock.date, Qt.locale(), formatMode)
+      readonly property string clockDate: CalendarLogic.formatBarDate(clock.date, Qt.locale(), formatMode)
       readonly property string clockText: clockTime + "  " + clockDate
 
       Layout.fillHeight: !bar.vertical
@@ -669,6 +693,13 @@ PanelWindow {
             text: bar.vertical ? Qt.formatTime(clock.date, "mm") : clockItem.clockDate
           }
         }
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.MiddleButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: clockItem.formatMode = (clockItem.formatMode + 1) % 3
       }
     }
 

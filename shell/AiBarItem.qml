@@ -54,9 +54,11 @@ BarItem {
   Keys.onLeftPressed: cycle(-1)
   Keys.onRightPressed: cycle(1)
 
-  TapHandler {
+  MouseArea {
+    anchors.fill: parent
     acceptedButtons: Qt.MiddleButton
-    onTapped: root.cycle(1)
+    cursorShape: Qt.PointingHandCursor
+    onClicked: root.cycle(1)
   }
 
   onProviderIdChanged: {
