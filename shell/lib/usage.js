@@ -83,17 +83,17 @@ function parseWindow(key, entry) {
 }
 
 function parseExtra(raw) {
-  if (!isPlainObject(raw)) {
+  if (!isPlainObject(raw) || !number(raw.monthly_limit)) {
     return null;
   }
-  var decimals = typeof raw.decimal_places === "number" && isFinite(raw.decimal_places) ? raw.decimal_places : 0;
-  var scale = Math.pow(10, decimals);
-  var usedCredits = typeof raw.used_credits === "number" && isFinite(raw.used_credits) ? raw.used_credits : 0;
-  var limit = typeof raw.monthly_limit === "number" && isFinite(raw.monthly_limit) ? raw.monthly_limit / scale : 0;
+  var decimals = raw.decimal_places;
+  var factor = Number.isInteger(decimals) && decimals >= 0 ? Math.pow(10, decimals) : 1;
+  var scale = isFinite(factor) ? factor : 1;
+  var usedCredits = number(raw.used_credits) ? raw.used_credits : 0;
   return {
     enabled: raw.is_enabled === true,
     used: usedCredits / scale,
-    limit: limit,
+    limit: raw.monthly_limit / scale,
     percent: typeof raw.utilization === "number" && isFinite(raw.utilization) ? raw.utilization : 0,
     currency: typeof raw.currency === "string" ? raw.currency : ""
   };

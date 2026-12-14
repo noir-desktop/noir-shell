@@ -68,6 +68,18 @@ TestCase {
     compare(result.snapshot.extra.currency, "BRL");
   }
 
+  function test_extra_usage_requires_a_numeric_limit() {
+    const data = {
+      five_hour: { utilization: 25 },
+      extra_usage: { is_enabled: true, monthly_limit: "12000" }
+    };
+    var result = UsageLogic.parseClaudeUsage(data, "Pro", 0);
+    compare(result.snapshot.extra, null);
+    data.extra_usage = { is_enabled: false, monthly_limit: 12000 };
+    result = UsageLogic.parseClaudeUsage(data, "Pro", 0);
+    compare(result.snapshot.extra.limit, 12000);
+  }
+
   function test_parse_claude_usage_failures() {
     var nowMs = 1786732800000;
     compare(UsageLogic.parseClaudeUsage(null, "Pro", nowMs).error, "parse");

@@ -482,7 +482,7 @@ Panel {
           UsageCard {
             id: extraCard
 
-            visible: root.extra !== null && root.extra.enabled
+            visible: root.extra !== null
             order: 2 + cardsRepeater.count
             cardTitle: qsTr("Extra usage")
             percent: root.extra ? root.extra.percent : 0
