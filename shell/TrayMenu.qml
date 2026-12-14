@@ -71,6 +71,13 @@ PopupWindow {
     console.log("noir-shell: tray menu open");
   }
 
+  function closeNow(): void {
+    if (!root.open && !root.visible) {
+      return;
+    }
+    finishClose(false);
+  }
+
   function closeMenu(refocus: bool): void {
     if (!root.open && !root.visible) {
       return;
