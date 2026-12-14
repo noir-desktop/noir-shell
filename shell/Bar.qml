@@ -205,6 +205,7 @@ PanelWindow {
       Layout.alignment: Qt.AlignVCenter
       iconName: BluetoothLogic.barIconName(BluetoothState.state)
       iconTint: BluetoothState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
+      active: bluetoothPanel.open
       accessibleName: "Bluetooth"
       Accessible.description: {
         const state = BluetoothState.state;
@@ -221,6 +222,12 @@ PanelWindow {
           return BluetoothLogic.connectedLabel(BluetoothState.devices);
         }
         return qsTr("On");
+      }
+      onClicked: {
+        overview.closeNow();
+        audioPanel.closeNow();
+        sessionMenu.closeNow();
+        bluetoothPanel.open = !bluetoothPanel.open;
       }
     }
 
@@ -247,6 +254,7 @@ PanelWindow {
       onClicked: {
         overview.closeNow();
         sessionMenu.closeNow();
+        bluetoothPanel.closeNow();
         audioPanel.open = !audioPanel.open;
       }
 
@@ -292,6 +300,7 @@ PanelWindow {
         : qsTr("Open the overview")
       onClicked: {
         audioPanel.closeNow();
+        bluetoothPanel.closeNow();
         sessionMenu.closeNow();
         overview.open = !overview.open;
       }
@@ -333,6 +342,7 @@ PanelWindow {
         : qsTr("Open the session menu")
       onClicked: {
         audioPanel.closeNow();
+        bluetoothPanel.closeNow();
         overview.closeNow();
         sessionMenu.open = !sessionMenu.open;
       }
@@ -342,6 +352,11 @@ PanelWindow {
   AudioPanel {
     id: audioPanel
     trigger: audioItem
+  }
+
+  BluetoothPanel {
+    id: bluetoothPanel
+    trigger: bluetoothItem
   }
 
   OverviewPopover {
