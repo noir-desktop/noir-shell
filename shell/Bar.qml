@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
+import "lib/bluetooth.js" as BluetoothLogic
 import "lib/calendar.js" as CalendarLogic
 import "lib/session.js" as SessionLogic
 
@@ -34,6 +35,9 @@ PanelWindow {
 
     Region {
       item: launcherItem
+    }
+    Region {
+      item: bluetoothItem
     }
     Region {
       item: audioItem
@@ -192,6 +196,33 @@ PanelWindow {
     anchors.verticalCenter: parent.verticalCenter
     height: parent.height
     spacing: 12
+
+    BarItem {
+      id: bluetoothItem
+
+      Layout.preferredWidth: 32
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignVCenter
+      iconName: BluetoothLogic.barIconName(BluetoothState.state)
+      iconTint: BluetoothState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
+      accessibleName: "Bluetooth"
+      Accessible.description: {
+        const state = BluetoothState.state;
+        if (state === "unavailable") {
+          return qsTr("Bluetooth is not available");
+        }
+        if (state === "blocked") {
+          return qsTr("Blocked");
+        }
+        if (state === "off") {
+          return qsTr("Off");
+        }
+        if (state === "connected") {
+          return BluetoothLogic.connectedLabel(BluetoothState.devices);
+        }
+        return qsTr("On");
+      }
+    }
 
     BarItem {
       id: audioItem
