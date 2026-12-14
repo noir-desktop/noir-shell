@@ -88,6 +88,7 @@ Panel {
     overview.openMedia.connect(() => root.openTab("media"));
     registerTab({id: "weather", label: qsTr("Weather"), icon: "cloud-sun", content: weatherTabComponent});
     registerTab({id: "media", label: qsTr("Media"), icon: "music", content: mediaTabComponent});
+    registerTab({id: "settings", label: qsTr("Settings"), icon: "settings", content: settingsTabComponent});
   }
 
   Component {
@@ -101,6 +102,13 @@ Panel {
     id: mediaTabComponent
 
     MediaTab {
+    }
+  }
+
+  Component {
+    id: settingsTabComponent
+
+    SettingsHost {
     }
   }
 
