@@ -191,7 +191,64 @@ Panel {
     onTriggered: root.checkOps()
   }
 
-  component StateCard: Rectangle {
+  component PillButton: Controls.AbstractButton {
+    id: pill
+
+    property string iconName: ""
+    property string label: ""
+    property bool accentBorder: false
+
+    leftPadding: 12
+    rightPadding: 12
+    topPadding: 0
+    bottomPadding: 0
+    implicitWidth: implicitContentWidth + leftPadding + rightPadding
+    implicitHeight: 30
+    hoverEnabled: true
+    Accessible.role: Accessible.Button
+    Accessible.name: label
+
+    HoverHandler {
+      cursorShape: Qt.PointingHandCursor
+    }
+
+    Keys.onPressed: event => {
+      if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+        clicked();
+        event.accepted = true;
+      }
+    }
+
+    contentItem: RowLayout {
+      spacing: 6
+
+      Icon {
+        visible: pill.iconName !== ""
+        Layout.alignment: Qt.AlignVCenter
+        name: pill.iconName
+        tint: Theme.foreground
+      }
+
+      Text {
+        Layout.alignment: Qt.AlignVCenter
+        color: Theme.foreground
+        font.family: "Inter"
+        font.pixelSize: 12
+        font.weight: Font.Medium
+        text: pill.label
+        verticalAlignment: Text.AlignVCenter
+      }
+    }
+
+    background: Rectangle {
+      radius: height / 2
+      color: pill.down ? Theme.neutral : pill.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1)) : Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.05))
+      border.width: pill.visualFocus ? 2 : 1
+      border.color: pill.visualFocus || pill.accentBorder ? Theme.primary : Theme.border
+    }
+  }
+
+  component StateCard: ColumnLayout {
     id: card
 
     property string iconName: ""
@@ -199,27 +256,28 @@ Panel {
     property string message: ""
     property string actionLabel: ""
     property bool actionEnabled: true
+    property bool accentBorder: false
     signal actionTriggered
 
     Layout.fillWidth: true
-    implicitHeight: stateColumn.implicitHeight + 24
-    radius: 12
-    color: Theme.elevated
-    border.width: 1
-    border.color: Theme.border
+    spacing: 10
 
-    ColumnLayout {
-      id: stateColumn
-
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: parent.top
-      anchors.margins: 12
-      spacing: 12
+    Rectangle {
+      Layout.fillWidth: true
+      implicitHeight: stateRow.implicitHeight + 24
+      radius: 12
+      color: Theme.elevated
+      border.width: 1
+      border.color: Theme.border
 
       RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
+        id: stateRow
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 12
+        spacing: 10
 
         Icon {
           visible: card.iconName !== ""
@@ -238,52 +296,15 @@ Panel {
           text: card.message
         }
       }
+    }
 
-      Controls.AbstractButton {
-        id: stateButton
-
-        visible: card.actionLabel !== ""
-        enabled: card.actionEnabled
-        implicitWidth: stateButtonRow.implicitWidth + 24
-        implicitHeight: 32
-        hoverEnabled: true
-        opacity: card.actionEnabled ? 1 : 0.5
-        Accessible.role: Accessible.Button
-        Accessible.name: card.actionLabel
-        onClicked: card.actionTriggered()
-
-        HoverHandler {
-          cursorShape: Qt.PointingHandCursor
-        }
-
-        Keys.onPressed: event => {
-          if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            clicked();
-            event.accepted = true;
-          }
-        }
-
-        contentItem: RowLayout {
-          id: stateButtonRow
-
-          spacing: 6
-
-          Text {
-            color: Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 13
-            text: card.actionLabel
-            verticalAlignment: Text.AlignVCenter
-          }
-        }
-
-        background: Rectangle {
-          radius: height / 2
-          color: stateButton.down ? Theme.neutral : stateButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
-          border.width: stateButton.visualFocus ? 2 : 1
-          border.color: stateButton.visualFocus ? Theme.primary : Theme.border
-        }
-      }
+    PillButton {
+      visible: card.actionLabel !== ""
+      enabled: card.actionEnabled
+      opacity: card.actionEnabled ? 1 : 0.5
+      label: card.actionLabel
+      accentBorder: card.accentBorder
+      onClicked: card.actionTriggered()
     }
   }
 
@@ -297,6 +318,7 @@ Panel {
       iconTint: Theme.destructive
       message: qsTr("Bluetooth service unreachable")
       actionLabel: qsTr("Retry Bluetooth service")
+      accentBorder: true
       onActionTriggered: BluetoothState.retry()
     }
 
@@ -327,89 +349,79 @@ Panel {
       }
     }
 
-    RowLayout {
-      visible: root.radioOn
+    Rectangle {
+      visible: root.radioOn && root.rows.length > 0
       Layout.fillWidth: true
-      spacing: 12
+      implicitHeight: nearbyRow.implicitHeight + 20
+      radius: 12
+      color: Theme.elevated
+      border.width: 1
+      border.color: Theme.border
 
-      ColumnLayout {
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignVCenter
-        spacing: 2
+      RowLayout {
+        id: nearbyRow
 
-        Text {
-          Layout.fillWidth: true
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 13
-          text: qsTr("Nearby devices")
-        }
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 10
+        spacing: 10
 
-        Text {
-          Layout.fillWidth: true
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          text: qsTr("Visible while this panel is open")
-        }
-      }
-
-      Controls.AbstractButton {
-        id: scanButton
-
-        implicitWidth: scanButtonRow.implicitWidth + 24
-        implicitHeight: 32
-        hoverEnabled: true
-        enabled: root.adapter !== null
-        opacity: root.discovering ? 0.5 : 1
-        Accessible.role: Accessible.Button
-        Accessible.name: root.discovering ? qsTr("Scanning") : qsTr("Scan")
-        onClicked: {
-          if (!root.adapter) {
-            return;
-          }
-          if (root.adapter.discovering) {
-            root.stopScan("user");
-          } else {
-            root.startScan();
-          }
-        }
-
-        HoverHandler {
-          cursorShape: Qt.PointingHandCursor
-        }
-
-        Keys.onPressed: event => {
-          if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            clicked();
-            event.accepted = true;
-          }
-        }
-
-        contentItem: RowLayout {
-          id: scanButtonRow
-
-          spacing: 6
+        Rectangle {
+          Layout.alignment: Qt.AlignVCenter
+          implicitWidth: 32
+          implicitHeight: 32
+          radius: 16
+          color: Qt.alpha(Theme.foreground, 0.06)
+          border.width: 1
+          border.color: Theme.border
 
           Icon {
+            anchors.centerIn: parent
             name: "radio"
-            tint: Theme.foreground
+            tint: Theme.mutedForeground
           }
+        }
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          Layout.alignment: Qt.AlignVCenter
+          spacing: 2
 
           Text {
+            Layout.fillWidth: true
             color: Theme.foreground
             font.family: "Inter"
             font.pixelSize: 13
-            text: root.discovering ? qsTr("Scanning") : qsTr("Scan")
-            verticalAlignment: Text.AlignVCenter
+            text: qsTr("Nearby devices")
+          }
+
+          Text {
+            Layout.fillWidth: true
+            color: Theme.mutedForeground
+            font.family: "Inter"
+            font.pixelSize: 11
+            text: qsTr("Visible while this panel is open")
           }
         }
 
-        background: Rectangle {
-          radius: height / 2
-          color: scanButton.down ? Theme.neutral : scanButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
-          border.width: scanButton.visualFocus ? 2 : 1
-          border.color: scanButton.visualFocus ? Theme.primary : Theme.border
+        PillButton {
+          id: scanButton
+
+          enabled: root.adapter !== null
+          opacity: root.discovering ? 0.65 : 1
+          iconName: "refresh-cw"
+          label: root.discovering ? qsTr("Scanning") : qsTr("Scan")
+          onClicked: {
+            if (!root.adapter) {
+              return;
+            }
+            if (root.adapter.discovering) {
+              root.stopScan("user");
+            } else {
+              root.startScan();
+            }
+          }
         }
       }
     }
@@ -417,7 +429,7 @@ Panel {
     Repeater {
       model: root.rows
 
-      RowLayout {
+      Rectangle {
         id: deviceRow
 
         required property var modelData
@@ -438,7 +450,11 @@ Panel {
         readonly property string failureText: failure === "pair" ? qsTr("Pairing failed") : failure === "connect" ? qsTr("Connection failed") : failure === "disconnect" ? qsTr("Disconnection failed") : ""
 
         Layout.fillWidth: true
-        spacing: 12
+        implicitHeight: deviceRowLayout.implicitHeight + 20
+        radius: 12
+        color: Theme.elevated
+        border.width: 1
+        border.color: Theme.border
         opacity: Motion.speed("panel") === 0 ? 1 : 0
 
         Component.onCompleted: {
@@ -462,150 +478,93 @@ Panel {
           }
         }
 
-        Icon {
-          Layout.alignment: Qt.AlignVCenter
-          name: BluetoothLogic.iconName(modelData.icon)
-          tint: Theme.foreground
-        }
+        RowLayout {
+          id: deviceRowLayout
 
-        ColumnLayout {
-          Layout.fillWidth: true
-          Layout.alignment: Qt.AlignVCenter
-          spacing: 2
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.margins: 10
+          spacing: 10
 
-          Text {
-            Layout.fillWidth: true
-            color: Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 13
-            elide: Text.ElideRight
-            text: deviceRow.rowName
-          }
+          Rectangle {
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: 32
+            implicitHeight: 32
+            radius: 16
+            color: deviceRow.modelData.connected === true ? Qt.alpha(Theme.success, 0.14) : Qt.alpha(Theme.foreground, 0.06)
+            border.width: 1
+            border.color: deviceRow.modelData.connected === true ? Qt.alpha(Theme.success, 0.35) : Theme.border
 
-          Text {
-            Layout.fillWidth: true
-            color: deviceRow.failure !== "" ? Theme.destructive : Theme.mutedForeground
-            font.family: "Inter"
-            font.pixelSize: 12
-            elide: Text.ElideRight
-            text: deviceRow.failure !== "" ? deviceRow.failureText : BluetoothLogic.statusText(modelData)
-          }
-        }
-
-        Controls.AbstractButton {
-          id: actionButton
-
-          visible: deviceRow.hasAction
-          enabled: !deviceRow.busy
-          implicitWidth: actionButtonRow.implicitWidth + 24
-          implicitHeight: 32
-          hoverEnabled: true
-          opacity: deviceRow.busy ? 0.5 : 1
-          Accessible.role: Accessible.Button
-          Accessible.name: (deviceRow.shownAction === "disconnect" ? qsTr("Disconnect %1") : deviceRow.shownAction === "connect" ? qsTr("Connect %1") : qsTr("Pair %1")).arg(deviceRow.rowName)
-          onClicked: {
-            root.clearRowFailure(deviceRow.rowName);
-            if (deviceRow.shownAction === "disconnect") {
-              console.log("noir-shell: bluetooth disconnect " + deviceRow.rowName);
-              modelData.device.disconnect();
-              root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "disconnect", since: Date.now() }]);
-            } else if (deviceRow.shownAction === "connect") {
-              console.log("noir-shell: bluetooth connect " + deviceRow.rowName);
-              modelData.device.connect();
-              root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "connect", since: Date.now() }]);
-            } else if (deviceRow.shownAction === "pair") {
-              console.log("noir-shell: bluetooth pair " + deviceRow.rowName);
-              modelData.device.pair();
-              root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "pair", since: Date.now() }]);
+            Icon {
+              anchors.centerIn: parent
+              name: BluetoothLogic.iconName(deviceRow.modelData.icon)
+              tint: deviceRow.modelData.connected === true ? Theme.success : Theme.mutedForeground
             }
           }
 
-          HoverHandler {
-            cursorShape: Qt.PointingHandCursor
-          }
-
-          Keys.onPressed: event => {
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-              clicked();
-              event.accepted = true;
-            }
-          }
-
-          contentItem: RowLayout {
-            id: actionButtonRow
-
-            spacing: 6
+          ColumnLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 2
 
             Text {
+              Layout.fillWidth: true
               color: Theme.foreground
               font.family: "Inter"
               font.pixelSize: 13
-              text: deviceRow.shownAction === "disconnect" ? qsTr("Disconnect") : deviceRow.shownAction === "connect" ? qsTr("Connect") : qsTr("Pair")
-              verticalAlignment: Text.AlignVCenter
+              elide: Text.ElideRight
+              text: deviceRow.rowName
+            }
+
+            Text {
+              Layout.fillWidth: true
+              color: deviceRow.failure !== "" ? Theme.destructive : Theme.mutedForeground
+              font.family: "Inter"
+              font.pixelSize: 11
+              elide: Text.ElideRight
+              text: deviceRow.failure !== "" ? deviceRow.failureText : BluetoothLogic.statusText(deviceRow.modelData)
             }
           }
 
-          background: Rectangle {
-            radius: height / 2
-            color: actionButton.down ? Theme.neutral : actionButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
-            border.width: actionButton.visualFocus ? 2 : 1
-            border.color: actionButton.visualFocus ? Theme.primary : Theme.border
+          PillButton {
+            id: actionButton
+
+            visible: deviceRow.hasAction
+            enabled: !deviceRow.busy
+            opacity: deviceRow.busy ? 0.5 : 1
+            label: deviceRow.shownAction === "disconnect" ? qsTr("Disconnect") : deviceRow.shownAction === "connect" ? qsTr("Connect") : qsTr("Pair")
+            Accessible.name: (deviceRow.shownAction === "disconnect" ? qsTr("Disconnect %1") : deviceRow.shownAction === "connect" ? qsTr("Connect %1") : qsTr("Pair %1")).arg(deviceRow.rowName)
+            onClicked: {
+              root.clearRowFailure(deviceRow.rowName);
+              if (deviceRow.shownAction === "disconnect") {
+                console.log("noir-shell: bluetooth disconnect " + deviceRow.rowName);
+                modelData.device.disconnect();
+                root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "disconnect", since: Date.now() }]);
+              } else if (deviceRow.shownAction === "connect") {
+                console.log("noir-shell: bluetooth connect " + deviceRow.rowName);
+                modelData.device.connect();
+                root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "connect", since: Date.now() }]);
+              } else if (deviceRow.shownAction === "pair") {
+                console.log("noir-shell: bluetooth pair " + deviceRow.rowName);
+                modelData.device.pair();
+                root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "pair", since: Date.now() }]);
+              }
+            }
           }
         }
       }
     }
 
-    Controls.AbstractButton {
+    PillButton {
       id: settingsButton
 
       visible: !root.isError
-      leftPadding: 12
-      rightPadding: 12
-      topPadding: 0
-      bottomPadding: 0
-      implicitWidth: implicitContentWidth + leftPadding + rightPadding
-      implicitHeight: 32
-      hoverEnabled: true
-      Accessible.role: Accessible.Button
-      Accessible.name: qsTr("Bluetooth settings")
+      iconName: "settings"
+      label: qsTr("Bluetooth settings")
       onClicked: {
         BluetoothState.openSettings();
         root.open = false;
-      }
-
-      HoverHandler {
-        cursorShape: Qt.PointingHandCursor
-      }
-
-      Keys.onPressed: event => {
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-          clicked();
-          event.accepted = true;
-        }
-      }
-
-      contentItem: RowLayout {
-        spacing: 8
-
-        Icon {
-          name: "settings"
-          tint: Theme.foreground
-        }
-
-        Text {
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 13
-          text: qsTr("Bluetooth settings")
-          verticalAlignment: Text.AlignVCenter
-        }
-      }
-
-      background: Rectangle {
-        radius: height / 2
-        color: settingsButton.down ? Theme.neutral : settingsButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
-        border.width: settingsButton.visualFocus ? 2 : 1
-        border.color: settingsButton.visualFocus ? Theme.primary : Theme.border
       }
     }
   }
