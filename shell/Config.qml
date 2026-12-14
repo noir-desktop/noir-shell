@@ -18,6 +18,7 @@ Singleton {
   readonly property var motion: settings.motion
   readonly property bool barBlur: settings.blur
   readonly property list<string> launcherCommand: settings.launcherCommand
+  readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand
 
   FileView {
     id: source

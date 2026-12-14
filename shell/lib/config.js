@@ -9,8 +9,9 @@ var MOTION_SURFACES = ["bar", "panel", "popover", "notification", "osd"];
 var DEFAULT_MOTION_SPEED = 1;
 var DEFAULT_BLUR = true;
 var DEFAULT_LAUNCHER_COMMAND = ["noir-launcher-toggle"];
+var DEFAULT_AUDIO_SETTINGS_COMMAND = ["pavucontrol"];
 
-function isLauncherCommand(value) {
+function isCommandArray(value) {
   if (!Array.isArray(value) || value.length === 0) {
     return false;
   }
@@ -93,6 +94,7 @@ function defaultSettings(valid, themeValid) {
     motion: defaultMotion(),
     blur: DEFAULT_BLUR,
     launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
+    audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
     valid: valid,
     themeValid: themeValid
   };
@@ -116,14 +118,17 @@ function parseConfig(text) {
   const motion = parseMotion(parsed.motion);
   const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
   const launcherValid = parsed.launcher === undefined || isPlainObject(parsed.launcher);
-  const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isLauncherCommand);
+  const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isCommandArray);
+  const audioValid = parsed.audio === undefined || isPlainObject(parsed.audio);
+  const audioSettingsCommand = validated(audioValid ? parsed.audio?.settings_command : undefined, DEFAULT_AUDIO_SETTINGS_COMMAND.slice(), isCommandArray);
   return {
     height: height.value,
     theme: theme.value,
     motion: motion.value,
     blur: blur.value,
     launcherCommand: launcherCommand.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid,
+    audioSettingsCommand: audioSettingsCommand.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid,
     themeValid: theme.valid
   };
 }

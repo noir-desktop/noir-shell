@@ -202,6 +202,38 @@ TestCase {
     }
   }
 
+  function test_audio_settings_command_defaults() {
+    for (const input of [undefined, "", "{}", '{"audio":{}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.audioSettingsCommand, ["pavucontrol"]);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_audio_settings_command_custom() {
+    const result = ConfigModule.parseConfig('{"audio":{"settings_command":["pwvucontrol","--tab","1"]}}');
+    compare(result.audioSettingsCommand, ["pwvucontrol", "--tab", "1"]);
+    verify(result.valid);
+  }
+
+  function test_audio_settings_command_invalid_falls_back() {
+    for (const command of ['"pavucontrol"', "[]", '["ok", 3]', '["ok", ""]', '"x"']) {
+      const text = command === '"x"'
+        ? '{"audio":"x","bar":{"height":48}}'
+        : '{"audio":{"settings_command":' + command + '},"bar":{"height":48}}';
+      const result = ConfigModule.parseConfig(text);
+      compare(result.audioSettingsCommand, ["pavucontrol"]);
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+  }
+
+  function test_audio_settings_command_early_returns_carry_default() {
+    for (const input of ["not json", "[]", "null"]) {
+      compare(ConfigModule.parseConfig(input).audioSettingsCommand, ["pavucontrol"]);
+    }
+  }
+
   function test_invalid_theme_preserves_height() {
     for (const theme of ["../secret", "a/b", "", "Noir", 3, "a".repeat(65), "noir\n"]) {
       const result = ConfigModule.parseConfig(JSON.stringify({ theme, bar: { height: 48 } }));
