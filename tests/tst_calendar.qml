@@ -60,6 +60,9 @@ TestCase {
   function test_bar_date_en_us() {
     const date = new Date(2026, 11, 12, 15, 42);
     compare(CalendarLogic.formatBarDate(date, Qt.locale("en_US")), "Sat, Dec 12");
+    compare(CalendarLogic.formatBarTime(date, Qt.locale("en_US"), 1), "15:42");
+    compare(CalendarLogic.formatBarDate(date, Qt.locale("en_US"), 1), "12/12/2026");
+    compare(CalendarLogic.formatBarDate(date, Qt.locale("en_US"), 2), "2026-12-12");
   }
 
   function test_two_letter_day_name() {

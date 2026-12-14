@@ -35,13 +35,22 @@ function isSameDay(cell, date) {
     && cell.day === date.getDate();
 }
 
-function formatBarTime(date, locale) {
+function formatBarTime(date, locale, mode) {
   Date.timeZoneUpdated();
+  if (mode === 1 || mode === 2) {
+    return Qt.formatTime(date, "HH:mm");
+  }
   return date.toLocaleTimeString(locale, locale.timeFormat(Qml.Locale.ShortFormat));
 }
 
-function formatBarDate(date, locale) {
+function formatBarDate(date, locale, mode) {
   Date.timeZoneUpdated();
+  if (mode === 1) {
+    return Qt.formatDate(date, "dd/MM/yyyy");
+  }
+  if (mode === 2) {
+    return Qt.formatDate(date, "yyyy-MM-dd");
+  }
   const weekday = date.toLocaleDateString(locale, "ddd");
   const month = date.toLocaleDateString(locale, "MMM");
   return weekday + ", " + month + " " + date.getDate();
