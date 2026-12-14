@@ -131,6 +131,7 @@ PanelWindow {
     sessionMenu.closeNow();
     systemPanel.closeNow();
     wifiPanel.closeNow();
+    trayPanelLoader.item?.closeNow();
     notificationPanel.closeNow();
     overviewSource = source;
     overview.trigger = source === "clock" ? clockItem : (source === "media" ? mediaItem : overviewClickAnchor);
@@ -249,6 +250,7 @@ PanelWindow {
       Accessible.description: bar.launcherError ? qsTr("The launcher could not start") : qsTr("Open the launcher")
       onClicked: {
         wifiPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         brightnessPanel.closeNow();
         notificationPanel.closeNow();
         Launcher.run();
@@ -389,6 +391,7 @@ PanelWindow {
         bluetoothPanel.closeNow();
         brightnessPanel.closeNow();
         wifiPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         sessionMenu.closeNow();
         notificationPanel.closeNow();
         systemPanel.open = !systemPanel.open;
@@ -490,7 +493,7 @@ PanelWindow {
       Layout.alignment: Qt.AlignCenter
       sourceComponent: TrayRow {
         vertical: bar.vertical
-        panelOpen: false
+        panelOpen: trayPanelLoader.item ? trayPanelLoader.item.open : false
       }
     }
 
@@ -506,6 +509,9 @@ PanelWindow {
         sessionMenu.closeNow();
         systemPanel.closeNow();
         notificationPanel.closeNow();
+        if (trayPanelLoader.item) {
+          trayPanelLoader.item.open = !trayPanelLoader.item.open;
+        }
       }
     }
 
@@ -530,6 +536,7 @@ PanelWindow {
         sessionMenu.closeNow();
         systemPanel.closeNow();
         wifiPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         notificationPanel.closeNow();
         brightnessPanel.open = !brightnessPanel.open;
       }
@@ -568,6 +575,7 @@ PanelWindow {
         sessionMenu.closeNow();
         systemPanel.closeNow();
         notificationPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         wifiPanel.open = !wifiPanel.open;
       }
     }
@@ -605,6 +613,7 @@ PanelWindow {
       onClicked: {
         overview.closeNow();
         wifiPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         audioPanel.closeNow();
         aiPanel.closeNow();
         brightnessPanel.closeNow();
@@ -648,6 +657,7 @@ PanelWindow {
       onClicked: {
         overview.closeNow();
         wifiPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         sessionMenu.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
@@ -762,6 +772,7 @@ PanelWindow {
         bluetoothPanel.closeNow();
         brightnessPanel.closeNow();
         wifiPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
         notificationPanel.open = !notificationPanel.open;
@@ -793,6 +804,7 @@ PanelWindow {
         brightnessPanel.closeNow();
         overview.closeNow();
         wifiPanel.closeNow();
+        trayPanelLoader.item?.closeNow();
         systemPanel.closeNow();
         notificationPanel.closeNow();
         sessionMenu.open = !sessionMenu.open;
@@ -829,6 +841,16 @@ PanelWindow {
     id: wifiPanel
     barEdge: bar.edge
     trigger: wifiItem
+  }
+
+  Loader {
+    id: trayPanelLoader
+
+    active: Config.barTray && trayRowLoader.status === Loader.Ready
+    sourceComponent: TrayPanel {
+      barEdge: bar.edge
+      trigger: trayRowLoader.item.chevron
+    }
   }
 
   BluetoothPanel {
