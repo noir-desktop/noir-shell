@@ -13,7 +13,7 @@ Rectangle {
 
   height: 98
   radius: 12
-  color: Theme.surface
+  color: Theme.elevated
   border.width: 1
   border.color: profileHover.hovered ? Theme.mutedForeground : Theme.border
   Accessible.role: Accessible.Grouping

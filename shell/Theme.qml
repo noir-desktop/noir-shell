@@ -36,6 +36,7 @@ Singleton {
   readonly property color neutral: palette?.colors["neutral"] ?? "transparent"
   readonly property color background: palette?.colors["background"] ?? "transparent"
   readonly property color surface: palette?.colors["surface"] ?? "transparent"
+  readonly property color elevated: Qt.tint(surface, Qt.alpha(foreground, 0.027))
   readonly property color border: palette?.colors["border"] ?? "transparent"
   readonly property color foreground: palette?.colors["foreground"] ?? "transparent"
   readonly property color mutedForeground: palette?.colors["muted-foreground"] ?? "transparent"

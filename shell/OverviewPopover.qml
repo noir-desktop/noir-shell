@@ -99,7 +99,7 @@ Panel {
           width: 696
           height: overview.implicitHeight
           radius: 12
-          color: Theme.surface
+          color: Theme.elevated
           border.width: 1
           border.color: Theme.border
 

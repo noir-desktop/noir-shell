@@ -44,7 +44,7 @@ Panel {
     Layout.fillWidth: true
     implicitHeight: stateColumn.implicitHeight + 32
     radius: 12
-    color: Theme.surface
+    color: Theme.elevated
     border.width: 1
     border.color: Theme.border
 
@@ -210,7 +210,7 @@ Panel {
       Layout.fillWidth: true
       implicitHeight: appColumn.implicitHeight + 24
       radius: 12
-      color: Theme.surface
+      color: Theme.elevated
       border.width: 1
       border.color: Theme.border
 
@@ -332,7 +332,11 @@ Panel {
       id: settingsButton
 
       visible: root.isNormal
-      Layout.fillWidth: true
+      leftPadding: 12
+      rightPadding: 12
+      topPadding: 0
+      bottomPadding: 0
+      implicitWidth: implicitContentWidth + leftPadding + rightPadding
       implicitHeight: 32
       hoverEnabled: true
       Accessible.role: Accessible.Button
@@ -362,7 +366,6 @@ Panel {
         }
 
         Text {
-          Layout.fillWidth: true
           color: Theme.foreground
           font.family: "Inter"
           font.pixelSize: 13
@@ -372,10 +375,10 @@ Panel {
       }
 
       background: Rectangle {
-        radius: 8
-        color: settingsButton.down ? Theme.border : settingsButton.hovered ? Theme.surface : "transparent"
-        border.width: settingsButton.visualFocus ? 2 : 0
-        border.color: Theme.primary
+        radius: height / 2
+        color: settingsButton.down ? Theme.neutral : settingsButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
+        border.width: settingsButton.visualFocus ? 2 : 1
+        border.color: settingsButton.visualFocus ? Theme.primary : Theme.border
       }
     }
   }

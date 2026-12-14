@@ -40,7 +40,7 @@ ColumnLayout {
     Layout.fillWidth: true
     implicitHeight: headerColumn.implicitHeight + 20
     radius: 12
-    color: Theme.surface
+    color: Theme.elevated
     border.width: 1
     border.color: Theme.border
 
@@ -170,7 +170,7 @@ ColumnLayout {
     Layout.fillWidth: true
     implicitHeight: sliderRow.implicitHeight + 16
     radius: 12
-    color: Theme.surface
+    color: Theme.elevated
     border.width: 1
     border.color: Theme.border
 

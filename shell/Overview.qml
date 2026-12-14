@@ -97,7 +97,7 @@ Row {
       width: 120
       height: Math.max(120, rightColumn.height - clockWrap.height - 12)
       radius: 12
-      color: Theme.surface
+      color: Theme.elevated
       border.width: 1
       border.color: statsHover.hovered ? Theme.mutedForeground : Theme.border
 
@@ -169,7 +169,7 @@ Row {
         width: 276
         height: 98
         radius: 12
-        color: Theme.surface
+        color: Theme.elevated
         border.width: 1
         border.color: weatherHover.hovered ? Theme.mutedForeground : Theme.border
 
@@ -301,7 +301,7 @@ Row {
         width: 252
         height: calendarCard.height
         radius: 12
-        color: Theme.surface
+        color: Theme.elevated
         border.width: 1
         border.color: mediaHover.hovered ? Theme.mutedForeground : Theme.border
 
