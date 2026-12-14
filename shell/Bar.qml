@@ -38,6 +38,9 @@ PanelWindow {
       item: launcherItem
     }
     Region {
+      item: aiItem
+    }
+    Region {
       item: metricsItem
     }
     Region {
@@ -211,6 +214,12 @@ PanelWindow {
     height: parent.height
     spacing: 12
 
+    AiBarItem {
+      id: aiItem
+
+      Layout.alignment: Qt.AlignVCenter
+    }
+
     BarItem {
       id: metricsItem
 
@@ -234,6 +243,7 @@ PanelWindow {
       onClicked: {
         overview.closeNow();
         audioPanel.closeNow();
+        aiPanel.closeNow();
         bluetoothPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.open = !systemPanel.open;
@@ -348,6 +358,7 @@ PanelWindow {
       onClicked: {
         overview.closeNow();
         audioPanel.closeNow();
+        aiPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
         bluetoothPanel.open = !bluetoothPanel.open;
@@ -377,6 +388,7 @@ PanelWindow {
       onClicked: {
         overview.closeNow();
         sessionMenu.closeNow();
+        aiPanel.closeNow();
         bluetoothPanel.closeNow();
         systemPanel.closeNow();
         audioPanel.open = !audioPanel.open;
@@ -424,6 +436,7 @@ PanelWindow {
         : qsTr("Open the overview")
       onClicked: {
         audioPanel.closeNow();
+        aiPanel.closeNow();
         bluetoothPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
@@ -467,12 +480,20 @@ PanelWindow {
         : qsTr("Open the session menu")
       onClicked: {
         audioPanel.closeNow();
+        aiPanel.closeNow();
         bluetoothPanel.closeNow();
         overview.closeNow();
         systemPanel.closeNow();
         sessionMenu.open = !sessionMenu.open;
       }
     }
+  }
+
+  Panel {
+    id: aiPanel
+
+    trigger: aiItem
+    panelId: "ai-usage"
   }
 
   AudioPanel {
