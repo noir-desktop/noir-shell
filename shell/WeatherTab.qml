@@ -17,11 +17,15 @@ ColumnLayout {
   function playReveal(): void {
     if (Motion.speed("popover") === 0) {
       topRow.opacity = 1;
-      topRow.y = 0;
+      topTranslate.y = 0;
       bottomRow.opacity = 1;
-      bottomRow.y = 0;
+      bottomTranslate.y = 0;
       return;
     }
+    topRow.opacity = 0;
+    topTranslate.y = 8;
+    bottomRow.opacity = 0;
+    bottomTranslate.y = 8;
     revealAnim.restart();
   }
 
@@ -54,7 +58,7 @@ ColumnLayout {
         duration: Motion.duration(Motion.popoverEnterMs, "popover")
       }
       NumberAnimation {
-        target: topRow
+        target: topTranslate
         property: "y"
         from: 8
         to: 0
@@ -73,7 +77,7 @@ ColumnLayout {
         duration: Motion.duration(Motion.popoverEnterMs, "popover")
       }
       NumberAnimation {
-        target: bottomRow
+        target: bottomTranslate
         property: "y"
         from: 8
         to: 0
@@ -86,7 +90,12 @@ ColumnLayout {
   RowLayout {
     id: topRow
     visible: Weather.state === "ready" && Weather.data !== null
+    Layout.fillWidth: true
     spacing: 12
+    transform: Translate {
+      id: topTranslate
+      y: 0
+    }
 
     Rectangle {
       width: 368
@@ -184,7 +193,12 @@ ColumnLayout {
   RowLayout {
     id: bottomRow
     visible: Weather.state === "ready" && Weather.data !== null
+    Layout.fillWidth: true
     spacing: 12
+    transform: Translate {
+      id: bottomTranslate
+      y: 0
+    }
 
     Repeater {
       model: Weather.data ? Weather.data.hours : []
