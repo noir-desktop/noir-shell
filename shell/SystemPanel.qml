@@ -40,7 +40,7 @@ Panel {
     Layout.fillWidth: true
     implicitHeight: cardColumn.implicitHeight + 24
     radius: 12
-    color: Theme.surface
+    color: Theme.elevated
     border.width: 1
     border.color: Theme.border
 
@@ -199,7 +199,7 @@ Panel {
       Layout.fillWidth: true
       implicitHeight: topColumn.implicitHeight + 24
       radius: 12
-      color: Theme.surface
+      color: Theme.elevated
       border.width: 1
       border.color: Theme.border
 
