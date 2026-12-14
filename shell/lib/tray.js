@@ -111,6 +111,24 @@ function absoluteImageOk(path, home) {
   return false;
 }
 
+var _loggedSummary = false;
+
+function logSummary(total, split) {
+  if (_loggedSummary) {
+    return "";
+  }
+  _loggedSummary = true;
+  var bar = 0;
+  var hidden = 0;
+  var attention = false;
+  if (split) {
+    bar = split.bar.length;
+    hidden = split.hidden.length;
+    attention = split.attention === true;
+  }
+  return "noir-shell: tray items=" + total + " bar=" + bar + " hidden=" + hidden + " attention=" + attention;
+}
+
 function iconSource(icon, home) {
   if (typeof icon !== "string" || icon === "") {
     return "";
@@ -184,9 +202,16 @@ function partition(items, options) {
     }
     seen[id] = true;
     var status = entry.status === "active" || entry.status === "attention" ? entry.status : "passive";
-    live.push({ id: id, title: typeof entry.title === "string" ? entry.title : "",
-      status: status, icon: entry.icon, hasMenu: entry.hasMenu === true,
-      onlyMenu: entry.onlyMenu === true });
+    var clean = {};
+    for (var field in entry) {
+      clean[field] = entry[field];
+    }
+    clean.id = id;
+    clean.title = typeof entry.title === "string" ? entry.title : "";
+    clean.status = status;
+    clean.hasMenu = entry.hasMenu === true;
+    clean.onlyMenu = entry.onlyMenu === true;
+    live.push(clean);
   }
   var pinnedItems = [];
   var rest = [];

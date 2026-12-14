@@ -59,6 +59,9 @@ PanelWindow {
       item: metricsItem
     }
     Region {
+      item: trayRowLoader
+    }
+    Region {
       item: brightnessItem
     }
     Region {
@@ -476,9 +479,35 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 7
+    columns: bar.vertical ? 1 : 8
     rowSpacing: 8
     columnSpacing: 4
+
+    Loader {
+      id: trayRowLoader
+
+      active: Config.barTray
+      Layout.alignment: Qt.AlignCenter
+      sourceComponent: TrayRow {
+        vertical: bar.vertical
+        panelOpen: false
+      }
+    }
+
+    Connections {
+      target: trayRowLoader.item
+      function onChevronClicked() {
+        overview.closeNow();
+        audioPanel.closeNow();
+        aiPanel.closeNow();
+        bluetoothPanel.closeNow();
+        brightnessPanel.closeNow();
+        wifiPanel.closeNow();
+        sessionMenu.closeNow();
+        systemPanel.closeNow();
+        notificationPanel.closeNow();
+      }
+    }
 
     BarItem {
       id: brightnessItem

@@ -40,6 +40,9 @@ ShellRoot {
         console.warn("noir-shell: no Wayland output matches NOIR_SHELL_MONITOR");
       }
       console.log("noir-shell: config bar.height=" + Config.barHeight);
+      if (!Config.barTray) {
+        console.log("noir-shell: tray disabled");
+      }
       Theme.logLoadedTheme();
       Metrics.start();
       AiUsage.start();

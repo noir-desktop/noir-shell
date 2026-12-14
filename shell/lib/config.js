@@ -30,6 +30,8 @@ var DEFAULT_NIGHT_LIGHT_SUNSET = "18:30";
 var DEFAULT_NOTIFICATION_TIMEOUT = 5;
 var MIN_NOTIFICATION_TIMEOUT = 1;
 var MAX_NOTIFICATION_TIMEOUT = 120;
+var MAX_TRAY_PINNED = 64;
+var MAX_TRAY_PINNED_LENGTH = 128;
 
 function isCommand(value) {
   if (!Array.isArray(value) || value.length === 0) {
@@ -107,6 +109,18 @@ function isNightLightTemperature(value) {
 
 function isNotificationTimeout(value) {
   return Number.isInteger(value) && value >= MIN_NOTIFICATION_TIMEOUT && value <= MAX_NOTIFICATION_TIMEOUT;
+}
+
+function isTrayPinned(value) {
+  if (!Array.isArray(value) || value.length > MAX_TRAY_PINNED) {
+    return false;
+  }
+  for (var i = 0; i < value.length; i++) {
+    if (typeof value[i] !== "string" || value[i] === "" || value[i].length > MAX_TRAY_PINNED_LENGTH) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function isClockTime(value) {
@@ -199,6 +213,9 @@ function defaultSettings(valid, themeValid) {
     nightLightSunrise: DEFAULT_NIGHT_LIGHT_SUNRISE,
     nightLightSunset: DEFAULT_NIGHT_LIGHT_SUNSET,
     notificationDefaultTimeout: DEFAULT_NOTIFICATION_TIMEOUT,
+    tray: true,
+    trayPinned: [],
+    trayHideRest: true,
     valid: valid,
     themeValid: themeValid
   };
@@ -260,6 +277,9 @@ function parseConfig(text) {
     DEFAULT_NOTIFICATION_TIMEOUT,
     isNotificationTimeout
   );
+  const tray = validated(barValid ? parsed.bar?.tray : undefined, true, isBoolean);
+  const trayPinned = validated(barValid ? parsed.bar?.tray_pinned : undefined, [], isTrayPinned);
+  const trayHideRest = validated(barValid ? parsed.bar?.tray_hide_rest : undefined, true, isBoolean);
   return {
     height: height.value,
     theme: theme.value,
@@ -285,7 +305,10 @@ function parseConfig(text) {
     nightLightSunrise: nightSunrise.value,
     nightLightSunset: nightSunset.value,
     notificationDefaultTimeout: notificationDefaultTimeout.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid,
+    tray: tray.value,
+    trayPinned: trayPinned.value,
+    trayHideRest: trayHideRest.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid,
     themeValid: theme.valid
   };
 }

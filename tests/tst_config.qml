@@ -47,6 +47,38 @@ TestCase {
     compare(ConfigModule.parseConfig('{"ai_usage":{"bar_provider":"other"}}').valid, false);
   }
 
+  function test_tray_defaults() {
+    for (const input of ["", "invalid", "{}", '{"bar":{}}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.tray, true);
+      compare(config.trayPinned, []);
+      compare(config.trayHideRest, true);
+    }
+  }
+
+  function test_invalid_tray_config_preserves_other_keys() {
+    const longId = new Array(130).join("x");
+    const many = [];
+    for (let i = 0; i < 65; i++) {
+      many.push("app" + i);
+    }
+    for (const bar of [{tray: "yes"}, {tray_hide_rest: 1}, {tray_pinned: "x"},
+                       {tray_pinned: [""]}, {tray_pinned: [longId]}, {tray_pinned: many},
+                       {tray_pinned: [42]}]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({bar: bar, wifi: {settings_command: ["editor"]}}));
+      compare(config.tray, true);
+      compare(config.trayPinned, []);
+      compare(config.trayHideRest, true);
+      compare(config.wifiSettingsCommand, ["editor"]);
+      compare(config.valid, false);
+    }
+    const config = ConfigModule.parseConfig('{"bar":{"tray":false,"tray_pinned":["net","chat"],"tray_hide_rest":false}}');
+    compare(config.tray, false);
+    compare(config.trayPinned, ["net", "chat"]);
+    compare(config.trayHideRest, false);
+    compare(config.valid, true);
+  }
+
   function test_empty_returns_default() {
     compare(ConfigModule.parseHeight(""), ConfigModule.DEFAULT_HEIGHT);
   }

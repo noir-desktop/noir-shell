@@ -37,6 +37,9 @@ Singleton {
   readonly property string nightLightSunrise: settings.nightLightSunrise
   readonly property string nightLightSunset: settings.nightLightSunset
   readonly property int notificationDefaultTimeout: settings.notificationDefaultTimeout
+  readonly property bool barTray: settings.tray
+  readonly property var barTrayPinned: settings.trayPinned
+  readonly property bool barTrayHideRest: settings.trayHideRest
 
   signal saveFailed()
 
