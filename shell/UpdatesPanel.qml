@@ -75,17 +75,21 @@ Panel {
     }
   }
 
-  Text {
-    visible: root.total > 0
+  Column {
     width: parent.width
-    topPadding: 4
-    bottomPadding: 4
-    color: Theme.primary
-    font.family: "Inter"
-    font.pixelSize: 16
-    font.weight: Font.DemiBold
-    text: UpdatesLogic.headline(root.total)
-  }
+    spacing: 12
+
+    Text {
+      visible: root.total > 0
+      width: parent.width
+      topPadding: 4
+      bottomPadding: 4
+      color: Theme.primary
+      font.family: "Inter"
+      font.pixelSize: 16
+      font.weight: Font.DemiBold
+      text: UpdatesLogic.headline(root.total)
+    }
 
   Rectangle {
     visible: root.showChecking
@@ -185,6 +189,7 @@ Panel {
 
           Text {
             width: parent.width
+            wrapMode: Text.WordWrap
             color: Theme.mutedForeground
             font.family: "Inter"
             font.pixelSize: 12
@@ -248,6 +253,7 @@ Panel {
 
           Text {
             width: parent.width
+            wrapMode: Text.WordWrap
             color: Theme.mutedForeground
             font.family: "Inter"
             font.pixelSize: 12
@@ -344,6 +350,7 @@ Panel {
 
         Text {
           width: parent.width
+          wrapMode: Text.WordWrap
           color: Theme.mutedForeground
           font.family: "Inter"
           font.pixelSize: 12
@@ -376,6 +383,8 @@ Panel {
         visible: root.pacmanRows.length > 0
         width: parent.width
         implicitHeight: 44
+        leftPadding: 12
+        rightPadding: 12
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         Accessible.role: Accessible.Button
@@ -425,6 +434,10 @@ Panel {
         }
 
         onClicked: root.pacmanExpanded = !root.pacmanExpanded
+
+        HoverHandler {
+          cursorShape: Qt.PointingHandCursor
+        }
       }
 
       Column {
@@ -504,6 +517,8 @@ Panel {
         visible: root.aurRows.length > 0
         width: parent.width
         implicitHeight: 44
+        leftPadding: 12
+        rightPadding: 12
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         Accessible.role: Accessible.Button
@@ -553,6 +568,10 @@ Panel {
         }
 
         onClicked: root.aurExpanded = !root.aurExpanded
+
+        HoverHandler {
+          cursorShape: Qt.PointingHandCursor
+        }
       }
 
       Column {
@@ -1011,13 +1030,15 @@ Panel {
     }
   }
 
-  Text {
-    visible: Updates.updateCommand.length === 0
-    width: parent.width
-    color: Theme.mutedForeground
-    font.family: "Inter"
-    font.pixelSize: 12
-    text: Updates.activeHelper === "" ? qsTr("Install %1 or set updates.update_command.").arg(Config.updatesAurHelper)
-      : qsTr("No terminal found. Set updates.update_command.")
+    Text {
+      visible: Updates.updateCommand.length === 0
+      width: parent.width
+      wrapMode: Text.WordWrap
+      color: Theme.mutedForeground
+      font.family: "Inter"
+      font.pixelSize: 12
+      text: Updates.activeHelper === "" ? qsTr("Install %1 or set updates.update_command.").arg(Config.updatesAurHelper)
+        : qsTr("No terminal found. Set updates.update_command.")
+    }
   }
 }
