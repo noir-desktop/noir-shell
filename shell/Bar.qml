@@ -216,6 +216,7 @@ PanelWindow {
 
       visible: bar.width >= 1400 && Config.barMetrics && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
       Layout.alignment: Qt.AlignVCenter
+      active: systemPanel.open
       accessibleName: "System"
       Accessible.description: {
         const parts = [];
@@ -229,6 +230,13 @@ PanelWindow {
           parts.push(qsTr("%1 download").arg(MetricsLogic.formatRate(Metrics.network.down)));
         }
         return parts.join(", ");
+      }
+      onClicked: {
+        overview.closeNow();
+        audioPanel.closeNow();
+        bluetoothPanel.closeNow();
+        sessionMenu.closeNow();
+        systemPanel.open = !systemPanel.open;
       }
 
       contentItem: Row {
@@ -341,6 +349,7 @@ PanelWindow {
         overview.closeNow();
         audioPanel.closeNow();
         sessionMenu.closeNow();
+        systemPanel.closeNow();
         bluetoothPanel.open = !bluetoothPanel.open;
       }
     }
@@ -369,6 +378,7 @@ PanelWindow {
         overview.closeNow();
         sessionMenu.closeNow();
         bluetoothPanel.closeNow();
+        systemPanel.closeNow();
         audioPanel.open = !audioPanel.open;
       }
 
@@ -416,6 +426,7 @@ PanelWindow {
         audioPanel.closeNow();
         bluetoothPanel.closeNow();
         sessionMenu.closeNow();
+        systemPanel.closeNow();
         overview.open = !overview.open;
       }
 
@@ -458,6 +469,7 @@ PanelWindow {
         audioPanel.closeNow();
         bluetoothPanel.closeNow();
         overview.closeNow();
+        systemPanel.closeNow();
         sessionMenu.open = !sessionMenu.open;
       }
     }
@@ -471,6 +483,11 @@ PanelWindow {
   BluetoothPanel {
     id: bluetoothPanel
     trigger: bluetoothItem
+  }
+
+  SystemPanel {
+    id: systemPanel
+    trigger: metricsItem
   }
 
   OverviewPopover {
