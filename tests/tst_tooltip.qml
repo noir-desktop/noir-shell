@@ -14,7 +14,6 @@ TestCase {
   function test_updates_rows() {
     const idle = Tooltip.updatesRows({ status: "idle", pending: 0, pacman: 0, aur: 0, flatpak: 0, checkedText: "", newsUnread: false });
     compare(idle.rows[0], { label: "Status", value: "Not checked yet" });
-    compare(idle.hint, "click: panel · middle: check");
 
     const pending = Tooltip.updatesRows({ status: "ok", pending: 5, pacman: 3, aur: 2, flatpak: 0, checkedText: "14:08", newsUnread: true });
     compare(pending.rows[0], { label: "Pending", value: "5 packages" });

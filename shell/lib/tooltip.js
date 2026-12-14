@@ -26,16 +26,14 @@ function row(label, value) {
 
 function launcherRows() {
   return {
-    rows: [row("Launcher", "Apps, calc & scripts")],
-    hint: "click: open"
+    rows: [row("Launcher", "Apps, calc & scripts")]
   };
 }
 
 function mediaRows(media) {
   if (!media || !media.available) {
     return {
-      rows: [row("Media", "Nothing playing")],
-      hint: "click: overview"
+      rows: [row("Media", "Nothing playing")]
     };
   }
   var rows = [];
@@ -56,12 +54,12 @@ function mediaRows(media) {
   if (rows.length === 0) {
     rows.push(row("Media", "Active"));
   }
-  return { rows: rows, hint: "click: overview" };
+  return { rows: rows };
 }
 
 function aiRows(ai) {
   if (!ai) {
-    return { rows: [row("AI Usage", "Unavailable")], hint: "click: details" };
+    return { rows: [row("AI Usage", "Unavailable")] };
   }
   var rows = [];
   var provider = clean(ai.provider || "Claude", 20);
@@ -77,12 +75,12 @@ function aiRows(ai) {
   if (ai.weeklyText) {
     rows.push(row("Weekly", clean(ai.weeklyText, 32)));
   }
-  return { rows: rows, hint: "click: details" };
+  return { rows: rows };
 }
 
 function metricsRows(m) {
   if (!m) {
-    return { rows: [row("Metrics", "Collecting...")], hint: "click: system" };
+    return { rows: [row("Metrics", "Collecting...")] };
   }
   var rows = [];
   if (m.cpuPercent !== undefined && m.cpuPercent !== null) {
@@ -106,7 +104,7 @@ function metricsRows(m) {
   if (rows.length === 0) {
     rows.push(row("Metrics", "Collecting..."));
   }
-  return { rows: rows, hint: "click: system" };
+  return { rows: rows };
 }
 
 function updatesRows(u) {
@@ -139,7 +137,7 @@ function updatesRows(u) {
   if (u && u.checkedText) {
     rows.push(row("Checked", clean(u.checkedText, 16)));
   }
-  return { rows: rows, hint: "click: panel · middle: check" };
+  return { rows: rows };
 }
 
 function brightnessRows(b) {
@@ -152,12 +150,12 @@ function brightnessRows(b) {
   if (b && b.nightLight !== undefined) {
     rows.push(row("Night light", b.nightLight ? "On" : "Off"));
   }
-  return { rows: rows, hint: "click: controls" };
+  return { rows: rows };
 }
 
 function wifiRows(w) {
   if (!w) {
-    return { rows: [row("Wi-Fi", "Unavailable")], hint: "click: networks" };
+    return { rows: [row("Wi-Fi", "Unavailable")] };
   }
   var rows = [];
   if (w.state === "connected" && w.ssid) {
@@ -175,12 +173,12 @@ function wifiRows(w) {
   if (w.count > 0) {
     rows.push(row("Networks", String(w.count) + " available"));
   }
-  return { rows: rows, hint: "click: networks" };
+  return { rows: rows };
 }
 
 function bluetoothRows(bt) {
   if (!bt) {
-    return { rows: [row("Bluetooth", "Unavailable")], hint: "click: devices" };
+    return { rows: [row("Bluetooth", "Unavailable")] };
   }
   var rows = [];
   var label = "Off";
@@ -195,12 +193,12 @@ function bluetoothRows(bt) {
   if (bt.connectedNames && bt.connectedNames.length > 0) {
     rows.push(row("Devices", clean(bt.connectedNames.join(", "), 32)));
   }
-  return { rows: rows, hint: "click: devices" };
+  return { rows: rows };
 }
 
 function audioRows(a) {
   if (!a) {
-    return { rows: [row("Audio", "Unavailable")], hint: "click: mixer" };
+    return { rows: [row("Audio", "Unavailable")] };
   }
   var rows = [];
   rows.push(row("Volume", a.muted ? "Muted" : String(Math.round(a.volumePercent)) + "%"));
@@ -210,7 +208,7 @@ function audioRows(a) {
   if (a.micMuted !== undefined) {
     rows.push(row("Mic", a.micMuted ? "Muted" : String(Math.round(a.micPercent || 0)) + "%"));
   }
-  return { rows: rows, hint: "click: mixer" };
+  return { rows: rows };
 }
 
 function clockRows(c) {
@@ -227,7 +225,7 @@ function clockRows(c) {
   if (rows.length === 0) {
     rows.push(row("Calendar", "Open overview"));
   }
-  return { rows: rows, hint: "click: calendar" };
+  return { rows: rows };
 }
 
 function notificationRows(n) {
@@ -235,12 +233,11 @@ function notificationRows(n) {
   var unseen = n && n.unseen ? n.unseen : 0;
   rows.push(row("Unread", String(unseen)));
   rows.push(row("Do Not Disturb", n && n.dnd ? "On" : "Off"));
-  return { rows: rows, hint: "click: history" };
+  return { rows: rows };
 }
 
 function sessionRows() {
   return {
-    rows: [row("Session", "Lock · Suspend · Reboot · Power off")],
-    hint: "click: menu"
+    rows: [row("Session", "Lock · Suspend · Reboot · Power off")]
   };
 }

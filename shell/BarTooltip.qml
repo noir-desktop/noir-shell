@@ -31,7 +31,6 @@ PopupWindow {
   }
   readonly property real startOffset: direction === "bottom" || direction === "right" ? -6 : 6
   readonly property var rows: root.model && root.model.rows ? root.model.rows : []
-  readonly property string hintText: root.model && root.model.hint ? root.model.hint : ""
   readonly property bool animate: Motion.speed("popover") !== 0
 
   anchor.item: root.currentTarget
@@ -306,17 +305,6 @@ PopupWindow {
               textFormat: Text.PlainText
             }
           }
-        }
-
-        Text {
-          visible: root.hintText !== ""
-          Layout.alignment: Qt.AlignRight
-          Layout.topMargin: 2
-          color: Theme.mutedForeground
-          font.family: "JetBrains Mono"
-          font.pixelSize: 11
-          text: root.hintText
-          textFormat: Text.PlainText
         }
       }
     }
