@@ -16,6 +16,8 @@ Panel {
   readonly property var rows: open && radioOn ? WifiState.networks : []
   readonly property var rowsByNetwork: new Map(rows.map(row => [row.network, row]))
   readonly property bool available: WifiState.backendAvailable && WifiState.device !== null
+  readonly property bool scanning: scanTimer.running
+  property var scanDevice: null
 
   trailing: Toggle {
     checked: root.radioOn
@@ -47,6 +49,53 @@ Panel {
 
   onRowsByNetworkChanged: syncRows()
 
+  function startScan(): void {
+    if (!open || !radioOn || scanning) {
+      return;
+    }
+    // NetworkManager drops unconnected entries when this scanner is disabled.
+    // Keep the device model live while open; the timer bounds the busy state.
+    scanDevice = WifiState.device;
+    scanDevice.scannerEnabled = true;
+    scanTimer.restart();
+    console.log("noir-shell: wifi scan start");
+  }
+
+  function stopScan(reason: string): void {
+    const wasScanning = scanning;
+    scanTimer.stop();
+    if (reason !== "timeout" && scanDevice) {
+      scanDevice.scannerEnabled = false;
+      scanDevice = null;
+    }
+    if (wasScanning || reason === "timeout") {
+      console.log("noir-shell: wifi scan stop " + reason);
+    }
+  }
+
+  onOpenChanged: {
+    if (open) {
+      startScan();
+    } else {
+      stopScan("closed");
+    }
+  }
+
+  onRadioOnChanged: {
+    if (radioOn) {
+      startScan();
+    } else {
+      stopScan("off");
+    }
+  }
+
+  Timer {
+    id: scanTimer
+
+    interval: 10000
+    onTriggered: root.stopScan("timeout")
+  }
+
   function activate(row: var): void {
     switch (WifiLogic.actionFor(row)) {
     case "connect":
@@ -67,6 +116,81 @@ Panel {
   ColumnLayout {
     width: root.contentWidth
     spacing: 8
+
+    Rectangle {
+      visible: root.radioOn
+      Layout.fillWidth: true
+      implicitHeight: Math.max(48, scanContent.implicitHeight + 12)
+      radius: 12
+      color: Theme.elevated
+
+      RowLayout {
+        id: scanContent
+
+        anchors.fill: parent
+        anchors.margins: 6
+        anchors.leftMargin: 8
+        anchors.rightMargin: 8
+        spacing: 8
+
+        Rectangle {
+          Layout.preferredWidth: 32
+          Layout.preferredHeight: 32
+          radius: 8
+          color: Theme.border
+
+          Icon {
+            id: scanIcon
+
+            anchors.centerIn: parent
+            name: "refresh-cw"
+            tint: Theme.mutedForeground
+
+            NumberAnimation on rotation {
+              running: root.scanning && Motion.speed("panel") !== 0
+              from: 0
+              to: 360
+              duration: Motion.duration(900, "panel")
+              loops: Animation.Infinite
+            }
+          }
+        }
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: 2
+
+          Text {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            text: qsTr("Available networks")
+            font.family: "Inter"
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            color: Theme.foreground
+          }
+
+          Text {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            text: root.scanning ? qsTr("Scanning...") : root.rows.length > 0
+              ? root.rows.length === 1 ? qsTr("1 network") : qsTr("%1 networks").arg(root.rows.length)
+              : qsTr("No networks")
+            font.family: "Inter"
+            font.pixelSize: 12
+            color: Theme.mutedForeground
+          }
+        }
+
+        PanelPill {
+          label: qsTr("Scan again")
+          Layout.preferredHeight: 28
+          enabled: !root.scanning
+          opacity: enabled ? 1 : 0.5
+          onClicked: root.startScan()
+        }
+      }
+    }
 
     Flickable {
       visible: root.radioOn && networkModel.count > 0
@@ -118,7 +242,7 @@ Panel {
               id: appear
 
               PauseAnimation {
-                duration: Motion.stagger(networkRow.index, Motion.cascadeStepMs, "panel")
+                duration: Motion.stagger(Math.max(0, networkRow.index), Motion.cascadeStepMs, "panel")
               }
               NumberAnimation {
                 target: networkRow
