@@ -14,6 +14,7 @@ Singleton {
   property var lastUpdateMs: null
   property bool refreshFailed: false
   property bool inFlight: false
+  property var activeXhr: null
   property string lastLocationKey: ""
   property bool started: false
 
@@ -89,14 +90,17 @@ Singleton {
     }
     console.log("noir-shell: weather fetch start");
     const xhr = new XMLHttpRequest();
-    xhr.timeout = 10000;
+    activeXhr = xhr;
+    timeoutTimer.restart();
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== XMLHttpRequest.DONE) {
         return;
       }
-      if (!root.inFlight) {
+      if (!root.inFlight || root.activeXhr !== xhr) {
         return;
       }
+      timeoutTimer.stop();
+      root.activeXhr = null;
       root.inFlight = false;
       if (xhr.status !== 200) {
         console.warn("noir-shell: weather fetch failed status=" + xhr.status);
@@ -132,19 +136,10 @@ Singleton {
       root.state = "ready";
       console.log("noir-shell: weather ready");
     };
-    xhr.ontimeout = function () {
-      if (root.inFlight) {
-        root.inFlight = false;
-        console.warn("noir-shell: weather fetch failed status=0");
-        if (!root.data) {
-          root.state = "error";
-        } else {
-          root.refreshFailed = true;
-        }
-      }
-    };
     xhr.onerror = function () {
-      if (root.inFlight) {
+      if (root.inFlight && root.activeXhr === xhr) {
+        timeoutTimer.stop();
+        root.activeXhr = null;
         root.inFlight = false;
         console.warn("noir-shell: weather fetch failed status=0");
         if (!root.data) {
@@ -166,6 +161,28 @@ Singleton {
     }
     inFlight = false;
     refresh();
+  }
+
+  Timer {
+    id: timeoutTimer
+    interval: 10000
+    repeat: false
+    onTriggered: {
+      if (root.inFlight) {
+        const xhr = root.activeXhr;
+        root.activeXhr = null;
+        root.inFlight = false;
+        if (xhr) {
+          xhr.abort();
+        }
+        console.warn("noir-shell: weather fetch failed status=0");
+        if (!root.data) {
+          root.state = "error";
+        } else {
+          root.refreshFailed = true;
+        }
+      }
+    }
   }
 
   Timer {

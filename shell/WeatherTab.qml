@@ -12,6 +12,7 @@ ColumnLayout {
   readonly property var units: WeatherLogic.unitLabels(Config.weatherUnits)
 
   property string prevState: "unconfigured"
+  property double nowMs: Date.now()
 
   function playReveal(): void {
     if (Motion.speed("popover") === 0) {
@@ -236,7 +237,7 @@ ColumnLayout {
     font.family: "Inter"
     font.pixelSize: 12
     text: {
-      const age = WeatherLogic.ageText(Weather.lastUpdateMs, Date.now());
+      const age = WeatherLogic.ageText(Weather.lastUpdateMs, root.nowMs);
       return Weather.refreshFailed ? age + " · refresh failed" : age;
     }
   }
@@ -286,22 +287,48 @@ ColumnLayout {
   }
 
   // Loading skeletons
-  RowLayout {
+  ColumnLayout {
     visible: Weather.state === "loading"
     spacing: 12
-    Rectangle {
-      width: 368
-      height: 149
-      radius: 12
-      color: Theme.border
-      opacity: 0.6
+    opacity: pulseValue
+
+    property real pulseValue: 0.7
+
+    RowLayout {
+      spacing: 12
+      Rectangle {
+        width: 368
+        height: 149
+        radius: 12
+        color: Theme.border
+      }
+      Rectangle {
+        width: 316
+        height: 149
+        radius: 12
+        color: Theme.border
+      }
     }
-    Rectangle {
-      width: 316
-      height: 149
-      radius: 12
-      color: Theme.border
-      opacity: 0.6
+
+    RowLayout {
+      spacing: 12
+      Repeater {
+        model: 6
+        Rectangle {
+          width: 106
+          height: 181
+          radius: 12
+          color: Theme.border
+        }
+      }
+    }
+
+    NumberAnimation on pulseValue {
+      from: 0.4
+      to: 1
+      duration: Motion.duration(Motion.pulseMs, "popover")
+      loops: Animation.Infinite
+      running: parent.visible && Motion.speed("popover") !== 0
     }
   }
 
@@ -344,6 +371,6 @@ ColumnLayout {
     id: updateLineTimer
     interval: 60000
     repeat: true
-    onTriggered: root.updateLineTimer.restart()
+    onTriggered: root.nowMs = Date.now()
   }
 }
