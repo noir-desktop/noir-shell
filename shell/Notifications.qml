@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import "lib/notifications.js" as Logic
 
@@ -25,6 +26,15 @@ Singleton {
   )
 
   function start(): void {
+  }
+
+  function entryById(id: int): var {
+    for (let i = 0; i < root.entries.length; i++) {
+      if (root.entries[i].id === id) {
+        return root.entries[i];
+      }
+    }
+    return null;
   }
 
   function urgencyString(urgency: int): string {
@@ -146,6 +156,22 @@ Singleton {
       const overflow = Logic.overflowIds(nextEntries, 50);
       for (let i = 0; i < overflow.length; i++) {
         root.dismiss(overflow[i]);
+      }
+    }
+  }
+
+  IpcHandler {
+    target: "notifications"
+
+    function dismissLatest(): void {
+      if (root.toastIds.length > 0) {
+        root.dismiss(root.toastIds[0]);
+      }
+    }
+
+    function openLatest(): void {
+      if (root.toastIds.length > 0) {
+        root.open(root.toastIds[0]);
       }
     }
   }

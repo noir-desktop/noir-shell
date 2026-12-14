@@ -14,6 +14,8 @@ ShellRoot {
     Bar {}
   }
 
+  NotificationToasts {}
+
   Component {
     id: barPageComponent
 
