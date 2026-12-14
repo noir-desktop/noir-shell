@@ -62,6 +62,9 @@ PanelWindow {
       item: trayRowLoader
     }
     Region {
+      item: updatesItem
+    }
+    Region {
       item: brightnessItem
     }
     Region {
@@ -132,6 +135,7 @@ PanelWindow {
     systemPanel.closeNow();
     wifiPanel.closeNow();
     trayPanelLoader.item?.closeNow();
+    updatesPanel.closeNow();
     trayMenuLoader.item?.closeNow();
     notificationPanel.closeNow();
     overviewSource = source;
@@ -252,6 +256,7 @@ PanelWindow {
       onClicked: {
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         brightnessPanel.closeNow();
         notificationPanel.closeNow();
@@ -394,6 +399,7 @@ PanelWindow {
         brightnessPanel.closeNow();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         sessionMenu.closeNow();
         notificationPanel.closeNow();
@@ -485,7 +491,7 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 8
+    columns: bar.vertical ? 1 : 9
     rowSpacing: 8
     columnSpacing: 4
 
@@ -513,11 +519,21 @@ PanelWindow {
         sessionMenu.closeNow();
         systemPanel.closeNow();
         notificationPanel.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         if (trayPanelLoader.item) {
           trayPanelLoader.item.open = !trayPanelLoader.item.open;
         }
       }
+    }
+
+    UpdatesBarItem {
+      id: updatesItem
+
+      visible: Config.updatesEnabled && label.visible
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      Layout.preferredWidth: Math.max(rightGroup.itemWidth, implicitWidth)
     }
 
     BarItem {
@@ -542,6 +558,7 @@ PanelWindow {
         systemPanel.closeNow();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         notificationPanel.closeNow();
         brightnessPanel.open = !brightnessPanel.open;
@@ -582,6 +599,7 @@ PanelWindow {
         systemPanel.closeNow();
         notificationPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         wifiPanel.open = !wifiPanel.open;
       }
@@ -621,6 +639,7 @@ PanelWindow {
         overview.closeNow();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         audioPanel.closeNow();
         aiPanel.closeNow();
@@ -666,6 +685,7 @@ PanelWindow {
         overview.closeNow();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         sessionMenu.closeNow();
         aiPanel.closeNow();
@@ -782,6 +802,7 @@ PanelWindow {
         brightnessPanel.closeNow();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
@@ -815,6 +836,7 @@ PanelWindow {
         overview.closeNow();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
+        updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
         systemPanel.closeNow();
         notificationPanel.closeNow();
@@ -875,6 +897,13 @@ PanelWindow {
     }
   }
 
+  UpdatesPanel {
+    id: updatesPanel
+
+    barEdge: bar.edge
+    trigger: updatesItem
+  }
+
   Connections {
     target: trayMenuLoader.item
     function onMenuOpened() {
@@ -888,6 +917,7 @@ PanelWindow {
       systemPanel.closeNow();
       notificationPanel.closeNow();
       trayPanelLoader.item?.closeNow();
+      updatesPanel.closeNow();
     }
   }
 
