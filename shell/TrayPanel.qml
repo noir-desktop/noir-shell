@@ -114,12 +114,16 @@ Panel {
     }
   }
 
-  Grid {
-    id: grid
+  Column {
+    width: parent.width
+    spacing: 8
 
-    visible: root.hasHidden
-    columns: 4
-    spacing: 4
+    Grid {
+      id: grid
+
+      visible: root.hasHidden
+      columns: 4
+      spacing: 4
 
     Repeater {
       id: gridRepeater
@@ -227,14 +231,10 @@ Panel {
     visible: !root.hasHidden
     width: root.contentWidth
     spacing: 8
-    anchors.top: parent.top
-    anchors.topMargin: 8
-    anchors.bottom: parent.bottom
-    anchors.bottomMargin: 8
-    anchors.left: parent.left
-    anchors.leftMargin: 4
-    anchors.right: parent.right
-    anchors.rightMargin: 4
+    topPadding: 8
+    bottomPadding: 8
+    leftPadding: 4
+    rightPadding: 4
 
     Ui.Icon {
       anchors.horizontalCenter: parent.horizontalCenter
@@ -304,6 +304,7 @@ Panel {
     }
 
     onClicked: root.openSettings()
+    }
   }
 
   TrayTooltip {

@@ -133,7 +133,9 @@ function iconSource(icon, home) {
   if (typeof icon !== "string" || icon === "") {
     return "";
   }
-  if (icon.indexOf("image://icon/") === 0 || icon.indexOf("image://qsimage/") === 0) {
+  if (icon.indexOf("image://icon/") === 0
+    || icon.indexOf("image://qspixmap/") === 0
+    || icon.indexOf("image://qsimage/") === 0) {
     return icon;
   }
   if (icon.indexOf("file://") === 0) {
