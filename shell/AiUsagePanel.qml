@@ -55,9 +55,25 @@ Panel {
     event.accepted = true;
   }
 
+  readonly property var shownWindows: AiUsage.snapshot
+    ? UsageLogic.project(AiUsage.snapshot, AiUsage.nowMs).windows
+    : []
+  readonly property bool showCards: (AiUsage.state === "ready" || AiUsage.state === "stale") && AiUsage.snapshot !== null
+
   function playEnter(): void {
     tabsEnter.play();
     accountEnter.play();
+    for (let i = 0; i < cardsRepeater.count; i++) {
+      const item = cardsRepeater.itemAt(i);
+      if (item) {
+        item.order = 2 + i;
+        item.play();
+      }
+    }
+    if (extraCard.visible) {
+      extraCard.order = 2 + cardsRepeater.count;
+      extraCard.play();
+    }
   }
 
   onOpenChanged: {
@@ -354,13 +370,69 @@ Panel {
       }
     }
 
-    // Task 5 fills this column with one UsageCard per window plus the
-    // Extra usage card, and Task 6 adds the state rows here.
-    ColumnLayout {
-      id: cardsColumn
+    Flickable {
+      id: cardsView
 
+      visible: root.showCards
       Layout.fillWidth: true
-      spacing: 12
+      implicitHeight: Math.min(cardsColumn.implicitHeight, 560)
+      contentWidth: width
+      contentHeight: cardsColumn.implicitHeight
+      clip: true
+      boundsBehavior: Flickable.StopAtBounds
+
+      Controls.ScrollBar.vertical: Controls.ScrollBar {
+      }
+
+      ColumnLayout {
+        id: cardsColumn
+
+        width: parent.width
+        spacing: 12
+
+        Repeater {
+          id: cardsRepeater
+
+          model: root.shownWindows
+
+          UsageCard {
+            required property var modelData
+            required property int index
+
+            order: 2 + index
+            cardTitle: UsageLogic.windowTitle(modelData.id)
+            percent: modelData.percent
+            status: UsageLogic.status(modelData, AiUsage.nowMs)
+            elapsed: {
+              const p = UsageLogic.pace(modelData, AiUsage.nowMs);
+              return p.elapsed === undefined ? -1 : p.elapsed;
+            }
+            showMarker: modelData.startMs !== null && modelData.startMs !== undefined
+              && modelData.endMs !== null && modelData.endMs !== undefined
+            caption: UsageLogic.paceCaption(modelData, AiUsage.nowMs)
+            Accessible.name: UsageLogic.describeWindow(modelData, AiUsage.nowMs)
+          }
+        }
+
+        UsageCard {
+          id: extraCard
+
+          visible: AiUsage.snapshot && AiUsage.snapshot.extra && AiUsage.snapshot.extra.enabled
+          order: 2 + cardsRepeater.count
+          cardTitle: qsTr("Extra usage")
+          percent: AiUsage.snapshot && AiUsage.snapshot.extra ? AiUsage.snapshot.extra.percent : 0
+          status: AiUsage.snapshot && AiUsage.snapshot.extra && AiUsage.snapshot.extra.percent >= 90 ? "critical" : "ok"
+          elapsed: -1
+          showMarker: false
+          captionMono: true
+          caption: AiUsage.snapshot && AiUsage.snapshot.extra
+            ? UsageLogic.formatMoney(AiUsage.snapshot.extra.used, AiUsage.snapshot.extra.limit, AiUsage.snapshot.extra.currency)
+            : ""
+          Accessible.name: AiUsage.snapshot && AiUsage.snapshot.extra
+            ? qsTr("Extra usage, %1 percent, %2").arg(Math.round(AiUsage.snapshot.extra.percent)).arg(UsageLogic.formatMoney(AiUsage.snapshot.extra.used, AiUsage.snapshot.extra.limit, AiUsage.snapshot.extra.currency))
+            : qsTr("Extra usage")
+        }
+      }
     }
 
     Text {
