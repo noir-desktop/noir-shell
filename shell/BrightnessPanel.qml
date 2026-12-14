@@ -13,7 +13,7 @@ Panel {
   contentWidth: 288
 
   readonly property var rows: Brightness.displays
-  readonly property string header: BrightnessLogic.headerPercent(rows.map(row => ({percent: row.percent})))
+  readonly property string header: Brightness.headerPercent
   readonly property bool looking: Brightness.lookupPending || Brightness.ddcPending
   readonly property bool hasAdjustable: {
     for (let i = 0; i < rows.length; i++) {
@@ -51,10 +51,13 @@ Panel {
       model: root.rows
 
       Rectangle {
+        id: displayCard
+
         required property int index
         required property var modelData
+        readonly property var st: Brightness.stateFor(modelData.name)
 
-        visible: modelData.kind === "backlight" || modelData.kind === "ddc" || modelData.kind === "pending" || modelData.kind === "unsupported"
+        visible: (root.hasAdjustable || root.looking) && (modelData.kind === "backlight" || modelData.kind === "ddc" || modelData.kind === "pending" || modelData.kind === "unsupported")
         Layout.fillWidth: true
         implicitHeight: cardColumn.implicitHeight + 24
         radius: 12
@@ -77,7 +80,7 @@ Panel {
             duration: Motion.stagger(index, Motion.cascadeStepMs, "panel")
           }
           NumberAnimation {
-            target: parent
+            target: displayCard
             property: "opacity"
             to: 1
             duration: Motion.duration(Motion.blendMs, "panel")
@@ -111,7 +114,7 @@ Panel {
               color: Theme.mutedForeground
               font.family: "JetBrains Mono"
               font.pixelSize: 13
-              text: modelData.percent !== null ? Math.round(modelData.percent) + "%" : "--"
+              text: displayCard.st.percent !== null ? Math.round(displayCard.st.percent) + "%" : "--"
             }
           }
 
@@ -125,28 +128,35 @@ Panel {
             }
 
             Slider {
+              id: displaySlider
               Layout.fillWidth: true
-              enabled: (modelData.kind === "backlight" || modelData.kind === "ddc") && modelData.percent !== null && !modelData.loading
-              value: modelData.percent !== null ? Math.max(0.01, modelData.percent / 100) : 0.01
+              enabled: (modelData.kind === "backlight" || modelData.kind === "ddc") && displayCard.st.percent !== null && !displayCard.st.loading
               accessibleName: modelData.name + " brightness"
-              Accessible.description: (modelData.percent !== null ? Math.round(modelData.percent) + "%" : "")
+              Accessible.description: (displayCard.st.percent !== null ? Math.round(displayCard.st.percent) + "%" : "")
+              Binding {
+                target: displaySlider
+                property: "value"
+                value: displayCard.st.percent !== null ? Math.max(0.01, displayCard.st.percent / 100) : 0.01
+                when: !displaySlider.pressed
+              }
+              onPressedChanged: Brightness.setDragging(modelData.name, pressed)
               onMoved: {
                 const pct = Math.max(1, Math.round(value * 100));
                 Brightness.setPercent(modelData.name, pct);
               }
               Keys.onLeftPressed: {
-                const cur = modelData.percent !== null ? modelData.percent : 50;
+                const cur = displayCard.st.percent !== null ? displayCard.st.percent : 50;
                 Brightness.setPercent(modelData.name, BrightnessLogic.stepPercent(cur, -1));
               }
               Keys.onRightPressed: {
-                const cur = modelData.percent !== null ? modelData.percent : 50;
+                const cur = displayCard.st.percent !== null ? displayCard.st.percent : 50;
                 Brightness.setPercent(modelData.name, BrightnessLogic.stepPercent(cur, 1));
               }
             }
           }
 
           StateRow {
-            visible: modelData.loading
+            visible: displayCard.st.loading
             message: qsTr("Reading brightness...")
             spinning: true
           }
@@ -159,10 +169,10 @@ Panel {
           }
 
           StateRow {
-            visible: modelData.error !== ""
+            visible: displayCard.st.error !== ""
             iconName: "circle-alert"
             iconTint: Theme.destructive
-            message: modelData.error
+            message: displayCard.st.error
             actionLabel: qsTr("Retry")
             onActionTriggered: Brightness.retryDisplay(modelData.name)
           }

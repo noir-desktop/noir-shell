@@ -469,7 +469,7 @@ PanelWindow {
       active: brightnessPanel.open
       accessibleName: "Brightness"
       Accessible.description: {
-        const header = BrightnessLogic.headerPercent(Brightness.displays.map(row => ({percent: row.percent})));
+        const header = Brightness.headerPercent;
         return header !== "" ? qsTr("Brightness %1 percent").arg(header.replace("%", "")) : qsTr("Open the brightness panel");
       }
       onClicked: {

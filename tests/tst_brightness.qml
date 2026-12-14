@@ -134,6 +134,9 @@ TestCase {
     compare(Brightness.nightLightCommand(6501, "06:30", "18:30"), null);
     compare(Brightness.nightLightCommand(4000, "7:00", "18:30"), null);
     compare(Brightness.nightLightCommand(4000, "06:30", "24:00"), null);
+    var imm = Brightness.nightLightImmediateCommand(4000);
+    compare(imm.join(" "), "wlsunset -t 4000 -T 4001");
+    compare(Brightness.nightLightImmediateCommand(999), null);
   }
 
   function test_write_queue() {

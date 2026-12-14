@@ -254,3 +254,10 @@ function nightLightCommand(temperature, sunrise, sunset) {
   }
   return ["wlsunset", "-t", String(temperature), "-T", "6500", "-S", sunrise, "-s", sunset];
 }
+
+function nightLightImmediateCommand(temperature) {
+  if (!isNightLightTemperature(temperature)) {
+    return null;
+  }
+  return ["wlsunset", "-t", String(temperature), "-T", String(temperature + 1)];
+}

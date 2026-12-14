@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/brightness.js" as BrightnessLogic
-import "lib/screens.js" as Screens
 
 // Owns backlight reads through sysfs, writes through logind busctl,
 // external displays through ddcutil, and the night light wlsunset process.
@@ -19,6 +18,8 @@ Singleton {
   property bool ddcDone: false
   property var ddcDisplays: []
   property var displays: []
+  property var stateByName: ({})
+  property string draggingName: ""
   property var warned: ({})
   property var loggedDisplays: ({})
   property var writeState: ({})
@@ -30,9 +31,37 @@ Singleton {
   property string backlightError: ""
   property bool ddcMissing: false
 
+  readonly property string headerPercent: {
+    const list = [];
+    for (let i = 0; i < displays.length; i++) {
+      list.push({percent: stateFor(displays[i].name).percent});
+    }
+    return BrightnessLogic.headerPercent(list);
+  }
+
+  function stateFor(name: string): var {
+    const entry = stateByName[name];
+    return entry ? entry : {percent: null, error: "", loading: false, max: 100};
+  }
+
+  function setDragging(name: string, active: bool): void {
+    if (active) {
+      draggingName = name;
+    } else if (draggingName === name) {
+      draggingName = "";
+    }
+  }
+
+  function cloneStates(): var {
+    const copy = {};
+    for (const key in stateByName) {
+      copy[key] = stateByName[key];
+    }
+    return copy;
+  }
+
   function currentOutputNames(): var {
-    const monitor = Quickshell.env("NOIR_SHELL_MONITOR");
-    const selected = Screens.select(Quickshell.screens, monitor);
+    const selected = Quickshell.screens;
     const names = [];
     for (let i = 0; i < selected.length; i++) {
       names.push(selected[i].name);
@@ -90,22 +119,34 @@ Singleton {
       warnOnce("no-outputs");
     }
     const rows = BrightnessLogic.buildDisplays(names, backlightDevice !== "" ? backlightDevice : null, ddcDone ? ddcDisplays : null);
-    const next = [];
+    const nextStates = cloneStates();
     for (let i = 0; i < rows.length; i++) {
-      const prev = findDisplay(rows[i].name);
-      next.push({
-        name: rows[i].name,
-        kind: rows[i].kind,
-        device: rows[i].device,
-        bus: rows[i].bus,
-        percent: prev ? prev.percent : null,
-        error: prev ? prev.error : "",
-        loading: rows[i].kind === "pending" || (rows[i].kind === "ddc" && !(prev && prev.percent !== null))
-      });
+      const r = rows[i];
+      const prev = stateFor(r.name);
+      const isLoading = r.kind === "pending" || (r.kind === "ddc" && prev.percent === null && prev.error === "");
+      nextStates[r.name] = {
+        percent: prev.percent,
+        error: prev.error,
+        loading: isLoading,
+        max: prev.max
+      };
     }
-    displays = next;
-    for (let j = 0; j < next.length; j++) {
-      maybeLogDisplay(next[j]);
+    stateByName = nextStates;
+
+    let changed = rows.length !== displays.length;
+    if (!changed) {
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].name !== displays[i].name || rows[i].kind !== displays[i].kind || rows[i].device !== displays[i].device || rows[i].bus !== displays[i].bus) {
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (changed) {
+      displays = rows;
+    }
+    for (let j = 0; j < rows.length; j++) {
+      maybeLogDisplay(rows[j]);
     }
   }
 
@@ -158,7 +199,8 @@ Singleton {
 
   function readMissingDdc(): void {
     for (let i = 0; i < displays.length; i++) {
-      if (displays[i].kind === "ddc" && displays[i].percent === null && !displays[i].error) {
+      const st = stateFor(displays[i].name);
+      if (displays[i].kind === "ddc" && st.percent === null && !st.error) {
         runDdcGet(displays[i]);
       }
     }
@@ -213,15 +255,26 @@ Singleton {
   }
 
   function updatePercent(name: string, percent: var, error: string): void {
-    const next = [];
-    for (let i = 0; i < displays.length; i++) {
-      if (displays[i].name === name) {
-        next.push({name: displays[i].name, kind: displays[i].kind, device: displays[i].device, bus: displays[i].bus, percent: percent, error: error, loading: false});
-      } else {
-        next.push(displays[i]);
-      }
-    }
-    displays = next;
+    const next = cloneStates();
+    const prev = stateFor(name);
+    next[name] = {
+      percent: percent,
+      error: error,
+      loading: false,
+      max: prev.max
+    };
+    stateByName = next;
+  }
+
+  function updateDdcValue(name: string, percent: var, max: int): void {
+    const next = cloneStates();
+    next[name] = {
+      percent: percent,
+      error: "",
+      loading: false,
+      max: max
+    };
+    stateByName = next;
   }
 
   function runBacklightWrite(job: var): void {
@@ -251,8 +304,8 @@ Singleton {
   }
 
   function runDdcSet(job: var): void {
-    const row = findDisplay(job.name);
-    const maxGuess = row && row.max ? row.max : 100;
+    const st = stateFor(job.name);
+    const maxGuess = st.max ? st.max : 100;
     const raw = Math.round(job.percent * maxGuess / 100);
     const cmd = BrightnessLogic.ddcSetCommand(job.bus, raw);
     if (cmd === null) {
@@ -268,7 +321,7 @@ Singleton {
     if (!row) {
       return;
     }
-    updatePercent(name, row.percent, "");
+    updatePercent(name, stateFor(name).percent, "");
     if (row.kind === "ddc") {
       runDdcGet(row);
     } else {
@@ -288,7 +341,7 @@ Singleton {
 
   function toggleNightLight(on: bool): void {
     if (on) {
-      const cmd = BrightnessLogic.nightLightCommand(Config.nightLightTemperature, Config.nightLightSunrise, Config.nightLightSunset);
+      const cmd = BrightnessLogic.nightLightImmediateCommand(Config.nightLightTemperature);
       if (cmd === null) {
         nightLightFailed = true;
         return;
@@ -309,50 +362,98 @@ Singleton {
 
   Process {
     id: lookupProcess
-    command: ["setsid", "ls", "-1", "/sys/class/backlight"]
-    running: false
-    stdout: StdioCollector {}
-    onExited: (exitCode) => {
-      lookupPending = false;
-      if (exitCode !== 0) {
-        lookupDone = true;
-        rebuildDisplays();
+    property bool exited: false
+    property int lastExitCode: -1
+    property bool streamDone: false
+
+    function maybeFinish(): void {
+      if (!exited || !streamDone) {
         return;
       }
-      const names = stdout.text.split("\n");
+      root.lookupPending = false;
+      if (lastExitCode !== 0) {
+        root.lookupDone = true;
+        root.rebuildDisplays();
+        return;
+      }
+      const names = lookupStdout.text.split("\n");
       for (let i = 0; i < names.length; i++) {
         const candidate = names[i].trim();
         if (BrightnessLogic.isDeviceName(candidate)) {
-          backlightDevice = candidate;
+          root.backlightDevice = candidate;
           break;
         }
       }
-      lookupDone = true;
-      rebuildDisplays();
-      readBacklight();
+      root.lookupDone = true;
+      root.rebuildDisplays();
+      root.readBacklight();
+    }
+
+    command: ["setsid", "ls", "-1", "/sys/class/backlight"]
+    running: false
+    stdout: StdioCollector {
+      id: lookupStdout
+      onStreamFinished: {
+        lookupProcess.streamDone = true;
+        lookupProcess.maybeFinish();
+      }
+    }
+    onStarted: {
+      exited = false;
+      lastExitCode = -1;
+      streamDone = false;
+    }
+    onExited: (exitCode) => {
+      exited = true;
+      lastExitCode = exitCode;
+      maybeFinish();
     }
   }
 
   Process {
     id: detectProcess
-    command: ["setsid", "ddcutil", "detect", "--brief"]
-    running: false
-    stdout: StdioCollector {}
-    stderr: StdioCollector {}
-    onExited: (exitCode) => {
-      ddcPending = false;
-      if (exitCode === 127) {
-        ddcMissing = true;
-        ddcDisplays = [];
-        ddcDone = true;
-        console.warn("noir-shell: brightness ddcutil not found");
-        rebuildDisplays();
+    property bool exited: false
+    property int lastExitCode: -1
+    property bool streamDone: false
+
+    function maybeFinish(): void {
+      if (!exited || !streamDone) {
         return;
       }
-      ddcDisplays = BrightnessLogic.parseDdcDetect(stdout.text);
-      ddcDone = true;
-      rebuildDisplays();
-      readMissingDdc();
+      root.ddcPending = false;
+      if (lastExitCode === 127) {
+        root.ddcMissing = true;
+        root.ddcDisplays = [];
+        root.ddcDone = true;
+        console.warn("noir-shell: brightness ddcutil not found");
+        root.rebuildDisplays();
+        return;
+      }
+      root.ddcDisplays = BrightnessLogic.parseDdcDetect(detectStdout.text);
+      root.ddcDone = true;
+      root.rebuildDisplays();
+      root.readMissingDdc();
+    }
+
+    command: ["setsid", "ddcutil", "detect", "--brief"]
+    running: false
+    stdout: StdioCollector {
+      id: detectStdout
+      onStreamFinished: {
+        detectProcess.streamDone = true;
+        detectProcess.maybeFinish();
+      }
+    }
+    stderr: StdioCollector {}
+    onStarted: {
+      exited = false;
+      lastExitCode = -1;
+      streamDone = false;
+    }
+    onExited: (exitCode) => {
+      exited = true;
+      lastExitCode = exitCode;
+      maybeFinish();
     }
   }
 
@@ -376,39 +477,51 @@ Singleton {
   Component {
     id: ddcGetComponent
     Process {
+      id: ddcGetProc
       property string target: ""
       property int bus: -1
-      running: false
-      stdout: StdioCollector {}
-      onExited: (exitCode) => {
-        if (exitCode === 127) {
+      property bool exited: false
+      property int lastExitCode: -1
+      property bool streamDone: false
+
+      function maybeFinish(): void {
+        if (!exited || !streamDone) {
+          return;
+        }
+        if (lastExitCode === 127) {
           root.ddcMissing = true;
           console.warn("noir-shell: brightness ddcutil not found");
           root.updatePercent(target, null, "DDC/CI is not available");
-        } else if (exitCode !== 0) {
+        } else if (lastExitCode !== 0) {
           root.updatePercent(target, null, "Brightness unavailable");
         } else {
-          const parsed = BrightnessLogic.parseVcp(stdout.text);
+          const parsed = BrightnessLogic.parseVcp(ddcGetStdout.text);
           if (parsed === null || !parsed.max) {
             root.updatePercent(target, null, "Brightness unavailable");
           } else {
             const pct = BrightnessLogic.percentFromRaw(parsed.value, parsed.max);
             const row = root.findDisplay(target);
             if (row) {
-              const next = [];
-              for (let i = 0; i < root.displays.length; i++) {
-                if (root.displays[i].name === target) {
-                  next.push({name: row.name, kind: row.kind, device: row.device, bus: row.bus, percent: pct, max: parsed.max, error: "", loading: false});
-                } else {
-                  next.push(root.displays[i]);
-                }
-              }
-              root.displays = next;
+              root.updateDdcValue(target, pct, parsed.max);
               root.maybeLogDisplay(row);
             }
           }
         }
         destroy();
+      }
+
+      running: false
+      stdout: StdioCollector {
+        id: ddcGetStdout
+        onStreamFinished: {
+          ddcGetProc.streamDone = true;
+          ddcGetProc.maybeFinish();
+        }
+      }
+      onExited: (exitCode) => {
+        exited = true;
+        lastExitCode = exitCode;
+        maybeFinish();
       }
     }
   }
@@ -436,6 +549,19 @@ Singleton {
   Process {
     id: nightProcess
     running: false
+    stderr: SplitParser {
+      onRead: data => {
+        if (data.indexOf("gamma control") !== -1 && data.indexOf("failed") !== -1) {
+          if (root.nightLightOn && !root.nightStopping) {
+            root.nightStopping = true;
+            nightProcess.running = false;
+            root.nightLightOn = false;
+            root.nightLightFailed = true;
+            console.warn("noir-shell: night light failed wlsunset");
+          }
+        }
+      }
+    }
     onExited: (exitCode) => {
       if (nightStopping) {
         nightStopping = false;
@@ -461,7 +587,7 @@ Singleton {
       }
       const pct = BrightnessLogic.percentFromRaw(raw, max);
       for (let i = 0; i < displays.length; i++) {
-        if (displays[i].kind === "backlight") {
+        if (displays[i].kind === "backlight" && displays[i].name !== draggingName) {
           updatePercent(displays[i].name, pct, backlightError);
         }
       }
