@@ -189,8 +189,10 @@ QtObject {
     visible: false
     grabFocus: true
 
-    implicitWidth: frame.implicitWidth + 48
-    implicitHeight: frame.implicitHeight + 32
+    readonly property int triggerInset: Math.max(0, Math.round((Config.barHeight - root.trigger.height) / 2))
+
+    implicitWidth: frame.implicitWidth + 8
+    implicitHeight: frame.implicitHeight + 28 + triggerInset
 
     onVisibleChanged: {
       if (!visible && root.open) {
@@ -230,8 +232,8 @@ QtObject {
       Rectangle {
         id: frame
 
-        x: 24
-        y: root.topEdge ? 8 : 24
+        x: 4
+        y: root.topEdge ? 4 : 24
         width: root.contentWidth + root.contentPadding * 2
         height: layout.implicitHeight + root.contentPadding * 2
         implicitWidth: root.contentWidth + root.contentPadding * 2

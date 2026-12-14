@@ -82,7 +82,11 @@ Controls.AbstractButton {
 
   background: Rectangle {
     radius: root.accent ? root.height / 2 : 6
-    color: root.down ? Theme.border : root.hovered ? Theme.surface : (root.active || root.accent) ? Qt.alpha(Theme.primary, 0.2) : "transparent"
+    color: root.down
+      ? Theme.border
+      : (root.active || root.accent || root.hovered)
+        ? Theme.elevated
+        : "transparent"
     border.width: root.visualFocus && !root.error ? 2 : 0
     border.color: Theme.primary
 
