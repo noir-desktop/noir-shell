@@ -45,13 +45,17 @@ The bar loads the last reading from disk when it starts. It checks for updates a
 
 Muse can return no subscription allowance. In that case, the bar shows the last reported usage if available. It does not run a model turn to obtain missing data.
 
+### Settings
+
+The Settings tab of the Overview popover shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Middle-click the bar to open the tab.
+
 ### Configuration
 
 The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell/config.json` by default) and reloads it when it changes. Every key is optional, and an invalid file falls back to the defaults.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `bar.height` | `34` | Bar height in pixels |
+| `bar.height` | `34` | Bar height in pixels, also set from Settings |
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
@@ -78,9 +82,9 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `session.commands.restart` | `["systemctl", "reboot"]` | Restart command, run when the Restart row is activated |
 | `session.commands.shutdown` | `["systemctl", "poweroff"]` | Shutdown command, run when the Shutdown row is activated |
 | `session.commands.logout` | `["umbriel", "msg", "session-quit", "skip-confirmation"]` | Logout command, run when the Logout row is activated |
-| `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config |
+| `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 
-Two themes ship today: `noir` (dark) and `noir-light`.
+Two themes ship today: `noir` (dark) and `noir-light`. Settings rewrites `config.json` with two-space indent and keeps key order.
 
 ### Blur
 
@@ -136,6 +140,8 @@ The Brightness panel runs `busctl` (logind `SetBrightness`), `ddcutil` and `wlsu
 
 The Overview shows the weather card and the Weather tab shows the forecast. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the tab draws. It receives the configured coordinates and the user IP address. The request starts only when the Overview popover opens and a location is set. The shell never detects the location, and the data never touches the disk.
+
+Settings pages write `config.json`. They write only the keys `theme` and `bar.height`, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
 ## Contributing
 
