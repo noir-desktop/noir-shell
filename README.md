@@ -16,6 +16,7 @@ There is no package yet. Run it from a checkout. You need:
 - A Wayland compositor with the layer-shell protocol (the maintainer tests on Umbriel and Niri)
 - The Inter font, which the bar uses for the clock
 - `curl` and `flock` (from util-linux) for AI usage polling
+- `pacman-contrib` (`checkupdates`) for Arch update checks, an AUR helper (`paru` or `yay`, optional), `flatpak` (optional) and a terminal (optional) for the Arch updates item
 
 ## Usage
 
@@ -61,6 +62,12 @@ Middle-click the bell to toggle Do not disturb. It suppresses non-critical toast
 
 The bar shows the pinned StatusNotifierItem apps next to a chevron. The other apps hide behind the chevron; open it to see them in a grid. Left-click activates an app, middle-click runs its secondary action, and right-click opens its menu when it has one. An app that only has a menu opens it on left-click instead. On the keyboard, Tab reaches each icon, Enter and Space activate it, and the Menu key (or Shift+F10) opens its menu. Inside the popover the arrows move between icons, Home and End jump to the ends, Enter activates, and Escape closes it.
 
+### Arch updates
+
+The bar shows a package icon with the number of pending Arch updates (pacman, AUR and Flatpak) and a dot when unread Arch news exists. Open the item to see the per-source groups with the download size, the unread news post, the check history and the Flatpak state.
+
+The Update button opens the user's terminal with the AUR helper and `-Syu`; the shell never runs the update itself. The next scheduled check or the refresh button picks up the result. Dismiss hides the count until a check finds a different package set.
+
 ### Settings
 
 The Settings tab of the Overview popover shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Middle-click the bar to open the tab.
@@ -78,6 +85,13 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.tray` | `true` | Show the system tray |
 | `bar.tray_pinned` | `[]` | Ids of tray apps shown in the bar, an array of strings |
 | `bar.tray_hide_rest` | `true` | Hide the other apps behind the chevron |
+| `updates.enabled` | `true` | Check for Arch updates and show the bar item |
+| `updates.interval_minutes` | `30` | Check interval in minutes, an integer from 5 to 1440 |
+| `updates.aur_helper` | `"paru"` | AUR helper: `paru` or `yay` |
+| `updates.flatpak` | `true` | Include Flatpak updates |
+| `updates.show_zero` | `false` | Show the item when everything is up to date |
+| `updates.update_command` | Unset | Update command run in the terminal, an array whose first element is a bare command name |
+| `updates.news` | `true` | Fetch the Arch news feed and warn about unread posts |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `wifi.settings_command` | `["nm-connection-editor"]` | Wi-Fi settings command, a non-empty array of non-empty strings |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
@@ -161,6 +175,8 @@ The Wi-Fi panel talks to the local NetworkManager service through the Quickshell
 The shell talks to MPRIS players over the D-Bus session bus through the Quickshell module. It can play, pause, skip, seek and set the volume of any player. It shows player-supplied text as plain text. It loads a cover-art image from a `file:` or `https:` URL that the player reports, and rejects other schemes.
 
 The Brightness panel runs `busctl` (logind `SetBrightness`), `ddcutil` and `wlsunset` through `setsid` with fixed arguments and no shell. It reads the backlight from `/sys/class/backlight/` and never writes the `brightness` sysfs file. The user types no value that reaches an argument list.
+
+The update check keeps its own database copy: `checkupdates` (from `pacman-contrib`) downloads the pacman sync databases, the configured AUR helper (`paru` or `yay`) answers its own RPC, and `flatpak remote-ls` reads the Flatpak remote metadata. The only other remote host is `archlinux.org`, over HTTPS, for the single news feed request to `https://archlinux.org/feeds/news`. The shell never runs `sudo`, never executes a package name, and renders package names, versions and news titles as plain text (`Text.PlainText`).
 
 The Overview shows the weather card and the Weather tab shows the forecast. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the tab draws. It receives the configured coordinates and the user IP address. The request starts only when the Overview popover opens and a location is set. The shell never detects the location, and the data never touches the disk.
