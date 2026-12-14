@@ -4,7 +4,7 @@ function expireSeconds(raw, rawIsMs) {
   if (raw <= 0) {
     return raw;
   }
-  return rawIsMs ? Math.max(1, Math.round(raw / 1000)) : raw;
+  return rawIsMs ? raw / 1000 : raw;
 }
 
 function toastPolicy(entry, options) {
@@ -23,6 +23,25 @@ function toastIds(entries, max) {
     return [];
   }
   return entries.slice(0, max).map(entry => entry.id);
+}
+
+function syncModel(model, keys) {
+  for (let i = model.count - 1; i >= 0; i--) {
+    if (!keys.includes(model.get(i).entryKey)) {
+      model.remove(i);
+    }
+  }
+  for (let i = 0; i < keys.length; i++) {
+    let row = i;
+    while (row < model.count && model.get(row).entryKey !== keys[i]) {
+      row++;
+    }
+    if (row === model.count) {
+      model.insert(i, { entryKey: keys[i] });
+    } else if (row !== i) {
+      model.move(row, i, 1);
+    }
+  }
 }
 
 function destinationAction(actions) {
@@ -45,7 +64,7 @@ function groupByApp(entries) {
     return [];
   }
   const groups = [];
-  const byApp = {};
+  const byApp = Object.create(null);
   for (const entry of entries) {
     const rawName = entry && entry.appName ? String(entry.appName).trim() : "";
     const appName = rawName.length > 0 ? rawName : "Unknown app";

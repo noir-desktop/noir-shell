@@ -5,9 +5,24 @@ import "../shell/lib/notifications.js" as Notifications
 TestCase {
   name: "NotificationsLogic"
 
+  ListModel { id: toastModel }
+
+  function test_sync_model_retains_existing_rows() {
+    toastModel.clear();
+    Notifications.syncModel(toastModel, [2, 1]);
+    const existing = toastModel.get(0);
+    Notifications.syncModel(toastModel, [3, 2]);
+    compare(toastModel.count, 2);
+    compare(toastModel.get(0).entryKey, 3);
+    compare(toastModel.get(1).entryKey, 2);
+    compare(toastModel.get(1), existing);
+  }
+
   function test_expire_seconds() {
     compare(Notifications.expireSeconds(3, false), 3);
     compare(Notifications.expireSeconds(3000, true), 3);
+    compare(Notifications.expireSeconds(1250, true), 1.25);
+    compare(Notifications.expireSeconds(250, true), 0.25);
     compare(Notifications.expireSeconds(0, false), 0);
     compare(Notifications.expireSeconds(0, true), 0);
     compare(Notifications.expireSeconds(-1, false), -1);
@@ -126,6 +141,17 @@ TestCase {
     compare(Notifications.relativeTime(now, now - 2 * 60 * 60 * 1000), "2 h ago");
     compare(Notifications.relativeTime(now, now - 24 * 60 * 60 * 1000), "1 d ago");
     compare(Notifications.relativeTime(now, now - 3 * 24 * 60 * 60 * 1000), "3 d ago");
+  }
+
+  function test_group_by_app_accepts_object_property_names() {
+    const groups = Notifications.groupByApp([
+      { id: 3, appName: "__proto__" },
+      { id: 2, appName: "constructor" },
+      { id: 1, appName: "__proto__" }
+    ]);
+    compare(groups.map(group => group.appName), ["__proto__", "constructor"]);
+    compare(groups[0].entries.map(entry => entry.id), [3, 1]);
+    compare(groups[1].count, 1);
   }
 
   function test_overflow_ids() {

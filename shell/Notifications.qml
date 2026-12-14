@@ -13,6 +13,7 @@ Singleton {
   property bool dnd: false
   property real lastSeenMs: Date.now()
   property var liveById: ({})
+  property QtObject openPanel: null
 
   readonly property int unseen: Logic.unseenCount(entries, lastSeenMs)
   readonly property var toastIds: Logic.toastIds(
@@ -48,8 +49,12 @@ Singleton {
   }
 
   function closeReasonName(reason: int): string {
-    const names = ["Expired", "Dismissed", "CloseRequested"];
-    return names[reason] || "Dismissed";
+    switch (reason) {
+    case NotificationCloseReason.Expired: return "Expired";
+    case NotificationCloseReason.Dismissed: return "Dismissed";
+    case NotificationCloseReason.CloseRequested: return "CloseRequested";
+    default: return "Unknown";
+    }
   }
 
   function removeEntry(id: int): void {
@@ -78,20 +83,21 @@ Singleton {
   }
 
   function dismiss(id: int): void {
-    const live = root.liveById[String(id)];
-    if (live && live.notification) {
-      live.notification.dismiss();
+    const notification = root.liveById[String(id)];
+    if (notification) {
+      notification.dismiss();
       return;
     }
     root.removeEntry(id);
   }
 
   function open(id: int): void {
-    const live = root.liveById[String(id)];
-    if (live && live.notification && live.actionIndex >= 0) {
-      const actions = live.notification.actions;
-      if (actions && live.actionIndex < actions.length && actions[live.actionIndex]) {
-        actions[live.actionIndex].invoke();
+    const notification = root.liveById[String(id)];
+    if (notification) {
+      const actions = notification.actions;
+      const destination = Logic.destinationAction(actions);
+      if (destination) {
+        actions[destination.index].invoke();
       }
     }
     root.dismiss(id);
@@ -106,6 +112,34 @@ Singleton {
     }
   }
 
+  function record(notification: var): void {
+    const id = notification.id;
+    const urgency = root.urgencyString(notification.urgency);
+    // The installed NotificationServer exposes the wire timeout in milliseconds.
+    const seconds = Logic.expireSeconds(notification.expireTimeout, true);
+    const destination = Logic.destinationAction(notification.actions);
+    const entry = {
+      id: id,
+      appName: notification.appName || "",
+      appIcon: notification.appIcon || "",
+      summary: notification.summary || "",
+      body: notification.body || "",
+      urgency: urgency,
+      expireSeconds: seconds,
+      receivedMs: Date.now(),
+      hidden: false,
+      destinationLabel: destination ? destination.label : "",
+      hasAction: destination !== null
+    };
+
+    const nextEntries = [entry].concat(root.entries.filter(item => item.id !== id));
+    root.entries = nextEntries;
+    const overflow = Logic.overflowIds(nextEntries, 50);
+    for (const overflowId of overflow) {
+      root.dismiss(overflowId);
+    }
+  }
+
   NotificationServer {
     id: server
 
@@ -116,47 +150,32 @@ Singleton {
     onNotification: function(notification) {
       notification.tracked = true;
       const id = notification.id;
-      const urgencyStr = root.urgencyString(notification.urgency);
-      const expSec = Logic.expireSeconds(notification.expireTimeout, false);
-      const dest = Logic.destinationAction(notification.actions);
-      const entry = {
-        id: id,
-        appName: notification.appName || "",
-        appIcon: notification.appIcon || "",
-        summary: notification.summary || "",
-        body: notification.body || "",
-        urgency: urgencyStr,
-        expireSeconds: expSec,
-        receivedMs: Date.now(),
-        hidden: false,
-        destinationLabel: dest ? dest.label : "",
-        hasAction: dest !== null
-      };
-
-      const nextMap = Object.assign({}, root.liveById);
-      nextMap[String(id)] = {
-        notification: notification,
-        actionIndex: dest ? dest.index : -1
-      };
-      root.liveById = nextMap;
+      root.liveById = Object.assign({}, root.liveById, { [id]: notification });
 
       notification.closed.connect(function(reason) {
         root.removeEntry(id);
         console.log("noir-shell: notification closed " + id + " " + root.closeReasonName(reason));
       });
 
-      const nextEntries = [entry].concat(root.entries);
-      root.entries = nextEntries;
-      console.log(
-        "noir-shell: notification received " + id + " "
-        + (entry.appName || "Unknown") + " " + urgencyStr
-        + " timeout=" + notification.expireTimeout
-      );
-
-      const overflow = Logic.overflowIds(nextEntries, 50);
-      for (let i = 0; i < overflow.length; i++) {
-        root.dismiss(overflow[i]);
+      function refresh() {
+        if (root.liveById[String(id)] === notification) {
+          root.record(notification);
+        }
       }
+      function changed() {
+        Qt.callLater(refresh);
+      }
+      notification.appNameChanged.connect(changed);
+      notification.appIconChanged.connect(changed);
+      notification.summaryChanged.connect(changed);
+      notification.bodyChanged.connect(changed);
+      notification.urgencyChanged.connect(changed);
+      notification.expireTimeoutChanged.connect(changed);
+      notification.actionsChanged.connect(changed);
+
+      root.record(notification);
+      const appName = (notification.appName || "Unknown").slice(0, 80);
+      console.log("noir-shell: notification received " + id + " " + JSON.stringify(appName));
     }
   }
 
@@ -164,13 +183,13 @@ Singleton {
     target: "notifications"
 
     function dismissLatest(): void {
-      if (root.toastIds.length > 0) {
+      if (!root.openPanel && root.toastIds.length > 0) {
         root.dismiss(root.toastIds[0]);
       }
     }
 
     function openLatest(): void {
-      if (root.toastIds.length > 0) {
+      if (!root.openPanel && root.toastIds.length > 0) {
         root.open(root.toastIds[0]);
       }
     }
