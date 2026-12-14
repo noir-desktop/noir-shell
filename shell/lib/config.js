@@ -19,6 +19,14 @@ var MAX_AI_USAGE_POLL_MINUTES = 60;
 var AI_PROVIDERS = ["claude", "codex", "agy", "muse"];
 var DEFAULT_CLAUDE_USER_AGENT = "claude-cli/2.1.281 (external, cli)";
 var MAX_USER_AGENT_LENGTH = 200;
+var DEFAULT_WEATHER_UNITS = "metric";
+var DEFAULT_WEATHER_REFRESH_MINUTES = 30;
+var MIN_WEATHER_REFRESH_MINUTES = 10;
+var MAX_WEATHER_REFRESH_MINUTES = 180;
+var MAX_LOCATION_NAME_LENGTH = 64;
+var DEFAULT_NIGHT_LIGHT_TEMPERATURE = 4000;
+var DEFAULT_NIGHT_LIGHT_SUNRISE = "06:30";
+var DEFAULT_NIGHT_LIGHT_SUNSET = "18:30";
 
 function isCommand(value) {
   if (!Array.isArray(value) || value.length === 0) {
@@ -68,6 +76,48 @@ function isBoolean(value) {
 
 function isPollMinutes(value) {
   return Number.isInteger(value) && value >= MIN_AI_USAGE_POLL_MINUTES && value <= MAX_AI_USAGE_POLL_MINUTES;
+}
+
+function isLatitude(value) {
+  return typeof value === "number" && isFinite(value) && value >= -90 && value <= 90;
+}
+
+function isLongitude(value) {
+  return typeof value === "number" && isFinite(value) && value >= -180 && value <= 180;
+}
+
+function isLocationName(value) {
+  return typeof value === "string" && value.length >= 1 && value.length <= MAX_LOCATION_NAME_LENGTH;
+}
+
+function isWeatherUnits(value) {
+  return value === "metric" || value === "imperial";
+}
+
+function isWeatherRefreshMinutes(value) {
+  return Number.isInteger(value) && value >= MIN_WEATHER_REFRESH_MINUTES && value <= MAX_WEATHER_REFRESH_MINUTES;
+}
+
+function isNightLightTemperature(value) {
+  return Number.isInteger(value) && value >= 1000 && value <= 6500;
+}
+
+function isClockTime(value) {
+  if (typeof value !== "string" || value.length !== 5 || value.charAt(2) !== ":") {
+    return false;
+  }
+  var h = parseInt(value.substring(0, 2), 10);
+  var m = parseInt(value.substring(3, 5), 10);
+  if (!Number.isInteger(h) || !Number.isInteger(m)) {
+    return false;
+  }
+  if (value.substring(0, 2) !== (h < 10 ? "0" + h : "" + h)) {
+    return false;
+  }
+  if (value.substring(3, 5) !== (m < 10 ? "0" + m : "" + m)) {
+    return false;
+  }
+  return h >= 0 && h <= 23 && m >= 0 && m <= 59;
 }
 
 function isUserAgent(value) {
@@ -123,6 +173,7 @@ function defaultSettings(valid, themeValid) {
     motion: defaultMotion(),
     blur: DEFAULT_BLUR,
     metrics: true,
+    media: true,
     launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
     bluetoothSettingsCommand: DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(),
@@ -134,6 +185,12 @@ function defaultSettings(valid, themeValid) {
     aiUsageBarProvider: "claude",
     aiUsagePollMinutes: DEFAULT_AI_USAGE_POLL_MINUTES,
     aiUsageClaudeUserAgent: DEFAULT_CLAUDE_USER_AGENT,
+    weatherLocation: null,
+    weatherUnits: DEFAULT_WEATHER_UNITS,
+    weatherRefreshMinutes: DEFAULT_WEATHER_REFRESH_MINUTES,
+    nightLightTemperature: DEFAULT_NIGHT_LIGHT_TEMPERATURE,
+    nightLightSunrise: DEFAULT_NIGHT_LIGHT_SUNRISE,
+    nightLightSunset: DEFAULT_NIGHT_LIGHT_SUNSET,
     valid: valid,
     themeValid: themeValid
   };
@@ -157,6 +214,7 @@ function parseConfig(text) {
   const motion = parseMotion(parsed.motion);
   const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
   const metrics = validated(barValid ? parsed.bar?.metrics : undefined, true, isBoolean);
+  const media = validated(barValid ? parsed.bar?.media : undefined, true, isBoolean);
   const launcherValid = parsed.launcher === undefined || isPlainObject(parsed.launcher);
   const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isCommand);
   const audioValid = parsed.audio === undefined || isPlainObject(parsed.audio);
@@ -174,12 +232,27 @@ function parseConfig(text) {
   const barProvider = validated(aiUsage?.bar_provider, "claude", value => AI_PROVIDERS.includes(value));
   const pollMinutes = validated(aiUsageValid ? parsed.ai_usage?.poll_minutes : undefined, DEFAULT_AI_USAGE_POLL_MINUTES, isPollMinutes);
   const claudeUserAgent = validated(aiUsageValid ? parsed.ai_usage?.claude_user_agent : undefined, DEFAULT_CLAUDE_USER_AGENT, isUserAgent);
+  const weatherValid = parsed.weather === undefined || isPlainObject(parsed.weather);
+  const weatherRaw = weatherValid ? parsed.weather : undefined;
+  const lat = validated(weatherRaw?.latitude, null, isLatitude);
+  const lon = validated(weatherRaw?.longitude, null, isLongitude);
+  const nameResult = validated(weatherRaw?.location_name, "", value => value === undefined || isLocationName(value));
+  const units = validated(weatherRaw?.units, DEFAULT_WEATHER_UNITS, isWeatherUnits);
+  const refresh = validated(weatherRaw?.refresh_minutes, DEFAULT_WEATHER_REFRESH_MINUTES, isWeatherRefreshMinutes);
+  const weatherCoordsHalf = weatherRaw !== undefined && ((weatherRaw.latitude === undefined) !== (weatherRaw.longitude === undefined));
+  const brightnessValid = parsed.brightness === undefined || isPlainObject(parsed.brightness);
+  const nightLightRaw = brightnessValid ? parsed.brightness?.night_light : undefined;
+  const nightLightValid = nightLightRaw === undefined || isPlainObject(nightLightRaw);
+  const nightTemp = validated(nightLightValid ? nightLightRaw?.temperature : undefined, DEFAULT_NIGHT_LIGHT_TEMPERATURE, isNightLightTemperature);
+  const nightSunrise = validated(nightLightValid ? nightLightRaw?.sunrise : undefined, DEFAULT_NIGHT_LIGHT_SUNRISE, isClockTime);
+  const nightSunset = validated(nightLightValid ? nightLightRaw?.sunset : undefined, DEFAULT_NIGHT_LIGHT_SUNSET, isClockTime);
   return {
     height: height.value,
     theme: theme.value,
     motion: motion.value,
     blur: blur.value,
     metrics: metrics.value,
+    media: media.value,
     launcherCommand: launcherCommand.value,
     audioSettingsCommand: audioSettingsCommand.value,
     bluetoothSettingsCommand: bluetoothSettingsCommand.value,
@@ -191,7 +264,13 @@ function parseConfig(text) {
     aiUsageBarProvider: barProvider.value,
     aiUsagePollMinutes: pollMinutes.value,
     aiUsageClaudeUserAgent: claudeUserAgent.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid,
+    weatherLocation: (lat.valid && lon.valid && lat.value !== null && lon.value !== null) ? {latitude: lat.value, longitude: lon.value, name: nameResult.value} : null,
+    weatherUnits: units.value,
+    weatherRefreshMinutes: refresh.value,
+    nightLightTemperature: nightTemp.value,
+    nightLightSunrise: nightSunrise.value,
+    nightLightSunset: nightSunset.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid,
     themeValid: theme.valid
   };
 }

@@ -29,6 +29,13 @@ Singleton {
   readonly property string aiUsageBarProvider: settings.aiUsageBarProvider
   readonly property int aiUsagePollMinutes: settings.aiUsagePollMinutes
   readonly property string aiUsageClaudeUserAgent: settings.aiUsageClaudeUserAgent
+  readonly property bool barMedia: settings.media
+  readonly property var weatherLocation: settings.weatherLocation
+  readonly property string weatherUnits: settings.weatherUnits
+  readonly property int weatherRefreshMinutes: settings.weatherRefreshMinutes
+  readonly property int nightLightTemperature: settings.nightLightTemperature
+  readonly property string nightLightSunrise: settings.nightLightSunrise
+  readonly property string nightLightSunset: settings.nightLightSunset
 
   FileView {
     id: source

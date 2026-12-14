@@ -454,4 +454,56 @@ TestCase {
     compare(result.aiUsageClaudeUserAgent, "my-agent/1.0");
     verify(!result.valid);
   }
+
+  function test_weather_defaults() {
+    for (const input of ["{}", '{"weather":{}}']) {
+      const c = ConfigModule.parseConfig(input);
+      compare(c.weatherLocation, null);
+      compare(c.weatherUnits, "metric");
+      compare(c.weatherRefreshMinutes, 30);
+      verify(c.valid);
+    }
+  }
+
+  function test_weather_location() {
+    const c = ConfigModule.parseConfig('{"weather":{"latitude":-23.55,"longitude":-46.63,"location_name":"São Paulo"}}');
+    compare(c.weatherLocation.latitude, -23.55);
+    compare(c.weatherLocation.name, "São Paulo");
+    verify(c.valid);
+    const noName = ConfigModule.parseConfig('{"weather":{"latitude":-23.55,"longitude":-46.63}}');
+    compare(noName.weatherLocation.name, "");
+    const half = ConfigModule.parseConfig('{"weather":{"latitude":-23.55}}');
+    compare(half.weatherLocation, null);
+    verify(!half.valid);
+    const bad = ConfigModule.parseConfig('{"weather":"x"}');
+    compare(bad.weatherLocation, null);
+    verify(!bad.valid);
+  }
+
+  function test_night_light() {
+    const d = ConfigModule.parseConfig("{}");
+    compare(d.nightLightTemperature, 4000);
+    compare(d.nightLightSunrise, "06:30");
+    compare(d.nightLightSunset, "18:30");
+    const v = ConfigModule.parseConfig('{"brightness":{"night_light":{"temperature":3500,"sunrise":"07:00","sunset":"20:15"}}}');
+    compare(v.nightLightTemperature, 3500);
+    verify(v.valid);
+    const badTemp = ConfigModule.parseConfig('{"brightness":{"night_light":{"temperature":999}}}');
+    compare(badTemp.nightLightTemperature, 4000);
+    verify(!badTemp.valid);
+    const badTime = ConfigModule.parseConfig('{"brightness":{"night_light":{"sunrise":"7:00"}}}');
+    compare(badTime.nightLightSunrise, "06:30");
+    verify(!badTime.valid);
+    const nonObj = ConfigModule.parseConfig('{"brightness":"x"}');
+    compare(nonObj.nightLightTemperature, 4000);
+    verify(!nonObj.valid);
+  }
+
+  function test_bar_media() {
+    compare(ConfigModule.parseConfig("{}").media, true);
+    compare(ConfigModule.parseConfig('{"bar":{"media":false}}').media, false);
+    const bad = ConfigModule.parseConfig('{"bar":{"media":"x"}}');
+    compare(bad.media, true);
+    verify(!bad.valid);
+  }
 }
