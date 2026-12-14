@@ -278,6 +278,7 @@ Row {
         id: mediaCardComponent
 
         MediaCard {
+          height: calendarCard.height
         }
       }
     }
