@@ -1,5 +1,6 @@
 .pragma library
 .import "session.js" as SessionLogic
+.import "updates.js" as UpdatesLogic
 
 var DEFAULT_HEIGHT = 34;
 var MIN_HEIGHT = 16;
@@ -32,6 +33,10 @@ var MIN_NOTIFICATION_TIMEOUT = 1;
 var MAX_NOTIFICATION_TIMEOUT = 120;
 var MAX_TRAY_PINNED = 64;
 var MAX_TRAY_PINNED_LENGTH = 128;
+var MIN_UPDATES_INTERVAL_MINUTES = 5;
+var MAX_UPDATES_INTERVAL_MINUTES = 1440;
+var DEFAULT_UPDATES_INTERVAL_MINUTES = 30;
+var DEFAULT_AUR_HELPER = "paru";
 
 function isCommand(value) {
   if (!Array.isArray(value) || value.length === 0) {
@@ -109,6 +114,14 @@ function isNightLightTemperature(value) {
 
 function isNotificationTimeout(value) {
   return Number.isInteger(value) && value >= MIN_NOTIFICATION_TIMEOUT && value <= MAX_NOTIFICATION_TIMEOUT;
+}
+
+function isUpdatesIntervalMinutes(value) {
+  return Number.isInteger(value) && value >= MIN_UPDATES_INTERVAL_MINUTES && value <= MAX_UPDATES_INTERVAL_MINUTES;
+}
+
+function isUpdatesUpdateCommand(value) {
+  return value === null || UpdatesLogic.validUpdateCommand(value);
 }
 
 function isTrayPinned(value) {
@@ -213,6 +226,13 @@ function defaultSettings(valid, themeValid) {
     nightLightSunrise: DEFAULT_NIGHT_LIGHT_SUNRISE,
     nightLightSunset: DEFAULT_NIGHT_LIGHT_SUNSET,
     notificationDefaultTimeout: DEFAULT_NOTIFICATION_TIMEOUT,
+    updatesEnabled: true,
+    updatesIntervalMinutes: DEFAULT_UPDATES_INTERVAL_MINUTES,
+    updatesAurHelper: DEFAULT_AUR_HELPER,
+    updatesFlatpak: true,
+    updatesShowZero: false,
+    updatesUpdateCommand: null,
+    updatesNews: true,
     tray: true,
     trayPinned: [],
     trayHideRest: true,
@@ -280,6 +300,15 @@ function parseConfig(text) {
   const tray = validated(barValid ? parsed.bar?.tray : undefined, true, isBoolean);
   const trayPinned = validated(barValid ? parsed.bar?.tray_pinned : undefined, [], isTrayPinned);
   const trayHideRest = validated(barValid ? parsed.bar?.tray_hide_rest : undefined, true, isBoolean);
+  const updatesValid = parsed.updates === undefined || isPlainObject(parsed.updates);
+  const updatesRaw = updatesValid ? parsed.updates : undefined;
+  const updatesEnabled = validated(updatesRaw?.enabled, true, isBoolean);
+  const updatesIntervalMinutes = validated(updatesRaw?.interval_minutes, DEFAULT_UPDATES_INTERVAL_MINUTES, isUpdatesIntervalMinutes);
+  const updatesAurHelper = validated(updatesRaw?.aur_helper, DEFAULT_AUR_HELPER, UpdatesLogic.validAurHelper);
+  const updatesFlatpak = validated(updatesRaw?.flatpak, true, isBoolean);
+  const updatesShowZero = validated(updatesRaw?.show_zero, false, isBoolean);
+  const updatesUpdateCommand = validated(updatesRaw?.update_command, null, isUpdatesUpdateCommand);
+  const updatesNews = validated(updatesRaw?.news, true, isBoolean);
   return {
     height: height.value,
     theme: theme.value,
@@ -308,7 +337,14 @@ function parseConfig(text) {
     tray: tray.value,
     trayPinned: trayPinned.value,
     trayHideRest: trayHideRest.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid,
+    updatesEnabled: updatesEnabled.value,
+    updatesIntervalMinutes: updatesIntervalMinutes.value,
+    updatesAurHelper: updatesAurHelper.value,
+    updatesFlatpak: updatesFlatpak.value,
+    updatesShowZero: updatesShowZero.value,
+    updatesUpdateCommand: updatesUpdateCommand.value,
+    updatesNews: updatesNews.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid,
     themeValid: theme.valid
   };
 }

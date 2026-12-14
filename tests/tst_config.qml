@@ -79,6 +79,46 @@ TestCase {
     compare(config.valid, true);
   }
 
+  function test_updates_defaults() {
+    for (const input of ["", "invalid", "{}", '{"updates":{}}', '{"updates":false}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.updatesEnabled, true);
+      compare(config.updatesIntervalMinutes, 30);
+      compare(config.updatesAurHelper, "paru");
+      compare(config.updatesFlatpak, true);
+      compare(config.updatesShowZero, false);
+      compare(config.updatesUpdateCommand, null);
+      compare(config.updatesNews, true);
+    }
+  }
+
+  function test_invalid_updates_config_preserves_other_keys() {
+    for (const updates of [{interval_minutes: 4}, {interval_minutes: 1441}, {interval_minutes: "30"},
+                           {aur_helper: "apt"}, {aur_helper: "./x"}, {update_command: []},
+                           {update_command: ["/bin/sh"]}, {update_command: ["a", 1]},
+                           {enabled: 1}, {flatpak: "yes"}, {show_zero: 0}, {news: null}]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({updates: updates, wifi: {settings_command: ["editor"]}}));
+      compare(config.updatesEnabled, true);
+      compare(config.updatesIntervalMinutes, 30);
+      compare(config.updatesAurHelper, "paru");
+      compare(config.updatesFlatpak, true);
+      compare(config.updatesShowZero, false);
+      compare(config.updatesUpdateCommand, null);
+      compare(config.updatesNews, true);
+      compare(config.wifiSettingsCommand, ["editor"]);
+      compare(config.valid, false);
+    }
+    const config = ConfigModule.parseConfig('{"updates":{"enabled":false,"interval_minutes":60,"aur_helper":"yay","flatpak":false,"show_zero":true,"update_command":["foot","-e","topgrade"],"news":false}}');
+    compare(config.updatesEnabled, false);
+    compare(config.updatesIntervalMinutes, 60);
+    compare(config.updatesAurHelper, "yay");
+    compare(config.updatesFlatpak, false);
+    compare(config.updatesShowZero, true);
+    compare(config.updatesUpdateCommand, ["foot", "-e", "topgrade"]);
+    compare(config.updatesNews, false);
+    compare(config.valid, true);
+  }
+
   function test_empty_returns_default() {
     compare(ConfigModule.parseHeight(""), ConfigModule.DEFAULT_HEIGHT);
   }

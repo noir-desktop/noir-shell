@@ -40,6 +40,13 @@ Singleton {
   readonly property bool barTray: settings.tray
   readonly property var barTrayPinned: settings.trayPinned
   readonly property bool barTrayHideRest: settings.trayHideRest
+  readonly property bool updatesEnabled: settings.updatesEnabled
+  readonly property int updatesIntervalMinutes: settings.updatesIntervalMinutes
+  readonly property string updatesAurHelper: settings.updatesAurHelper
+  readonly property bool updatesFlatpak: settings.updatesFlatpak
+  readonly property bool updatesShowZero: settings.updatesShowZero
+  readonly property var updatesUpdateCommand: settings.updatesUpdateCommand
+  readonly property bool updatesNews: settings.updatesNews
 
   signal saveFailed()
 
