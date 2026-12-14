@@ -78,7 +78,11 @@ Panel {
 
         visible: card.actionLabel !== ""
         Layout.alignment: Qt.AlignHCenter
-        implicitWidth: stateButtonRow.implicitWidth + 24
+        leftPadding: 12
+        rightPadding: 12
+        topPadding: 0
+        bottomPadding: 0
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
         implicitHeight: 32
         hoverEnabled: true
         Accessible.role: Accessible.Button
