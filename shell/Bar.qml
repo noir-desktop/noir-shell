@@ -489,11 +489,10 @@ PanelWindow {
     }
   }
 
-  Panel {
+  AiUsagePanel {
     id: aiPanel
 
     trigger: aiItem
-    panelId: "ai-usage"
   }
 
   AudioPanel {

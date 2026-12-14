@@ -1,0 +1,402 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import "lib/usage.js" as UsageLogic
+
+// Anchored AI usage panel: header with refresh, settings and close buttons,
+// the four provider tabs (only Claude is live yet), the account line, the
+// usage cards (Task 5) and the Updated footer.
+Panel {
+  id: root
+
+  panelId: "ai-usage"
+  title: qsTr("AI usage")
+  contentWidth: 464
+
+  property bool settingsError: false
+
+  function openSettings(): void {
+    const path = Config.configDir + "/config.json";
+    const child = settingsProcessComponent.createObject(root, {
+      command: ["setsid", "xdg-open", path]
+    });
+    console.log("noir-shell: ai-usage settings open");
+    child.running = true;
+  }
+
+  function handleKey(event: var): void {
+    if (event.key !== Qt.Key_Left && event.key !== Qt.Key_Right) {
+      return;
+    }
+    const tabs = [claudeTab, codexTab, agyTab, museTab];
+    const enabled = [];
+    for (let i = 0; i < tabs.length; i++) {
+      if (tabs[i].enabled) {
+        enabled.push(tabs[i]);
+      }
+    }
+    if (enabled.length === 0) {
+      return;
+    }
+    let current = -1;
+    for (let i = 0; i < tabs.length; i++) {
+      if (tabs[i].activeFocus) {
+        current = enabled.indexOf(tabs[i]);
+        break;
+      }
+    }
+    const step = event.key === Qt.Key_Right ? 1 : -1;
+    const next = enabled[(current + step + enabled.length) % enabled.length];
+    next.forceActiveFocus(Qt.TabFocusReason);
+    event.accepted = true;
+  }
+
+  function playEnter(): void {
+    tabsEnter.play();
+    accountEnter.play();
+  }
+
+  onOpenChanged: {
+    if (open) {
+      playEnter();
+    }
+  }
+
+  trailing: RowLayout {
+    spacing: 4
+
+    Controls.AbstractButton {
+      id: refreshButton
+
+      implicitWidth: 28
+      implicitHeight: 28
+      hoverEnabled: true
+      enabled: !AiUsage.busy
+      Accessible.role: Accessible.Button
+      Accessible.name: qsTr("Refresh usage")
+      onClicked: AiUsage.refresh()
+
+      HoverHandler {
+        cursorShape: Qt.PointingHandCursor
+      }
+
+      Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+          clicked();
+          event.accepted = true;
+        }
+      }
+
+      contentItem: Icon {
+        id: refreshIcon
+
+        anchors.centerIn: parent
+        name: "refresh-cw"
+        tint: Theme.foreground
+        opacity: refreshButton.enabled ? 1 : 0.5
+
+        NumberAnimation {
+          id: refreshSpin
+
+          target: refreshIcon
+          property: "rotation"
+          from: 0
+          to: 360
+          duration: 900
+          loops: Animation.Infinite
+          running: AiUsage.busy && Motion.speed("panel") !== 0
+        }
+      }
+
+      background: Rectangle {
+        radius: 8
+        color: refreshButton.down ? Theme.border : refreshButton.hovered ? Theme.elevated : "transparent"
+        border.width: refreshButton.visualFocus ? 2 : 0
+        border.color: Theme.primary
+      }
+    }
+
+    Controls.AbstractButton {
+      id: settingsButton
+
+      implicitWidth: 28
+      implicitHeight: 28
+      hoverEnabled: true
+      Accessible.role: Accessible.Button
+      Accessible.name: qsTr("AI usage settings")
+      onClicked: root.openSettings()
+
+      HoverHandler {
+        cursorShape: Qt.PointingHandCursor
+      }
+
+      Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+          clicked();
+          event.accepted = true;
+        }
+      }
+
+      contentItem: Icon {
+        anchors.centerIn: parent
+        name: "settings"
+        tint: Theme.foreground
+      }
+
+      background: Rectangle {
+        radius: 8
+        color: settingsButton.down ? Theme.border : settingsButton.hovered ? Theme.elevated : "transparent"
+        border.width: settingsButton.visualFocus || root.settingsError ? 2 : 0
+        border.color: root.settingsError ? Theme.destructive : Theme.primary
+      }
+    }
+
+    Controls.AbstractButton {
+      id: closeButton
+
+      implicitWidth: 28
+      implicitHeight: 28
+      hoverEnabled: true
+      Accessible.role: Accessible.Button
+      Accessible.name: qsTr("Close")
+      onClicked: root.open = false
+
+      HoverHandler {
+        cursorShape: Qt.PointingHandCursor
+      }
+
+      Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+          clicked();
+          event.accepted = true;
+        }
+      }
+
+      contentItem: Icon {
+        anchors.centerIn: parent
+        name: "x"
+        tint: Theme.foreground
+      }
+
+      background: Rectangle {
+        radius: 8
+        color: closeButton.down ? Theme.border : closeButton.hovered ? Theme.elevated : "transparent"
+        border.width: closeButton.visualFocus ? 2 : 0
+        border.color: Theme.primary
+      }
+    }
+  }
+
+  component Enter: ColumnLayout {
+    property int order: 0
+
+    function play(): void {
+      if (Motion.speed("panel") === 0) {
+        opacity = 1;
+        return;
+      }
+      opacity = 0;
+      enterAnim.restart();
+    }
+
+    SequentialAnimation {
+      id: enterAnim
+
+      PauseAnimation {
+        duration: Motion.stagger(order, Motion.cascadeStepMs, "panel")
+      }
+      NumberAnimation {
+        target: parent
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Motion.duration(Motion.blendMs, "panel")
+      }
+    }
+  }
+
+  component ProviderTab: Controls.AbstractButton {
+    id: tab
+
+    property string iconName: ""
+    property bool isActive: false
+
+    Layout.fillWidth: true
+    implicitHeight: 36
+    hoverEnabled: true
+    Accessible.role: Accessible.Button
+
+    Keys.onPressed: event => {
+      if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+        clicked();
+        event.accepted = true;
+      }
+    }
+
+    contentItem: RowLayout {
+      anchors.centerIn: parent
+      spacing: 8
+
+      Icon {
+        name: tab.iconName
+        tint: tab.isActive ? Theme.background : Theme.mutedForeground
+      }
+
+      Text {
+        color: tab.isActive ? Theme.background : Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 13
+        font.weight: Font.Medium
+        text: tab.text
+      }
+    }
+
+    background: Rectangle {
+      radius: 8
+      color: tab.isActive ? Theme.primary : tab.hovered && tab.enabled ? Theme.elevated : "transparent"
+      border.width: tab.visualFocus ? 2 : 0
+      border.color: Theme.primary
+    }
+  }
+
+  ColumnLayout {
+    width: root.contentWidth
+    spacing: 12
+
+    Enter {
+      id: tabsEnter
+
+      Layout.fillWidth: true
+      order: 0
+
+      RowLayout {
+        id: tabRow
+
+        Layout.fillWidth: true
+        spacing: 4
+
+        ProviderTab {
+          id: claudeTab
+
+          iconName: "asterisk"
+          text: qsTr("Claude")
+          isActive: true
+          Accessible.name: qsTr("Claude")
+          onClicked: AiUsage.refresh()
+        }
+
+        ProviderTab {
+          id: codexTab
+
+          iconName: "terminal"
+          text: qsTr("Codex")
+          enabled: false
+          Accessible.name: qsTr("Codex")
+          Accessible.description: qsTr("Not available yet")
+        }
+
+        ProviderTab {
+          id: agyTab
+
+          iconName: "orbit"
+          text: qsTr("Agy")
+          enabled: false
+          Accessible.name: qsTr("Agy")
+          Accessible.description: qsTr("Not available yet")
+        }
+
+        ProviderTab {
+          id: museTab
+
+          iconName: "audio-waveform"
+          text: qsTr("Muse")
+          enabled: false
+          Accessible.name: qsTr("Muse")
+          Accessible.description: qsTr("Not available yet")
+        }
+      }
+    }
+
+    Enter {
+      id: accountEnter
+
+      Layout.fillWidth: true
+      order: 1
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+
+        Icon {
+          name: "asterisk"
+          tint: Theme.primary
+        }
+
+        Text {
+          color: Theme.foreground
+          font.family: "Inter"
+          font.pixelSize: 14
+          font.weight: Font.DemiBold
+          text: qsTr("Claude Code")
+        }
+
+        Text {
+          visible: AiUsage.plan !== ""
+          color: Theme.mutedForeground
+          font.family: "Inter"
+          font.pixelSize: 12
+          text: AiUsage.plan
+        }
+      }
+    }
+
+    // Task 5 fills this column with one UsageCard per window plus the
+    // Extra usage card, and Task 6 adds the state rows here.
+    ColumnLayout {
+      id: cardsColumn
+
+      Layout.fillWidth: true
+      spacing: 12
+    }
+
+    Text {
+      Layout.alignment: Qt.AlignHCenter
+      color: Theme.mutedForeground
+      font.family: "Inter"
+      font.pixelSize: 12
+      text: AiUsage.fetchedAtMs > 0
+        ? qsTr("Updated %1").arg(UsageLogic.formatUpdated(AiUsage.nowMs - AiUsage.fetchedAtMs))
+        : qsTr("Updated just now")
+    }
+  }
+
+  Component {
+    id: settingsProcessComponent
+
+    Process {
+      property var command: []
+
+      running: false
+      onExited: exitCode => {
+        if (exitCode !== 0) {
+          console.warn("noir-shell: ai-usage settings failed xdg-open");
+          root.settingsError = true;
+          settingsErrorTimer.restart();
+        }
+        destroy();
+      }
+    }
+  }
+
+  Timer {
+    id: settingsErrorTimer
+
+    interval: 2000
+    repeat: false
+    onTriggered: root.settingsError = false
+  }
+}
