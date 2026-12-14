@@ -1,12 +1,10 @@
 # noir-shell
 
-A small Wayland desktop shell for Umbriel and Niri, built with Quickshell.
+Opening a terminal to check Claude Code usage interrupts work in Umbriel. The maintainer wanted the usage and reset time next to the clock and system controls he already uses.
 
-> Early development. A bar with a clock runs on every output. Nothing else exists yet. It has been tried on the maintainer's setup only.
+noir-shell is a small Wayland desktop shell for Umbriel, built with Quickshell.
 
-## Why
-
-The maintainer used Noctalia v4 and liked its interface. The v5 interface did not fit his daily use, and adjusting it did not bring the old experience back. noir-shell is a smaller shell with only the surfaces he uses every day. Noctalia remains a capable choice, and this project is not a replacement for everyone.
+> Early development. The bar includes Overview, System, Audio, Bluetooth, session controls and AI usage.
 
 ## Install
 
@@ -26,6 +24,12 @@ qs -p shell
 
 A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Overview popover. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
 
+### AI usage
+
+The bar shows how much of the Claude session quota is used and when it resets. Open the item to see the session and weekly windows, how usage compares with elapsed time, and any extra usage.
+
+Claude Code supplies the login. Open Claude Code to renew an expired session, then refresh the panel. If the service returns HTTP 429 because the Claude Code User-Agent is outdated, update `ai_usage.claude_user_agent` in `config.json` to match the installed CLI.
+
 ### Configuration
 
 The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell/config.json` by default) and reloads it when it changes. Every key is optional, and an invalid file falls back to the defaults.
@@ -37,6 +41,8 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
+| `ai_usage.poll_minutes` | `5` | Poll interval in minutes, an integer from 2 to 60 |
+| `ai_usage.claude_user_agent` | `"claude-cli/2.1.281 (external, cli)"` | Claude usage User-Agent, 1 to 200 printable ASCII characters without quotes or backslashes |
 | `launcher.command` | `["noir-launcher-toggle"]` | Launcher command, a non-empty array of strings, run when the launcher button is activated |
 | `session.commands.lock` | `["noir-lock"]` | Lock command, run when the Lock row is activated (each value is a non-empty array of strings) |
 | `session.commands.sleep` | `["systemctl", "suspend"]` | Sleep command, run when the Sleep row is activated |
@@ -75,7 +81,9 @@ Planned surfaces include the Wi-Fi panel and notifications. Follow progress in t
 
 ## Security
 
-The shell opens no network listeners. It reads only the system clock and the files above (`config.json` and the theme files), plus `/proc/stat`, `/proc/meminfo`, `/proc/net/dev` and `/proc/uptime` for the system values, the CPU temperature sensor under `/sys/class/hwmon/`, and the user's `~/.face` avatar image in the Overview profile card, talks to PipeWire (through the Quickshell PipeWire module) for audio devices and streams, talks to BlueZ (through the Quickshell Bluetooth module) for the radio state, discovery and device connect, disconnect and pair actions, and talks to the Wayland compositor through layer-shell windows. It runs `df -B1 --output=used,size /` for disk use and `ps -eo comm=,pcpu= --sort=-pcpu` for the top processes, both with fixed arguments and no shell; `ps` runs only while the System panel is open. It runs the configured `launcher.command`, `audio.settings_command` or `bluetooth.settings_command` through `setsid` when activated, with fixed arguments and no shell. It runs the five configured `session.commands.*` commands (fixed arguments, no shell) only when a session menu row is activated. Planned panels will use additional local D-Bus services, and this section will document each one before it ships.
+The shell opens no network listeners. It reads the system clock and the files above (`config.json` and the theme files), plus `/proc/stat`, `/proc/meminfo`, `/proc/net/dev` and `/proc/uptime` for the system values, the CPU temperature sensor under `/sys/class/hwmon/`, and the user's `~/.face` avatar image in the Overview profile card, talks to PipeWire (through the Quickshell PipeWire module) for audio devices and streams, talks to BlueZ (through the Quickshell Bluetooth module) for the radio state, discovery and device connect, disconnect and pair actions, and talks to the Wayland compositor through layer-shell windows. It runs `df -B1 --output=used,size /` for disk use and `ps -eo comm=,pcpu= --sort=-pcpu` for the top processes, both with fixed arguments and no shell; `ps` runs only while the System panel is open. It runs the configured `launcher.command`, `audio.settings_command` or `bluetooth.settings_command` through `setsid` when activated, with fixed arguments and no shell. It runs the five configured `session.commands.*` commands (fixed arguments, no shell) only when a session menu row is activated. Planned panels will use additional local D-Bus services, and this section will document each one before it ships.
+
+The AI usage service calls `api.anthropic.com` over HTTPS every `ai_usage.poll_minutes` minutes and on manual refresh. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`.
 
 ## Contributing
 
