@@ -35,9 +35,32 @@ function isSameDay(cell, date) {
     && cell.day === date.getDate();
 }
 
-function formatClock(date, locale) {
+function formatBarTime(date, locale) {
   Date.timeZoneUpdated();
-  const day = date.toLocaleDateString(locale, "ddd dd MMM");
-  const time = date.toLocaleTimeString(locale, locale.timeFormat(Qml.Locale.ShortFormat));
-  return day + "  " + time;
+  return date.toLocaleTimeString(locale, locale.timeFormat(Qml.Locale.ShortFormat));
+}
+
+function formatBarDate(date, locale) {
+  Date.timeZoneUpdated();
+  const weekday = date.toLocaleDateString(locale, "ddd");
+  const month = date.toLocaleDateString(locale, "MMM");
+  return weekday + ", " + month + " " + date.getDate();
+}
+
+function twoLetterDayName(locale, dayIndex) {
+  const names = [];
+  for (let i = 0; i < 7; i++) {
+    names.push(locale.standaloneDayName(i, Qml.Locale.ShortFormat).slice(0, 2));
+  }
+  const seen = {};
+  let colliding = false;
+  for (const name of names) {
+    if (seen[name]) {
+      colliding = true;
+      break;
+    }
+    seen[name] = true;
+  }
+  const full = locale.standaloneDayName(dayIndex, Qml.Locale.ShortFormat);
+  return colliding ? full.slice(0, 3) : full.slice(0, 2);
 }

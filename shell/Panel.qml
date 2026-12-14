@@ -13,7 +13,11 @@ QtObject {
   property bool open: false
   property string title: ""
   property int contentWidth: 280
+  property int contentPadding: 16
   property Component trailing
+  property bool durationEntry: false
+  property int entryMs: 160
+  property string motionSurface: "panel"
   property alias visible: popup.visible
   default property alias content: contentSlot.data
   readonly property bool topEdge: Quickshell.env("NOIR_SHELL_BAR_EDGE") === "top"
@@ -37,16 +41,24 @@ QtObject {
   function animateShow(): void {
     entryRise.stop();
     exitRise.stop();
+    riseAnim.stop();
     fade.stop();
-    const speed = Motion.speed("panel");
+    const speed = Motion.speed(root.motionSurface);
     if (speed === 0) {
       contentBox.y = 0;
       contentBox.opacity = 1;
+    } else if (root.durationEntry) {
+      riseAnim.to = 0;
+      riseAnim.duration = Motion.duration(root.entryMs, root.motionSurface);
+      riseAnim.restart();
+      fade.to = 1;
+      fade.duration = Motion.duration(root.entryMs, root.motionSurface);
+      fade.restart();
     } else {
       entryRise.to = 0;
       entryRise.restart();
       fade.to = 1;
-      fade.duration = Motion.duration(Motion.blendMs, "panel");
+      fade.duration = Motion.duration(Motion.blendMs, root.motionSurface);
       fade.restart();
     }
     frame.forceActiveFocus(Qt.PopupFocusReason);
@@ -56,16 +68,24 @@ QtObject {
   function animateHide(): void {
     entryRise.stop();
     exitRise.stop();
+    riseAnim.stop();
     fade.stop();
     priv.closing = true;
-    const speed = Motion.speed("panel");
+    const speed = Motion.speed(root.motionSurface);
     if (speed === 0) {
       finishHide();
+    } else if (root.durationEntry) {
+      riseAnim.to = root.startY;
+      riseAnim.duration = Motion.duration(root.entryMs, root.motionSurface);
+      riseAnim.restart();
+      fade.to = 0;
+      fade.duration = Motion.duration(root.entryMs, root.motionSurface);
+      fade.restart();
     } else {
       exitRise.to = root.startY;
       exitRise.restart();
       fade.to = 0;
-      fade.duration = Motion.duration(Motion.blendMs, "panel");
+      fade.duration = Motion.duration(Motion.blendMs, root.motionSurface);
       fade.restart();
     }
   }
@@ -76,6 +96,7 @@ QtObject {
     }
     entryRise.stop();
     exitRise.stop();
+    riseAnim.stop();
     fade.stop();
     const wasVisible = popup.visible;
     priv.closing = false;
@@ -135,6 +156,15 @@ QtObject {
     },
 
     NumberAnimation {
+      id: riseAnim
+
+      target: contentBox
+      property: "y"
+      duration: 160
+      easing.type: Easing.OutCubic
+    },
+
+    NumberAnimation {
       id: fade
 
       target: contentBox
@@ -169,6 +199,7 @@ QtObject {
         priv.closing = false;
         entryRise.stop();
         exitRise.stop();
+        riseAnim.stop();
         fade.stop();
         contentBox.y = root.startY;
         contentBox.opacity = 0;
@@ -201,12 +232,12 @@ QtObject {
 
         x: 24
         y: root.topEdge ? 8 : 24
-        width: root.contentWidth + 32
-        height: layout.implicitHeight + 32
-        implicitWidth: root.contentWidth + 32
-        implicitHeight: layout.implicitHeight + 32
+        width: root.contentWidth + root.contentPadding * 2
+        height: layout.implicitHeight + root.contentPadding * 2
+        implicitWidth: root.contentWidth + root.contentPadding * 2
+        implicitHeight: layout.implicitHeight + root.contentPadding * 2
         radius: 16
-        color: Theme.neutral
+        color: Config.barBlur ? Qt.alpha(Theme.neutral, 0.72) : Theme.neutral
         border.width: 1
         border.color: Theme.border
 
@@ -225,7 +256,7 @@ QtObject {
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
-          anchors.margins: 16
+          anchors.margins: root.contentPadding
           spacing: titleRow.visible ? 12 : 0
 
           Item {

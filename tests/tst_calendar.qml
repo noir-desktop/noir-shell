@@ -45,10 +45,36 @@ TestCase {
     verify(!CalendarLogic.isSameDay(cell, new Date(2027, 11, 1)));
   }
 
-  function test_clock_locales() {
-    const date = new Date(2026, 11, 12, 17, 8, 31);
-    verify(CalendarLogic.formatClock(date, Qt.locale("en_US")).includes("5:08"));
-    verify(CalendarLogic.formatClock(date, Qt.locale("pt_BR")).includes("17:08"));
-    verify(!CalendarLogic.formatClock(date, Qt.locale("pt_BR")).includes(":31"));
+  function test_bar_time_en_us() {
+    const date = new Date(2026, 11, 12, 15, 42);
+    const text = CalendarLogic.formatBarTime(date, Qt.locale("en_US")).replace(/[\u202F\u00A0]/g, " ");
+    compare(text, "3:42 PM");
+  }
+
+  function test_bar_time_pt_br() {
+    const date = new Date(2026, 11, 12, 15, 42);
+    const text = CalendarLogic.formatBarTime(date, Qt.locale("pt_BR")).replace(/[\u202F\u00A0]/g, " ");
+    compare(text, "15:42");
+  }
+
+  function test_bar_date_en_us() {
+    const date = new Date(2026, 11, 12, 15, 42);
+    compare(CalendarLogic.formatBarDate(date, Qt.locale("en_US")), "Sat, Dec 12");
+  }
+
+  function test_two_letter_day_name() {
+    compare(CalendarLogic.twoLetterDayName(Qt.locale("en_US"), 0), "Su");
+    compare(CalendarLogic.twoLetterDayName(Qt.locale("en_US"), 1), "Mo");
+  }
+
+  function test_two_letter_day_name_collision() {
+    const locale = Qt.locale("pt_BR");
+    const names = [];
+    for (let i = 0; i < 7; i++) {
+      names.push(CalendarLogic.twoLetterDayName(locale, i));
+    }
+    for (const name of names) {
+      compare(name.length, 3);
+    }
   }
 }

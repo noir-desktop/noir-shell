@@ -12,8 +12,12 @@ Singleton {
   readonly property real stiffness: 3.0
   readonly property real damping: 0.25
   readonly property real mass: 1.0
-  readonly property real riseDistance: 12
+  readonly property real riseDistance: 8
   readonly property int blendMs: 120
+  readonly property int popoverEnterMs: 160
+  readonly property int tabSlideMs: 180
+  readonly property int fadeMs: 120
+  readonly property int cascadeStepMs: 30
 
   function speed(surface: string): real {
     return MotionLogic.effectiveSpeed(Config.motion, surface);
