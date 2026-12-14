@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Services.SystemTray
 import "lib/tray.js" as TrayLogic
@@ -13,6 +14,8 @@ Panel {
 
   property int currentIndex: 0
   property var menu: null
+
+  signal openSettings()
 
   panelId: "tray"
   contentWidth: root.hasHidden ? 172 : 208
@@ -260,6 +263,47 @@ Panel {
       font.pixelSize: 12
       text: qsTr("Apps that show a tray icon appear here.")
     }
+  }
+
+  Controls.AbstractButton {
+    id: settingsFooter
+
+    width: root.contentWidth
+    implicitHeight: 20
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Pin icons in Settings")
+
+    contentItem: Text {
+      horizontalAlignment: Text.AlignHCenter
+      verticalAlignment: Text.AlignVCenter
+      color: Theme.mutedForeground
+      font.family: "Inter"
+      font.pixelSize: 12
+      text: qsTr("Pin icons in Settings")
+      textFormat: Text.PlainText
+    }
+
+    background: Rectangle {
+      color: "transparent"
+      border.width: settingsFooter.visualFocus ? 1 : 0
+      border.color: Theme.primary
+      radius: 6
+    }
+
+    HoverHandler {
+      cursorShape: Qt.PointingHandCursor
+    }
+
+    Keys.onPressed: event => {
+      if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+        clicked();
+        event.accepted = true;
+      }
+    }
+
+    onClicked: root.openSettings()
   }
 
   TrayTooltip {

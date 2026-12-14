@@ -13,7 +13,7 @@ Item {
   property int draft: Config.barHeight
 
   width: parent.width
-  implicitHeight: card.implicitHeight
+  implicitHeight: pageColumn.implicitHeight
 
   function writeHeight(): void {
     const next = SettingsLogic.clampHeight(heightSlider.value);
@@ -42,6 +42,12 @@ Item {
       root.saveError = true;
     }
   }
+
+  Column {
+    id: pageColumn
+
+    width: parent.width
+    spacing: 8
 
   SettingsCard {
     id: card
@@ -100,6 +106,11 @@ Item {
         }
       }
     }
+  }
+
+  SettingsBarTray {
+    width: parent.width
+  }
   }
 
   Timer {

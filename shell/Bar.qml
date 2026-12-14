@@ -862,6 +862,7 @@ PanelWindow {
       barEdge: bar.edge
       trigger: trayRowLoader.item.chevron
       menu: trayMenuLoader.item
+      onOpenSettings: bar.openOverviewTab("settings", "bar")
     }
   }
 
