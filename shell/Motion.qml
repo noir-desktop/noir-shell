@@ -12,11 +12,11 @@ Singleton {
   readonly property real stiffness: 3.0
   readonly property real damping: 0.25
   readonly property real mass: 1.0
-  readonly property real riseDistance: 8
-  readonly property int blendMs: 120
-  readonly property int popoverEnterMs: 160
-  readonly property int tabSlideMs: 180
-  readonly property int fadeMs: 120
+  readonly property real riseDistance: Tokens.riseDistance
+  readonly property int blendMs: Tokens.blendMs
+  readonly property int popoverEnterMs: Tokens.popoverEnterMs
+  readonly property int tabSlideMs: Tokens.tabSlideMs
+  readonly property int fadeMs: Tokens.fadeMs
   readonly property int cascadeStepMs: Tokens.cascadeStepMs
   readonly property int pulseMs: 900
 
