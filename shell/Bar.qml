@@ -84,6 +84,7 @@ PanelWindow {
 
   property bool launcherError: false
   property bool audioSettingsError: false
+  property bool bluetoothSettingsError: false
   property bool sessionError: false
   property string sessionFailedAction: ""
 
@@ -119,6 +120,17 @@ PanelWindow {
   }
 
   Connections {
+    target: BluetoothState
+    function onSettingsFailed(program: string): void {
+      bar.bluetoothSettingsError = true;
+      bluetoothErrorClearTimer.restart();
+    }
+    function onSettingsSucceeded(): void {
+      bar.bluetoothSettingsError = false;
+    }
+  }
+
+  Connections {
     target: Session
     function onFailed(action: string, program: string): void {
       bar.sessionFailedAction = action;
@@ -146,6 +158,14 @@ PanelWindow {
     interval: 3000
     repeat: false
     onTriggered: bar.audioSettingsError = false
+  }
+
+  Timer {
+    id: bluetoothErrorClearTimer
+
+    interval: 3000
+    repeat: false
+    onTriggered: bar.bluetoothSettingsError = false
   }
 
   Timer {
@@ -206,8 +226,12 @@ PanelWindow {
       iconName: BluetoothLogic.barIconName(BluetoothState.state)
       iconTint: BluetoothState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
       active: bluetoothPanel.open
+      error: bar.bluetoothSettingsError
       accessibleName: "Bluetooth"
       Accessible.description: {
+        if (bar.bluetoothSettingsError) {
+          return qsTr("No Bluetooth settings program found");
+        }
         const state = BluetoothState.state;
         if (state === "unavailable") {
           return qsTr("Bluetooth is not available");

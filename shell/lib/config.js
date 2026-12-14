@@ -11,8 +11,9 @@ var DEFAULT_MOTION_SPEED = 1;
 var DEFAULT_BLUR = true;
 var DEFAULT_LAUNCHER_COMMAND = ["noir-launcher-toggle"];
 var DEFAULT_AUDIO_SETTINGS_COMMAND = ["pavucontrol"];
+var DEFAULT_BLUETOOTH_SETTINGS_COMMAND = ["blueman-manager"];
 
-function isCommandArray(value) {
+function isCommand(value) {
   if (!Array.isArray(value) || value.length === 0) {
     return false;
   }
@@ -96,6 +97,7 @@ function defaultSettings(valid, themeValid) {
     blur: DEFAULT_BLUR,
     launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
+    bluetoothSettingsCommand: DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(),
     sessionCommands: SessionLogic.defaultCommands(),
     valid: valid,
     themeValid: themeValid
@@ -120,9 +122,11 @@ function parseConfig(text) {
   const motion = parseMotion(parsed.motion);
   const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
   const launcherValid = parsed.launcher === undefined || isPlainObject(parsed.launcher);
-  const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isCommandArray);
+  const launcherCommand = validated(launcherValid ? parsed.launcher?.command : undefined, DEFAULT_LAUNCHER_COMMAND.slice(), isCommand);
   const audioValid = parsed.audio === undefined || isPlainObject(parsed.audio);
-  const audioSettingsCommand = validated(audioValid ? parsed.audio?.settings_command : undefined, DEFAULT_AUDIO_SETTINGS_COMMAND.slice(), isCommandArray);
+  const audioSettingsCommand = validated(audioValid ? parsed.audio?.settings_command : undefined, DEFAULT_AUDIO_SETTINGS_COMMAND.slice(), isCommand);
+  const bluetoothValid = parsed.bluetooth === undefined || isPlainObject(parsed.bluetooth);
+  const bluetoothSettingsCommand = validated(bluetoothValid ? parsed.bluetooth?.settings_command : undefined, DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(), isCommand);
   const sessionResult = SessionLogic.parseSessionCommands(parsed.session);
   return {
     height: height.value,
@@ -131,8 +135,9 @@ function parseConfig(text) {
     blur: blur.value,
     launcherCommand: launcherCommand.value,
     audioSettingsCommand: audioSettingsCommand.value,
+    bluetoothSettingsCommand: bluetoothSettingsCommand.value,
     sessionCommands: sessionResult.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && sessionResult.valid,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && sessionResult.valid,
     themeValid: theme.valid
   };
 }

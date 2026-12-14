@@ -6,19 +6,24 @@ import QtQuick.Layouts
 import "lib/bluetooth.js" as BluetoothLogic
 
 // Anchored Bluetooth panel: radio toggle, scan control for nearby devices,
-// device rows with connect, disconnect and pair actions, and the busy and
-// failure states while an action runs.
+// device rows with connect, disconnect and pair actions, the Loading, Empty,
+// Error and Disabled states, and the Bluetooth settings button.
 Panel {
   id: root
 
   readonly property var adapter: BluetoothState.adapter
+  readonly property bool blocked: BluetoothState.state === "blocked"
   readonly property bool radioOn: adapter !== null && adapter.enabled
   readonly property bool discovering: adapter !== null && adapter.discovering
   readonly property var rows: root.open && radioOn ? BluetoothLogic.visibleDevices(BluetoothState.devices, scanned) : []
+  readonly property bool isError: root.adapter === null
+  readonly property bool isDisabled: !isError && !radioOn
+  readonly property bool isLoading: !isError && !isDisabled && discovering && rows.length === 0
+  readonly property bool isEmpty: !isError && !isDisabled && !discovering && rows.length === 0
 
   property bool scanned: false
-  property var pendingPairs: []
-  property var failedPairs: []
+  property var pendingOps: []
+  property var failedOps: []
 
   panelId: "bluetooth"
   title: qsTr("Bluetooth")
@@ -26,7 +31,7 @@ Panel {
 
   trailing: Toggle {
     checked: root.radioOn
-    enabled: root.adapter !== null
+    enabled: root.adapter !== null && !root.blocked
     Accessible.name: qsTr("Bluetooth")
     onToggled: {
       if (root.adapter) {
@@ -37,50 +42,100 @@ Panel {
 
   function clearRowFailure(name: string): void {
     const kept = [];
-    for (let i = 0; i < failedPairs.length; i++) {
-      if (failedPairs[i] !== name) {
-        kept.push(failedPairs[i]);
+    for (let i = 0; i < failedOps.length; i++) {
+      if (failedOps[i].name !== name) {
+        kept.push(failedOps[i]);
       }
     }
-    failedPairs = kept;
+    if (kept.length !== failedOps.length) {
+      failedOps = kept;
+    }
   }
 
-  function checkPairs(): void {
+  function rowFailure(name: string): string {
+    for (let i = 0; i < failedOps.length; i++) {
+      if (failedOps[i].name === name) {
+        return failedOps[i].kind;
+      }
+    }
+    return "";
+  }
+
+  function mappedFor(raw: var): var {
+    const list = BluetoothState.mappedDevices;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].device === raw) {
+        return list[i];
+      }
+    }
+    return null;
+  }
+
+  function failOp(entry: var): void {
+    if (entry.kind === "pair" && entry.device) {
+      entry.device.cancelPair();
+    }
+    if (rowFailure(entry.name) === "") {
+      failedOps = failedOps.concat([{ name: entry.name, kind: entry.kind }]);
+    }
+  }
+
+  function checkOps(): void {
     const now = Date.now();
     const kept = [];
-    let changed = false;
-    for (let i = 0; i < pendingPairs.length; i++) {
-      const entry = pendingPairs[i];
-      const raw = entry.device;
-      if (!raw) {
-        changed = true;
+    for (let i = 0; i < pendingOps.length; i++) {
+      const entry = pendingOps[i];
+      const mapped = entry.device ? mappedFor(entry.device) : null;
+      if (!mapped) {
         continue;
       }
-      if (raw.paired === true) {
-        clearRowFailure(entry.name);
-        changed = true;
-        continue;
-      }
-      if (raw.pairing !== true || now - entry.since > 30000) {
-        raw.cancelPair();
-        let known = false;
-        for (let j = 0; j < failedPairs.length; j++) {
-          if (failedPairs[j] === entry.name) {
-            known = true;
-            break;
-          }
+      const elapsed = now - entry.since;
+      if (entry.kind === "pair") {
+        if (mapped.paired === true) {
+          clearRowFailure(entry.name);
+          continue;
         }
-        if (!known) {
-          failedPairs = failedPairs.concat([entry.name]);
+        if ((mapped.pairing !== true && elapsed > 2000) || elapsed > 30000) {
+          failOp(entry);
+          continue;
         }
-        changed = true;
-        continue;
+        kept.push(entry);
+      } else if (entry.kind === "connect") {
+        if (mapped.connected === true) {
+          clearRowFailure(entry.name);
+          continue;
+        }
+        if ((mapped.state !== "Connecting" && mapped.state !== "Connected" && elapsed > 2000) || elapsed > 15000) {
+          failOp(entry);
+          continue;
+        }
+        kept.push(entry);
+      } else if (entry.kind === "disconnect") {
+        if (mapped.connected !== true) {
+          clearRowFailure(entry.name);
+          continue;
+        }
+        if (elapsed > 15000) {
+          failOp(entry);
+          continue;
+        }
+        kept.push(entry);
       }
-      kept.push(entry);
     }
-    if (changed || kept.length !== pendingPairs.length) {
-      pendingPairs = kept;
+    if (kept.length !== pendingOps.length) {
+      pendingOps = kept;
     }
+  }
+
+  function startScan(): void {
+    if (!root.adapter) {
+      return;
+    }
+    root.adapter.discovering = true;
+    root.scanned = true;
+    root._scanLogged = true;
+    console.log("noir-shell: bluetooth scan start");
+    scanTimer.restart();
   }
 
   function stopScan(reason: string): void {
@@ -99,7 +154,7 @@ Panel {
   Connections {
     target: BluetoothState
     function onDevicesChanged(): void {
-      root.checkPairs();
+      root.checkOps();
     }
   }
 
@@ -114,8 +169,8 @@ Panel {
       scanned = false;
     } else {
       stopScan("closed");
-      pendingPairs = [];
-      failedPairs = [];
+      pendingOps = [];
+      failedOps = [];
     }
   }
 
@@ -128,43 +183,149 @@ Panel {
   }
 
   Timer {
-    id: pairWatch
+    id: opsWatch
 
     interval: 1000
     repeat: true
-    running: root.open && root.pendingPairs.length > 0
-    onTriggered: root.checkPairs()
+    running: root.open && root.pendingOps.length > 0
+    onTriggered: root.checkOps()
   }
 
   component StateCard: Rectangle {
     id: card
 
+    property string iconName: ""
+    property color iconTint: Theme.mutedForeground
     property string message: ""
+    property string actionLabel: ""
+    property bool actionEnabled: true
+    signal actionTriggered
 
     Layout.fillWidth: true
-    implicitHeight: stateLabel.implicitHeight + 32
+    implicitHeight: stateColumn.implicitHeight + 24
     radius: 12
     color: Theme.elevated
     border.width: 1
     border.color: Theme.border
 
-    Text {
-      id: stateLabel
+    ColumnLayout {
+      id: stateColumn
 
-      anchors.centerIn: parent
-      width: parent.width - 32
-      horizontalAlignment: Text.AlignHCenter
-      wrapMode: Text.WordWrap
-      color: Theme.mutedForeground
-      font.family: "Inter"
-      font.pixelSize: 13
-      text: card.message
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: parent.top
+      anchors.margins: 12
+      spacing: 12
+
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+
+        Icon {
+          visible: card.iconName !== ""
+          Layout.alignment: Qt.AlignVCenter
+          name: card.iconName
+          tint: card.iconTint
+        }
+
+        Text {
+          Layout.fillWidth: true
+          Layout.alignment: Qt.AlignVCenter
+          color: Theme.foreground
+          font.family: "Inter"
+          font.pixelSize: 13
+          wrapMode: Text.WordWrap
+          text: card.message
+        }
+      }
+
+      Controls.AbstractButton {
+        id: stateButton
+
+        visible: card.actionLabel !== ""
+        enabled: card.actionEnabled
+        implicitWidth: stateButtonRow.implicitWidth + 24
+        implicitHeight: 32
+        hoverEnabled: true
+        opacity: card.actionEnabled ? 1 : 0.5
+        Accessible.role: Accessible.Button
+        Accessible.name: card.actionLabel
+        onClicked: card.actionTriggered()
+
+        HoverHandler {
+          cursorShape: Qt.PointingHandCursor
+        }
+
+        Keys.onPressed: event => {
+          if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            clicked();
+            event.accepted = true;
+          }
+        }
+
+        contentItem: RowLayout {
+          id: stateButtonRow
+
+          spacing: 6
+
+          Text {
+            color: Theme.foreground
+            font.family: "Inter"
+            font.pixelSize: 13
+            text: card.actionLabel
+            verticalAlignment: Text.AlignVCenter
+          }
+        }
+
+        background: Rectangle {
+          radius: height / 2
+          color: stateButton.down ? Theme.neutral : stateButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
+          border.width: stateButton.visualFocus ? 2 : 1
+          border.color: stateButton.visualFocus ? Theme.primary : Theme.border
+        }
+      }
     }
   }
 
   ColumnLayout {
     width: root.contentWidth
     spacing: 8
+
+    StateCard {
+      visible: root.isError
+      iconName: "circle-alert"
+      iconTint: Theme.destructive
+      message: qsTr("Bluetooth service unreachable")
+      actionLabel: qsTr("Retry Bluetooth service")
+      onActionTriggered: BluetoothState.retry()
+    }
+
+    StateCard {
+      visible: root.isLoading
+      iconName: "refresh-cw"
+      message: qsTr("Scanning for devices...")
+    }
+
+    StateCard {
+      visible: root.isEmpty
+      iconName: "bluetooth"
+      message: qsTr("No devices found")
+      actionLabel: qsTr("Scan for devices")
+      onActionTriggered: root.startScan()
+    }
+
+    StateCard {
+      visible: root.isDisabled
+      iconName: "bluetooth"
+      message: root.blocked ? qsTr("Bluetooth radio is blocked") : qsTr("Bluetooth is off")
+      actionLabel: qsTr("Enable Bluetooth")
+      actionEnabled: !root.blocked && root.adapter !== null
+      onActionTriggered: {
+        if (root.adapter) {
+          root.adapter.enabled = true;
+        }
+      }
+    }
 
     RowLayout {
       visible: root.radioOn
@@ -210,11 +371,7 @@ Panel {
           if (root.adapter.discovering) {
             root.stopScan("user");
           } else {
-            root.adapter.discovering = true;
-            root.scanned = true;
-            root._scanLogged = true;
-            console.log("noir-shell: bluetooth scan start");
-            scanTimer.restart();
+            root.startScan();
           }
         }
 
@@ -257,11 +414,6 @@ Panel {
       }
     }
 
-    StateCard {
-      visible: root.radioOn && root.discovering && root.rows.length === 0
-      message: qsTr("Scanning for devices...")
-    }
-
     Repeater {
       model: root.rows
 
@@ -277,17 +429,13 @@ Panel {
         readonly property string busyAction: modelData.state === "Connecting" ? "connect" : modelData.state === "Disconnecting" ? "disconnect" : modelData.pairing === true ? "pair" : ""
         readonly property string shownAction: busy ? busyAction : action
         readonly property bool hasAction: shownAction === "connect" || shownAction === "disconnect" || shownAction === "pair"
-        readonly property bool failed: {
+        readonly property string failure: {
           if (busy || modelData.connected === true || modelData.paired === true) {
-            return false;
+            return "";
           }
-          for (let i = 0; i < failedPairs.length; i++) {
-            if (failedPairs[i] === rowName) {
-              return true;
-            }
-          }
-          return false;
+          return rowFailure(rowName);
         }
+        readonly property string failureText: failure === "pair" ? qsTr("Pairing failed") : failure === "connect" ? qsTr("Connection failed") : failure === "disconnect" ? qsTr("Disconnection failed") : ""
 
         Layout.fillWidth: true
         spacing: 12
@@ -336,11 +484,11 @@ Panel {
 
           Text {
             Layout.fillWidth: true
-            color: deviceRow.failed ? Theme.destructive : Theme.mutedForeground
+            color: deviceRow.failure !== "" ? Theme.destructive : Theme.mutedForeground
             font.family: "Inter"
             font.pixelSize: 12
             elide: Text.ElideRight
-            text: deviceRow.failed ? qsTr("Pairing failed") : BluetoothLogic.statusText(modelData)
+            text: deviceRow.failure !== "" ? deviceRow.failureText : BluetoothLogic.statusText(modelData)
           }
         }
 
@@ -360,13 +508,15 @@ Panel {
             if (deviceRow.shownAction === "disconnect") {
               console.log("noir-shell: bluetooth disconnect " + deviceRow.rowName);
               modelData.device.disconnect();
+              root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "disconnect", since: Date.now() }]);
             } else if (deviceRow.shownAction === "connect") {
               console.log("noir-shell: bluetooth connect " + deviceRow.rowName);
               modelData.device.connect();
+              root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "connect", since: Date.now() }]);
             } else if (deviceRow.shownAction === "pair") {
               console.log("noir-shell: bluetooth pair " + deviceRow.rowName);
               modelData.device.pair();
-              root.pendingPairs = root.pendingPairs.concat([{ device: modelData.device, name: deviceRow.rowName, since: Date.now() }]);
+              root.pendingOps = root.pendingOps.concat([{ device: modelData.device, name: deviceRow.rowName, kind: "pair", since: Date.now() }]);
             }
           }
 
@@ -402,6 +552,60 @@ Panel {
             border.color: actionButton.visualFocus ? Theme.primary : Theme.border
           }
         }
+      }
+    }
+
+    Controls.AbstractButton {
+      id: settingsButton
+
+      visible: !root.isError
+      leftPadding: 12
+      rightPadding: 12
+      topPadding: 0
+      bottomPadding: 0
+      implicitWidth: implicitContentWidth + leftPadding + rightPadding
+      implicitHeight: 32
+      hoverEnabled: true
+      Accessible.role: Accessible.Button
+      Accessible.name: qsTr("Bluetooth settings")
+      onClicked: {
+        BluetoothState.openSettings();
+        root.open = false;
+      }
+
+      HoverHandler {
+        cursorShape: Qt.PointingHandCursor
+      }
+
+      Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+          clicked();
+          event.accepted = true;
+        }
+      }
+
+      contentItem: RowLayout {
+        spacing: 8
+
+        Icon {
+          name: "settings"
+          tint: Theme.foreground
+        }
+
+        Text {
+          color: Theme.foreground
+          font.family: "Inter"
+          font.pixelSize: 13
+          text: qsTr("Bluetooth settings")
+          verticalAlignment: Text.AlignVCenter
+        }
+      }
+
+      background: Rectangle {
+        radius: height / 2
+        color: settingsButton.down ? Theme.neutral : settingsButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
+        border.width: settingsButton.visualFocus ? 2 : 1
+        border.color: settingsButton.visualFocus ? Theme.primary : Theme.border
       }
     }
   }

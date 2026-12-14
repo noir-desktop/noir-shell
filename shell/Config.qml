@@ -19,6 +19,7 @@ Singleton {
   readonly property bool barBlur: settings.blur
   readonly property list<string> launcherCommand: settings.launcherCommand
   readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand
+  readonly property list<string> bluetoothSettingsCommand: settings.bluetoothSettingsCommand
   readonly property var sessionCommands: settings.sessionCommands
 
   FileView {

@@ -234,6 +234,45 @@ TestCase {
     }
   }
 
+  function test_bluetooth_settings_command_defaults() {
+    for (const input of [undefined, "", "{}", '{"bluetooth":{}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.bluetoothSettingsCommand, ["blueman-manager"]);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_bluetooth_settings_command_custom() {
+    const result = ConfigModule.parseConfig('{"bluetooth":{"settings_command":["blueman-manager","--x"]}}');
+    compare(result.bluetoothSettingsCommand, ["blueman-manager", "--x"]);
+    verify(result.valid);
+  }
+
+  function test_bluetooth_settings_command_invalid_falls_back() {
+    for (const command of ['"blueman-manager"', "[]", '["ok", 3]', '["ok", ""]', '"x"']) {
+      const text = command === '"x"'
+        ? '{"bluetooth":"x","bar":{"height":48}}'
+        : '{"bluetooth":{"settings_command":' + command + '},"bar":{"height":48}}';
+      const result = ConfigModule.parseConfig(text);
+      compare(result.bluetoothSettingsCommand, ["blueman-manager"]);
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+  }
+
+  function test_bluetooth_settings_command_early_returns_carry_default() {
+    for (const input of ["not json", "[]", "null"]) {
+      compare(ConfigModule.parseConfig(input).bluetoothSettingsCommand, ["blueman-manager"]);
+    }
+  }
+
+  function test_bluetooth_settings_command_non_object_key_is_invalid() {
+    const result = ConfigModule.parseConfig('{"bluetooth":[],"bar":{"height":48}}');
+    compare(result.bluetoothSettingsCommand, ["blueman-manager"]);
+    compare(result.height, 48);
+    verify(!result.valid);
+  }
+
   function test_session_commands_defaults() {
     for (const input of [undefined, "", "{}", '{"session":{}}', '{"session":{"commands":{}}}']) {
       const result = ConfigModule.parseConfig(input);
