@@ -89,6 +89,17 @@ TestCase {
     compare(Usage.parseMuseUsage({ allowance: { window: { usedPercent: 101, resetsAtMs: 1 }, weekly: { usedPercent: 0, resetsAtMs: 0 } } }, now).error, "parse");
   }
 
+  function test_agy_backoff_and_cli_outcomes() {
+    compare(Usage.agyBackoffOk(now, 0), true);
+    compare(Usage.agyBackoffOk(now, null), true);
+    compare(Usage.agyBackoffOk(now, now + 1), false);
+    compare(Usage.agyBackoffOk(now, now), true);
+    compare(Usage.cliOutcome("agy", 0, "garbled", now).kind, "parse");
+    compare(Usage.cliOutcome("agy", 0, '{"status":"FAILURE"}', now).kind, "login");
+    compare(Usage.cliOutcome("muse", 1, "", now).kind, "login");
+    compare(Usage.cliOutcome("muse", 0, '{"allowance":{}}', now).kind, "parse");
+  }
+
   function test_provider_selection() {
     compare(Usage.nextProvider(["claude", "muse"], "claude", -1), "muse");
     compare(Usage.nextProvider(["claude", "muse"], "muse", 1), "claude");

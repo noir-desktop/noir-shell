@@ -576,3 +576,24 @@ function decodeJson(text) {
     return null;
   }
 }
+
+function agyBackoffOk(nowMs, nextAllowedMs) {
+  return nextAllowedMs === null || nowMs >= nextAllowedMs;
+}
+
+function cliOutcome(provider, exitCode, text, nowMs) {
+  if (exitCode !== 0 || !text.trim()) {
+    return { kind: "login", snapshot: null };
+  }
+  var data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    return { kind: "parse", snapshot: null };
+  }
+  var parsed = provider === "agy" ? parseAgyQuota(data, nowMs) : parseMuseUsage(data, nowMs);
+  if (parsed.ok) {
+    return { kind: "ok", snapshot: parsed.snapshot };
+  }
+  return { kind: parsed.error === "parse" ? "parse" : "login", snapshot: null };
+}

@@ -17,6 +17,7 @@ Singleton {
     readonly property double fetchedAtMs: snapshot ? snapshot.fetchedAt : 0
     property bool busy: false
     property string outcome: ""
+    property double nextAllowedMs: 0
   }
 
   property Provider claude: Provider {
@@ -28,12 +29,23 @@ Singleton {
     onEnabledChanged: if (enabled) root.fetchCodex()
   }
 
-  readonly property var providers: ({ claude: claude, codex: codex })
+  property Provider agy: Provider {
+    providerId: "agy"
+    enabled: Config.aiUsageShowAgy
+    onEnabledChanged: if (enabled) root.fetchCli(agy)
+  }
+  property Provider muse: Provider {
+    providerId: "muse"
+    enabled: Config.aiUsageShowMuse
+    onEnabledChanged: if (enabled) root.fetchCli(muse)
+  }
+
+  readonly property var providers: ({ claude: claude, codex: codex, agy: agy, muse: muse })
   readonly property string state: claude.state
   readonly property var snapshot: claude.snapshot
   readonly property string plan: claude.plan
   readonly property double fetchedAtMs: claude.fetchedAtMs
-  readonly property bool busy: claude.busy || (codex.enabled && codex.busy)
+  readonly property bool busy: Object.values(providers).some(provider => provider.enabled && provider.busy)
   property double nowMs: Date.now()
   property bool started: false
 
@@ -50,6 +62,8 @@ Singleton {
   function refresh(): void {
     fetchClaude();
     fetchCodex();
+    fetchCli(agy);
+    fetchCli(muse);
   }
 
   function fetchClaude(): void {
@@ -62,9 +76,10 @@ Singleton {
       applyOutcome(claude, token.error === "claude-expired" ? "expired" : "login", null);
       return;
     }
+    const planName = token.plan;
     runFetch(claude, "https://api.anthropic.com/api/oauth/usage",
       UsageLogic.buildCurlConfig(token.token, Config.aiUsageClaudeUserAgent),
-      (data, now) => UsageLogic.parseClaudeUsage(data, token.plan, now));
+      (data, now) => UsageLogic.parseClaudeUsage(data, planName, now));
   }
 
   function fetchCodex(): void {
@@ -98,10 +113,31 @@ Singleton {
     child.running = true;
   }
 
+  function fetchCli(provider: Provider): void {
+    if (!started || !provider.enabled || provider.busy || !UsageLogic.agyBackoffOk(Date.now(), provider.nextAllowedMs)) {
+      return;
+    }
+    const args = provider === agy ? ["agy", "-p", "/quota", "--output-format", "json"] : ["muse", "usage", "--json"];
+    const child = cliFetcher.createObject(root, { source: provider, command: args });
+    provider.busy = true;
+    child.running = true;
+  }
+
+  function finishCli(provider: Provider, outcome: string, snapshot: var): void {
+    provider.busy = false;
+    if (provider === agy) {
+      provider.nextAllowedMs = outcome === "ok" ? 0 : Date.now() + 300000;
+    }
+    if (!provider.enabled) {
+      return;
+    }
+    applyOutcome(provider, outcome, snapshot);
+  }
+
   function applyOutcome(provider: Provider, outcome: string, result: var): void {
     const id = provider.providerId;
     const next = UsageLogic.nextState(provider.state, {
-      kind: outcome, hasSnapshot: provider.snapshot !== null
+      kind: outcome === "timeout" ? "offline" : outcome, hasSnapshot: provider.snapshot !== null
     });
     nowMs = Date.now();
     provider.outcome = outcome;
@@ -110,13 +146,15 @@ Singleton {
     } else if (!next.keepSnapshot) {
       provider.snapshot = null;
     }
-    provider.state = next.state;
+    provider.state = outcome === "not-installed" ? "not-installed" : next.state;
     const prefix = "noir-shell: ai-usage " + id + " ";
     if (outcome === "ok") {
       const percent = Math.round(UsageLogic.primaryWindow(result).percent);
       console.log(prefix + (id === "claude" ? "ok session=" : "ok primary=") + percent);
+    } else if (outcome === "parse" && (provider === agy || provider === muse)) {
+      console.log(prefix + "parse-error");
     } else {
-      console.log(prefix + next.state);
+      console.log(prefix + (outcome === "timeout" ? "timeout" : provider.state));
     }
   }
 
@@ -169,4 +207,53 @@ Singleton {
 
     UsageFetcher {}
   }
+  Component {
+    id: cliFetcher
+
+    Process {
+      id: child
+
+      required property Provider source
+      property bool didStart: false
+      property bool timedOut: false
+
+      stdout: StdioCollector {
+        id: cliOutput
+      }
+
+      property Timer deadline: Timer {
+
+        interval: 30000
+        onTriggered: {
+          child.timedOut = true;
+          child.signal(9);
+        }
+      }
+
+      onStarted: {
+        didStart = true;
+        deadline.start();
+      }
+
+      // A failed exec emits runningChanged(false), but neither started nor exited.
+      onRunningChanged: {
+        if (!running && !didStart) {
+          root.finishCli(source, "not-installed", null);
+          destroy();
+        }
+      }
+
+      onExited: exitCode => {
+        deadline.stop();
+        if (timedOut) {
+          root.finishCli(source, "timeout", null);
+        } else {
+          const result = UsageLogic.cliOutcome(source.providerId, exitCode, cliOutput.text, Date.now());
+          root.finishCli(source, result.kind, result.snapshot);
+        }
+        destroy();
+      }
+    }
+  }
+
 }
