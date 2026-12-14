@@ -925,6 +925,8 @@ Panel {
         Accessible.name: qsTr("Open news")
 
         contentItem: Text {
+          horizontalAlignment: Text.AlignHCenter
+          verticalAlignment: Text.AlignVCenter
           color: Theme.foreground
           font.family: "Inter"
           font.pixelSize: 12
@@ -984,6 +986,8 @@ Panel {
       Accessible.name: qsTr("Dismiss")
 
       contentItem: Text {
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
         color: Theme.mutedForeground
         font.family: "Inter"
         font.pixelSize: 14
