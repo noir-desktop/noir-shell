@@ -14,6 +14,13 @@ ShellRoot {
     Bar {}
   }
 
+  Component {
+    id: themePageComponent
+
+    ThemePage {
+    }
+  }
+
   // Component.onCompleted is unavailable on ShellRoot itself in
   // Quickshell 0.3.2, so a child object performs the startup log.
   QtObject {
@@ -28,6 +35,7 @@ ShellRoot {
       Metrics.start();
       AiUsage.start();
       Weather.start();
+      SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
     }
   }
 }

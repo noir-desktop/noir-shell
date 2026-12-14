@@ -37,6 +37,8 @@ Singleton {
   readonly property string nightLightSunrise: settings.nightLightSunrise
   readonly property string nightLightSunset: settings.nightLightSunset
 
+  signal saveFailed()
+
   FileView {
     id: source
     path: root.configDir + "/config.json"
@@ -44,6 +46,27 @@ Singleton {
     watchChanges: true
     onFileChanged: reload()
     printErrors: false
+    onSaved: {
+      console.log("noir-shell: config saved");
+      reload();
+    }
+    onSaveFailed: {
+      console.warn("noir-shell: config save failed");
+      root.saveFailed();
+    }
+  }
+
+  // Writes one key to the config file without touching the other keys.
+  // Never overwrites a file that holds invalid JSON: ok is false, the file
+  // is left alone and saveFailed is emitted.
+  function setKey(path: var, value: var): void {
+    const result = ConfigLogic.setConfigValue(source.text(), path, value);
+    if (!result.ok) {
+      console.warn("noir-shell: config save failed");
+      root.saveFailed();
+      return;
+    }
+    source.setText(result.text);
   }
 
   function loadConfig(): var {
