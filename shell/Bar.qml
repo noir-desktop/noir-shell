@@ -12,6 +12,9 @@ import "lib/brightness.js" as BrightnessLogic
 import "lib/media.js" as MediaLogic
 import "lib/notifications.js" as NotificationsLogic
 import "lib/placement.js" as Placement
+import "lib/tooltip.js" as TooltipLogic
+import "lib/updates.js" as UpdatesLogic
+import "lib/usage.js" as UsageLogic
 import "ui" as Ui
 
 // Edge bar for one screen. It reserves its thickness through the layer-shell
@@ -25,6 +28,139 @@ PanelWindow {
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
+  readonly property var tooltipTargets: [
+    { item: launcherItem, key: "launcher" },
+    { item: mediaItem, key: "media" },
+    { item: aiItem, key: "ai" },
+    { item: metricsItem, key: "metrics" },
+    { item: updatesItem, key: "updates" },
+    { item: brightnessItem, key: "brightness" },
+    { item: wifiItem, key: "wifi" },
+    { item: bluetoothItem, key: "bluetooth" },
+    { item: audioItem, key: "audio" },
+    { item: clockItem, key: "clock" },
+    { item: notificationItem, key: "notifications" },
+    { item: sessionItem, key: "session" }
+  ]
+
+  function tooltipModel(key: string): var {
+    switch (key) {
+    case "launcher":
+      return TooltipLogic.launcherRows();
+    case "media":
+      return TooltipLogic.mediaRows({
+        available: Media.available,
+        title: Media.title,
+        artist: Media.artist,
+        identity: Media.identity,
+        state: Media.state
+      });
+    case "ai": {
+      const p = aiItem.primary;
+      let sessionText = "";
+      if (p) {
+        sessionText = Math.round(p.percent) + "%";
+        if (p.endMs !== null && p.endMs !== undefined) {
+          sessionText += " · resets in " + UsageLogic.spokenCountdown(p.endMs - AiUsage.nowMs);
+        }
+      }
+      const w = aiItem.projected && aiItem.projected.windows && aiItem.projected.windows.length > 1
+        ? aiItem.projected.windows[1] : null;
+      let weeklyText = "";
+      if (w) {
+        weeklyText = Math.round(w.percent) + "%";
+        if (w.endMs !== null && w.endMs !== undefined) {
+          weeklyText += " · resets in " + UsageLogic.spokenCountdown(w.endMs - AiUsage.nowMs);
+        }
+      }
+      return TooltipLogic.aiRows({
+        provider: aiItem.shortName,
+        plan: aiItem.provider ? aiItem.provider.plan : "",
+        sessionText: sessionText,
+        weeklyText: weeklyText
+      });
+    }
+    case "metrics":
+      return TooltipLogic.metricsRows({
+        cpuPercent: Metrics.cpu,
+        tempText: Metrics.temperature !== null ? Metrics.temperature + "°C" : "",
+        memText: Metrics.memory !== null
+          ? MetricsLogic.formatBytes(Metrics.memory.used) + " (" + Metrics.memory.percent + "%)" : "",
+        diskText: Metrics.disk !== null ? Metrics.disk.percent + "% used" : "",
+        downText: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) : "",
+        upText: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.up) : ""
+      });
+    case "updates": {
+      const pkgs = Updates.packages || [];
+      let pacman = 0;
+      let aur = 0;
+      let flatpak = 0;
+      for (let i = 0; i < pkgs.length; i++) {
+        if (pkgs[i].source === "pacman") pacman++;
+        else if (pkgs[i].source === "aur") aur++;
+        else if (pkgs[i].source === "flatpak") flatpak++;
+      }
+      return TooltipLogic.updatesRows({
+        status: Updates.status,
+        pending: Updates.dismissed ? 0 : pkgs.length,
+        pacman: pacman,
+        aur: aur,
+        flatpak: flatpak,
+        checkedText: Updates.checkedMs > 0 ? UpdatesLogic.clockText(Updates.checkedMs) : "",
+        newsUnread: Updates.news !== null
+      });
+    }
+    case "brightness":
+      return TooltipLogic.brightnessRows({
+        percent: Brightness.headerPercent,
+        nightLight: Brightness.nightLightOn
+      });
+    case "wifi":
+      return TooltipLogic.wifiRows({
+        state: WifiState.state,
+        ssid: WifiState.connectedNetwork ? WifiState.connectedNetwork.ssid : "",
+        strength: WifiState.strength,
+        count: WifiState.networks ? WifiState.networks.length : 0
+      });
+    case "bluetooth": {
+      const connected = (BluetoothState.devices || [])
+        .filter(d => d.connected)
+        .map(d => d.name || d.address);
+      return TooltipLogic.bluetoothRows({
+        state: BluetoothState.state,
+        connectedNames: connected
+      });
+    }
+    case "audio":
+      return TooltipLogic.audioRows({
+        volumePercent: Audio.volumePercent,
+        muted: Audio.muted,
+        sinkName: Audio.sinkName,
+        micPercent: Audio.sourceVolumePercent,
+        micMuted: Audio.sourceMuted
+      });
+    case "clock": {
+      let weatherText = "";
+      if (Weather.state === "ready" && Weather.data && Weather.data.current) {
+        weatherText = Math.round(Weather.data.current.temp) + "° " + (Weather.data.current.condition || "");
+      }
+      return TooltipLogic.clockRows({
+        dateText: clockItem.clockDate,
+        timeText: clockItem.clockTime,
+        weatherText: weatherText
+      });
+    }
+    case "notifications":
+      return TooltipLogic.notificationRows({
+        unseen: Notifications.unseen,
+        dnd: Notifications.dnd
+      });
+    case "session":
+      return TooltipLogic.sessionRows();
+    default:
+      return null;
+    }
+  }
 
   screen: modelData
   anchors {
@@ -953,6 +1089,35 @@ PanelWindow {
     id: sessionMenu
     barEdge: bar.edge
     trigger: sessionItem
+  }
+
+  BarTooltip {
+    id: barTooltip
+
+    barEdge: bar.edge
+    model: bar.tooltipModel(barTooltip.currentKey)
+  }
+
+  Repeater {
+    model: bar.tooltipTargets
+
+    Item {
+      required property var modelData
+
+      Connections {
+        target: modelData.item
+        function onHoveredChanged() {
+          if (modelData.item.hovered) {
+            barTooltip.requestShow(modelData.item, modelData.key);
+          } else {
+            barTooltip.scheduleHide(modelData.item);
+          }
+        }
+        function onClicked() {
+          barTooltip.hideNow();
+        }
+      }
+    }
   }
 
   TapHandler {
