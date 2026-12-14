@@ -173,3 +173,24 @@ function barIconName(state) {
   }
   return "bluetooth-off";
 }
+
+function groupDevices(devices) {
+  var groups = { connected: [], paired: [], available: [] };
+  if (!Array.isArray(devices)) {
+    return groups;
+  }
+  for (var i = 0; i < devices.length; i++) {
+    var device = devices[i];
+    if (!device) {
+      continue;
+    }
+    if (device.connected === true) {
+      groups.connected.push(device);
+    } else if (device.paired === true) {
+      groups.paired.push(device);
+    } else {
+      groups.available.push(device);
+    }
+  }
+  return groups;
+}

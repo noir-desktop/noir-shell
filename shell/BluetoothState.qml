@@ -36,7 +36,7 @@ Singleton {
       }
       out.push({
         device: device,
-        deviceName: device.deviceName || "",
+        deviceName: device.name || device.deviceName || "",
         icon: device.icon || "",
         connected: device.connected,
         paired: device.paired,

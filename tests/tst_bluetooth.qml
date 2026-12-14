@@ -101,4 +101,26 @@ TestCase {
     compare(BluetoothLogic.barIconName("connected"), "bluetooth-connected");
     compare(BluetoothLogic.barIconName("on"), "bluetooth");
   }
+
+  function test_group_devices() {
+    var empty = BluetoothLogic.groupDevices("nope");
+    compare(empty.connected.length, 0);
+    compare(empty.paired.length, 0);
+    compare(empty.available.length, 0);
+
+    var devices = [
+      { deviceName: "Mouse", connected: true, paired: true },
+      { deviceName: "Keyboard", connected: false, paired: true },
+      { deviceName: "Headphones", connected: true, paired: true },
+      { deviceName: "Speaker", connected: false, paired: false }
+    ];
+    var grouped = BluetoothLogic.groupDevices(devices);
+    compare(grouped.connected.length, 2);
+    compare(grouped.connected[0].deviceName, "Mouse");
+    compare(grouped.connected[1].deviceName, "Headphones");
+    compare(grouped.paired.length, 1);
+    compare(grouped.paired[0].deviceName, "Keyboard");
+    compare(grouped.available.length, 1);
+    compare(grouped.available[0].deviceName, "Speaker");
+  }
 }
