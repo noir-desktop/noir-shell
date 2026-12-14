@@ -14,23 +14,43 @@ Panel {
   contentWidth: 404
 
   readonly property var groups: Logic.groupByApp(Notifications.entries)
-  property var expanded: ({})
+  readonly property var groupKeys: groups.map(group => group.appName)
+  readonly property int animationMs: Motion.duration(Motion.blendMs, "panel")
+  readonly property bool showingGroups: groupModel.count > 0 || emptyTransition.running
+  property var expanded: Object.create(null)
+  property real lastListHeight: 0
+
+  onGroupKeysChanged: Qt.callLater(syncGroups)
+  Component.onCompleted: syncGroups()
+
+  function syncGroups(): void {
+    if (groupKeys.length === 0 && groupModel.count > 0 && animationMs > 0 && open) {
+      lastListHeight = listFlickable.height;
+      emptyTransition.restart();
+    } else if (groupKeys.length > 0) {
+      emptyTransition.stop();
+    }
+    Logic.syncModel(groupModel, groupKeys);
+  }
 
   onOpenChanged: {
     if (open) {
+      Notifications.openPanel = root;
       Notifications.markSeen();
       if (groups.length > 0) {
-        const initial = {};
+        const initial = Object.create(null);
         initial[groups[0].appName] = true;
         expanded = initial;
       } else {
-        expanded = ({});
+        expanded = Object.create(null);
       }
+    } else if (Notifications.openPanel === root) {
+      Notifications.openPanel = null;
     }
   }
 
   function toggleGroup(appName: string): void {
-    const next = Object.assign({}, root.expanded);
+    const next = Object.assign(Object.create(null), root.expanded);
     next[appName] = !next[appName];
     root.expanded = next;
   }
@@ -38,6 +58,11 @@ Panel {
   SystemClock {
     id: minuteClock
     precision: SystemClock.Minutes
+  }
+
+  Timer {
+    id: emptyTransition
+    interval: root.animationMs
   }
 
   trailing: Rectangle {
@@ -57,6 +82,16 @@ Panel {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Clear all")
+    Accessible.onPressAction: {
+      if (enabled) {
+        Notifications.clearAll();
+      }
+    }
+    Keys.onEnterPressed: {
+      if (enabled) {
+        Notifications.clearAll();
+      }
+    }
 
     Keys.onReturnPressed: event => {
       if (enabled) {
@@ -150,7 +185,7 @@ Panel {
     Item {
       Layout.fillWidth: true
       implicitHeight: 160
-      visible: Notifications.entries.length === 0
+      visible: !root.showingGroups
 
       Column {
         anchors.centerIn: parent
@@ -181,38 +216,45 @@ Panel {
       }
     }
 
-    Flickable {
+    ListModel { id: groupModel }
+
+    ListView {
       id: listFlickable
 
       Layout.fillWidth: true
-      Layout.preferredHeight: Math.min(contentHeight, 520 - dndRow.height - 8)
-      visible: Notifications.entries.length > 0
+      Layout.preferredHeight: emptyTransition.running ? root.lastListHeight
+        : Math.min(contentHeight, 520 - dndRow.height - 8)
+      visible: root.showingGroups
       clip: true
       boundsBehavior: Flickable.StopAtBounds
-      contentWidth: width
-      contentHeight: groupsColumn.implicitHeight
+      spacing: 8
+      model: groupModel
 
-      Column {
-        id: groupsColumn
+      displaced: Transition {
+        NumberAnimation { property: "y"; duration: root.animationMs; easing.type: Easing.OutCubic }
+      }
+      remove: Transition {
+        NumberAnimation { property: "opacity"; to: 0; duration: root.animationMs }
+      }
+
+      delegate: NotificationGroup {
+        required property string entryKey
+        required property int index
+        readonly property var liveGroup: root.groups.find(item => item.appName === entryKey)
 
         width: listFlickable.width
-        spacing: 8
-
-        Repeater {
-          model: root.groups
-
-          delegate: NotificationGroup {
-            required property var modelData
-            required property int index
-
-            width: groupsColumn.width
-            group: modelData
-            isFirstGroup: index === 0
-            isExpanded: !!root.expanded[modelData.appName]
-            nowMs: minuteClock.date.getTime()
-            onToggled: root.toggleGroup(modelData.appName)
+        group: null
+        groupActive: !!liveGroup
+        isFirstGroup: index === 0
+        isExpanded: !!root.expanded[entryKey]
+        nowMs: minuteClock.date.getTime()
+        onToggled: root.toggleGroup(entryKey)
+        onLiveGroupChanged: {
+          if (liveGroup) {
+            group = liveGroup;
           }
         }
+        Component.onCompleted: group = liveGroup
       }
     }
   }

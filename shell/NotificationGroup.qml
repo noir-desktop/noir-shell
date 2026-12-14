@@ -11,6 +11,7 @@ Column {
 
   required property var group
   property bool isFirstGroup: false
+  property bool groupActive: true
   property bool isExpanded: false
   property real nowMs: Date.now()
 
@@ -19,6 +20,15 @@ Column {
   readonly property string firstAppIcon: group && group.entries && group.entries.length > 0
     ? (group.entries[0].appIcon || "")
     : ""
+  readonly property var rowKeys: group ? group.entries.map(entry => entry.id) : []
+  readonly property int animationMs: Motion.duration(Motion.blendMs, "panel")
+
+  onRowKeysChanged: Qt.callLater(syncRows)
+  Component.onCompleted: syncRows()
+
+  function syncRows(): void {
+    Logic.syncModel(rowModel, rowKeys);
+  }
 
   width: parent ? parent.width : 404
   spacing: 0
@@ -32,16 +42,18 @@ Column {
     color: headerHover.hovered ? Theme.elevated : Theme.surface
     border.width: activeFocus ? 1 : 0
     border.color: Theme.primary
-    activeFocusOnTab: true
+    activeFocusOnTab: root.groupActive
 
     Accessible.role: Accessible.Button
     Accessible.name: Logic.groupLabel(root.group)
     Accessible.description: root.isExpanded ? qsTr("Expanded") : qsTr("Collapsed")
+    Accessible.onPressAction: root.toggled()
 
     Keys.onReturnPressed: event => {
       root.toggled();
       event.accepted = true;
     }
+    Keys.onEnterPressed: root.toggled()
     Keys.onSpacePressed: event => {
       root.toggled();
       event.accepted = true;
@@ -53,7 +65,10 @@ Column {
     }
 
     TapHandler {
-      onTapped: root.toggled()
+      onTapped: {
+        headerButton.forceActiveFocus();
+        root.toggled();
+      }
     }
 
     RowLayout {
@@ -119,8 +134,8 @@ Column {
     id: rowsContainer
 
     width: root.width
-    clip: true
-    implicitHeight: root.isExpanded ? rowsColumn.implicitHeight : 0
+    clip: !root.isExpanded
+    implicitHeight: root.isExpanded ? rowsColumn.height + 4 : 0
     opacity: root.isExpanded ? 1 : 0
     visible: implicitHeight > 0 || opacity > 0
 
@@ -140,25 +155,41 @@ Column {
       }
     }
 
-    Column {
+    ListModel { id: rowModel }
+
+    ListView {
       id: rowsColumn
 
       width: rowsContainer.width
-      topPadding: 4
+      height: contentHeight
+      y: 4
+      interactive: false
       spacing: 4
+      model: rowModel
 
-      Repeater {
-        model: root.group ? root.group.entries : []
+      displaced: Transition {
+        NumberAnimation { property: "y"; duration: root.animationMs; easing.type: Easing.OutCubic }
+      }
+      remove: Transition {
+        NumberAnimation { property: "opacity"; to: 0; duration: root.animationMs }
+      }
 
-        delegate: NotificationRow {
-          required property var modelData
-          required property int index
+      delegate: NotificationRow {
+        required property int entryKey
+        required property int index
+        readonly property var liveEntry: root.group?.entries.find(item => item.id === entryKey)
 
-          width: rowsColumn.width
-          entry: modelData
-          isFirstRowInFirstGroup: root.isFirstGroup && root.isExpanded && index === 0
-          nowMs: root.nowMs
+        width: rowsColumn.width
+        entry: null
+        rowActive: !!liveEntry && root.isExpanded && root.groupActive
+        isFirstRowInFirstGroup: root.isFirstGroup && root.isExpanded && index === 0
+        nowMs: root.nowMs
+        onLiveEntryChanged: {
+          if (liveEntry) {
+            entry = liveEntry;
+          }
         }
+        Component.onCompleted: entry = liveEntry
       }
     }
   }

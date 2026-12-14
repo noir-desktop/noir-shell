@@ -7,10 +7,11 @@ Item {
   id: root
 
   required property var entry
+  property bool rowActive: true
   property bool isFirstRowInFirstGroup: false
   property real nowMs: Date.now()
 
-  readonly property bool isCritical: entry && entry.urgency === "critical"
+  readonly property bool isCritical: entry?.urgency === "critical"
 
   implicitWidth: parent ? parent.width : 404
   implicitHeight: rowRect.implicitHeight
@@ -48,24 +49,9 @@ Item {
     width: root.width
     implicitHeight: rowLayout.implicitHeight + 16
     radius: 8
-    color: (root.entry && root.entry.hasAction && bodyHover.hovered) ? Theme.elevated : Theme.neutral
+    color: bodyHover.hovered ? Theme.elevated : Theme.neutral
     border.width: 1
     border.color: Theme.border
-
-    HoverHandler {
-      id: bodyHover
-      enabled: root.entry && root.entry.hasAction
-      cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-    }
-
-    TapHandler {
-      enabled: root.entry && root.entry.hasAction
-      onTapped: {
-        if (root.entry && root.entry.hasAction) {
-          Notifications.open(root.entry.id);
-        }
-      }
-    }
 
     RowLayout {
       id: rowLayout
@@ -79,67 +65,83 @@ Item {
       }
       spacing: 8
 
-      Ui.Icon {
-        name: root.isCritical ? "circle-alert" : "check"
-        width: 14
-        height: 14
-        tint: root.isCritical ? Theme.destructive : Theme.mutedForeground
-      }
-
-      ColumnLayout {
+      RowLayout {
         Layout.fillWidth: true
-        spacing: 2
+        spacing: 8
 
-        Text {
-          Layout.fillWidth: true
-          text: root.entry ? root.entry.summary : ""
-          textFormat: Text.PlainText
-          maximumLineCount: 1
-          elide: Text.ElideRight
-          color: Theme.foreground
-          font.pixelSize: 12
-          font.weight: Font.Medium
+        HoverHandler {
+          id: bodyHover
+          enabled: root.rowActive && !!root.entry && root.entry.hasAction
+          cursorShape: Qt.PointingHandCursor
         }
 
-        Text {
+        TapHandler {
+          enabled: bodyHover.enabled
+          onTapped: Notifications.open(root.entry.id)
+        }
+
+        Ui.Icon {
+          name: root.isCritical ? "circle-alert" : "check"
+          width: 14
+          height: 14
+          tint: root.isCritical ? Theme.destructive : Theme.mutedForeground
+        }
+
+        ColumnLayout {
           Layout.fillWidth: true
-          text: root.entry ? Logic.relativeTime(root.nowMs, root.entry.receivedMs) : ""
-          color: Theme.mutedForeground
-          font.pixelSize: 11
+          spacing: 2
+
+          Text {
+            Layout.fillWidth: true
+            text: root.entry ? root.entry.summary : ""
+            textFormat: Text.PlainText
+            maximumLineCount: 1
+            elide: Text.ElideRight
+            color: Theme.foreground
+            font.pixelSize: 12
+            font.weight: Font.Medium
+          }
+
+          Text {
+            Layout.fillWidth: true
+            text: root.entry ? Logic.relativeTime(root.nowMs, root.entry.receivedMs) : ""
+            color: Theme.mutedForeground
+            font.pixelSize: 11
+          }
         }
       }
 
       Rectangle {
         id: actionButton
 
-        visible: root.entry && root.entry.hasAction
-        implicitWidth: actionText.implicitWidth + 16
+        visible: !!root.entry && root.entry.hasAction
+        implicitWidth: Math.min(actionText.implicitWidth + 16, root.width / 2)
         implicitHeight: 24
         radius: 6
         color: actionHover.hovered ? Theme.elevated : Theme.secondary
         border.width: 1
         border.color: (root.isFirstRowInFirstGroup || activeFocus) ? Theme.primary : Theme.border
-        activeFocusOnTab: visible
+        activeFocusOnTab: visible && root.rowActive
 
         Accessible.role: Accessible.Button
         Accessible.name: root.entry ? root.entry.destinationLabel : ""
 
-        Keys.onReturnPressed: event => {
-          if (root.entry) {
+        function activate(): void {
+          if (root.entry && root.rowActive) {
             Notifications.open(root.entry.id);
-            event.accepted = true;
           }
         }
-        Keys.onSpacePressed: event => {
-          if (root.entry) {
-            Notifications.open(root.entry.id);
-            event.accepted = true;
-          }
-        }
+
+        Accessible.onPressAction: activate()
+        Keys.onEnterPressed: activate()
+        Keys.onReturnPressed: activate()
+        Keys.onSpacePressed: activate()
 
         Text {
           id: actionText
           anchors.centerIn: parent
+          width: parent.width - 16
+          elide: Text.ElideRight
           text: root.entry ? root.entry.destinationLabel : ""
           textFormat: Text.PlainText
           color: Theme.foreground
@@ -152,13 +154,7 @@ Item {
           cursorShape: Qt.PointingHandCursor
         }
 
-        TapHandler {
-          onTapped: {
-            if (root.entry) {
-              Notifications.open(root.entry.id);
-            }
-          }
-        }
+        TapHandler { onTapped: actionButton.activate() }
       }
 
       Rectangle {
@@ -170,23 +166,21 @@ Item {
         color: dismissHover.hovered ? Theme.elevated : "transparent"
         border.width: activeFocus ? 1 : (root.isCritical ? 1 : 0)
         border.color: activeFocus ? Theme.primary : Theme.destructive
-        activeFocusOnTab: true
+        activeFocusOnTab: root.rowActive
 
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Dismiss")
 
-        Keys.onReturnPressed: event => {
-          if (root.entry) {
+        function activate(): void {
+          if (root.entry && root.rowActive) {
             Notifications.dismiss(root.entry.id);
-            event.accepted = true;
           }
         }
-        Keys.onSpacePressed: event => {
-          if (root.entry) {
-            Notifications.dismiss(root.entry.id);
-            event.accepted = true;
-          }
-        }
+
+        Accessible.onPressAction: activate()
+        Keys.onEnterPressed: activate()
+        Keys.onReturnPressed: activate()
+        Keys.onSpacePressed: activate()
 
         Ui.Icon {
           anchors.centerIn: parent
@@ -201,13 +195,7 @@ Item {
           cursorShape: Qt.PointingHandCursor
         }
 
-        TapHandler {
-          onTapped: {
-            if (root.entry) {
-              Notifications.dismiss(root.entry.id);
-            }
-          }
-        }
+        TapHandler { onTapped: dismissButton.activate() }
       }
     }
   }

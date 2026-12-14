@@ -10,13 +10,14 @@ Item {
 
   required property var entry
   property bool isNewest: false
+  property bool toastActive: true
   property string startDirection: "top"
 
-  readonly property bool isCritical: entry && entry.urgency === "critical"
+  readonly property bool isCritical: entry?.urgency === "critical"
   readonly property bool sideways: startDirection === "left" || startDirection === "right"
   readonly property real startOffset: (startDirection === "bottom" || startDirection === "right")
     ? -Motion.riseDistance : Motion.riseDistance
-  readonly property int timeoutSeconds: entry
+  readonly property real timeoutSeconds: entry
     ? Logic.toastPolicy(entry, {
         dnd: Notifications.dnd,
         defaultSeconds: Config.notificationDefaultTimeout
@@ -24,6 +25,31 @@ Item {
     : 0
 
   property real slideOffset: startOffset
+  property real remainingMs: 0
+  property real timerStartedMs: 0
+  readonly property real receivedMs: entry ? entry.receivedMs : 0
+
+  onReceivedMsChanged: Qt.callLater(restartCountdown)
+  onToastActiveChanged: {
+    if (!toastActive) {
+      hideTimer.stop();
+    }
+  }
+
+  function resumeCountdown(): void {
+    if (toastActive && remainingMs > 0) {
+      timerStartedMs = Date.now();
+      hideTimer.restart();
+    }
+  }
+
+  function restartCountdown(): void {
+    hideTimer.stop();
+    remainingMs = Math.round(timeoutSeconds * 1000);
+    if (!cardHover.hovered) {
+      resumeCountdown();
+    }
+  }
 
   implicitWidth: 400
   implicitHeight: cardRect.implicitHeight
@@ -35,6 +61,7 @@ Item {
   }
 
   Component.onCompleted: {
+    restartCountdown();
     const ms = Motion.duration(Motion.blendMs, "notification");
     if (ms <= 0) {
       slideOffset = 0;
@@ -88,16 +115,24 @@ Item {
 
   HoverHandler {
     id: cardHover
+    onHoveredChanged: {
+      if (hovered && hideTimer.running) {
+        hideTimer.stop();
+        root.remainingMs = Math.max(1, root.remainingMs - (Date.now() - root.timerStartedMs));
+      } else if (!hovered) {
+        root.resumeCountdown();
+      }
+    }
   }
 
   Timer {
     id: hideTimer
 
-    interval: Math.max(1000, root.timeoutSeconds * 1000)
-    running: root.timeoutSeconds > 0 && !cardHover.hovered
+    interval: root.remainingMs
     repeat: false
     onTriggered: {
-      if (root.entry) {
+      root.remainingMs = 0;
+      if (root.entry && root.toastActive) {
         Notifications.hideToast(root.entry.id);
       }
     }
@@ -108,7 +143,7 @@ Item {
     source: cardRect
     autoPaddingEnabled: true
     shadowEnabled: true
-    shadowColor: "black"
+    shadowColor: Theme.background
     shadowOpacity: 0.4
     shadowBlur: 0.8
     shadowVerticalOffset: 8
@@ -215,6 +250,13 @@ Item {
 
           Accessible.role: Accessible.Button
           Accessible.name: qsTr("Dismiss")
+          Accessible.onPressAction: activate()
+
+          function activate(): void {
+            if (root.entry && root.toastActive) {
+              Notifications.dismiss(root.entry.id);
+            }
+          }
 
           Ui.Icon {
             anchors.centerIn: parent
@@ -229,13 +271,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
           }
 
-          TapHandler {
-            onTapped: {
-              if (root.entry) {
-                Notifications.dismiss(root.entry.id);
-              }
-            }
-          }
+          TapHandler { onTapped: dismissButton.activate() }
         }
       }
 
@@ -265,9 +301,10 @@ Item {
       Rectangle {
         id: actionButton
 
-        visible: root.entry && root.entry.hasAction
-        implicitWidth: actionLabel.implicitWidth + 24
+        visible: !!root.entry && root.entry.hasAction
+        implicitWidth: Math.min(actionLabel.implicitWidth + 24, layout.width)
         implicitHeight: 28
+        Layout.alignment: Qt.AlignRight
         radius: 8
         color: actionHover.hovered ? Theme.elevated : Theme.secondary
         border.width: 1
@@ -275,12 +312,21 @@ Item {
 
         Accessible.role: Accessible.Button
         Accessible.name: root.entry ? root.entry.destinationLabel : ""
+        Accessible.onPressAction: activate()
+
+        function activate(): void {
+          if (root.entry && root.toastActive) {
+            Notifications.open(root.entry.id);
+          }
+        }
 
         Text {
           id: actionLabel
           anchors.centerIn: parent
+          width: parent.width - 24
           text: root.entry ? root.entry.destinationLabel : ""
           textFormat: Text.PlainText
+          elide: Text.ElideRight
           color: Theme.foreground
           font.pixelSize: 12
           font.weight: Font.Medium
@@ -291,13 +337,7 @@ Item {
           cursorShape: Qt.PointingHandCursor
         }
 
-        TapHandler {
-          onTapped: {
-            if (root.entry) {
-              Notifications.open(root.entry.id);
-            }
-          }
-        }
+        TapHandler { onTapped: actionButton.activate() }
       }
     }
   }

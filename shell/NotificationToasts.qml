@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "lib/notifications.js" as Logic
 import "lib/placement.js" as Placement
 import "lib/screens.js" as Screens
 
@@ -10,9 +11,34 @@ PanelWindow {
   readonly property var targetScreens: Screens.select(Quickshell.screens, Quickshell.env("NOIR_SHELL_MONITOR"))
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property string direction: Placement.panelEdge(edge)
+  readonly property var desiredIds: Notifications.toastIds
+  readonly property int animationMs: Motion.duration(Motion.blendMs, "notification")
+  property int lastNonemptyHeight: 12
+
+  onDesiredIdsChanged: Qt.callLater(syncToasts)
+  onScreenChanged: Qt.callLater(syncToasts)
+  Component.onCompleted: syncToasts()
+
+  Connections {
+    target: Notifications
+    function onOpenPanelChanged(): void { Qt.callLater(root.syncToasts); }
+  }
+
+  function syncToasts(): void {
+    Logic.syncModel(toastModel, desiredIds);
+    if (screen === null || Notifications.openPanel || (toastModel.count === 0 && animationMs === 0)) {
+      exitTimer.stop();
+      visible = false;
+    } else if (toastModel.count > 0) {
+      exitTimer.stop();
+      visible = true;
+    } else if (visible) {
+      exitTimer.restart();
+    }
+  }
 
   screen: targetScreens.length > 0 ? targetScreens[0] : null
-  visible: Notifications.toastIds.length > 0 && screen !== null
+  visible: false
 
   anchors {
     right: true
@@ -21,13 +47,18 @@ PanelWindow {
   }
 
   margins {
-    right: edge === "right" ? Config.barHeight + 8 : 12
+    right: edge === "right" ? Config.barHeight + 8 : 0
     top: edge === "top" ? Config.barHeight + 8 : 8
     bottom: edge === "bottom" ? Config.barHeight + 8 : 8
   }
 
-  implicitWidth: 424
-  implicitHeight: stack.implicitHeight + 24
+  implicitWidth: edge === "right" ? 412 : 424
+  implicitHeight: toastModel.count === 0 ? lastNonemptyHeight : Math.ceil(stack.contentHeight) + 12
+  onImplicitHeightChanged: {
+    if (toastModel.count > 0) {
+      lastNonemptyHeight = implicitHeight;
+    }
+  }
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   WlrLayershell.layer: WlrLayer.Overlay
@@ -36,39 +67,76 @@ PanelWindow {
 
   mask: Region {
     Region {
-      item: toastRepeater.count > 0 ? toastRepeater.itemAt(0) : null
+      item: stack.firstCard
     }
     Region {
-      item: toastRepeater.count > 1 ? toastRepeater.itemAt(1) : null
+      item: stack.secondCard
     }
     Region {
-      item: toastRepeater.count > 2 ? toastRepeater.itemAt(2) : null
+      item: stack.thirdCard
     }
   }
 
-  Column {
+  ListModel { id: toastModel }
+
+  Timer {
+    id: exitTimer
+    interval: root.animationMs
+    onTriggered: root.visible = false
+  }
+
+  ListView {
     id: stack
 
+    property Item firstCard: null
+    property Item secondCard: null
+    property Item thirdCard: null
+
+    function updateMask() {
+      firstCard = itemAtIndex(0);
+      secondCard = itemAtIndex(1);
+      thirdCard = itemAtIndex(2);
+    }
+
+    width: 400
+    height: root.height
     anchors.right: parent.right
-    anchors.rightMargin: 12
-    anchors.top: root.edge === "bottom" ? undefined : parent.top
-    anchors.topMargin: root.edge === "bottom" ? 0 : 12
-    anchors.bottom: root.edge === "bottom" ? parent.bottom : undefined
-    anchors.bottomMargin: root.edge === "bottom" ? 12 : 0
+    anchors.rightMargin: root.edge === "right" ? 0 : 12
+    interactive: false
+    cacheBuffer: 1024
+    verticalLayoutDirection: root.edge === "bottom" ? ListView.BottomToTop : ListView.TopToBottom
     spacing: 8
+    model: toastModel
 
-    Repeater {
-      id: toastRepeater
+    onCountChanged: Qt.callLater(updateMask)
 
-      model: root.edge === "bottom" ? Notifications.toastIds.slice().reverse() : Notifications.toastIds
+    displaced: Transition {
+      NumberAnimation {
+        properties: "x,y"
+        duration: root.animationMs
+        easing.type: Easing.OutCubic
+      }
+    }
+    remove: Transition {
+      NumberAnimation { property: "opacity"; to: 0; duration: root.animationMs }
+    }
 
-      delegate: NotificationCard {
-        required property int modelData
+    delegate: NotificationCard {
+      required property int entryKey
+      readonly property var liveEntry: Notifications.entryById(entryKey)
 
-        entry: Notifications.entryById(modelData)
-        isNewest: Notifications.toastIds.length > 0 && modelData === Notifications.toastIds[0]
-        startDirection: root.direction
-        visible: entry !== null
+      entry: null
+      toastActive: root.desiredIds.includes(entryKey)
+      isNewest: root.desiredIds[0] === entryKey
+      startDirection: root.direction
+      onLiveEntryChanged: {
+        if (liveEntry) {
+          entry = liveEntry;
+        }
+      }
+      Component.onCompleted: {
+        entry = liveEntry;
+        Qt.callLater(stack.updateMask);
       }
     }
   }

@@ -53,7 +53,9 @@ The shell acts as the desktop notification daemon by owning `org.freedesktop.Not
 busctl --user list | grep org.freedesktop.Notifications
 ```
 
-Incoming notifications appear as up to three stacked toast cards on the bar's output and are kept in a grouped list behind the bell item in the bar. Toasts use the default timeout setting when a notification sets no timeout or a timeout of `0`, while critical notifications without a timeout stay visible until dismissed. Hovering a toast pauses its timer, and a timed-out toast stays in the list. Toggling Do not disturb suppresses non-critical toasts while still recording entries in the list. For keyboard control, run `qs ipc call notifications dismissLatest` or `qs ipc call notifications openLatest`.
+Incoming notifications appear in up to three toasts on the bar's output. The bell opens the grouped list and hides the toasts while the list is open. A toast uses the default timeout when the notification specifies no timeout or sets it to `0`. Critical notifications without a timeout stay until dismissed or opened. Hovering a toast pauses its timer. The entry stays in the list when the toast times out.
+
+Do not disturb suppresses non-critical toasts and still records their entries. For keyboard control, run `qs ipc call notifications dismissLatest` or `qs ipc call notifications openLatest`.
 
 ### Settings
 
@@ -75,8 +77,8 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `brightness.night_light.temperature` | `4000` | Night light color temperature in kelvin, an integer from 1000 to 6500 |
 | `brightness.night_light.sunrise` | `"06:30"` | Night light sunrise in `HH:MM` 24 h |
 | `brightness.night_light.sunset` | `"18:30"` | Night light sunset in `HH:MM` 24 h |
-| `weather.latitude` | — | Latitude from -90 to 90, a number; the location counts as set only with longitude |
-| `weather.longitude` | — | Longitude from -180 to 180, a number |
+| `weather.latitude` | Unset | Latitude from -90 to 90, a number; the location counts as set only with longitude |
+| `weather.longitude` | Unset | Longitude from -180 to 180, a number |
 | `weather.location_name` | `""` | Place label, 1 to 64 characters; look it up in a map app, the shell never detects it |
 | `weather.units` | `"metric"` | `"metric"` (°C, km/h) or `"imperial"` (°F, mph) |
 | `weather.refresh_minutes` | `30` | Forecast refresh in minutes while the popover stays open, an integer from 10 to 180 |
@@ -158,7 +160,7 @@ Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the
 
 Settings pages write `config.json`. They write only the keys `theme` and `bar.height`, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
-The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders notification titles, app names and bodies as plain text, invokes only the action supplied by the sending program, runs no external command, applies the default timeout setting to expiring toasts, and logs app names and notification ids only.
+The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 
 ## Contributing
 
