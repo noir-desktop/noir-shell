@@ -1,4 +1,5 @@
 import QtQuick
+import "ui" as Ui
 
 // Full Paper Overview body (696 px wide): left column holds the clock card
 // above the stats card; right column holds Weather + Profile on top and
@@ -140,7 +141,7 @@ Row {
               color: Theme.border
             }
 
-            Icon {
+            Ui.Icon {
               anchors.horizontalCenter: parent.horizontalCenter
               width: 16
               height: 16

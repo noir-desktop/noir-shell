@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import "ui" as Ui
 
 // One bar item with the Paper states: neutral tint on hover, border fill
 // while pressed, amber tint while its panel is open, a 2 px focus ring and
@@ -51,7 +52,7 @@ Controls.AbstractButton {
       width: 16
       height: 16
 
-      Icon {
+      Ui.Icon {
         id: glyph
 
         anchors.fill: parent

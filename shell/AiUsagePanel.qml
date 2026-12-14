@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "lib/usage.js" as UsageLogic
+import "ui" as Ui
 
 Panel {
   id: root
@@ -144,7 +145,7 @@ Panel {
       }
 
       contentItem: Item {
-        Icon {
+        Ui.Icon {
           id: refreshIcon
 
           anchors.centerIn: parent
@@ -198,7 +199,7 @@ Panel {
       }
 
       contentItem: Item {
-        Icon {
+        Ui.Icon {
           anchors.centerIn: parent
           width: 18
           height: width
@@ -237,7 +238,7 @@ Panel {
       }
 
       contentItem: Item {
-        Icon {
+        Ui.Icon {
           anchors.centerIn: parent
           width: 18
           height: width
@@ -347,7 +348,7 @@ Panel {
           Layout.fillWidth: true
           spacing: 8
 
-          Icon {
+          Ui.Icon {
             name: UsageLogic.providerIcon(root.providerId)
             tint: Theme.primary
           }
@@ -371,21 +372,21 @@ Panel {
         }
       }
 
-      StateRow {
+      Ui.StateRow {
         visible: root.state === "stale"
         iconName: "circle-alert"
         iconTint: Theme.warning
         message: root.staleMessage()
       }
 
-      StateRow {
+      Ui.StateRow {
         visible: root.state === "loading" && !root.snapshot
         iconName: "refresh-cw"
         spinning: true
         message: qsTr("Reading usage…")
       }
 
-      StateRow {
+      Ui.StateRow {
         visible: root.state === "signed-out"
         iconName: "key-round"
         message: qsTr("%1 is not signed in").arg(root.providerId === "claude" ? qsTr("Claude") : root.providerName)
@@ -395,7 +396,7 @@ Panel {
         onActionTriggered: AiUsage.refresh(true)
       }
 
-      StateRow {
+      Ui.StateRow {
         visible: root.state === "expired"
         iconName: "circle-alert"
         iconTint: Theme.warning
@@ -406,7 +407,7 @@ Panel {
         onActionTriggered: AiUsage.refresh(true)
       }
 
-      StateRow {
+      Ui.StateRow {
         visible: root.state === "error"
         iconName: "circle-alert"
         iconTint: root.rateLimited ? Theme.warning : Theme.destructive
@@ -420,7 +421,7 @@ Panel {
         onActionTriggered: AiUsage.refresh(true)
       }
 
-      StateRow {
+      Ui.StateRow {
         visible: root.state === "no-usage"
         iconName: "audio-waveform"
         message: qsTr("Muse did not report usage")
@@ -430,7 +431,7 @@ Panel {
         onActionTriggered: AiUsage.refresh(true)
       }
 
-      StateRow {
+      Ui.StateRow {
         visible: root.state === "not-installed"
         iconName: "circle-alert"
         message: qsTr("%1 is not installed").arg(root.providerName)

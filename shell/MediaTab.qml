@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "lib/media.js" as MediaLogic
 import "lib/audio.js" as AudioLogic
+import "ui" as Ui
 
 // Media tab: cover art beside title, artist, seek, controls and volume.
 RowLayout {
@@ -77,7 +78,7 @@ RowLayout {
       anchors.centerIn: parent
       spacing: 10
 
-      Icon {
+      Ui.Icon {
         anchors.horizontalCenter: parent.horizontalCenter
         width: 28
         height: 28
@@ -141,7 +142,7 @@ RowLayout {
           anchors.centerIn: parent
           spacing: 6
 
-          Icon {
+          Ui.Icon {
             anchors.verticalCenter: parent.verticalCenter
             width: 12
             height: 12
@@ -189,7 +190,7 @@ RowLayout {
         textFormat: Text.PlainText
       }
 
-      Slider {
+      Ui.Slider {
         id: seekSlider
         Layout.preferredWidth: 342
         enabled: Media.canSeek && root.known
@@ -253,14 +254,14 @@ RowLayout {
         spacing: 10
         enabled: Media.volumeSupported
 
-        Icon {
+        Ui.Icon {
           width: 16
           height: 16
           name: AudioLogic.iconName(Media.volume, false)
           tint: Theme.foreground
         }
 
-        Slider {
+        Ui.Slider {
           id: volumeSlider
           Layout.preferredWidth: 282
           accessibleName: qsTr("Player volume")

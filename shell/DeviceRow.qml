@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import "ui" as Ui
 
 // Shared Output/Input device section: two Paper cards (header with device
 // title, name and pill picker button + expandable DeviceList; and the
@@ -63,7 +64,7 @@ ColumnLayout {
           radius: 17
           color: Theme.border
 
-          Icon {
+          Ui.Icon {
             anchors.centerIn: parent
             name: root.headerIcon
             tint: Theme.mutedForeground
@@ -125,7 +126,7 @@ ColumnLayout {
 
             spacing: 6
 
-            Icon {
+            Ui.Icon {
               name: "chevron-down"
               tint: Theme.foreground
               rotation: root.expanded ? 180 : 0
@@ -207,7 +208,7 @@ ColumnLayout {
         }
 
         contentItem: Item {
-          Icon {
+          Ui.Icon {
             anchors.centerIn: parent
             width: 16
             height: 16
@@ -224,7 +225,7 @@ ColumnLayout {
         }
       }
 
-      Slider {
+      Ui.Slider {
         Layout.fillWidth: true
         enabled: root.hasDevice
         value: root.hasDevice ? root.volume : 0

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import "lib/calendar.js" as CalendarLogic
+import "ui" as Ui
 
 // Month calendar card for the Overview popover. Paper draws a 12 px radius
 // surface card with chevron buttons at both ends of the title row, a
@@ -126,7 +127,7 @@ FocusScope {
       }
     }
 
-    contentItem: Icon {
+    contentItem: Ui.Icon {
       name: button.iconName
       tint: Theme.foreground
     }

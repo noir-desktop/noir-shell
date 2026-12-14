@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell.Networking
 import "lib/wifi.js" as WifiLogic
+import "ui" as Ui
 
 Panel {
   id: root
@@ -27,7 +28,7 @@ Panel {
   property var pendingOps: new Map()
   property var failures: new Map()
 
-  trailing: Toggle {
+  trailing: Ui.Toggle {
     checked: root.radioOn
     enabled: root.available && WifiState.hardwareEnabled
     Accessible.name: qsTr("Wi-Fi")
@@ -177,7 +178,7 @@ Panel {
     }
   }
 
-  component WifiSection: PanelSection {
+  component WifiSection: Ui.PanelSection {
     id: section
 
     required property var entries
@@ -292,7 +293,7 @@ Panel {
             border.width: 1
             border.color: networkRow.row?.connected ? Qt.alpha(Theme.success, 0.35) : Theme.border
 
-            Icon {
+            Ui.Icon {
               anchors.centerIn: parent
               name: networkRow.row ? WifiLogic.rowIconName(networkRow.row) : ""
               tint: networkRow.row?.connected ? Theme.success : Theme.mutedForeground
@@ -359,7 +360,7 @@ Panel {
             }
           }
 
-          PanelPill {
+          Ui.PanelPill {
             label: networkRow.row?.connected || networkRow.disconnecting ? qsTr("Disconnect") : qsTr("Connect")
             Layout.preferredHeight: 28
             enabled: !networkRow.op && networkRow.action !== "none"
@@ -389,7 +390,7 @@ Panel {
     width: root.contentWidth
     spacing: 8
 
-    PanelStateCard {
+    Ui.PanelStateCard {
       id: wifiCard
 
       visible: root.isError || root.isDisabled || root.isLoading || root.isEmpty
@@ -460,7 +461,7 @@ Panel {
           radius: 8
           color: Theme.border
 
-          Icon {
+          Ui.Icon {
             id: scanIcon
 
             anchors.centerIn: parent
@@ -503,7 +504,7 @@ Panel {
           }
         }
 
-        PanelPill {
+        Ui.PanelPill {
           label: qsTr("Scan again")
           Layout.preferredHeight: 28
           enabled: !root.scanning
@@ -553,7 +554,7 @@ Panel {
       Layout.fillWidth: true
       spacing: 8
 
-      PanelPill {
+      Ui.PanelPill {
         iconName: "settings"
         label: qsTr("Wi-Fi settings")
         Layout.preferredHeight: 28
@@ -563,7 +564,7 @@ Panel {
         }
       }
 
-      PanelPill {
+      Ui.PanelPill {
         iconName: "shield"
         label: qsTr("VPN")
         Layout.preferredHeight: 28

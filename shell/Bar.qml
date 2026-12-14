@@ -11,6 +11,7 @@ import "lib/wifi.js" as WifiLogic
 import "lib/brightness.js" as BrightnessLogic
 import "lib/media.js" as MediaLogic
 import "lib/placement.js" as Placement
+import "ui" as Ui
 
 // Edge bar for one screen. It reserves its thickness through the layer-shell
 // exclusive zone (F1). Every later row adds its item to one group and one
@@ -266,7 +267,7 @@ PanelWindow {
         anchors.centerIn: parent
         spacing: 8
 
-        Icon {
+        Ui.Icon {
           anchors.verticalCenter: parent.verticalCenter
           width: 16
           height: 16
@@ -387,7 +388,7 @@ PanelWindow {
         anchors.centerIn: parent
         spacing: 12
 
-        Icon {
+        Ui.Icon {
           visible: bar.vertical
           anchors.verticalCenter: parent.verticalCenter
           name: "cpu"
@@ -398,7 +399,7 @@ PanelWindow {
           anchors.verticalCenter: parent.verticalCenter
           spacing: 6
 
-          Icon {
+          Ui.Icon {
             anchors.verticalCenter: parent.verticalCenter
             name: "cpu"
             tint: Theme.foreground
@@ -418,7 +419,7 @@ PanelWindow {
           anchors.verticalCenter: parent.verticalCenter
           spacing: 6
 
-          Icon {
+          Ui.Icon {
             anchors.verticalCenter: parent.verticalCenter
             name: "memory-stick"
             tint: Theme.foreground
@@ -438,7 +439,7 @@ PanelWindow {
           anchors.verticalCenter: parent.verticalCenter
           spacing: 6
 
-          Icon {
+          Ui.Icon {
             anchors.verticalCenter: parent.verticalCenter
             name: "arrow-down-up"
             tint: Theme.foreground

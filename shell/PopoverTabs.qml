@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import "lib/overview.js" as OverviewLogic
+import "ui" as Ui
 
 // Tab row for the Overview popover: 67 px high, icon above label, the
 // active tab in primary with a 2 px underline that slides to the new tab.
@@ -85,7 +86,7 @@ Item {
             anchors.centerIn: parent
             spacing: 5
 
-            Icon {
+            Ui.Icon {
               anchors.horizontalCenter: parent.horizontalCenter
               width: 20
               height: 20

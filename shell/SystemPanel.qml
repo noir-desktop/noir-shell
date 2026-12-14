@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "lib/metrics.js" as MetricsLogic
+import "ui" as Ui
 
 // Anchored System panel: uptime next to the title, a 2 by 2 grid of CPU,
 // memory, network and disk cards, and a Top processes card. Values come
@@ -57,7 +58,7 @@ Panel {
         Layout.fillWidth: true
         spacing: 6
 
-        Icon {
+        Ui.Icon {
           visible: card.iconName !== ""
           Layout.alignment: Qt.AlignVCenter
           name: card.iconName

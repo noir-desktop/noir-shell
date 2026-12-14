@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "lib/brightness.js" as BrightnessLogic
+import "ui" as Ui
 
 // Brightness panel: one card per display with a slider, plus the night light card.
 Panel {
@@ -39,7 +40,7 @@ Panel {
     width: root.contentWidth
     spacing: 12
 
-    PanelStateCard {
+    Ui.PanelStateCard {
       visible: !root.hasAdjustable && !root.looking
       iconName: "sun"
       message: qsTr("No adjustable displays found")
@@ -122,12 +123,12 @@ Panel {
             Layout.fillWidth: true
             spacing: 10
 
-            Icon {
+            Ui.Icon {
               name: "sun"
               tint: Theme.foreground
             }
 
-            Slider {
+            Ui.Slider {
               id: displaySlider
               Layout.fillWidth: true
               enabled: (modelData.kind === "backlight" || modelData.kind === "ddc") && displayCard.st.percent !== null && !displayCard.st.loading
@@ -155,20 +156,20 @@ Panel {
             }
           }
 
-          StateRow {
+          Ui.StateRow {
             visible: displayCard.st.loading
             message: qsTr("Reading brightness...")
             spinning: true
           }
 
-          StateRow {
+          Ui.StateRow {
             visible: modelData.kind === "unsupported"
             iconName: "circle-alert"
             iconTint: Theme.destructive
             message: modelData.kind === "unsupported" && Brightness.ddcMissing ? qsTr("DDC/CI is not available") : qsTr("Brightness cannot be changed")
           }
 
-          StateRow {
+          Ui.StateRow {
             visible: displayCard.st.error !== ""
             iconName: "circle-alert"
             iconTint: Theme.destructive
@@ -204,7 +205,7 @@ Panel {
           border.width: 1
           border.color: Theme.border
 
-          Icon {
+          Ui.Icon {
             anchors.centerIn: parent
             name: "moon"
             tint: Brightness.nightLightOn ? Theme.primary : Theme.foreground
@@ -238,7 +239,7 @@ Panel {
           }
         }
 
-        Toggle {
+        Ui.Toggle {
           checked: Brightness.nightLightOn
           Accessible.name: qsTr("Night light")
           Accessible.description: qsTr("From %1 to %2, %3 kelvin").arg(Config.nightLightSunset).arg(Config.nightLightSunrise).arg(Config.nightLightTemperature)

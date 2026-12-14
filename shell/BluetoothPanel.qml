@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "lib/bluetooth.js" as BluetoothLogic
+import "ui" as Ui
 
 // Anchored Bluetooth panel: radio toggle, scan control for nearby devices,
 // device rows with connect, disconnect and pair actions, the Loading, Empty,
@@ -31,7 +32,7 @@ Panel {
   title: qsTr("Bluetooth")
   contentWidth: 380
 
-  trailing: Toggle {
+  trailing: Ui.Toggle {
     checked: root.radioOn
     enabled: root.adapter !== null && !root.blocked
     Accessible.name: qsTr("Bluetooth")
@@ -194,7 +195,7 @@ Panel {
     onTriggered: root.checkOps()
   }
 
-  component DeviceSection: PanelSection {
+  component DeviceSection: Ui.PanelSection {
     id: section
 
     property var devices: []
@@ -271,7 +272,7 @@ Panel {
             border.width: 1
             border.color: deviceRow.modelData.connected === true ? Qt.alpha(Theme.success, 0.35) : Theme.border
 
-            Icon {
+            Ui.Icon {
               anchors.centerIn: parent
               name: BluetoothLogic.iconName(deviceRow.modelData.icon)
               tint: deviceRow.modelData.connected === true ? Theme.success : Theme.mutedForeground
@@ -366,7 +367,7 @@ Panel {
             }
           }
 
-          PanelPill {
+          Ui.PanelPill {
             id: actionButton
 
             visible: deviceRow.hasAction
@@ -392,7 +393,7 @@ Panel {
             }
           }
 
-          PanelPill {
+          Ui.PanelPill {
             id: forgetButton
 
             visible: deviceRow.modelData.paired === true && deviceRow.modelData.connected !== true && !deviceRow.busy
@@ -414,7 +415,7 @@ Panel {
     width: root.contentWidth
     spacing: 8
 
-    PanelStateCard {
+    Ui.PanelStateCard {
       visible: root.isError
       iconName: "circle-alert"
       iconTint: Theme.destructive
@@ -424,13 +425,13 @@ Panel {
       onActionTriggered: BluetoothState.retry()
     }
 
-    PanelStateCard {
+    Ui.PanelStateCard {
       visible: root.isLoading
       iconName: "refresh-cw"
       message: qsTr("Scanning for devices...")
     }
 
-    PanelStateCard {
+    Ui.PanelStateCard {
       visible: root.isEmpty
       iconName: "bluetooth"
       message: qsTr("No devices found")
@@ -438,7 +439,7 @@ Panel {
       onActionTriggered: root.startScan()
     }
 
-    PanelStateCard {
+    Ui.PanelStateCard {
       visible: root.isDisabled
       iconName: "bluetooth"
       message: root.blocked ? qsTr("Bluetooth radio is blocked") : qsTr("Bluetooth is off")
@@ -478,7 +479,7 @@ Panel {
           border.width: 1
           border.color: Theme.border
 
-          Icon {
+          Ui.Icon {
             anchors.centerIn: parent
             name: "radio"
             tint: Theme.mutedForeground
@@ -507,7 +508,7 @@ Panel {
           }
         }
 
-        PanelPill {
+        Ui.PanelPill {
           id: scanButton
 
           enabled: root.adapter !== null
@@ -560,7 +561,7 @@ Panel {
       }
     }
 
-    PanelPill {
+    Ui.PanelPill {
       id: settingsButton
 
       visible: !root.isError

@@ -1,4 +1,5 @@
 import QtQuick
+import "ui" as Ui
 
 // Cover-art square: the player image with a fade, or the placeholder.
 Rectangle {
@@ -19,7 +20,7 @@ Rectangle {
     spacing: 8
     visible: artImage.status !== Image.Ready
 
-    Icon {
+    Ui.Icon {
       anchors.horizontalCenter: parent.horizontalCenter
       width: 48
       height: 48

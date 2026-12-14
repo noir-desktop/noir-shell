@@ -1,4 +1,5 @@
 import QtQuick
+import "ui" as Ui
 
 // Overview popover on the shared panel frame: the tab row (hidden until a
 // second tab registers) above the Overview body. It fades in and rises
@@ -157,7 +158,7 @@ Panel {
             anchors.centerIn: parent
             spacing: 10
 
-            Icon {
+            Ui.Icon {
               anchors.horizontalCenter: parent.horizontalCenter
               width: 28
               height: 28

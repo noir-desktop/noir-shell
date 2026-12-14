@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "lib/weather.js" as WeatherLogic
+import "ui" as Ui
 
 // Full Weather tab: current conditions, four stats and six hourly slots.
 ColumnLayout {
@@ -113,7 +114,7 @@ ColumnLayout {
         anchors.margins: 16
         spacing: 16
 
-        Icon {
+        Ui.Icon {
           Layout.alignment: Qt.AlignVCenter
           width: 56
           height: 56
@@ -224,7 +225,7 @@ ColumnLayout {
             font.pixelSize: 12
             text: modelData.time
           }
-          Icon {
+          Ui.Icon {
             Layout.alignment: Qt.AlignHCenter
             width: 24
             height: 24
@@ -256,7 +257,7 @@ ColumnLayout {
     }
   }
 
-  PanelPill {
+  Ui.PanelPill {
     visible: Weather.state === "ready" && Weather.refreshFailed
     Layout.alignment: Qt.AlignHCenter
     label: qsTr("Retry")
@@ -276,7 +277,7 @@ ColumnLayout {
     ColumnLayout {
       anchors.centerIn: parent
       spacing: 8
-      Icon {
+      Ui.Icon {
         Layout.alignment: Qt.AlignHCenter
         width: 28
         height: 28
@@ -359,7 +360,7 @@ ColumnLayout {
     ColumnLayout {
       anchors.centerIn: parent
       spacing: 8
-      Icon {
+      Ui.Icon {
         Layout.alignment: Qt.AlignHCenter
         width: 28
         height: 28
@@ -373,7 +374,7 @@ ColumnLayout {
         font.pixelSize: 13
         text: qsTr("Weather unavailable")
       }
-      PanelPill {
+      Ui.PanelPill {
         Layout.alignment: Qt.AlignHCenter
         label: qsTr("Retry")
         onClicked: Weather.retry()

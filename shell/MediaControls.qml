@@ -3,6 +3,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "lib/media.js" as MediaLogic
 import "lib/audio.js" as AudioLogic
+import "ui" as Ui
 
 // Previous / play / next controls shared by the tab and the card.
 RowLayout {
@@ -37,7 +38,7 @@ RowLayout {
     }
 
     contentItem: Item {
-      Icon {
+      Ui.Icon {
         anchors.centerIn: parent
         width: 22
         height: 22
@@ -88,7 +89,7 @@ RowLayout {
     }
 
     contentItem: Item {
-      Icon {
+      Ui.Icon {
         anchors.centerIn: parent
         width: 22
         height: 22
@@ -140,7 +141,7 @@ RowLayout {
     }
 
     contentItem: Item {
-      Icon {
+      Ui.Icon {
         anchors.centerIn: parent
         width: 22
         height: 22

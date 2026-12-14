@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import "ui" as Ui
 
 // Inline device picker list inside the Audio panel. Supports Up/Down/Enter
 // and Escape (closes only the list while keeping the panel open).
@@ -116,7 +117,7 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
           }
 
-          Icon {
+          Ui.Icon {
             visible: option.isCurrent
             name: "check"
             tint: Theme.primary

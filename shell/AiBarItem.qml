@@ -1,5 +1,6 @@
 import QtQuick
 import "lib/usage.js" as UsageLogic
+import "ui" as Ui
 
 BarItem {
   id: root
@@ -90,7 +91,7 @@ BarItem {
     anchors.centerIn: parent
     spacing: 6
 
-    Icon {
+    Ui.Icon {
       id: providerGlyph
 
       anchors.verticalCenter: parent.verticalCenter

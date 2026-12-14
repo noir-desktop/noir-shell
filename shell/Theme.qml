@@ -3,13 +3,31 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "ui" as Ui
 import "lib/config.js" as ConfigLogic
 import "lib/theme.js" as ThemeLogic
+
+// Forwards every color to the noir-ui Theme singleton. The JSON theme files
+// below select the colors; Ui.Theme.apply runs on load and on every change.
 
 Singleton {
   id: root
 
   readonly property var palette: state.palette
+
+  readonly property color primary: Ui.Theme.primary
+  readonly property color secondary: Ui.Theme.secondary
+  readonly property color tertiary: Ui.Theme.tertiary
+  readonly property color neutral: Ui.Theme.neutral
+  readonly property color background: Ui.Theme.background
+  readonly property color surface: Ui.Theme.surface
+  readonly property color elevated: Ui.Theme.elevated
+  readonly property color border: Ui.Theme.border
+  readonly property color foreground: Ui.Theme.foreground
+  readonly property color mutedForeground: Ui.Theme.mutedForeground
+  readonly property color success: Ui.Theme.success
+  readonly property color warning: Ui.Theme.warning
+  readonly property color destructive: Ui.Theme.destructive
 
   QtObject {
     id: state
@@ -22,6 +40,7 @@ Singleton {
       console.warn("noir-shell: config theme invalid, using noir");
     }
     state.palette = loadInitialTheme();
+    Ui.Theme.apply(uiColors(state.palette.colors));
   }
 
   Connections {
@@ -30,19 +49,6 @@ Singleton {
       Qt.callLater(root.updateTheme);
     }
   }
-  readonly property color primary: palette?.colors["primary"] ?? "transparent"
-  readonly property color secondary: palette?.colors["secondary"] ?? "transparent"
-  readonly property color tertiary: palette?.colors["tertiary"] ?? "transparent"
-  readonly property color neutral: palette?.colors["neutral"] ?? "transparent"
-  readonly property color background: palette?.colors["background"] ?? "transparent"
-  readonly property color surface: palette?.colors["surface"] ?? "transparent"
-  readonly property color elevated: Qt.tint(surface, Qt.alpha(foreground, 0.027))
-  readonly property color border: palette?.colors["border"] ?? "transparent"
-  readonly property color foreground: palette?.colors["foreground"] ?? "transparent"
-  readonly property color mutedForeground: palette?.colors["muted-foreground"] ?? "transparent"
-  readonly property color success: palette?.colors["success"] ?? "transparent"
-  readonly property color warning: palette?.colors["warning"] ?? "transparent"
-  readonly property color destructive: palette?.colors["destructive"] ?? "transparent"
 
   FileView {
     id: defaultTheme
@@ -73,6 +79,24 @@ Singleton {
       Qt.callLater(root.updateTheme);
     }
     printErrors: false
+  }
+
+  function uiColors(colors): var {
+    return {
+      primary: colors["primary"],
+      secondary: colors["secondary"],
+      tertiary: colors["tertiary"],
+      neutral: colors["neutral"],
+      background: colors["background"],
+      surface: colors["surface"],
+      elevated: Qt.tint(colors["surface"], Qt.alpha(colors["foreground"], 0.027)),
+      border: colors["border"],
+      foreground: colors["foreground"],
+      mutedForeground: colors["muted-foreground"],
+      success: colors["success"],
+      warning: colors["warning"],
+      destructive: colors["destructive"]
+    };
   }
 
   function selectedTheme(): var {
@@ -123,6 +147,7 @@ Singleton {
     const next = { name: Config.theme, variant: selected.variant, colors: selected.colors };
     if (JSON.stringify(next) !== JSON.stringify(palette)) {
       state.palette = next;
+      Ui.Theme.apply(uiColors(next.colors));
       logLoadedTheme();
     }
   }

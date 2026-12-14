@@ -2,33 +2,46 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import "lib/motion.js" as MotionLogic
+import "ui" as Ui
 
-// Shared motion tokens. Stiffness, damping and mass drive the entry
-// springs; each surface reads its own speed multiplier, where 0 is instant.
+// Forwards motion tokens and rules to the noir-ui Motion singleton.
+// Stiffness, damping and mass drive the entry springs; each surface reads
+// its own speed multiplier, where 0 is instant.
+
 Singleton {
   id: root
 
   readonly property real stiffness: 3.0
   readonly property real damping: 0.25
   readonly property real mass: 1.0
-  readonly property real riseDistance: Tokens.riseDistance
-  readonly property int blendMs: Tokens.blendMs
-  readonly property int popoverEnterMs: Tokens.popoverEnterMs
-  readonly property int tabSlideMs: Tokens.tabSlideMs
-  readonly property int fadeMs: Tokens.fadeMs
-  readonly property int cascadeStepMs: Tokens.cascadeStepMs
-  readonly property int pulseMs: 900
+  readonly property real riseDistance: Ui.Motion.riseDistance
+  readonly property int blendMs: Ui.Motion.blendMs
+  readonly property int popoverEnterMs: Ui.Motion.popoverEnterMs
+  readonly property int tabSlideMs: Ui.Motion.tabSlideMs
+  readonly property int fadeMs: Ui.Motion.fadeMs
+  readonly property int cascadeStepMs: Ui.Motion.cascadeStepMs
+  readonly property int pulseMs: Ui.Motion.pulseMs
+
+  Component.onCompleted: {
+    Ui.Motion.configure(Config.motion);
+  }
+
+  Connections {
+    target: Config
+    function onMotionChanged(): void {
+      Ui.Motion.configure(Config.motion);
+    }
+  }
 
   function speed(surface: string): real {
-    return MotionLogic.effectiveSpeed(Config.motion, surface);
+    return Ui.Motion.speed(surface);
   }
 
   function duration(baseMs: int, surface: string): int {
-    return MotionLogic.durationMs(baseMs, speed(surface));
+    return Ui.Motion.duration(baseMs, surface);
   }
 
   function stagger(index: int, stepMs: int, surface: string): int {
-    return MotionLogic.staggerDelayMs(index, stepMs, speed(surface));
+    return Ui.Motion.stagger(index, stepMs, surface);
   }
 }

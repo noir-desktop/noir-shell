@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import "lib/session.js" as SessionLogic
+import "ui" as Ui
 
 // Session menu on the shared panel frame: Lock, Sleep, Restart, Shutdown
 // and Logout rows, each running its configured command. The selection
@@ -127,7 +128,7 @@ Panel {
           anchors.rightMargin: 12
           spacing: 12
 
-          Icon {
+          Ui.Icon {
             anchors.verticalCenter: parent.verticalCenter
             width: 16
             height: 16

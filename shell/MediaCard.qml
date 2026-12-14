@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "lib/media.js" as MediaLogic
+import "ui" as Ui
 
 // Compact media card for the Overview: art, title, artist and controls.
 Rectangle {
@@ -87,7 +88,7 @@ Rectangle {
     anchors.centerIn: parent
     spacing: 10
 
-    Icon {
+    Ui.Icon {
       anchors.horizontalCenter: parent.horizontalCenter
       width: 28
       height: 28

@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import "lib/audio.js" as AudioLogic
+import "ui" as Ui
 
 // Anchored Audio panel: header sound toggle, Output and Input device cards
 // with inline device pickers, per-app volume sliders, Audio settings button,
@@ -24,7 +25,7 @@ Panel {
   title: qsTr("Audio")
   contentWidth: 320
 
-  trailing: Toggle {
+  trailing: Ui.Toggle {
     checked: Audio.available && !Audio.muted
     enabled: Audio.available && !root.isError && !root.isLoading
     Accessible.name: qsTr("Sound")
@@ -55,7 +56,7 @@ Panel {
       width: parent.width - 32
       spacing: 10
 
-      Icon {
+      Ui.Icon {
         visible: card.iconName !== ""
         Layout.alignment: Qt.AlignHCenter
         name: card.iconName
@@ -105,7 +106,7 @@ Panel {
 
           spacing: 6
 
-          Icon {
+          Ui.Icon {
             visible: card.actionIcon !== ""
             name: card.actionIcon
             tint: Theme.background
@@ -291,7 +292,7 @@ Panel {
               Layout.fillWidth: true
               spacing: 8
 
-              Icon {
+              Ui.Icon {
                 name: /music|player|spotify/i.test(streamRow.modelData.name) ? "music" : "app-window"
                 tint: Theme.foreground
               }
@@ -315,7 +316,7 @@ Panel {
               }
             }
 
-            Slider {
+            Ui.Slider {
               Layout.fillWidth: true
               enabled: streamRow.streamNode !== null && streamRow.streamNode.audio !== null
               value: streamRow.streamVolume
@@ -364,7 +365,7 @@ Panel {
       contentItem: RowLayout {
         spacing: 8
 
-        Icon {
+        Ui.Icon {
           name: "settings"
           tint: Theme.foreground
         }

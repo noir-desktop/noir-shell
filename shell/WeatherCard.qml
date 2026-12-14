@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "lib/weather.js" as WeatherLogic
+import "ui" as Ui
 
 // Compact 276 by 98 weather card for the Overview.
 Rectangle {
@@ -90,7 +91,7 @@ Rectangle {
     anchors.margins: 14
     spacing: 12
 
-    Icon {
+    Ui.Icon {
       Layout.alignment: Qt.AlignVCenter
       width: 28
       height: 28
@@ -125,7 +126,7 @@ Rectangle {
     anchors.centerIn: parent
     spacing: 12
 
-    Icon {
+    Ui.Icon {
       name: "map-pin"
       tint: Theme.mutedForeground
     }
@@ -195,7 +196,7 @@ Rectangle {
     anchors.centerIn: parent
     spacing: 12
 
-    Icon {
+    Ui.Icon {
       name: "cloud-off"
       tint: Theme.mutedForeground
     }
@@ -207,7 +208,7 @@ Rectangle {
       text: qsTr("Weather unavailable")
     }
 
-    PanelPill {
+    Ui.PanelPill {
       label: qsTr("Retry")
       onClicked: Weather.retry()
     }
