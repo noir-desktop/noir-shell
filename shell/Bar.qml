@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
 import "lib/calendar.js" as CalendarLogic
+import "lib/session.js" as SessionLogic
 
 // Bottom bar for one screen. It reserves its height through the layer-shell
 // exclusive zone (F1). Every later row adds its item to one group and one
@@ -39,6 +40,9 @@ PanelWindow {
     }
     Region {
       item: clockItem
+    }
+    Region {
+      item: sessionItem
     }
   }
 
@@ -76,6 +80,17 @@ PanelWindow {
 
   property bool launcherError: false
   property bool audioSettingsError: false
+  property bool sessionError: false
+  property string sessionFailedAction: ""
+
+  function sessionLabel(action: string): string {
+    for (let i = 0; i < SessionLogic.ACTIONS.length; i++) {
+      if (SessionLogic.ACTIONS[i].id === action) {
+        return SessionLogic.ACTIONS[i].label;
+      }
+    }
+    return action;
+  }
 
   Connections {
     target: Launcher
@@ -99,6 +114,20 @@ PanelWindow {
     }
   }
 
+  Connections {
+    target: Session
+    function onFailed(action: string, program: string): void {
+      bar.sessionFailedAction = action;
+      bar.sessionError = true;
+      sessionErrorClearTimer.restart();
+    }
+    function onSucceeded(action: string): void {
+      if (bar.sessionFailedAction === action) {
+        bar.sessionError = false;
+      }
+    }
+  }
+
   Timer {
     id: errorClearTimer
 
@@ -113,6 +142,14 @@ PanelWindow {
     interval: 3000
     repeat: false
     onTriggered: bar.audioSettingsError = false
+  }
+
+  Timer {
+    id: sessionErrorClearTimer
+
+    interval: 3000
+    repeat: false
+    onTriggered: bar.sessionError = false
   }
 
   RowLayout {
@@ -177,13 +214,15 @@ PanelWindow {
             ? qsTr("Muted")
             : qsTr("Volume %1 percent").arg(Audio.volumePercent)
       onClicked: {
-        calendar.closeNow();
+        overview.closeNow();
+        sessionMenu.closeNow();
         audioPanel.open = !audioPanel.open;
       }
 
       MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.MiddleButton
+        cursorShape: Qt.PointingHandCursor
         onClicked: {
           if (Audio.available) {
             Audio.toggleMute();
@@ -209,16 +248,62 @@ PanelWindow {
     BarItem {
       id: clockItem
 
+      readonly property string clockTime: CalendarLogic.formatBarTime(clock.date, Qt.locale())
+      readonly property string clockDate: CalendarLogic.formatBarDate(clock.date, Qt.locale())
+      readonly property string clockText: clockTime + "  " + clockDate
+
       Layout.fillHeight: true
-      text: CalendarLogic.formatClock(clock.date, Qt.locale())
-      active: calendar.open
-      accessibleName: CalendarLogic.formatClock(clock.date, Qt.locale())
-      Accessible.description: calendar.open
-        ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(calendar.monthLabel)
-        : qsTr("Open the monthly calendar")
+      text: clockText
+      active: overview.open
+      accessibleName: clockText
+      Accessible.description: overview.open
+        ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(overview.monthLabel)
+        : qsTr("Open the overview")
       onClicked: {
         audioPanel.closeNow();
-        calendar.open = !calendar.open;
+        sessionMenu.closeNow();
+        overview.open = !overview.open;
+      }
+
+      contentItem: Row {
+        anchors.centerIn: parent
+        spacing: 8
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          color: Theme.foreground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 13
+          text: clockItem.clockTime
+        }
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          color: Theme.foreground
+          font.family: "Inter"
+          font.pixelSize: 13
+          text: clockItem.clockDate
+        }
+      }
+    }
+
+    BarItem {
+      id: sessionItem
+
+      Layout.preferredWidth: 32
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignVCenter
+      iconName: "power"
+      active: sessionMenu.open
+      error: bar.sessionError
+      accessibleName: "Session"
+      Accessible.description: bar.sessionError
+        ? qsTr("Could not run %1").arg(bar.sessionLabel(bar.sessionFailedAction))
+        : qsTr("Open the session menu")
+      onClicked: {
+        audioPanel.closeNow();
+        overview.closeNow();
+        sessionMenu.open = !sessionMenu.open;
       }
     }
   }
@@ -228,9 +313,14 @@ PanelWindow {
     trigger: audioItem
   }
 
-  Calendar {
-    id: calendar
+  OverviewPopover {
+    id: overview
     trigger: clockItem
     today: clock.date
+  }
+
+  SessionMenu {
+    id: sessionMenu
+    trigger: sessionItem
   }
 }
