@@ -10,6 +10,7 @@ import "lib/session.js" as SessionLogic
 import "lib/wifi.js" as WifiLogic
 import "lib/brightness.js" as BrightnessLogic
 import "lib/media.js" as MediaLogic
+import "lib/notifications.js" as NotificationsLogic
 import "lib/placement.js" as Placement
 import "ui" as Ui
 
@@ -59,6 +60,9 @@ PanelWindow {
     }
     Region {
       item: brightnessItem
+    }
+    Region {
+      item: notificationItem
     }
     Region {
       item: wifiItem
@@ -124,6 +128,7 @@ PanelWindow {
     sessionMenu.closeNow();
     systemPanel.closeNow();
     wifiPanel.closeNow();
+    notificationPanel.closeNow();
     overviewSource = source;
     overview.trigger = source === "clock" ? clockItem : (source === "media" ? mediaItem : overviewClickAnchor);
     overview.openTab(tabId);
@@ -242,6 +247,7 @@ PanelWindow {
       onClicked: {
         wifiPanel.closeNow();
         brightnessPanel.closeNow();
+        notificationPanel.closeNow();
         Launcher.run();
       }
     }
@@ -381,6 +387,7 @@ PanelWindow {
         brightnessPanel.closeNow();
         wifiPanel.closeNow();
         sessionMenu.closeNow();
+        notificationPanel.closeNow();
         systemPanel.open = !systemPanel.open;
       }
 
@@ -469,7 +476,7 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 6
+    columns: bar.vertical ? 1 : 7
     rowSpacing: 8
     columnSpacing: 4
 
@@ -494,7 +501,32 @@ PanelWindow {
         sessionMenu.closeNow();
         systemPanel.closeNow();
         wifiPanel.closeNow();
+        notificationPanel.closeNow();
         brightnessPanel.open = !brightnessPanel.open;
+      }
+    }
+
+    BarItem {
+      id: notificationItem
+
+      Layout.preferredWidth: rightGroup.itemWidth
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      iconName: Notifications.dnd ? "bell-off" : "bell"
+      badge: !Notifications.dnd && Notifications.unseen > 0
+      active: notificationPanel.open
+      accessibleName: qsTr("Notifications")
+      Accessible.description: NotificationsLogic.bellDescription(Notifications.entries.length, Notifications.dnd)
+      onClicked: {
+        overview.closeNow();
+        audioPanel.closeNow();
+        aiPanel.closeNow();
+        bluetoothPanel.closeNow();
+        brightnessPanel.closeNow();
+        wifiPanel.closeNow();
+        sessionMenu.closeNow();
+        systemPanel.closeNow();
+        notificationPanel.open = !notificationPanel.open;
       }
     }
 
@@ -530,6 +562,7 @@ PanelWindow {
         brightnessPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
+        notificationPanel.closeNow();
         wifiPanel.open = !wifiPanel.open;
       }
     }
@@ -572,6 +605,7 @@ PanelWindow {
         brightnessPanel.closeNow();
         sessionMenu.closeNow();
         systemPanel.closeNow();
+        notificationPanel.closeNow();
         bluetoothPanel.open = !bluetoothPanel.open;
       }
     }
@@ -614,6 +648,7 @@ PanelWindow {
         bluetoothPanel.closeNow();
         brightnessPanel.closeNow();
         systemPanel.closeNow();
+        notificationPanel.closeNow();
         audioPanel.open = !audioPanel.open;
       }
 
@@ -725,6 +760,7 @@ PanelWindow {
         overview.closeNow();
         wifiPanel.closeNow();
         systemPanel.closeNow();
+        notificationPanel.closeNow();
         sessionMenu.open = !sessionMenu.open;
       }
     }
@@ -747,6 +783,12 @@ PanelWindow {
     id: brightnessPanel
     barEdge: bar.edge
     trigger: brightnessItem
+  }
+
+  NotificationPanel {
+    id: notificationPanel
+    barEdge: bar.edge
+    trigger: notificationItem
   }
 
   WifiPanel {
