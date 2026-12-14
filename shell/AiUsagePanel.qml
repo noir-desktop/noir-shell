@@ -60,6 +60,16 @@ Panel {
     : []
   readonly property bool showCards: (AiUsage.state === "ready" || AiUsage.state === "stale") && AiUsage.snapshot !== null
 
+  function fadeCards(): void {
+    const target = AiUsage.state === "stale" ? 0.6 : 1;
+    if (Motion.speed("panel") === 0) {
+      cardsView.opacity = target;
+      return;
+    }
+    cardsFade.to = target;
+    cardsFade.restart();
+  }
+
   function playEnter(): void {
     tabsEnter.play();
     accountEnter.play();
@@ -79,6 +89,17 @@ Panel {
   onOpenChanged: {
     if (open) {
       playEnter();
+    }
+  }
+
+  onShowCardsChanged: {
+    if (root.showCards) {
+      if (Motion.speed("panel") === 0) {
+        cardsView.opacity = AiUsage.state === "stale" ? 0.6 : 1;
+      } else {
+        cardsView.opacity = 0;
+        root.fadeCards();
+      }
     }
   }
 
@@ -370,8 +391,59 @@ Panel {
       }
     }
 
+    StateRow {
+      visible: AiUsage.state === "stale"
+      iconName: "circle-alert"
+      iconTint: Theme.warning
+      message: qsTr("Offline. Showing data from %1.").arg(UsageLogic.formatUpdated(AiUsage.nowMs - AiUsage.fetchedAtMs))
+    }
+
+    StateRow {
+      visible: AiUsage.state === "loading" && !AiUsage.snapshot
+      iconName: "refresh-cw"
+      spinning: true
+      message: qsTr("Reading usage…")
+    }
+
+    StateRow {
+      visible: AiUsage.state === "signed-out"
+      iconName: "key-round"
+      message: qsTr("Claude is not signed in")
+      detail: qsTr("Run claude and sign in, then refresh.")
+      actionLabel: qsTr("Refresh usage")
+      onActionTriggered: AiUsage.refresh()
+    }
+
+    StateRow {
+      visible: AiUsage.state === "expired"
+      iconName: "circle-alert"
+      iconTint: Theme.warning
+      message: qsTr("Claude session expired")
+      detail: qsTr("Open Claude Code once to renew it.")
+      actionLabel: qsTr("Refresh usage")
+      onActionTriggered: AiUsage.refresh()
+    }
+
+    StateRow {
+      visible: AiUsage.state === "error"
+      iconName: "circle-alert"
+      iconTint: Theme.destructive
+      message: qsTr("Usage service unreachable")
+      detail: qsTr("Check the connection and try again.")
+      actionLabel: qsTr("Retry usage")
+      emphasizeAction: true
+      onActionTriggered: AiUsage.refresh()
+    }
+
     Flickable {
       id: cardsView
+
+      property string watchedState: AiUsage.state
+      onWatchedStateChanged: {
+        if (root.showCards) {
+          root.fadeCards();
+        }
+      }
 
       visible: root.showCards
       Layout.fillWidth: true
@@ -382,6 +454,14 @@ Panel {
       boundsBehavior: Flickable.StopAtBounds
 
       Controls.ScrollBar.vertical: Controls.ScrollBar {
+      }
+
+      NumberAnimation {
+        id: cardsFade
+
+        target: cardsView
+        property: "opacity"
+        duration: Motion.duration(Motion.fadeMs, "panel")
       }
 
       ColumnLayout {
@@ -440,9 +520,8 @@ Panel {
       color: Theme.mutedForeground
       font.family: "Inter"
       font.pixelSize: 12
-      text: AiUsage.fetchedAtMs > 0
-        ? qsTr("Updated %1").arg(UsageLogic.formatUpdated(AiUsage.nowMs - AiUsage.fetchedAtMs))
-        : qsTr("Updated just now")
+      visible: root.showCards
+      text: qsTr("Updated %1").arg(UsageLogic.formatUpdated(AiUsage.nowMs - AiUsage.fetchedAtMs))
     }
   }
 
