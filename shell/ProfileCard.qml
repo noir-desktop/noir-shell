@@ -1,13 +1,12 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "lib/profile.js" as ProfileLogic
 
 // Profile card for the Overview popover: a 56 px avatar circle (the user's
-// ~/.face cropped to a circle, or the initial on a bordered circle), the
-// user name, the compositor line and the uptime line. Read-only: choosing
-// the avatar and name belongs to Personalization (v2).
+// ~/.face.icon cropped to a circle, or the initial on a bordered circle),
+// the user name, the compositor line and the uptime line. Read-only:
+// choosing the avatar and name belongs to Personalization (v2).
 Rectangle {
   id: root
 
@@ -57,7 +56,7 @@ Rectangle {
     onTriggered: uptimeSource.reload()
   }
 
-  // Circular crop of ~/.face through a mask. Without the file the
+  // Circular crop of ~/.face.icon through a mask. Without the file the
   // bordered circle shows the initial instead.
   Item {
     id: avatar
@@ -68,37 +67,41 @@ Rectangle {
     width: 56
     height: 56
 
-    Image {
-      id: faceImage
+    Canvas {
+      id: avatarCanvas
+
+      property string faceUrl: "file://" + Quickshell.env("HOME") + "/.face.icon"
+      property bool faceReady: false
 
       anchors.fill: parent
-      source: "file://" + Quickshell.env("HOME") + "/.face"
-      fillMode: Image.PreserveAspectCrop
-      visible: false
-    }
+      visible: faceReady
+      renderTarget: Canvas.FramebufferObject
 
-    Rectangle {
-      id: avatarShape
+      onFaceUrlChanged: loadImage(faceUrl)
+      Component.onCompleted: loadImage(faceUrl)
 
-      anchors.fill: parent
-      radius: 28
-      color: "black"
-      visible: false
-    }
+      onImageLoaded: {
+        faceReady = true;
+        requestPaint();
+      }
 
-    MultiEffect {
-      anchors.fill: parent
-      source: faceImage
-      maskEnabled: true
-      maskSource: avatarShape
-      visible: faceImage.status === Image.Ready
+      onPaint: {
+        var ctx = getContext("2d");
+        ctx.clearRect(0, 0, width, height);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(width / 2, height / 2, width / 2, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(faceUrl, 0, 0, width, height);
+        ctx.restore();
+      }
     }
 
     Rectangle {
       anchors.fill: parent
       radius: 28
       color: Theme.border
-      visible: faceImage.status !== Image.Ready
+      visible: !avatarCanvas.faceReady
 
       Text {
         anchors.centerIn: parent
@@ -116,7 +119,7 @@ Rectangle {
       color: "transparent"
       border.width: 1
       border.color: Theme.border
-      visible: faceImage.status === Image.Ready
+      visible: avatarCanvas.faceReady
     }
   }
 
