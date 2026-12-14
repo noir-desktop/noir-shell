@@ -28,6 +28,12 @@ PanelWindow {
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
+  readonly property bool anyPanelOpen: overview.open || audioPanel.open || aiPanel.open
+    || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
+    || updatesPanel.open || sessionMenu.open || systemPanel.open
+    || notificationPanel.open
+    || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
+    || (trayMenuLoader.item ? trayMenuLoader.item.visible : false)
   readonly property var tooltipTargets: [
     { item: launcherItem, key: "launcher" },
     { item: mediaItem, key: "media" },
@@ -1095,6 +1101,7 @@ PanelWindow {
     id: barTooltip
 
     barEdge: bar.edge
+    suppressed: bar.anyPanelOpen
     model: bar.tooltipModel(barTooltip.currentKey)
   }
 

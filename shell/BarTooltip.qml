@@ -11,6 +11,7 @@ PopupWindow {
   id: root
 
   property string barEdge: "bottom"
+  property bool suppressed: false
   property Item currentTarget: null
   property string currentKey: ""
   property var model: null
@@ -44,8 +45,14 @@ PopupWindow {
   implicitWidth: frame.implicitWidth + 16
   implicitHeight: frame.implicitHeight + 16
 
+  onSuppressedChanged: {
+    if (suppressed) {
+      hideNow();
+    }
+  }
+
   function requestShow(target: Item, key: string): void {
-    if (!target || key === "") {
+    if (root.suppressed || !target || key === "") {
       return;
     }
     hideTimer.stop();
@@ -89,7 +96,7 @@ PopupWindow {
       root.pendingTarget = null;
       root.pendingKey = "";
     }
-    if (!root.currentTarget) {
+    if (root.suppressed || !root.currentTarget) {
       return;
     }
     root.closing = false;
