@@ -45,6 +45,16 @@ The bar loads the last reading from disk when it starts. It checks for updates a
 
 Muse can return no subscription allowance. In that case, the bar shows the last reported usage if available. It does not run a model turn to obtain missing data.
 
+### Notifications
+
+The shell acts as the desktop notification daemon by owning `org.freedesktop.Notifications` on the D-Bus session bus. Only one program can own `org.freedesktop.Notifications` at a time, so mako, dunst, swaync, noctalia or another shell must be stopped before starting `noir-shell`. Check which process owns the name with:
+
+```bash
+busctl --user list | grep org.freedesktop.Notifications
+```
+
+Incoming notifications appear as up to three stacked toast cards on the bar's output and are kept in a grouped list behind the bell item in the bar. Toasts use the default timeout setting when a notification sets no timeout or a timeout of `0`, while critical notifications without a timeout stay visible until dismissed. Hovering a toast pauses its timer, and a timed-out toast stays in the list. Toggling Do not disturb suppresses non-critical toasts while still recording entries in the list. For keyboard control, run `qs ipc call notifications dismissLatest` or `qs ipc call notifications openLatest`.
+
 ### Settings
 
 The Settings tab of the Overview popover shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Middle-click the bar to open the tab.
@@ -82,6 +92,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `session.commands.restart` | `["systemctl", "reboot"]` | Restart command, run when the Restart row is activated |
 | `session.commands.shutdown` | `["systemctl", "poweroff"]` | Shutdown command, run when the Shutdown row is activated |
 | `session.commands.logout` | `["umbriel", "msg", "session-quit", "skip-confirmation"]` | Logout command, run when the Logout row is activated |
+| `notifications.default_timeout` | `5` | Default toast timeout in seconds (1 to 120) when a notification sets no timeout or `0`; critical notifications without a timeout stay until dismissed |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 
 Two themes ship today: `noir` (dark) and `noir-light`. Settings rewrites `config.json` with two-space indent and keeps key order.
@@ -96,9 +107,13 @@ match.namespace = "^noir-shell-bar$"
 blur = true
 blur_ignore_alpha = 0.3
 blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^noir-shell-notifications$"
+blur = true
 ```
 
-`blur_ignore_alpha` must stay below `0.5`, or the 50% strip is skipped. Adjust it by eye for the wallpaper. With `"bar": { "blur": false }` the strip is the opaque background color and no rule is needed.
+`blur` on `noir-shell-notifications` is optional because toast cards have a solid fill. `blur_ignore_alpha` must stay below `0.5`, or the 50% strip is skipped. Adjust it by eye for the wallpaper. With `"bar": { "blur": false }` the strip is the opaque background color and no rule is needed.
 
 ## Development
 
@@ -112,7 +127,7 @@ Motion numbers, the palette, the Lucide icon set and the shared QML core come fr
 
 ## Roadmap
 
-Planned surfaces include notifications. Follow progress in the [issues](https://github.com/noir-desktop/noir-shell/issues). The surfaces that exist today are the only ones this README documents.
+Follow progress in the [issues](https://github.com/noir-desktop/noir-shell/issues). The surfaces that exist today are the only ones this README documents.
 
 ## Security
 
@@ -142,6 +157,8 @@ The Overview shows the weather card and the Weather tab shows the forecast. The 
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the tab draws. It receives the configured coordinates and the user IP address. The request starts only when the Overview popover opens and a location is set. The shell never detects the location, and the data never touches the disk.
 
 Settings pages write `config.json`. They write only the keys `theme` and `bar.height`, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
+
+The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders notification titles, app names and bodies as plain text, invokes only the action supplied by the sending program, runs no external command, applies the default timeout setting to expiring toasts, and logs app names and notification ids only.
 
 ## Contributing
 
