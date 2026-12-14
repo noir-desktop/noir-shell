@@ -40,6 +40,8 @@ PopupWindow {
   anchor.edges: root.openingEdge
   anchor.gravity: root.openingEdge
   anchor.adjustment: PopupAdjustment.Slide
+  implicitWidth: content.implicitWidth
+  implicitHeight: content.implicitHeight
   color: "transparent"
   visible: false
   grabFocus: true
@@ -250,7 +252,7 @@ PopupWindow {
     implicitWidth: 232
     implicitHeight: menuColumn.implicitHeight + 8
     radius: 12
-    color: Theme.elevated
+    color: Theme.neutral
     border.width: 1
     border.color: Theme.border
 
@@ -295,7 +297,7 @@ PopupWindow {
             width: parent.width - 24
             color: Theme.foreground
             font.family: "Inter"
-            font.pixelSize: 14
+            font.pixelSize: 13
             text: root.parentLabel
             elide: Text.ElideRight
             textFormat: Text.PlainText
@@ -344,7 +346,8 @@ PopupWindow {
             visible: !row.isSeparator
             anchors.fill: parent
             radius: 6
-            color: (rowHover.hovered || root.currentRow === (root.inSubmenu ? row.index + 1 : row.index)) ? Theme.elevated : "transparent"
+            color: ((rowHover.hovered && row.isFocusable) || root.currentRow === (root.inSubmenu ? row.index + 1 : row.index))
+              ? Theme.elevated : "transparent"
           }
 
           Rectangle {
@@ -392,7 +395,7 @@ PopupWindow {
               width: parent.width - 24 - (row.iconPath !== "" ? 24 : 0) - (modelData.hasChildren ? 24 : 0)
               color: row.isEnabled ? Theme.foreground : Theme.faintForeground
               font.family: "Inter"
-              font.pixelSize: 14
+              font.pixelSize: 13
               text: row.label
               elide: Text.ElideRight
               textFormat: Text.PlainText
