@@ -30,6 +30,9 @@ BarItem {
     if (root.provider.state === "expired") {
       return qsTr("%1 session expired").arg(root.shortName);
     }
+    if (root.provider.outcome === "rate-limited" && !root.primary) {
+      return qsTr("%1 limited usage requests").arg(root.shortName);
+    }
     if (root.provider.state === "error") {
       return qsTr("%1 usage is unavailable").arg(root.shortName);
     }

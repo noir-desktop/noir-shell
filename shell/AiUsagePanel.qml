@@ -33,6 +33,7 @@ Panel {
   readonly property var extra: snapshot?.extra ?? null
   readonly property bool showCards: snapshot !== null && (state === "ready" || state === "stale")
   readonly property bool cliParseError: (providerId === "agy" || providerId === "muse") && provider.outcome === "parse"
+  readonly property bool rateLimited: provider.outcome === "rate-limited"
   readonly property var shownCards: {
     if (!snapshot) {
       return [];
@@ -62,6 +63,16 @@ Panel {
     case "agy": return qsTr("Run agy and sign in, then refresh.");
     case "muse": return qsTr("Run muse and sign in, then refresh.");
     default: return qsTr("Run claude and sign in, then refresh.");
+    }
+  }
+
+  function staleMessage(): string {
+    const age = UsageLogic.formatUpdated(AiUsage.nowMs - provider.fetchedAtMs);
+    switch (provider.outcome) {
+    case "rate-limited": return qsTr("Too many usage requests. Showing data from %1.").arg(age);
+    case "no-usage": return qsTr("Muse did not report usage. Showing data from %1.").arg(age);
+    default:
+      return (cliParseError ? qsTr("Usage could not be read. Showing data from %1.") : qsTr("Offline. Showing data from %1.")).arg(age);
     }
   }
 
@@ -116,7 +127,7 @@ Panel {
       implicitWidth: 28
       implicitHeight: 28
       hoverEnabled: true
-      enabled: !AiUsage.busy
+      enabled: AiUsage.canRefresh && !AiUsage.busy
       Accessible.role: Accessible.Button
       Accessible.name: qsTr("Refresh usage")
       onClicked: AiUsage.refresh()
@@ -364,8 +375,7 @@ Panel {
         visible: root.state === "stale"
         iconName: "circle-alert"
         iconTint: Theme.warning
-        message: (root.cliParseError ? qsTr("Usage could not be read. Showing data from %1.") : qsTr("Offline. Showing data from %1."))
-          .arg(UsageLogic.formatUpdated(AiUsage.nowMs - root.provider.fetchedAtMs))
+        message: root.staleMessage()
       }
 
       StateRow {
@@ -381,7 +391,7 @@ Panel {
         message: qsTr("%1 is not signed in").arg(root.providerId === "claude" ? qsTr("Claude") : root.providerName)
         detail: root.signInHint()
         actionLabel: qsTr("Refresh usage")
-        actionEnabled: !AiUsage.busy
+        actionEnabled: AiUsage.canRefresh && !AiUsage.busy
         onActionTriggered: AiUsage.refresh()
       }
 
@@ -392,20 +402,29 @@ Panel {
         message: root.providerId === "codex" ? qsTr("Codex session expired") : qsTr("Claude session expired")
         detail: qsTr("Open %1 once to renew it.").arg(root.providerName)
         actionLabel: qsTr("Refresh usage")
-        actionEnabled: !AiUsage.busy
+        actionEnabled: AiUsage.canRefresh && !AiUsage.busy
         onActionTriggered: AiUsage.refresh()
       }
 
       StateRow {
         visible: root.state === "error"
         iconName: "circle-alert"
-        iconTint: Theme.destructive
-        message: root.cliParseError ? qsTr("Usage could not be read") : qsTr("Usage service unreachable")
-        detail: root.cliParseError ? qsTr("The CLI answered something unexpected.") : qsTr("Check the connection and try again.")
+        iconTint: root.rateLimited ? Theme.warning : Theme.destructive
+        message: root.rateLimited ? qsTr("Too many usage requests")
+          : root.cliParseError ? qsTr("Usage could not be read") : qsTr("Usage service unreachable")
+        detail: root.rateLimited ? qsTr("%1 limited usage requests (HTTP 429). The bar will retry automatically.").arg(root.providerName)
+          : root.cliParseError ? qsTr("The CLI answered something unexpected.") : qsTr("Check the connection and try again.")
         actionLabel: qsTr("Retry usage")
         emphasizeAction: true
-        actionEnabled: !AiUsage.busy
+        actionEnabled: AiUsage.canRefresh && !AiUsage.busy && AiUsage.nowMs >= root.provider.nextAllowedMs
         onActionTriggered: AiUsage.refresh()
+      }
+
+      StateRow {
+        visible: root.state === "no-usage"
+        iconName: "audio-waveform"
+        message: qsTr("Muse did not report usage")
+        detail: qsTr("Muse returned no subscription allowance.")
       }
 
       StateRow {

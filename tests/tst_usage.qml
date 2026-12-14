@@ -188,6 +188,18 @@ TestCase {
     compare(UsageLogic.nextState("loading", { kind: "parse", hasSnapshot: false }).state, "error");
   }
 
+  function test_rate_limit_retry_time() {
+    const now = Date.UTC(2026, 11, 14, 12);
+    const interval = 300000;
+    const response = UsageLogic.splitResponse('{}\n429 60');
+    compare(response.status, 429);
+    compare(UsageLogic.rateLimitRetryAt(response.retryAfter, now, interval), now + 60000);
+    compare(UsageLogic.rateLimitRetryAt(new Date(now + 120000).toUTCString(), now, interval), now + 120000);
+    compare(UsageLogic.rateLimitRetryAt("", now, interval), now + interval);
+    compare(UsageLogic.rateLimitRetryAt("invalid", now, interval), now + interval);
+    compare(UsageLogic.rateLimitRetryAt(new Date(now - 1000).toUTCString(), now, interval), now + interval);
+  }
+
   function test_spoken_texts() {
     var nowMs = 1000000000000;
     compare(UsageLogic.spokenCountdown((4 * 3600 + 5 * 60) * 1000), "4 hours 5 minutes");

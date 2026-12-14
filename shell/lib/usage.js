@@ -263,10 +263,20 @@ function splitResponse(output) {
   var text = typeof output === "string" ? output : "";
   var index = text.lastIndexOf("\n");
   if (index === -1) {
-    return { body: text, status: 0 };
+    return { body: text, status: 0, retryAfter: "" };
   }
-  var code = parseInt(text.slice(index + 1).trim(), 10);
-  return { body: text.slice(0, index), status: isFinite(code) ? code : 0 };
+  var metadata = /^(\d{3})(?:[ \t]+(.*))?$/.exec(text.slice(index + 1).trim());
+  return {
+    body: text.slice(0, index),
+    status: metadata ? Number(metadata[1]) : 0,
+    retryAfter: metadata ? metadata[2] || "" : ""
+  };
+}
+
+function rateLimitRetryAt(retryAfter, nowMs, pollIntervalMs) {
+  var value = typeof retryAfter === "string" ? retryAfter.trim() : "";
+  var deadline = /^\d+$/.test(value) ? nowMs + Number(value) * 1000 : Date.parse(value);
+  return Number.isSafeInteger(deadline) && deadline > nowMs ? deadline : nowMs + pollIntervalMs;
 }
 
 function nextState(prev, outcome) {
@@ -280,6 +290,9 @@ function nextState(prev, outcome) {
   }
   if (kind === "expired" || kind === "denied") {
     return { state: "expired", keepSnapshot: false };
+  }
+  if (kind === "no-usage") {
+    return { state: hasSnapshot ? "stale" : "no-usage", keepSnapshot: hasSnapshot };
   }
   if (kind === "rate-limited" || kind === "offline" || kind === "parse") {
     if (hasSnapshot) {
@@ -521,6 +534,9 @@ function parseMuseUsage(data, nowMs) {
     return { ok: false, error: "muse-login" };
   }
   var allowance = isPlainObject(data) ? data.allowance : null;
+  if (isPlainObject(data) && data.allowance === null) {
+    return { ok: false, error: "no-usage" };
+  }
   if (!isPlainObject(allowance)) {
     return { ok: false, error: "parse" };
   }
@@ -577,10 +593,6 @@ function decodeJson(text) {
   }
 }
 
-function agyBackoffOk(nowMs, nextAllowedMs) {
-  return nextAllowedMs === null || nowMs >= nextAllowedMs;
-}
-
 function cliOutcome(provider, exitCode, text, nowMs) {
   if (exitCode !== 0 || !text.trim()) {
     return { kind: "login", snapshot: null };
@@ -595,5 +607,6 @@ function cliOutcome(provider, exitCode, text, nowMs) {
   if (parsed.ok) {
     return { kind: "ok", snapshot: parsed.snapshot };
   }
-  return { kind: parsed.error === "parse" ? "parse" : "login", snapshot: null };
+  var kind = parsed.error === "agy-login" || parsed.error === "muse-login" ? "login" : parsed.error;
+  return { kind: kind, snapshot: null };
 }

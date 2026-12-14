@@ -1,8 +1,10 @@
 # noir-shell
 
-Umbriel users need to check network, audio and system state without leaving their workspace. The maintainer wanted a smaller set of controls after the Noctalia interface changed.
-
 noir-shell is a small Wayland desktop shell for Umbriel, built with Quickshell.
+
+## Why
+
+Umbriel users need to check network, audio and system state without leaving their workspace. The maintainer wanted a smaller set of controls after the Noctalia interface changed.
 
 > Early development. The bar includes Overview, System, Wi-Fi, Bluetooth, Audio, session controls and AI usage.
 
@@ -13,6 +15,7 @@ There is no package yet. Run it from a checkout. You need:
 - [Quickshell](https://quickshell.org) 0.3.2 or later
 - A Wayland compositor with the layer-shell protocol (the maintainer tests on Umbriel and Niri)
 - The Inter font, which the bar uses for the clock
+- `curl` and `flock` (from util-linux) for AI usage polling
 
 ## Usage
 
@@ -34,7 +37,9 @@ The bar shows how much quota the selected AI provider has used and when it reset
 
 Each provider uses its own login. Open Claude Code or Codex to renew an expired session. Antigravity and Muse need their CLIs (`agy` and `muse`) on Quickshell's `PATH`. After an Antigravity failure, the shell waits five minutes before it runs `agy` again.
 
-Refresh the panel to update all enabled providers. If an outdated Claude Code User-Agent causes HTTP 429, update `ai_usage.claude_user_agent` in `config.json` to match the installed CLI.
+The bar loads the last reading from disk when it starts. It checks for updates according to `ai_usage.poll_minutes`. Opening the panel leaves the schedule in place. The refresh button only updates providers whose interval has elapsed. After an HTTP 429, the bar also waits for the server's `Retry-After` time or one poll interval if the response omits it. Reading the header requires curl 7.84 or later.
+
+Muse can return no subscription allowance. In that case, the bar shows the last reported usage if available. It does not run a model turn to obtain missing data.
 
 ### Configuration
 
@@ -100,7 +105,9 @@ For disk use it runs `df -B1 --output=used,size /`. For top processes it runs `p
 
 The launcher and the Audio and Bluetooth settings buttons run their configured commands through `setsid`, with fixed arguments and no shell. Each session menu row runs its configured `session.commands.*` command only on activation.
 
-The AI usage service calls `api.anthropic.com` over HTTPS every `ai_usage.poll_minutes` minutes and on manual refresh. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`.
+The AI usage service calls `api.anthropic.com` over HTTPS when Claude's poll interval and any cooldown have elapsed. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`.
+
+The shell stores usage readings and retry timestamps in its Quickshell cache directory under `$XDG_CACHE_HOME` (default `~/.cache`). The cache contains no credentials or raw responses. It uses `flock` to coordinate polling between instances.
 
 Codex polls `chatgpt.com` over HTTPS and reads `~/.codex/auth.json` without writing to it. The shell passes the access token and account ID to `curl` through standard input. It keeps both out of process arguments and logs.
 

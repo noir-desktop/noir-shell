@@ -4,11 +4,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/usage.js" as UsageLogic
+import "lib/usage-cache.js" as Cache
 
 Singleton {
   id: root
 
   component Provider: QtObject {
+    id: entry
+
     required property string providerId
     property bool enabled: true
     property string state: "loading"
@@ -18,6 +21,22 @@ Singleton {
     property bool busy: false
     property string outcome: ""
     property double nextAllowedMs: 0
+    property double lastAttemptMs: 0
+    property bool cacheWriteWarned: false
+    readonly property FileView cache: FileView {
+      path: Quickshell.cachePath("ai-usage-" + providerId + ".json")
+      blockAllReads: true
+      blockWrites: true
+      watchChanges: true
+      printErrors: false
+      onFileChanged: if (root.started && !entry.busy) root.restore(entry, Date.now())
+      onSaveFailed: {
+        if (!cacheWriteWarned) {
+          cacheWriteWarned = true;
+          console.warn("noir-shell: could not save " + providerId + " usage cache");
+        }
+      }
+    }
   }
 
   property Provider claude: Provider {
@@ -26,18 +45,15 @@ Singleton {
   property Provider codex: Provider {
     providerId: "codex"
     enabled: Config.aiUsageShowCodex
-    onEnabledChanged: if (enabled) root.fetchCodex()
   }
 
   property Provider agy: Provider {
     providerId: "agy"
     enabled: Config.aiUsageShowAgy
-    onEnabledChanged: if (enabled) root.fetchCli(agy)
   }
   property Provider muse: Provider {
     providerId: "muse"
     enabled: Config.aiUsageShowMuse
-    onEnabledChanged: if (enabled) root.fetchCli(muse)
   }
 
   readonly property var providers: ({ claude: claude, codex: codex, agy: agy, muse: muse })
@@ -50,6 +66,10 @@ Singleton {
   readonly property bool busy: Object.values(providers).some(provider => provider.enabled && provider.busy)
   property double nowMs: Date.now()
   property bool started: false
+  property bool checkingCache: false
+  readonly property int pollIntervalMs: Config.aiUsagePollMinutes * 60000
+  readonly property bool canRefresh: started && !checkingCache
+    && Object.values(providers).some(provider => isDue(provider, nowMs))
 
   function start(): void {
     if (started) {
@@ -60,7 +80,9 @@ Singleton {
     started = true;
     console.log("noir-shell: ai-usage bar " + barProvider);
     nowTimer.start();
-    pollTimer.start();
+    for (const provider of Object.values(providers)) {
+      restore(provider, nowMs);
+    }
     refresh();
   }
 
@@ -82,19 +104,71 @@ Singleton {
     }
   }
 
-  function refresh(): void {
-    fetchClaude();
-    fetchCodex();
-    fetchCli(agy);
-    fetchCli(muse);
+  function isDue(provider: Provider, now: real): bool {
+    return provider.enabled && !provider.busy
+      && Cache.due(provider.lastAttemptMs, provider.nextAllowedMs, now, pollIntervalMs);
   }
 
-  function fetchClaude(): void {
-    if (!started || claude.busy) {
+  function restore(provider: Provider, now: real): void {
+    if (provider.busy) {
       return;
     }
+    provider.cache.reload();
+    const saved = Cache.decode(provider.cache.text(), provider.providerId, now);
+    if (!saved || saved.lastAttemptMs < provider.lastAttemptMs) {
+      return;
+    }
+    provider.lastAttemptMs = saved.lastAttemptMs;
+    provider.nextAllowedMs = saved.nextAllowedMs;
+    provider.snapshot = saved.snapshot;
+    provider.outcome = saved.outcome || (saved.snapshot ? "ok" : "offline");
+    provider.state = stateFor(provider, provider.outcome).state;
+  }
+
+  function save(provider: Provider): void {
+    provider.cache.setText(JSON.stringify({
+      version: 1,
+      lastAttemptMs: provider.lastAttemptMs,
+      nextAllowedMs: provider.nextAllowedMs,
+      outcome: provider.outcome,
+      snapshot: provider.snapshot
+    }));
+  }
+
+  function refresh(): void {
+    nowMs = Date.now();
+    if (!canRefresh) {
+      return;
+    }
+    checkingCache = true;
+    const lock = cacheLock.createObject(root);
+    lock.running = true;
+  }
+
+  function pollDueProviders(): void {
+    const now = Date.now();
+    for (const provider of Object.values(providers)) {
+      restore(provider, now);
+      if (!isDue(provider, now)) {
+        continue;
+      }
+
+      // Reserve the next interval before a request starts, even if the shell exits mid-fetch.
+      provider.lastAttemptMs = now;
+      save(provider);
+      if (provider === claude) {
+        fetchClaude(now);
+      } else if (provider === codex) {
+        fetchCodex();
+      } else {
+        fetchCli(provider);
+      }
+    }
+  }
+
+  function fetchClaude(now: real): void {
     claudeCredentials.reload();
-    const token = UsageLogic.claudeToken(UsageLogic.decodeJson(claudeCredentials.text()), Date.now());
+    const token = UsageLogic.claudeToken(UsageLogic.decodeJson(claudeCredentials.text()), now);
     if (!token.ok) {
       applyOutcome(claude, token.error === "claude-expired" ? "expired" : "login", null);
       return;
@@ -106,9 +180,6 @@ Singleton {
   }
 
   function fetchCodex(): void {
-    if (!started || !codex.enabled || codex.busy) {
-      return;
-    }
     codexCredentials.reload();
     const token = UsageLogic.codexToken(UsageLogic.decodeJson(codexCredentials.text()));
     if (!token.ok) {
@@ -126,20 +197,18 @@ Singleton {
       return;
     }
     const child = fetcher.createObject(root, { url: url, configText: config, parseUsage: parser });
-    child.completed.connect((outcome, result) => {
+    child.completed.connect((outcome, result, retryAfter) => {
       provider.busy = false;
-      if (provider.enabled) {
-        applyOutcome(provider, outcome, result);
-      }
+      provider.nextAllowedMs = outcome === "rate-limited"
+        ? UsageLogic.rateLimitRetryAt(retryAfter, Date.now(), pollIntervalMs)
+        : 0;
+      applyOutcome(provider, outcome, result);
     });
     provider.busy = true;
     child.running = true;
   }
 
   function fetchCli(provider: Provider): void {
-    if (!started || !provider.enabled || provider.busy || !UsageLogic.agyBackoffOk(Date.now(), provider.nextAllowedMs)) {
-      return;
-    }
     const args = provider === agy ? ["agy", "-p", "/quota", "--output-format", "json"] : ["muse", "usage", "--json"];
     const child = cliFetcher.createObject(root, { source: provider, command: args });
     provider.busy = true;
@@ -151,17 +220,21 @@ Singleton {
     if (provider === agy) {
       provider.nextAllowedMs = outcome === "ok" ? 0 : Date.now() + 300000;
     }
-    if (!provider.enabled) {
-      return;
-    }
     applyOutcome(provider, outcome, snapshot);
+  }
+
+  function stateFor(provider: Provider, outcome: string): var {
+    if (outcome === "not-installed") {
+      return { state: "not-installed", keepSnapshot: false };
+    }
+    return UsageLogic.nextState(provider.state, {
+      kind: outcome === "timeout" ? "offline" : outcome, hasSnapshot: provider.snapshot !== null
+    });
   }
 
   function applyOutcome(provider: Provider, outcome: string, result: var): void {
     const id = provider.providerId;
-    const next = UsageLogic.nextState(provider.state, {
-      kind: outcome === "timeout" ? "offline" : outcome, hasSnapshot: provider.snapshot !== null
-    });
+    const next = stateFor(provider, outcome);
     nowMs = Date.now();
     provider.outcome = outcome;
     if (outcome === "ok") {
@@ -169,11 +242,14 @@ Singleton {
     } else if (!next.keepSnapshot) {
       provider.snapshot = null;
     }
-    provider.state = outcome === "not-installed" ? "not-installed" : next.state;
+    provider.state = next.state;
+    save(provider);
     const prefix = "noir-shell: ai-usage " + id + " ";
     if (outcome === "ok") {
       const percent = Math.round(UsageLogic.primaryWindow(result).percent);
       console.log(prefix + (id === "claude" ? "ok session=" : "ok primary=") + percent);
+    } else if (outcome === "rate-limited") {
+      console.log(prefix + "rate-limited");
     } else if (outcome === "parse" && (provider === agy || provider === muse)) {
       console.log(prefix + "parse-error");
     } else {
@@ -186,13 +262,7 @@ Singleton {
 
     path: Quickshell.env("HOME") + "/.claude/.credentials.json"
     blockAllReads: true
-    watchChanges: true
     printErrors: false
-    onFileChanged: {
-      if (root.claude.state === "signed-out" || root.claude.state === "expired") {
-        root.fetchClaude();
-      }
-    }
   }
 
   FileView {
@@ -200,21 +270,7 @@ Singleton {
 
     path: root.codex.enabled ? Quickshell.env("HOME") + "/.codex/auth.json" : ""
     blockAllReads: true
-    watchChanges: root.codex.enabled
     printErrors: false
-    onFileChanged: {
-      if (root.codex.state === "signed-out" || root.codex.state === "expired") {
-        root.fetchCodex();
-      }
-    }
-  }
-
-  Timer {
-    id: pollTimer
-
-    interval: Config.aiUsagePollMinutes * 60000
-    repeat: true
-    onTriggered: root.refresh()
   }
 
   Timer {
@@ -222,7 +278,53 @@ Singleton {
 
     interval: 30000
     repeat: true
-    onTriggered: root.nowMs = Date.now()
+    onTriggered: root.refresh()
+  }
+
+  Component {
+    id: cacheLock
+
+    Process {
+      id: lock
+
+      property bool didStart: false
+      // cat echoes our line only after flock has acquired the lock.
+      command: ["flock", "-n", "-F", "-E", "75", Quickshell.cachePath("ai-usage.lock"), "cat"]
+      stdinEnabled: true
+
+      stdout: SplitParser {
+        onRead: line => {
+          if (line === "locked") {
+            try {
+              root.pollDueProviders();
+            } finally {
+              lock.stdinEnabled = false;
+            }
+          }
+        }
+      }
+
+      onStarted: {
+        didStart = true;
+        write("locked\n");
+      }
+
+      onRunningChanged: {
+        if (!running && !didStart) {
+          console.warn("noir-shell: could not start the AI usage cache lock");
+          root.checkingCache = false;
+          destroy();
+        }
+      }
+
+      onExited: code => {
+        if (code !== 0 && code !== 75) {
+          console.warn("noir-shell: could not lock the AI usage cache");
+        }
+        root.checkingCache = false;
+        destroy();
+      }
+    }
   }
 
   Component {

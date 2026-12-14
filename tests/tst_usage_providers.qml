@@ -89,15 +89,22 @@ TestCase {
     compare(Usage.parseMuseUsage({ allowance: { window: { usedPercent: 101, resetsAtMs: 1 }, weekly: { usedPercent: 0, resetsAtMs: 0 } } }, now).error, "parse");
   }
 
-  function test_agy_backoff_and_cli_outcomes() {
-    compare(Usage.agyBackoffOk(now, 0), true);
-    compare(Usage.agyBackoffOk(now, null), true);
-    compare(Usage.agyBackoffOk(now, now + 1), false);
-    compare(Usage.agyBackoffOk(now, now), true);
+  function test_cli_outcomes() {
     compare(Usage.cliOutcome("agy", 0, "garbled", now).kind, "parse");
     compare(Usage.cliOutcome("agy", 0, '{"status":"FAILURE"}', now).kind, "login");
     compare(Usage.cliOutcome("muse", 1, "", now).kind, "login");
     compare(Usage.cliOutcome("muse", 0, '{"allowance":{}}', now).kind, "parse");
+  }
+
+  function test_muse_without_reported_usage() {
+    const output = '{"schemaVersion":1,"allowance":null,"reason":"server_sent_no_usage"}';
+    const outcome = Usage.cliOutcome("muse", 0, output, now);
+    compare(outcome.kind, "no-usage");
+    compare(outcome.snapshot, null);
+    compare(Usage.nextState("loading", { kind: outcome.kind, hasSnapshot: false }).state, "no-usage");
+    const stale = Usage.nextState("ready", { kind: outcome.kind, hasSnapshot: true });
+    compare(stale.state, "stale");
+    compare(stale.keepSnapshot, true);
   }
 
   function test_provider_selection() {
