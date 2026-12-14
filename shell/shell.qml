@@ -17,6 +17,7 @@ ShellRoot {
     Component.onCompleted: {
       console.log("noir-shell: config bar.height=" + Config.barHeight);
       Theme.logLoadedTheme();
+      Metrics.start();
     }
   }
 }
