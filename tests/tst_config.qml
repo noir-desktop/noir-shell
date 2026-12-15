@@ -698,4 +698,35 @@ TestCase {
     compare(bad.wallpaperIntervalMinutes, 30);
     verify(!bad.valid);
   }
+
+  function test_bar_workspaces_defaults_to_true() {
+    for (const input of [undefined, "", "{}", '{"bar":{}}', '{"bar":{"height":48}}']) {
+      compare(ConfigModule.parseConfig(input).workspaces, true);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+    verify(ConfigModule.parseConfig('{"bar":{"height":48}}').valid);
+  }
+
+  function test_bar_workspaces_false_is_valid() {
+    const result = ConfigModule.parseConfig('{"bar":{"workspaces":false}}');
+    compare(result.workspaces, false);
+    verify(result.valid);
+  }
+
+  function test_bar_workspaces_invalid_falls_back() {
+    for (const workspaces of ['"yes"', "0", "1", "null", "[]"]) {
+      const result = ConfigModule.parseConfig('{"bar":{"workspaces":' + workspaces + ',"height":48,"metrics":false,"blur":false}}');
+      compare(result.workspaces, true);
+      compare(result.height, 48);
+      compare(result.metrics, false);
+      compare(result.blur, false);
+      verify(!result.valid);
+    }
+  }
+
+  function test_bar_workspaces_early_returns_carry_default() {
+    for (const input of ["not json", "[]", "null"]) {
+      compare(ConfigModule.parseConfig(input).workspaces, true);
+    }
+  }
 }
