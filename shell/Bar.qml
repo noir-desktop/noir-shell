@@ -39,7 +39,6 @@ PanelWindow {
     { item: mediaItem, key: "media" },
     { item: aiItem, key: "ai" },
     { item: metricsItem, key: "metrics" },
-    { item: updatesItem, key: "updates" },
     { item: wallpaperItem, key: "wallpaper" },
     { item: brightnessItem, key: "brightness" },
     { item: wifiItem, key: "wifi" },
@@ -47,6 +46,7 @@ PanelWindow {
     { item: audioItem, key: "audio" },
     { item: clockItem, key: "clock" },
     { item: notificationItem, key: "notifications" },
+    { item: updatesItem, key: "updates" },
     { item: sessionItem, key: "session" }
   ]
 
@@ -232,9 +232,6 @@ PanelWindow {
       item: wallpaperItem
     }
     Region {
-      item: updatesItem
-    }
-    Region {
       item: brightnessItem
     }
     Region {
@@ -251,6 +248,9 @@ PanelWindow {
     }
     Region {
       item: notificationItem
+    }
+    Region {
+      item: updatesItem
     }
     Region {
       item: sessionItem
@@ -751,15 +751,6 @@ PanelWindow {
       }
     }
 
-    UpdatesBarItem {
-      id: updatesItem
-
-      visible: Config.updatesEnabled
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-      Layout.preferredWidth: Math.max(rightGroup.itemWidth, implicitWidth)
-    }
-
     BarItem {
       id: brightnessItem
 
@@ -1037,6 +1028,15 @@ PanelWindow {
         acceptedButtons: Qt.MiddleButton
         onTapped: Notifications.dnd = !Notifications.dnd
       }
+    }
+
+    UpdatesBarItem {
+      id: updatesItem
+
+      visible: Config.updatesEnabled
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      Layout.preferredWidth: Math.max(rightGroup.itemWidth, implicitWidth)
     }
 
     BarItem {
