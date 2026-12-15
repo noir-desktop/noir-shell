@@ -241,3 +241,11 @@ function sessionRows() {
     rows: [row("Session", "Lock · Suspend · Reboot · Power off")]
   };
 }
+
+function wallpaperRows(w) {
+  var rows = [];
+  var current = w && w.current ? clean(w.current, 32) : "";
+  rows.push(row("Wallpaper", current !== "" ? current : "None"));
+  rows.push(row("Auto-change", w && w.autoChange ? "On" : "Off"));
+  return { rows: rows };
+}

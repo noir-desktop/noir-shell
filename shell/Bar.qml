@@ -40,6 +40,7 @@ PanelWindow {
     { item: aiItem, key: "ai" },
     { item: metricsItem, key: "metrics" },
     { item: updatesItem, key: "updates" },
+    { item: wallpaperItem, key: "wallpaper" },
     { item: brightnessItem, key: "brightness" },
     { item: wifiItem, key: "wifi" },
     { item: bluetoothItem, key: "bluetooth" },
@@ -62,6 +63,7 @@ PanelWindow {
     updatesPanel.closeNow();
     trayPanelLoader.item?.closeNow();
     trayMenuLoader.item?.closeNow();
+    Wallpaper.closePicker();
   }
 
   function tooltipModel(key: string): var {
@@ -178,6 +180,11 @@ PanelWindow {
       });
     case "session":
       return TooltipLogic.sessionRows();
+    case "wallpaper":
+      return TooltipLogic.wallpaperRows({
+        current: Wallpaper.currentFile,
+        autoChange: Config.wallpaperAutoChange
+      });
     default:
       return null;
     }
@@ -217,6 +224,9 @@ PanelWindow {
     }
     Region {
       item: trayRowLoader
+    }
+    Region {
+      item: wallpaperItem
     }
     Region {
       item: updatesItem
@@ -659,7 +669,7 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 9
+    columns: bar.vertical ? 1 : 10
     rowSpacing: 8
     columnSpacing: 4
 
@@ -689,9 +699,39 @@ PanelWindow {
         notificationPanel.closeNow();
         updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
+        Wallpaper.closePicker();
         if (trayPanelLoader.item) {
           trayPanelLoader.item.open = !trayPanelLoader.item.open;
         }
+      }
+    }
+
+    BarItem {
+      id: wallpaperItem
+
+      Layout.preferredWidth: rightGroup.itemWidth
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      iconName: "image"
+      active: Wallpaper.pickerOpen
+      accessibleName: qsTr("Wallpaper")
+      Accessible.description: Wallpaper.currentFile !== ""
+        ? qsTr("Current wallpaper: %1").arg(Wallpaper.currentFile)
+        : qsTr("Choose a wallpaper")
+      onClicked: {
+        const next = !Wallpaper.pickerOpen;
+        bar.closeAllPanels();
+        Wallpaper.pickerOpen = next;
+        if (next) {
+          Wallpaper.refresh();
+        }
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.MiddleButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Wallpaper.next()
       }
     }
 
