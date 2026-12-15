@@ -729,4 +729,33 @@ TestCase {
       compare(ConfigModule.parseConfig(input).workspaces, true);
     }
   }
+
+  function test_screenshot_defaults() {
+    for (const input of ["", "invalid", "{}", '{"screenshot":{}}', '{"screenshot":false}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.screenshotSaveToDisk, false);
+      compare(config.screenshotDirectory, "~/Pictures/Screenshots");
+    }
+  }
+
+  function test_screenshot_custom_is_valid() {
+    const config = ConfigModule.parseConfig('{"screenshot":{"save_to_disk":true,"directory":"~/Shots"}}');
+    compare(config.screenshotSaveToDisk, true);
+    compare(config.screenshotDirectory, "~/Shots");
+    verify(config.valid);
+  }
+
+  function test_screenshot_invalid_falls_back() {
+    for (const screenshot of [{save_to_disk: "yes"}, {save_to_disk: 1},
+                             {directory: 42}, {directory: ""}, {directory: "   "},
+                             {directory: "../etc"}, {directory: "~/../etc"},
+                             {directory: "bad\x01dir"},
+                             {save_to_disk: false, directory: "../etc"}]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({screenshot: screenshot, bar: {height: 48}}));
+      compare(config.screenshotSaveToDisk, false);
+      compare(config.screenshotDirectory, "~/Pictures/Screenshots");
+      compare(config.height, 48);
+      verify(!config.valid);
+    }
+  }
 }
