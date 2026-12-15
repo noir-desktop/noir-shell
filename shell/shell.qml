@@ -9,6 +9,12 @@ ShellRoot {
   readonly property var barScreens: Screens.select(Quickshell.screens, monitor)
 
   Variants {
+    model: Quickshell.screens
+
+    WallpaperLayer {}
+  }
+
+  Variants {
     model: root.barScreens
 
     Bar {}
@@ -49,6 +55,7 @@ ShellRoot {
       Weather.start();
       Updates.start();
       Notifications.start();
+      Wallpaper.start();
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
     }

@@ -1,0 +1,129 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+// Background wallpaper layer per screen with smooth dual-image cross-fade.
+PanelWindow {
+  id: root
+
+  required property var modelData
+
+  property bool showingA: true
+  property string pendingSource: ""
+
+  readonly property string activeUrl: Wallpaper.currentPath !== "" ? "file://" + Wallpaper.currentPath : ""
+  readonly property int fadeMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(400, "panel")
+
+  screen: modelData
+  anchors {
+    left: true
+    right: true
+    top: true
+    bottom: true
+  }
+  WlrLayershell.layer: WlrLayer.Background
+  WlrLayershell.namespace: "noir-shell-wallpaper"
+  exclusionMode: ExclusionMode.Ignore
+  color: Theme.background
+  visible: Wallpaper.currentPath !== ""
+
+  function loadTarget(url: string): void {
+    if (url === "") {
+      return;
+    }
+    if (imageA.source === "" && imageB.source === "") {
+      imageA.source = url;
+      imageA.opacity = 1;
+      imageB.opacity = 0;
+      showingA = true;
+      return;
+    }
+    pendingSource = url;
+    if (showingA) {
+      if (imageB.source === url && imageB.status === Image.Ready) {
+        crossFade(false);
+      } else {
+        imageB.source = url;
+      }
+    } else {
+      if (imageA.source === url && imageA.status === Image.Ready) {
+        crossFade(true);
+      } else {
+        imageA.source = url;
+      }
+    }
+  }
+
+  function crossFade(toA: bool): void {
+    showingA = toA;
+    pendingSource = "";
+    fadeAnim.stop();
+    if (fadeMs === 0) {
+      imageA.opacity = toA ? 1 : 0;
+      imageB.opacity = toA ? 0 : 1;
+      return;
+    }
+    animA.to = toA ? 1 : 0;
+    animB.to = toA ? 0 : 1;
+    fadeAnim.restart();
+  }
+
+  onActiveUrlChanged: loadTarget(activeUrl)
+  Component.onCompleted: {
+    if (activeUrl !== "") {
+      loadTarget(activeUrl);
+    }
+  }
+
+  ParallelAnimation {
+    id: fadeAnim
+
+    NumberAnimation {
+      id: animA
+
+      target: imageA
+      property: "opacity"
+      duration: root.fadeMs
+      easing.type: Easing.InOutCubic
+    }
+
+    NumberAnimation {
+      id: animB
+
+      target: imageB
+      property: "opacity"
+      duration: root.fadeMs
+      easing.type: Easing.InOutCubic
+    }
+  }
+
+  Image {
+    id: imageA
+
+    anchors.fill: parent
+    fillMode: Image.PreserveAspectCrop
+    asynchronous: true
+    smooth: true
+    opacity: 1
+    onStatusChanged: {
+      if (status === Image.Ready && !root.showingA && root.pendingSource === source.toString()) {
+        root.crossFade(true);
+      }
+    }
+  }
+
+  Image {
+    id: imageB
+
+    anchors.fill: parent
+    fillMode: Image.PreserveAspectCrop
+    asynchronous: true
+    smooth: true
+    opacity: 0
+    onStatusChanged: {
+      if (status === Image.Ready && root.showingA && root.pendingSource === source.toString()) {
+        root.crossFade(false);
+      }
+    }
+  }
+}
