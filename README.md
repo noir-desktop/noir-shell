@@ -82,6 +82,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
+| `bar.workspaces` | `true` | Show workspace dots for the bar output, grouped with the launcher |
 | `bar.tray` | `true` | Show the system tray |
 | `bar.tray_pinned` | `[]` | Ids of tray apps shown in the bar, an array of strings |
 | `bar.tray_hide_rest` | `true` | Hide the other apps behind the chevron |
@@ -186,6 +187,8 @@ Settings pages write `config.json`. They write only the keys `theme` and `bar.he
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 
 The shell reads application-provided tray data (icons, titles, tooltips and menus) over D-Bus from any app that registers a StatusNotifierItem. It shows all text as plain text and loads icons only as images (`image://icon/`, `image://qsimage/` or an image file under `/usr` or the home directory). It never runs menu text as code and logs counts only.
+
+The shell runs `umbriel subscribe workspaces` with fixed arguments and no shell to list workspaces, and it runs `umbriel msg workspace-switch` through `setsid` when a workspace dot is activated. Both commands take only values read from the compositor snapshot, validated before use, and the switch command runs only on activation.
 
 ## Contributing
 

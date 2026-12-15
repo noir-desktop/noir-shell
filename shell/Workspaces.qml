@@ -42,6 +42,12 @@ Singleton {
     root.snapshotSinceStart = true;
   }
 
+  // A missing umbriel binary never produces a snapshot (seen with an empty
+  // PATH: one "workspaces start" line, a Quickshell failed-to-start warning,
+  // then silence). Available stays false because no snapshot arrives, and
+  // the stream-end warning stays silent because no snapshot arrived since
+  // the last start, so the 5 s retry does not spam the log. No extra
+  // watchdog watches the process.
   Process {
     id: proc
 
