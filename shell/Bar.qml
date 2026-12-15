@@ -754,7 +754,7 @@ PanelWindow {
     UpdatesBarItem {
       id: updatesItem
 
-      visible: Config.updatesEnabled && label.visible
+      visible: Config.updatesEnabled
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
       Layout.preferredWidth: Math.max(rightGroup.itemWidth, implicitWidth)
