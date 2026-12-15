@@ -37,9 +37,9 @@ Singleton {
     if (parsed === null) {
       return;
     }
-    root.workspaces = parsed;
     root.available = true;
     root.snapshotSinceStart = true;
+    root.workspaces = parsed;
   }
 
   // A missing umbriel binary never produces a snapshot (seen with an empty
