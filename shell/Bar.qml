@@ -259,6 +259,17 @@ PanelWindow {
 
     anchors.fill: parent
     color: Config.barBlur ? Qt.alpha(Theme.background, glassAlpha) : Theme.background
+
+    MouseArea {
+      anchors.fill: parent
+      acceptedButtons: Qt.LeftButton
+      onPressed: mouse => {
+        if (bar.anyPanelOpen) {
+          bar.closeAllPanels();
+          mouse.accepted = true;
+        }
+      }
+    }
   }
 
   Rectangle {
