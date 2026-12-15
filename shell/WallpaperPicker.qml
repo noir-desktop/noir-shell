@@ -271,6 +271,7 @@ PanelWindow {
           cellWidth: itemW + cellGap
           cellHeight: itemH + cellGap
           clip: true
+          keyNavigationEnabled: false
           boundsBehavior: Flickable.StopAtBounds
           model: Wallpaper.files
 
@@ -304,7 +305,10 @@ PanelWindow {
               focusPolicy: Qt.StrongFocus
               Accessible.role: Accessible.Button
               Accessible.name: cellWrap.modelData
-              onClicked: Wallpaper.select(cellWrap.modelData)
+              onClicked: {
+                Wallpaper.select(cellWrap.modelData);
+                keyScope.forceActiveFocus(Qt.MouseFocusReason);
+              }
 
               HoverHandler {
                 cursorShape: Qt.PointingHandCursor
