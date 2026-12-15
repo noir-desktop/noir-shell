@@ -13,6 +13,8 @@ Singleton {
 
   property bool started: false
   property bool pickerOpen: false
+  property bool reopenAfterBrowse: false
+  property bool pickFirstOnLoad: false
   property bool loading: false
   property string errorText: ""
   property var files: []
@@ -58,6 +60,9 @@ Singleton {
     if (clean === "" || WallpaperLogic.expandDirectory(clean, root.home) === "") {
       return;
     }
+    if (clean !== Config.wallpaperDirectory) {
+      root.pickFirstOnLoad = true;
+    }
     Config.setKey(["wallpaper", "directory"], clean);
   }
 
@@ -97,6 +102,10 @@ Singleton {
   function browseDirectory(): void {
     if (browseProcess.running) {
       return;
+    }
+    if (root.pickerOpen) {
+      root.reopenAfterBrowse = true;
+      root.pickerOpen = false;
     }
     const startDir = root.expandedDirectory !== "" ? root.expandedDirectory : root.home;
     browseProcess.command = startDir !== ""
@@ -147,12 +156,16 @@ Singleton {
     }
 
     onExited: exitCode => {
-      if (exitCode !== 0) {
-        return;
+      const reopen = root.reopenAfterBrowse;
+      root.reopenAfterBrowse = false;
+      if (exitCode === 0) {
+        const chosen = browseCollector.text.trim();
+        if (chosen !== "") {
+          root.setDirectory(chosen);
+        }
       }
-      const chosen = browseCollector.text.trim();
-      if (chosen !== "") {
-        root.setDirectory(chosen);
+      if (reopen) {
+        root.pickerOpen = true;
       }
     }
   }
@@ -173,6 +186,11 @@ Singleton {
       }
       root.files = WallpaperLogic.filterImages(outCollector.text);
       root.errorText = "";
+      const shouldPick = root.pickFirstOnLoad;
+      root.pickFirstOnLoad = false;
+      if (root.files.length > 0 && (shouldPick || root.files.indexOf(root.currentFile) === -1)) {
+        root.select(root.files[0]);
+      }
     }
   }
 }
