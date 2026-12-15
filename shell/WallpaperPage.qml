@@ -181,35 +181,55 @@ Item {
         wrapMode: Text.WordWrap
       }
 
-      Grid {
+      GridView {
         id: thumbGrid
 
-        readonly property int cellWidth: Math.max(96, Math.floor((width - spacing * 3) / 4))
-        readonly property int cellHeight: Math.round(cellWidth * 9 / 16) + 28
+        readonly property int cols: 4
+        readonly property int cellGap: 8
+        readonly property int itemW: Math.floor((width - 8) / cols) - cellGap
+        readonly property int itemH: Math.round(itemW * 9 / 16) + 28
+        readonly property int maxVisibleRows: 3
 
         visible: Wallpaper.files.length > 0
         width: parent.width
-        columns: 4
-        spacing: 10
+        height: Math.min(contentHeight, maxVisibleRows * (itemH + cellGap))
+        cellWidth: itemW + cellGap
+        cellHeight: itemH + cellGap
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: Wallpaper.files
 
-        Repeater {
-          model: Wallpaper.files
+        Controls.ScrollBar.vertical: Controls.ScrollBar {
+          policy: thumbGrid.contentHeight > thumbGrid.height ? Controls.ScrollBar.AlwaysOn : Controls.ScrollBar.AsNeeded
+          contentItem: Rectangle {
+            implicitWidth: 5
+            radius: 3
+            color: Theme.border
+          }
+          background: Item {}
+        }
+
+        delegate: Item {
+          id: cellWrap
+
+          required property string modelData
+
+          width: thumbGrid.itemW
+          height: thumbGrid.itemH
 
           Controls.AbstractButton {
             id: card
 
-            required property string modelData
-            readonly property bool selected: modelData === Wallpaper.currentFile
+            readonly property bool selected: cellWrap.modelData === Wallpaper.currentFile
             readonly property string fullPath: WallpaperLogic.resolvePath(
-              Config.wallpaperDirectory, modelData, Wallpaper.home)
+              Config.wallpaperDirectory, cellWrap.modelData, Wallpaper.home)
 
-            width: thumbGrid.cellWidth
-            height: thumbGrid.cellHeight
+            anchors.fill: parent
             hoverEnabled: true
             focusPolicy: Qt.StrongFocus
             Accessible.role: Accessible.Button
-            Accessible.name: modelData
-            onClicked: Wallpaper.select(modelData)
+            Accessible.name: cellWrap.modelData
+            onClicked: Wallpaper.select(cellWrap.modelData)
 
             HoverHandler {
               cursorShape: Qt.PointingHandCursor
@@ -267,7 +287,7 @@ Item {
                   font.family: "Inter"
                   font.pixelSize: 11
                   font.weight: card.selected ? Font.Medium : Font.Normal
-                  text: card.modelData
+                  text: cellWrap.modelData
                   elide: Text.ElideRight
                   textFormat: Text.PlainText
                 }
