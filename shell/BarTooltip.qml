@@ -60,18 +60,26 @@ PopupWindow {
       if (root.currentTarget !== target || root.currentKey !== key) {
         root.currentTarget = target;
         root.currentKey = key;
-        if (root.animate) {
-          switchFade.restart();
-        }
+      }
+      return;
+    }
+    if (root.visible && root.closing) {
+      exitAnim.stop();
+      root.closing = false;
+      root.pendingTarget = null;
+      root.pendingKey = "";
+      root.currentTarget = target;
+      root.currentKey = key;
+      if (root.animate) {
+        enterAnim.restart();
+      } else {
+        box.opacity = 1;
+        box.offset = 0;
       }
       return;
     }
     root.pendingTarget = target;
     root.pendingKey = key;
-    if (root.visible && root.closing) {
-      showNow();
-      return;
-    }
     showTimer.restart();
   }
 
@@ -151,7 +159,7 @@ PopupWindow {
   Timer {
     id: hideTimer
 
-    interval: 120
+    interval: 220
     repeat: false
     onTriggered: root.beginHide()
   }
