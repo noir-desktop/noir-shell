@@ -55,6 +55,19 @@ TestCase {
     compare(name, "screenshot-2026-01-02_03-04-05.png");
   }
 
+  function test_build_filename_formats() {
+    const ts = new Date(2026, 0, 2, 3, 4, 5).getTime();
+    compare(Shot.buildFilename(ts, "jpg"), "screenshot-2026-01-02_03-04-05.jpg");
+    compare(Shot.buildFilename(ts, "webp"), "screenshot-2026-01-02_03-04-05.webp");
+    compare(Shot.buildFilename(ts, "bmp"), "screenshot-2026-01-02_03-04-05.png");
+  }
+
+  function test_save_command() {
+    compare(Shot.saveCommand("/tmp/a.png", "/shots/b.png", "png"), ["cp", "/tmp/a.png", "/shots/b.png"]);
+    compare(Shot.saveCommand("/tmp/a.png", "/shots/b.jpg", "jpg"), ["magick", "/tmp/a.png", "-quality", "85", "/shots/b.jpg"]);
+    compare(Shot.saveCommand("/tmp/a.png", "/shots/b.webp", "webp"), ["magick", "/tmp/a.png", "-quality", "85", "/shots/b.webp"]);
+  }
+
   function test_undo_annotation() {
     const first = { kind: "rect" };
     const second = { kind: "arrow" };

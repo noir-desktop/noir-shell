@@ -37,6 +37,36 @@ Singleton {
     return Shot.expandDirectory(Config.screenshotDirectory, homeDir);
   }
 
+  function setSaveToDisk(enabled: bool): void {
+    Config.setKey(["screenshot", "save_to_disk"], enabled);
+  }
+
+  function setDirectory(dir: string): void {
+    const clean = typeof dir === "string" ? dir.trim() : "";
+    if (clean === "" || Shot.expandDirectory(clean, homeDir) === "") {
+      return;
+    }
+    Config.setKey(["screenshot", "directory"], clean);
+  }
+
+  function setFormat(format: string): void {
+    if (format !== "png" && format !== "jpg" && format !== "webp") {
+      return;
+    }
+    Config.setKey(["screenshot", "format"], format);
+  }
+
+  function browseDirectory(): void {
+    if (browseProcess.running) {
+      return;
+    }
+    const startDir = expandedDirectory() !== "" ? expandedDirectory() : homeDir;
+    browseProcess.command = startDir !== ""
+      ? ["zenity", "--file-selection", "--directory", "--filename=" + startDir + "/", "--title=Select screenshot directory"]
+      : ["zenity", "--file-selection", "--directory", "--title=Select screenshot directory"];
+    browseProcess.running = true;
+  }
+
   function focusedScreen(outputName: string): var {
     const screens = Quickshell.screens;
     for (let i = 0; i < screens.length; i++) {
@@ -98,7 +128,8 @@ Singleton {
       callback("");
       return;
     }
-    const dest = dir + "/" + Shot.buildFilename(Date.now());
+    const format = Config.screenshotFormat;
+    const dest = dir + "/" + Shot.buildFilename(Date.now(), format);
     run(["mkdir", "-p", dir], (code) => {
       if (code !== 0) {
         console.warn("noir-shell: screenshot failed (mkdir)");
@@ -106,7 +137,7 @@ Singleton {
         callback("");
         return;
       }
-      run(["cp", path, dest], (copyCode) => {
+      run(Shot.saveCommand(path, dest, format), (copyCode) => {
         if (copyCode !== 0) {
           console.warn("noir-shell: screenshot failed (save)");
           removeFile(path);
@@ -236,6 +267,23 @@ Singleton {
       const geometry = rect.x + "," + rect.y + " " + rect.width + "x" + rect.height;
       captureToFile(["grim", "-g", geometry], (path) => deliver(path, false));
     });
+  }
+
+  Process {
+    id: browseProcess
+
+    stdout: StdioCollector {
+      id: browseCollector
+    }
+
+    onExited: (exitCode) => {
+      if (exitCode === 0) {
+        const chosen = browseCollector.text.trim();
+        if (chosen !== "") {
+          root.setDirectory(chosen);
+        }
+      }
+    }
   }
 
   Component {

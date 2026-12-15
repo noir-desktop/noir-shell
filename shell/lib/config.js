@@ -38,6 +38,12 @@ var MAX_UPDATES_INTERVAL_MINUTES = 1440;
 var DEFAULT_UPDATES_INTERVAL_MINUTES = 30;
 var DEFAULT_AUR_HELPER = "paru";
 var DEFAULT_SCREENSHOT_DIRECTORY = "~/Pictures/Screenshots";
+var DEFAULT_SCREENSHOT_FORMAT = "png";
+var SCREENSHOT_FORMATS = ["png", "jpg", "webp"];
+
+function isScreenshotFormat(value) {
+  return typeof value === "string" && SCREENSHOT_FORMATS.indexOf(value) !== -1;
+}
 
 function isCommand(value) {
   if (!Array.isArray(value) || value.length === 0) {
@@ -273,8 +279,9 @@ function defaultSettings(valid, themeValid) {
     wallpaperCurrent: "",
     wallpaperAutoChange: false,
     wallpaperIntervalMinutes: 30,
-    screenshotSaveToDisk: false,
+    screenshotSaveToDisk: true,
     screenshotDirectory: DEFAULT_SCREENSHOT_DIRECTORY,
+    screenshotFormat: DEFAULT_SCREENSHOT_FORMAT,
     valid: valid,
     themeValid: themeValid
   };
@@ -359,8 +366,9 @@ function parseConfig(text) {
   const shotSection = parsed.screenshot;
   const shotValid = shotSection === undefined || isPlainObject(shotSection);
   const shotRaw = shotValid && shotSection ? shotSection : {};
-  const screenshotSaveToDisk = validated(shotRaw.save_to_disk, false, isBoolean);
+  const screenshotSaveToDisk = validated(shotRaw.save_to_disk, true, isBoolean);
   const screenshotDirectory = validated(shotRaw.directory, DEFAULT_SCREENSHOT_DIRECTORY, isWallpaperDirectory);
+  const screenshotFormat = validated(shotRaw.format, DEFAULT_SCREENSHOT_FORMAT, isScreenshotFormat);
   return {
     height: height.value,
     theme: theme.value,
@@ -403,7 +411,8 @@ function parseConfig(text) {
     wallpaperIntervalMinutes: wallpaperIntervalMinutes.value,
     screenshotSaveToDisk: screenshotSaveToDisk.value,
     screenshotDirectory: screenshotDirectory.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid,
+    screenshotFormat: screenshotFormat.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid,
     themeValid: theme.valid
   };
 }

@@ -54,15 +54,31 @@ function parseWindowGeometry(line) {
   };
 }
 
-// `screenshot-YYYY-MM-DD_HH-MM-SS.png` in local time, zero-padded.
-function buildFilename(ms) {
+var FORMATS = ["png", "jpg", "webp"];
+
+function normalizeFormat(format) {
+  return typeof format === "string" && FORMATS.indexOf(format) !== -1 ? format : "png";
+}
+
+// `screenshot-YYYY-MM-DD_HH-MM-SS.<format>` in local time, zero-padded.
+function buildFilename(ms, format) {
   var date = new Date(toFinite(ms));
+  var ext = normalizeFormat(format);
   function pad(value) {
     return value < 10 ? "0" + value : "" + value;
   }
   return "screenshot-" + date.getFullYear() + "-" + pad(date.getMonth() + 1) +
     "-" + pad(date.getDate()) + "_" + pad(date.getHours()) + "-" +
-    pad(date.getMinutes()) + "-" + pad(date.getSeconds()) + ".png";
+    pad(date.getMinutes()) + "-" + pad(date.getSeconds()) + "." + ext;
+}
+
+// Command argv to persist a temporary PNG to the chosen format on disk.
+function saveCommand(src, dest, format) {
+  var ext = normalizeFormat(format);
+  if (ext === "png") {
+    return ["cp", src, dest];
+  }
+  return ["magick", src, "-quality", "85", dest];
 }
 
 // New array without the last annotation; [] for empty input; the input is

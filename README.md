@@ -82,7 +82,7 @@ qs -c noir-shell ipc call screenshot fullscreen
 qs -c noir-shell ipc call screenshot window
 ```
 
-The editor offers Rectangle, Arrow and Text tools in four colors, plus Undo (`Ctrl+Z`), Save (`Ctrl+S`, always writes to disk), Copy (`Enter` or `Ctrl+C`) and Cancel (`Esc`). Copy keeps the PNG on the clipboard and only writes a file when saving to disk is enabled; Save always writes to the screenshot directory and also copies.
+The editor offers Rectangle, Arrow and Text tools in four colors, plus Undo (`Ctrl+Z`), Save (`Ctrl+S`, always writes to disk), Copy (`Enter` or `Ctrl+C`) and Cancel (`Esc`). Captures save to `screenshot.directory` and copy to the clipboard by default (`screenshot.save_to_disk: true`); the Screenshot page in Settings lets you pick the directory, switch the file format (`png`, `jpg`, `webp`), or enable clipboard-only mode.
 
 ### Configuration
 
@@ -129,8 +129,9 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `session.commands.shutdown` | `["systemctl", "poweroff"]` | Shutdown command, run when the Shutdown row is activated |
 | `session.commands.logout` | `["umbriel", "msg", "session-quit", "skip-confirmation"]` | Logout command, run when the Logout row is activated |
 | `notifications.default_timeout` | `5` | Default toast timeout in seconds (1 to 120) when a notification sets no timeout or `0`; critical notifications without a timeout stay until dismissed |
-| `screenshot.save_to_disk` | `false` | Also write every capture to `screenshot.directory` (Save in the editor always writes) |
+| `screenshot.save_to_disk` | `true` | Also write every capture to `screenshot.directory` (Save in the editor always writes) |
 | `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
+| `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 
 Two themes ship today: `noir` (dark) and `noir-light`. Settings rewrites `config.json` with two-space indent and keeps key order.
