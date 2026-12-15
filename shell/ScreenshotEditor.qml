@@ -185,7 +185,7 @@ PanelWindow {
     id: card
 
     anchors.centerIn: parent
-    width: previewBox.width + 32
+    width: Math.max(previewBox.width, toolbar.implicitWidth) + 32
     height: previewBox.height + toolbar.height + 48
     radius: 12
     color: Theme.neutral
