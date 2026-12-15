@@ -36,6 +36,13 @@ ShellRoot {
     }
   }
 
+  Component {
+    id: wallpaperPageComponent
+
+    WallpaperPage {
+    }
+  }
+
   // Component.onCompleted is unavailable on ShellRoot itself in
   // Quickshell 0.3.2, so a child object performs the startup log.
   QtObject {
@@ -58,6 +65,7 @@ ShellRoot {
       Wallpaper.start();
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
+      SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top");
     }
   }
 }
