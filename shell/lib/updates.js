@@ -256,13 +256,8 @@ function barLabel(model) {
   var showZero = model.showZero === true;
   var unread = model.unread === true;
   var visible = pending > 0 || showZero;
-  var icon = "check";
-  if (model.status === "checking") {
-    icon = "loader-circle";
-  } else if (pending > 0) {
-    icon = "package";
-  }
-  return { text: pending > 0 ? String(pending) : "", visible: visible, dot: unread && visible, icon: icon };
+  var icon = model.status === "checking" ? "loader-circle" : "package";
+  return { text: String(pending), visible: visible, dot: unread && visible, icon: icon };
 }
 
 function headline(count) {

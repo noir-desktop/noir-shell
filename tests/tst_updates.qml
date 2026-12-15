@@ -150,9 +150,9 @@ TestCase {
     compare(Updates.barLabel({ pending: 52, status: "checking", unread: true, showZero: false }),
       { text: "52", visible: true, dot: true, icon: "loader-circle" });
     compare(Updates.barLabel({ pending: 0, status: "ok", unread: false, showZero: false }),
-      { text: "", visible: false, dot: false, icon: "check" });
+      { text: "0", visible: false, dot: false, icon: "package" });
     compare(Updates.barLabel({ pending: 0, status: "ok", unread: false, showZero: true }),
-      { text: "", visible: true, dot: false, icon: "check" });
+      { text: "0", visible: true, dot: false, icon: "package" });
     compare(Updates.barLabel({ pending: 3, status: "ok", unread: true, showZero: true }).dot, true);
   }
 

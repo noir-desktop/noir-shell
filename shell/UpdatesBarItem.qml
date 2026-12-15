@@ -16,7 +16,7 @@ BarItem {
 
   iconName: root.label.icon
   iconTint: root.label.icon === "loader-circle" ? Theme.mutedForeground
-    : root.label.text !== "" ? Theme.primary : Theme.success
+    : root.label.text !== "0" ? Theme.primary : Theme.foreground
   active: updatesPanel.open
   badge: false
   accessibleName: "Arch updates"
