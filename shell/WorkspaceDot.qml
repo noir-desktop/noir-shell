@@ -22,6 +22,22 @@ Controls.AbstractButton {
   implicitHeight: root.vertical ? (root.active ? 27 : 11) : 24
   hoverEnabled: true
 
+  Behavior on implicitWidth {
+    enabled: Motion.speed("bar") !== 0
+    NumberAnimation {
+      duration: Motion.duration(Motion.fadeMs, "bar")
+      easing.type: Easing.OutCubic
+    }
+  }
+
+  Behavior on implicitHeight {
+    enabled: Motion.speed("bar") !== 0
+    NumberAnimation {
+      duration: Motion.duration(Motion.fadeMs, "bar")
+      easing.type: Easing.OutCubic
+    }
+  }
+
   Accessible.name: WorkspacesLogic.accessibleName(root.ws)
   Accessible.description: root.showFailure
     ? qsTr("Could not switch workspace")
@@ -43,6 +59,9 @@ Controls.AbstractButton {
   onClicked: root.switchWorkspace()
 
   function switchWorkspace(): void {
+    if (!root.ws) {
+      return;
+    }
     const args = WorkspacesLogic.switchArgs(root.outputName, root.ws.index);
     if (args === null) {
       console.log("noir-shell: workspace switch refused");
@@ -85,21 +104,24 @@ Controls.AbstractButton {
       Behavior on width {
         enabled: Motion.speed("bar") !== 0
         NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "bar")
+          duration: Motion.duration(Motion.fadeMs, "bar")
+          easing.type: Easing.OutCubic
         }
       }
 
       Behavior on height {
         enabled: Motion.speed("bar") !== 0
         NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "bar")
+          duration: Motion.duration(Motion.fadeMs, "bar")
+          easing.type: Easing.OutCubic
         }
       }
 
       Behavior on color {
         enabled: Motion.speed("bar") !== 0
         ColorAnimation {
-          duration: Motion.duration(Motion.blendMs, "bar")
+          duration: Motion.duration(Motion.fadeMs, "bar")
+          easing.type: Easing.OutCubic
         }
       }
     }

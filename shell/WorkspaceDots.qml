@@ -126,17 +126,22 @@ FocusScope {
     Repeater {
       id: repeater
 
-      model: root.entries
+      model: root.count
       delegate: WorkspaceDot {
-        required property var modelData
         required property int index
 
-        ws: modelData
+        readonly property var wsData: index < root.entries.length ? root.entries[index] : null
+
+        ws: wsData
         outputName: root.outputName
         vertical: root.vertical
-        showFailure: root.failedIndex === modelData.index
+        showFailure: wsData !== null && root.failedIndex === wsData.index
         activeFocusOnTab: index === root.tabStop
-        onFailed: root.setFailed(modelData.index)
+        onFailed: {
+          if (wsData !== null) {
+            root.setFailed(wsData.index);
+          }
+        }
       }
     }
   }
