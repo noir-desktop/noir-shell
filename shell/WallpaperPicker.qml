@@ -66,7 +66,51 @@ PanelWindow {
 
     anchors.fill: parent
     focus: true
-    Keys.onEscapePressed: Wallpaper.closePicker()
+
+    function selectIndex(idx: int): void {
+      const files = Wallpaper.files || [];
+      if (files.length === 0) {
+        return;
+      }
+      const clamped = Math.max(0, Math.min(files.length - 1, idx));
+      Wallpaper.select(files[clamped]);
+      grid.positionViewAtIndex(clamped, GridView.Contain);
+    }
+
+    function stepSelection(delta: int): void {
+      const files = Wallpaper.files || [];
+      if (files.length === 0) {
+        return;
+      }
+      const cur = files.indexOf(Wallpaper.currentFile);
+      const base = cur >= 0 ? cur : 0;
+      selectIndex(base + delta);
+    }
+
+    Keys.onPressed: event => {
+      if (event.key === Qt.Key_Escape) {
+        Wallpaper.closePicker();
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Left) {
+        stepSelection(-1);
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Right) {
+        stepSelection(1);
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Up) {
+        stepSelection(-grid.cols);
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Down) {
+        stepSelection(grid.cols);
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Home) {
+        selectIndex(0);
+        event.accepted = true;
+      } else if (event.key === Qt.Key_End) {
+        selectIndex((Wallpaper.files || []).length - 1);
+        event.accepted = true;
+      }
+    }
 
     // Backdrop click closes the picker.
     MouseArea {
