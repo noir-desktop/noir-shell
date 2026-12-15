@@ -200,6 +200,37 @@ function parseMotion(raw) {
   };
 }
 
+function isSafeWallpaperString(value) {
+  if (typeof value !== "string") {
+    return false;
+  }
+  for (var i = 0; i < value.length; i++) {
+    var code = value.charCodeAt(i);
+    if (code < 32 || code === 127) {
+      return false;
+    }
+  }
+  var parts = value.split("/");
+  for (var j = 0; j < parts.length; j++) {
+    if (parts[j] === "..") {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isWallpaperDirectory(value) {
+  return isSafeWallpaperString(value) && value.trim() !== "";
+}
+
+function isWallpaperCurrent(value) {
+  return isSafeWallpaperString(value) && value.indexOf("/") === -1;
+}
+
+function isWallpaperInterval(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 1440;
+}
+
 function defaultSettings(valid, themeValid) {
   return {
     height: DEFAULT_HEIGHT,
@@ -236,6 +267,10 @@ function defaultSettings(valid, themeValid) {
     tray: true,
     trayPinned: [],
     trayHideRest: true,
+    wallpaperDirectory: "~/Pictures/wallpapers",
+    wallpaperCurrent: "",
+    wallpaperAutoChange: false,
+    wallpaperIntervalMinutes: 30,
     valid: valid,
     themeValid: themeValid
   };
@@ -309,6 +344,13 @@ function parseConfig(text) {
   const updatesShowZero = validated(updatesRaw?.show_zero, false, isBoolean);
   const updatesUpdateCommand = validated(updatesRaw?.update_command, null, isUpdatesUpdateCommand);
   const updatesNews = validated(updatesRaw?.news, true, isBoolean);
+  const wpSection = parsed.wallpaper;
+  const wpValid = wpSection === undefined || isPlainObject(wpSection);
+  const wpRaw = wpValid && wpSection ? wpSection : {};
+  const wallpaperDirectory = validated(wpRaw.directory, "~/Pictures/wallpapers", isWallpaperDirectory);
+  const wallpaperCurrent = validated(wpRaw.current, "", isWallpaperCurrent);
+  const wallpaperAutoChange = validated(wpRaw.auto_change, false, isBoolean);
+  const wallpaperIntervalMinutes = validated(wpRaw.interval_minutes, 30, isWallpaperInterval);
   return {
     height: height.value,
     theme: theme.value,
@@ -344,7 +386,11 @@ function parseConfig(text) {
     updatesShowZero: updatesShowZero.value,
     updatesUpdateCommand: updatesUpdateCommand.value,
     updatesNews: updatesNews.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid,
+    wallpaperDirectory: wallpaperDirectory.value,
+    wallpaperCurrent: wallpaperCurrent.value,
+    wallpaperAutoChange: wallpaperAutoChange.value,
+    wallpaperIntervalMinutes: wallpaperIntervalMinutes.value,
+    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid,
     themeValid: theme.valid
   };
 }

@@ -675,4 +675,27 @@ TestCase {
       compare(ConfigModule.parseConfig(input).notificationDefaultTimeout, 5);
     }
   }
+
+  function test_wallpaper_defaults_and_validation() {
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.wallpaperDirectory, "~/Pictures/wallpapers");
+    compare(def.wallpaperCurrent, "");
+    compare(def.wallpaperAutoChange, false);
+    compare(def.wallpaperIntervalMinutes, 30);
+    verify(def.valid);
+
+    const custom = ConfigModule.parseConfig('{"wallpaper":{"directory":"~/walls","current":"a.png","auto_change":true,"interval_minutes":15}}');
+    compare(custom.wallpaperDirectory, "~/walls");
+    compare(custom.wallpaperCurrent, "a.png");
+    compare(custom.wallpaperAutoChange, true);
+    compare(custom.wallpaperIntervalMinutes, 15);
+    verify(custom.valid);
+
+    const bad = ConfigModule.parseConfig('{"wallpaper":{"directory":"../etc","current":"../x.png","auto_change":"yes","interval_minutes":0}}');
+    compare(bad.wallpaperDirectory, "~/Pictures/wallpapers");
+    compare(bad.wallpaperCurrent, "");
+    compare(bad.wallpaperAutoChange, false);
+    compare(bad.wallpaperIntervalMinutes, 30);
+    verify(!bad.valid);
+  }
 }

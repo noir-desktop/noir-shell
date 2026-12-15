@@ -47,6 +47,10 @@ Singleton {
   readonly property bool updatesShowZero: settings.updatesShowZero
   readonly property var updatesUpdateCommand: settings.updatesUpdateCommand
   readonly property bool updatesNews: settings.updatesNews
+  readonly property string wallpaperDirectory: settings.wallpaperDirectory
+  readonly property string wallpaperCurrent: settings.wallpaperCurrent
+  readonly property bool wallpaperAutoChange: settings.wallpaperAutoChange
+  readonly property int wallpaperIntervalMinutes: settings.wallpaperIntervalMinutes
 
   signal saveFailed()
 
