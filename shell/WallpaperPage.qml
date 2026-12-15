@@ -192,12 +192,12 @@ Item {
       Grid {
         id: thumbGrid
 
-        readonly property int cellWidth: Math.max(120, Math.floor((width - spacing * 2) / 3))
+        readonly property int cellWidth: Math.max(96, Math.floor((width - spacing * 3) / 4))
         readonly property int cellHeight: Math.round(cellWidth * 9 / 16) + 28
 
         visible: Wallpaper.files.length > 0
         width: parent.width
-        columns: 3
+        columns: 4
         spacing: 10
 
         Repeater {
