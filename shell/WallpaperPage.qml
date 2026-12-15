@@ -22,6 +22,14 @@ Item {
       width: parent.width
       title: qsTr("Wallpaper")
 
+      Ui.PanelPill {
+        iconName: "image"
+        label: qsTr("Open wallpaper picker")
+        accentBorder: true
+        Accessible.name: qsTr("Open wallpaper picker")
+        onClicked: Wallpaper.openPicker()
+      }
+
       RowLayout {
         width: parent.width
         spacing: 8

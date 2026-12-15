@@ -12,6 +12,7 @@ Singleton {
   id: root
 
   property bool started: false
+  property bool pickerOpen: false
   property bool loading: false
   property string errorText: ""
   property var files: []
@@ -76,6 +77,23 @@ Singleton {
     }
   }
 
+  function openPicker(): void {
+    pickerOpen = true;
+    refresh();
+  }
+
+  function closePicker(): void {
+    pickerOpen = false;
+  }
+
+  function togglePicker(): void {
+    if (pickerOpen) {
+      closePicker();
+    } else {
+      openPicker();
+    }
+  }
+
   function browseDirectory(): void {
     if (browseProcess.running) {
       return;
@@ -103,6 +121,22 @@ Singleton {
     repeat: true
     running: root.started && Config.wallpaperAutoChange && root.files.length > 1
     onTriggered: root.next()
+  }
+
+  IpcHandler {
+    target: "wallpaper"
+
+    function open(): void {
+      root.openPicker();
+    }
+
+    function toggle(): void {
+      root.togglePicker();
+    }
+
+    function next(): void {
+      root.next();
+    }
   }
 
   Process {

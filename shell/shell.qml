@@ -14,6 +14,8 @@ ShellRoot {
     WallpaperLayer {}
   }
 
+  WallpaperPicker {}
+
   Variants {
     model: root.barScreens
 
