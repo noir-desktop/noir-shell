@@ -24,6 +24,12 @@ ShellRoot {
 
   NotificationToasts {}
 
+  Variants {
+    model: Quickshell.screens
+
+    ScreenshotOverlay {}
+  }
+
   Component {
     id: barPageComponent
 
@@ -65,6 +71,7 @@ ShellRoot {
       Weather.start();
       Updates.start();
       Notifications.start();
+      Screenshot.start();
       Wallpaper.start();
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
