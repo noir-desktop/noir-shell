@@ -283,6 +283,9 @@ The notification service owns `org.freedesktop.Notifications` on the session bus
 
 The shell reads application-provided tray data (icons, titles, tooltips and menus) over D-Bus from any app that registers a StatusNotifierItem. It shows all text as plain text and loads icons only as images (`image://icon/`, `image://qsimage/` or an image file under `/usr` or the home directory). It never runs menu text as code and logs counts only.
 
+Startup runs no shell. The autostart line or the unit runs `qs` with the fixed config name `noir-shell`. Startup opens no new listener.
+The user runs the `ln -s` step once to link the checkout into the Quickshell config folder.
+
 The shell runs `umbriel subscribe workspaces` with fixed arguments and no shell to list workspaces, and it runs `umbriel msg workspace-switch` through `setsid` when a workspace dot is activated. Both commands take only values read from the compositor snapshot, validated before use, and the switch command runs only on activation.
 
 ## Contributing
