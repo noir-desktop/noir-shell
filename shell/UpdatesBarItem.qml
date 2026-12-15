@@ -42,7 +42,10 @@ BarItem {
     anchors.fill: parent
     acceptedButtons: Qt.MiddleButton
     cursorShape: Qt.PointingHandCursor
-    onClicked: Updates.check()
+    onClicked: {
+      barTooltip.hideNow();
+      Updates.check();
+    }
   }
 
   contentItem: Row {
