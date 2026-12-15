@@ -35,6 +35,8 @@ FocusScope {
 
   property int loggedCount: -1
   property int loggedActive: -1
+  property int failedIndex: -1
+  property int failedActive: -1
 
   visible: shown
   width: shown ? grid.width : 0
@@ -44,12 +46,21 @@ FocusScope {
     if (!Config.barWorkspaces || !Workspaces.available) {
       return;
     }
+    if (failedIndex !== -1 && activeEntryIndex !== failedActive) {
+      failedIndex = -1;
+    }
     if (count === loggedCount && activeEntryIndex === loggedActive) {
       return;
     }
     loggedCount = count;
     loggedActive = activeEntryIndex;
     console.log("noir-shell: workspaces snapshot " + outputName + " " + count + " active=" + activeEntryIndex);
+  }
+
+  function setFailed(index: int): void {
+    failedIndex = index;
+    failedActive = activeEntryIndex;
+    failureClearTimer.restart();
   }
 
   function focusedPos(): int {
@@ -96,6 +107,14 @@ FocusScope {
     }
   }
 
+  Timer {
+    id: failureClearTimer
+
+    interval: 2000
+    repeat: false
+    onTriggered: root.failedIndex = -1
+  }
+
   Grid {
     id: grid
 
@@ -113,8 +132,11 @@ FocusScope {
         required property int index
 
         ws: modelData
+        outputName: root.outputName
         vertical: root.vertical
+        showFailure: root.failedIndex === modelData.index
         activeFocusOnTab: index === root.tabStop
+        onFailed: root.setFailed(modelData.index)
       }
     }
   }
