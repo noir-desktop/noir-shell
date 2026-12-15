@@ -72,6 +72,18 @@ The Update button opens the user's terminal with the AUR helper and `-Syu`; the 
 
 The Settings tab of the Overview popover shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Middle-click the bar to open the tab.
 
+### Screenshots
+
+Take screenshots without leaving the shell. Region capture freezes every output, lets you drag a selection, and opens the annotation editor; fullscreen and window captures copy straight to the clipboard.
+
+```bash
+qs -c noir-shell ipc call screenshot region
+qs -c noir-shell ipc call screenshot fullscreen
+qs -c noir-shell ipc call screenshot window
+```
+
+The editor offers Rectangle, Arrow and Text tools in four colors, plus Undo (`Ctrl+Z`), Save (`Ctrl+S`, always writes to disk), Copy (`Enter` or `Ctrl+C`) and Cancel (`Esc`). Copy keeps the PNG on the clipboard and only writes a file when saving to disk is enabled; Save always writes to the screenshot directory and also copies.
+
 ### Configuration
 
 The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell/config.json` by default) and reloads it when it changes. Every key is optional, and an invalid file falls back to the defaults.
@@ -117,6 +129,8 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `session.commands.shutdown` | `["systemctl", "poweroff"]` | Shutdown command, run when the Shutdown row is activated |
 | `session.commands.logout` | `["umbriel", "msg", "session-quit", "skip-confirmation"]` | Logout command, run when the Logout row is activated |
 | `notifications.default_timeout` | `5` | Default toast timeout in seconds (1 to 120) when a notification sets no timeout or `0`; critical notifications without a timeout stay until dismissed |
+| `screenshot.save_to_disk` | `false` | Also write every capture to `screenshot.directory` (Save in the editor always writes) |
+| `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 
 Two themes ship today: `noir` (dark) and `noir-light`. Settings rewrites `config.json` with two-space indent and keeps key order.
@@ -287,6 +301,8 @@ Startup runs no shell. The autostart line or the unit runs `qs` with the fixed c
 The user runs the `ln -s` step once to link the checkout into the Quickshell config folder.
 
 The shell runs `umbriel subscribe workspaces` with fixed arguments and no shell to list workspaces, and it runs `umbriel msg workspace-switch` through `setsid` when a workspace dot is activated. Both commands take only values read from the compositor snapshot, validated before use, and the switch command runs only on activation.
+
+Screenshots copy to `wl-copy -t image/png` by default and never touch the disk unless saving to disk is enabled or Save is pressed in the editor. The only shell in the capture path is a fixed `sh -c` pipeline whose script never changes: every path travels as a positional parameter, never interpolated into shell code (Quickshell process stdin is text-only, so piping grim into wl-copy needs that shell). `umbriel focused-window` runs only for window capture, and the window title never reaches a command line: only the parsed `x,y WxH` geometry does. Disk writes go through `mkdir -p` and `cp` with fixed arguments into the validated screenshot directory.
 
 ## Contributing
 
