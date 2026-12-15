@@ -49,6 +49,21 @@ PanelWindow {
     { item: sessionItem, key: "session" }
   ]
 
+  function closeAllPanels(): void {
+    overview.closeNow();
+    audioPanel.closeNow();
+    aiPanel.closeNow();
+    bluetoothPanel.closeNow();
+    brightnessPanel.closeNow();
+    wifiPanel.closeNow();
+    sessionMenu.closeNow();
+    systemPanel.closeNow();
+    notificationPanel.closeNow();
+    updatesPanel.closeNow();
+    trayPanelLoader.item?.closeNow();
+    trayMenuLoader.item?.closeNow();
+  }
+
   function tooltipModel(key: string): var {
     switch (key) {
     case "launcher":
@@ -1128,8 +1143,14 @@ PanelWindow {
   }
 
   TapHandler {
-    acceptedButtons: Qt.RightButton | Qt.MiddleButton
+    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     onTapped: (eventPoint, button) => {
+      if (button === Qt.LeftButton) {
+        if (bar.anyPanelOpen) {
+          bar.closeAllPanels();
+        }
+        return;
+      }
       const mx = eventPoint.position.x;
       const my = eventPoint.position.y;
       overviewClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - overviewClickAnchor.width, mx - overviewClickAnchor.width / 2));
