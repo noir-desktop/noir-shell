@@ -214,6 +214,9 @@ PanelWindow {
       item: launcherItem
     }
     Region {
+      item: dots
+    }
+    Region {
       item: mediaItem
     }
     Region {
@@ -409,7 +412,7 @@ PanelWindow {
     onTriggered: bar.sessionError = false
   }
 
-  RowLayout {
+  GridLayout {
     id: leftGroup
 
     anchors.left: bar.vertical ? undefined : parent.left
@@ -419,6 +422,9 @@ PanelWindow {
     anchors.top: bar.vertical ? parent.top : undefined
     anchors.topMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
+    columns: bar.vertical ? 1 : 3
+    rowSpacing: 5
+    columnSpacing: 5
 
     BarItem {
       id: launcherItem
@@ -440,6 +446,16 @@ PanelWindow {
         notificationPanel.closeNow();
         Launcher.run();
       }
+    }
+
+    WorkspaceDots {
+      id: dots
+
+      Layout.alignment: Qt.AlignCenter
+      Layout.leftMargin: bar.vertical ? 0 : 5.5
+      Layout.topMargin: bar.vertical ? 5.5 : 0
+      outputName: modelData.name
+      vertical: bar.vertical
     }
 
     BarItem {

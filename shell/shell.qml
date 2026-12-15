@@ -60,6 +60,7 @@ ShellRoot {
       }
       Theme.logLoadedTheme();
       Metrics.start();
+      Workspaces.start();
       AiUsage.start();
       Weather.start();
       Updates.start();
