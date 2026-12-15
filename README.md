@@ -208,7 +208,7 @@ Stop the shell with `qs kill -c noir-shell`.
 
 ### Restart
 
-Autostart starts the shell once per compositor start. It does not restart a crashed shell. Use the systemd user unit for restart on failure. Not verified: the maintainer still confirms the restart behavior in a live session.
+Autostart starts the shell once per compositor start. It does not restart a crashed shell. Use the systemd user unit for restart on failure.
 
 ### Switching from Noctalia
 
@@ -232,7 +232,7 @@ Confirm Noctalia is stopped with:
 pgrep -x noctalia; echo EXIT=$?
 ```
 
-`EXIT=1` means it is not running. Not verified: the maintainer still records the exact conflicts in a live session.
+`EXIT=1` means it is not running.
 
 ## Development
 
