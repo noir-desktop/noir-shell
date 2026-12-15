@@ -24,6 +24,8 @@ ShellRoot {
 
   NotificationToasts {}
 
+  ScreenshotEditor {}
+
   Variants {
     model: Quickshell.screens
 
