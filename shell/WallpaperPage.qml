@@ -61,6 +61,15 @@ Item {
         Ui.PanelPill {
           implicitWidth: 34
           implicitHeight: 34
+          iconName: "folder"
+          iconTint: Theme.mutedForeground
+          Accessible.name: qsTr("Browse folder")
+          onClicked: Wallpaper.browseDirectory()
+        }
+
+        Ui.PanelPill {
+          implicitWidth: 34
+          implicitHeight: 34
           iconName: "refresh-cw"
           iconTint: Theme.mutedForeground
           Accessible.name: qsTr("Refresh wallpapers")

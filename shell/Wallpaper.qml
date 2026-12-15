@@ -76,6 +76,17 @@ Singleton {
     }
   }
 
+  function browseDirectory(): void {
+    if (browseProcess.running) {
+      return;
+    }
+    const startDir = root.expandedDirectory !== "" ? root.expandedDirectory : root.home;
+    browseProcess.command = startDir !== ""
+      ? ["zenity", "--file-selection", "--directory", "--filename=" + startDir + "/", "--title=Select wallpaper directory"]
+      : ["zenity", "--file-selection", "--directory", "--title=Select wallpaper directory"];
+    browseProcess.running = true;
+  }
+
   Connections {
     target: Config
     function onWallpaperDirectoryChanged() {
@@ -92,6 +103,24 @@ Singleton {
     repeat: true
     running: root.started && Config.wallpaperAutoChange && root.files.length > 1
     onTriggered: root.next()
+  }
+
+  Process {
+    id: browseProcess
+
+    stdout: StdioCollector {
+      id: browseCollector
+    }
+
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        return;
+      }
+      const chosen = browseCollector.text.trim();
+      if (chosen !== "") {
+        root.setDirectory(chosen);
+      }
+    }
   }
 
   Process {
