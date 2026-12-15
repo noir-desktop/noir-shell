@@ -217,7 +217,7 @@ PanelWindow {
 
           readonly property int cols: 4
           readonly property int cellGap: 12
-          readonly property int itemW: Math.floor((width - cellGap * (cols - 1)) / cols)
+          readonly property int itemW: Math.floor((width - 10) / cols) - cellGap
           readonly property int itemH: Math.round(itemW * 9 / 16) + 32
           readonly property int maxVisibleRows: 3
 
