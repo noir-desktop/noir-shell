@@ -26,6 +26,12 @@ PanelWindow {
   screen: modelData
   visible: Screenshot.overlayOpen
   color: "transparent"
+  anchors {
+    left: true
+    right: true
+    top: true
+    bottom: true
+  }
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "noir-shell-screenshot"

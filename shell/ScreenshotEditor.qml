@@ -45,6 +45,12 @@ PanelWindow {
 
   visible: Screenshot.editorOpen
   color: "transparent"
+  anchors {
+    left: true
+    right: true
+    top: true
+    bottom: true
+  }
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "noir-shell-screenshot"
@@ -77,15 +83,29 @@ PanelWindow {
   }
 
   function commitDrag(): void {
-    const x1 = toCropX(Math.min(dragX1, dragX2));
-    const y1 = toCropY(Math.min(dragY1, dragY2));
     const w = Math.abs(dragX2 - dragX1) / previewScale;
     const h = Math.abs(dragY2 - dragY1) / previewScale;
     if (Math.max(w, h) < 2) {
       return;
     }
+    if (tool === "arrow") {
+      annotations = annotations.concat([{
+        kind: "arrow",
+        x1: toCropX(dragX1),
+        y1: toCropY(dragY1),
+        x2: toCropX(dragX2),
+        y2: toCropY(dragY2),
+        color: paintColor
+      }]);
+      return;
+    }
     annotations = annotations.concat([{
-      kind: tool, x: x1, y: y1, width: w, height: h, color: paintColor
+      kind: tool,
+      x: toCropX(Math.min(dragX1, dragX2)),
+      y: toCropY(Math.min(dragY1, dragY2)),
+      width: w,
+      height: h,
+      color: paintColor
     }]);
   }
 
@@ -221,9 +241,18 @@ PanelWindow {
         for (let i = 0; i < root.annotations.length; i++) {
           drawOne(ctx, root.annotations[i], s);
         }
-        if (root.dragging && (root.tool === "rect" || root.tool === "arrow")) {
+        if (root.dragging && root.tool === "arrow") {
           drawOne(ctx, {
-            kind: root.tool,
+            kind: "arrow",
+            x1: root.toCropX(root.dragX1),
+            y1: root.toCropY(root.dragY1),
+            x2: root.toCropX(root.dragX2),
+            y2: root.toCropY(root.dragY2),
+            color: root.paintColor
+          }, s);
+        } else if (root.dragging && root.tool === "rect") {
+          drawOne(ctx, {
+            kind: "rect",
             x: root.toCropX(Math.min(root.dragX1, root.dragX2)),
             y: root.toCropY(Math.min(root.dragY1, root.dragY2)),
             width: Math.abs(root.dragX2 - root.dragX1) / s,
@@ -241,14 +270,14 @@ PanelWindow {
           ctx.fillText(ann.text, ann.x * s, (ann.y + 16) * s);
           return;
         }
-        const x = ann.x * s;
-        const y = ann.y * s;
         if (ann.kind === "rect") {
-          ctx.strokeRect(x, y, ann.width * s, ann.height * s);
+          ctx.strokeRect(ann.x * s, ann.y * s, ann.width * s, ann.height * s);
           return;
         }
-        const x2 = (ann.x + ann.width) * s;
-        const y2 = (ann.y + ann.height) * s;
+        const x = ann.x1 * s;
+        const y = ann.y1 * s;
+        const x2 = ann.x2 * s;
+        const y2 = ann.y2 * s;
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x2, y2);
