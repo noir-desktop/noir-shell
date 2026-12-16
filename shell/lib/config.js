@@ -62,7 +62,7 @@ function defaultMotion() {
   for (var i = 0; i < MOTION_SURFACES.length; i++) {
     surfaces[MOTION_SURFACES[i]] = DEFAULT_MOTION_SPEED;
   }
-  return { reduce: false, speed: DEFAULT_MOTION_SPEED, surfaces: surfaces };
+  return { reduce: false, speed: DEFAULT_MOTION_SPEED, surfaces: surfaces, animators: true };
 }
 
 function isPlainObject(value) {
@@ -190,6 +190,7 @@ function parseMotion(raw) {
   }
   var reduce = validated(raw.reduce, false, isBoolean);
   var speed = validated(raw.speed, DEFAULT_MOTION_SPEED, isMotionSpeed);
+  var animators = validated(raw.animators, true, isBoolean);
   var surfacesRaw = raw.surfaces;
   var surfacesValid = surfacesRaw === undefined || isPlainObject(surfacesRaw);
   var surfaces = {};
@@ -202,8 +203,8 @@ function parseMotion(raw) {
   }
   // Unknown surface names are ignored without marking the config invalid.
   return {
-    value: { reduce: reduce.value, speed: speed.value, surfaces: surfaces },
-    valid: reduce.valid && speed.valid && surfacesOk
+    value: { reduce: reduce.value, speed: speed.value, surfaces: surfaces, animators: animators.value },
+    valid: reduce.valid && speed.valid && animators.valid && surfacesOk
   };
 }
 

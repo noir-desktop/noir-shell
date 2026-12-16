@@ -5,15 +5,10 @@ import Quickshell
 import "ui" as Ui
 
 // Forwards motion tokens and rules to the noir-ui Motion singleton.
-// Stiffness, damping and mass drive the entry springs; each surface reads
-// its own speed multiplier, where 0 is instant.
-
+// Each surface reads its own speed multiplier, where 0 is instant.
 Singleton {
   id: root
 
-  readonly property real stiffness: 3.0
-  readonly property real damping: 0.25
-  readonly property real mass: 1.0
   readonly property real riseDistance: Ui.Motion.riseDistance
   readonly property int blendMs: Ui.Motion.blendMs
   readonly property int popoverEnterMs: Ui.Motion.popoverEnterMs
@@ -21,6 +16,19 @@ Singleton {
   readonly property int fadeMs: Ui.Motion.fadeMs
   readonly property int cascadeStepMs: Ui.Motion.cascadeStepMs
   readonly property int pulseMs: Ui.Motion.pulseMs
+
+  readonly property var curveOut: Ui.Motion.curveOut
+  readonly property var curveIn: Ui.Motion.curveIn
+  readonly property var curveInOut: Ui.Motion.curveInOut
+  readonly property real overshoot: Ui.Motion.overshoot
+  readonly property real springStiffness: Ui.Motion.springStiffness
+  readonly property real springDamping: Ui.Motion.springDamping
+  readonly property real springMass: Ui.Motion.springMass
+  readonly property int enterMs: Ui.Motion.enterMs
+  readonly property int exitMs: Ui.Motion.exitMs
+  readonly property int hoverMs: Ui.Motion.hoverMs
+
+  readonly property bool useAnimators: Config.motion.animators !== false
 
   Component.onCompleted: {
     Ui.Motion.configure(Config.motion);

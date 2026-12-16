@@ -218,6 +218,7 @@ TestCase {
       const result = ConfigModule.parseConfig(input);
       compare(result.motion.reduce, false);
       compare(result.motion.speed, 1);
+      compare(result.motion.animators, true);
       for (const surface of ["bar", "panel", "popover", "notification", "osd"]) {
         compare(result.motion.surfaces[surface], 1);
       }
@@ -226,14 +227,15 @@ TestCase {
   }
 
   function test_motion_combined_speed() {
-    const result = ConfigModule.parseConfig('{"motion":{"speed":2,"surfaces":{"panel":0.5}}}');
+    const result = ConfigModule.parseConfig('{"motion":{"speed":2,"surfaces":{"panel":0.5},"animators":false}}');
     compare(result.motion.speed, 2);
     compare(result.motion.surfaces.panel, 0.5);
+    compare(result.motion.animators, false);
     verify(result.valid);
   }
 
   function test_motion_invalid_marks_invalid() {
-    for (const motion of ['"yes"', '{"reduce":"yes"}', '{"speed":"fast"}', '{"speed":-1}', '{"speed":4}', '{"surfaces":{"panel":-1}}', '{"surfaces":{"panel":5}}']) {
+    for (const motion of ['"yes"', '{"reduce":"yes"}', '{"animators":"no"}', '{"speed":"fast"}', '{"speed":-1}', '{"speed":4}', '{"surfaces":{"panel":-1}}', '{"surfaces":{"panel":5}}']) {
       const result = ConfigModule.parseConfig('{"motion":' + motion + ',"bar":{"height":48}}');
       compare(result.height, 48);
       verify(!result.valid);
