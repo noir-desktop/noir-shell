@@ -1,0 +1,35 @@
+import QtQuick
+import QtTest
+import "../shell/lib/panels.js" as PanelsLogic
+
+TestCase {
+  name: "PanelsLogic"
+
+  function test_known_panels() {
+    verify(PanelsLogic.isKnownPanel("clock"));
+    verify(PanelsLogic.isKnownPanel("media"));
+    verify(PanelsLogic.isKnownPanel("weather"));
+    verify(PanelsLogic.isKnownPanel("settings"));
+    verify(!PanelsLogic.isKnownPanel("overview"));
+    verify(!PanelsLogic.isKnownPanel(""));
+    verify(!PanelsLogic.isKnownPanel(undefined));
+    verify(!PanelsLogic.isKnownPanel(7));
+  }
+
+  function test_click_panel_id() {
+    compare(PanelsLogic.clickPanelId(2), "clock");
+    compare(PanelsLogic.clickPanelId(4), "settings");
+    compare(PanelsLogic.clickPanelId(1), "");
+    compare(PanelsLogic.clickPanelId(0), "");
+    compare(PanelsLogic.clickPanelId("2"), "");
+    compare(PanelsLogic.clickPanelId(undefined), "");
+  }
+
+  function test_next_panel() {
+    compare(PanelsLogic.nextPanel("clock", "clock"), "");
+    compare(PanelsLogic.nextPanel("", "clock"), "clock");
+    compare(PanelsLogic.nextPanel("clock", "media"), "media");
+    compare(PanelsLogic.nextPanel("clock", "overview"), "clock");
+    compare(PanelsLogic.nextPanel("", "overview"), "");
+  }
+}
