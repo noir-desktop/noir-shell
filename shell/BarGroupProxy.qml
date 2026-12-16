@@ -5,23 +5,37 @@ import QtQuick.Layouts
 Item {
   id: root
 
+  required property string modelData
   required property string itemId
-  required property var barWindow
+  required property QtObject barWindow
 
   readonly property Item itemTarget: barWindow ? barWindow.itemForId(itemId) : null
+  property bool itemShown: false
   readonly property bool vertical: barWindow ? barWindow.vertical : false
   readonly property int iconBtnWidth: barWindow ? barWindow.iconButtonWidth : 28
   readonly property int trailingItemWidth: vertical ? iconBtnWidth : 28
+
+  function syncVisible(): void {
+    itemShown = itemTarget !== null && barWindow !== null && barWindow.itemVisible(itemId);
+  }
 
   function attachTarget(): void {
     if (itemTarget) {
       itemTarget.parent = root;
       itemTarget.anchors.fill = root;
     }
+    syncVisible();
   }
 
   onItemTargetChanged: attachTarget()
   Component.onCompleted: attachTarget()
+
+  Connections {
+    target: root.barWindow
+    function onItemVisibilityMapChanged(): void {
+      root.syncVisible();
+    }
+  }
   Component.onDestruction: {
     if (itemTarget && itemTarget.parent === root && barWindow && barWindow.itemPool) {
       itemTarget.anchors.fill = undefined;
@@ -29,7 +43,7 @@ Item {
     }
   }
 
-  visible: itemTarget !== null && barWindow.itemVisible(itemId)
+  visible: itemShown
   Layout.alignment: Qt.AlignCenter
 
   Layout.fillHeight: (itemId === "clock" || itemId === "weather") && !vertical

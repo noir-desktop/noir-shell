@@ -93,15 +93,29 @@ PanelWindow {
     }
   }
 
+  readonly property var itemVisibilityMap: ({
+    launcher: bar.ownsItem("launcher"),
+    workspaces: bar.ownsItem("workspaces") && dots.shown,
+    media: bar.ownsItem("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available,
+    ai: bar.ownsItem("ai"),
+    metrics: bar.ownsItem("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
+      && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null),
+    tray: Config.barTray && bar.ownsItem("tray") && trayRowLoader.active,
+    wallpaper: bar.ownsItem("wallpaper"),
+    brightness: bar.ownsItem("brightness"),
+    wifi: bar.ownsItem("wifi"),
+    bluetooth: bar.ownsItem("bluetooth"),
+    audio: bar.ownsItem("audio"),
+    weather: bar.ownsItem("weather") && Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
+    clock: bar.ownsItem("clock"),
+    notifications: bar.ownsItem("notifications"),
+    updates: bar.ownsItem("updates") && Config.updatesEnabled,
+    settings: bar.ownsItem("settings"),
+    session: bar.ownsItem("session")
+  })
+
   function itemVisible(itemId: string): bool {
-    const item = itemForId(itemId);
-    if (!item) {
-      return false;
-    }
-    if (itemId === "tray") {
-      return Config.barTray && bar.ownsItem("tray") && trayRowLoader.active;
-    }
-    return item.visible;
+    return Boolean(bar.itemVisibilityMap[itemId]);
   }
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
