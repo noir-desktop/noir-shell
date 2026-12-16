@@ -96,7 +96,11 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 
 | Key | Default | Meaning |
 |---|---|---|
-| `bar.height` | `34` | Bar height in pixels, also set from Settings |
+| `frame.style` | `"edge"` | Frame chrome style: `edge` (opaque ring around the screen with attached panels) or `floating` (legacy floating bar and panels) |
+| `frame.radius` | `26` | Inner corner radius of the edge frame and attached panels in pixels, an integer from 0 to 40 (also set from Settings) |
+| `frame.border` | `8` | Border band thickness on edges without a bar in pixels, an integer from 0 to 24 (`0` removes the bands and keeps the corner radius; also set from Settings) |
+| `bar.layout` | `"single"` | Bar arrangement in `edge` style: `single` (one bar per output) or `four` (one bar per screen edge; ignored in `floating` style) |
+| `bar.height` | `36` / `44` (`34` in `floating`) | Explicit bar thickness override in pixels (16 to 120, also set from Settings). When unset, `edge` uses 36 px horizontally and 44 px vertically; `floating` uses 34 px |
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
