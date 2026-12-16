@@ -30,7 +30,7 @@ PanelWindow {
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
-  readonly property bool anyPanelOpen: overview.open || clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
+  readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
     || updatesPanel.open || sessionMenu.open || systemPanel.open
     || notificationPanel.open
@@ -57,7 +57,6 @@ PanelWindow {
     mediaPanel.closeNow();
     weatherPanel.closeNow();
     settingsPanel.closeNow();
-    overview.closeNow();
   }
 
   function openPanel(id: string, anchor: Item): void {
@@ -72,7 +71,7 @@ PanelWindow {
     updatesPanel.closeNow();
     trayMenuLoader.item?.closeNow();
     notificationPanel.closeNow();
-    const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (settingsPanel.open ? "settings" : (overview.open ? "overview" : ""))));
+    const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (settingsPanel.open ? "settings" : "")));
     const next = PanelsLogic.nextPanel(current, id);
     if (next === "") {
       closeContentPanels();
@@ -360,8 +359,6 @@ PanelWindow {
   property bool bluetoothSettingsError: false
   property bool sessionError: false
   property string sessionFailedAction: ""
-  property string overviewSource: ""
-
   function openSettings(pageId: string): void {
     if (pageId !== "") {
       SettingsPages.select(pageId);
@@ -369,27 +366,6 @@ PanelWindow {
     if (!settingsPanel.open) {
       openPanel("settings", null);
     }
-  }
-
-  function openOverviewTab(tabId: string, source: string): void {
-    clockPanel.closeNow();
-    mediaPanel.closeNow();
-    weatherPanel.closeNow();
-    settingsPanel.closeNow();
-    audioPanel.closeNow();
-    aiPanel.closeNow();
-    bluetoothPanel.closeNow();
-    brightnessPanel.closeNow();
-    sessionMenu.closeNow();
-    systemPanel.closeNow();
-    wifiPanel.closeNow();
-    trayPanelLoader.item?.closeNow();
-    updatesPanel.closeNow();
-    trayMenuLoader.item?.closeNow();
-    notificationPanel.closeNow();
-    overviewSource = source;
-    overview.trigger = source === "clock" ? clockItem : (source === "media" ? mediaItem : panelClickAnchor);
-    overview.openTab(tabId);
   }
 
   function sessionLabel(action: string): string {
@@ -1264,14 +1240,6 @@ PanelWindow {
     width: bar.vertical ? bar.width : 2
     height: bar.vertical ? 2 : bar.height
     visible: false
-  }
-
-  OverviewPopover {
-    id: overview
-    barEdge: bar.edge
-    trigger: clockItem
-    today: clock.date
-    onOpenChanged: if (!open) bar.overviewSource = ""
   }
 
   ClockPanel {

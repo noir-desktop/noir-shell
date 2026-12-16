@@ -5,7 +5,7 @@ import QtQuick.Controls as Controls
 import "lib/calendar.js" as CalendarLogic
 import "ui" as Ui
 
-// Month calendar card for the Overview popover. Paper draws a 12 px radius
+// Month calendar card for the Clock panel. Paper draws a 12 px radius
 // surface card with chevron buttons at both ends of the title row, a
 // centered month title, two-letter weekday initials and a 6-week grid of
 // 28 px day circles. Today is a filled primary circle; days are not focus

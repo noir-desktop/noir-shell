@@ -6,8 +6,8 @@ import Quickshell.Services.Mpris
 import "lib/media.js" as MediaLogic
 import "lib/audio.js" as AudioLogic
 
-// Picks one active MPRIS player and exposes its fields to the bar,
-// the Media tab and the Overview card.
+// Picks one active MPRIS player and exposes its fields to the bar and
+// the Media panel.
 Singleton {
   id: root
 

@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "lib/profile.js" as ProfileLogic
 
-// Profile card for the Overview popover: a 56 px avatar circle (the user's
+// Profile card for the Settings panel: a 56 px avatar circle (the user's
 // ~/.face.icon cropped to a circle, or the initial on a bordered circle),
 // the user name, the compositor line and the uptime line. Read-only:
 // choosing the avatar and name belongs to Personalization (v2).

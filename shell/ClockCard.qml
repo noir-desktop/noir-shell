@@ -3,7 +3,7 @@ import Quickshell
 import "lib/calendar.js" as CalendarLogic
 import "lib/profile.js" as ProfileLogic
 
-// Clock card for the Overview popover: the hour and minute stacked in a
+// Clock card for the Clock panel: the hour and minute stacked in a
 // large mono face, the AM/PM label for 12-hour locales and the date under
 // them. It follows the system clock and updates every minute.
 Rectangle {
