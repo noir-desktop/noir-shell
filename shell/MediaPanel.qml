@@ -22,8 +22,8 @@ Panel {
   Loader {
     active: root.visible
     sourceComponent: mediaTabComponent
-    implicitWidth: 696
-    implicitHeight: item ? item.implicitHeight : 0
+    width: 696
+    height: item ? item.implicitHeight : 0
   }
 
   Component {
