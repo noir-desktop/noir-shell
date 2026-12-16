@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Proxies a bar item by its string ID into one of the bar's GridLayout groups.
-LayoutItemProxy {
+// Hosts a bar item by its string ID inside one of the bar's GridLayout groups.
+Item {
   id: root
 
   required property string itemId
@@ -13,8 +13,23 @@ LayoutItemProxy {
   readonly property int iconBtnWidth: barWindow ? barWindow.iconButtonWidth : 28
   readonly property int trailingItemWidth: vertical ? iconBtnWidth : 28
 
-  target: itemTarget
-  visible: target !== null && barWindow.itemVisible(itemId)
+  function attachTarget(): void {
+    if (itemTarget) {
+      itemTarget.parent = root;
+      itemTarget.anchors.fill = root;
+    }
+  }
+
+  onItemTargetChanged: attachTarget()
+  Component.onCompleted: attachTarget()
+  Component.onDestruction: {
+    if (itemTarget && itemTarget.parent === root && barWindow && barWindow.itemPool) {
+      itemTarget.anchors.fill = undefined;
+      itemTarget.parent = barWindow.itemPool;
+    }
+  }
+
+  visible: itemTarget !== null && barWindow.itemVisible(itemId)
   Layout.alignment: Qt.AlignCenter
 
   Layout.fillHeight: (itemId === "clock" || itemId === "weather") && !vertical

@@ -424,6 +424,12 @@ PanelWindow {
   }
 
   readonly property real glassAlpha: 0.5
+  readonly property alias itemPool: itemPool
+
+  Item {
+    id: itemPool
+    visible: false
+  }
 
   Component.onCompleted: {
     const size = vertical ? " width=" + bar.implicitWidth : " height=" + bar.implicitHeight;
