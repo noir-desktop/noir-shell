@@ -59,18 +59,27 @@ QtObject {
   readonly property int padBottom: root.attached ? root.attachedPad.bottom : root.contentPadding
   readonly property int desiredFrameWidth: root.contentWidth + root.padLeft + root.padRight
   readonly property int desiredFrameHeight: layout.implicitHeight + root.padTop + root.padBottom
-  readonly property real triggerCenterInFree: {
+  property real triggerCenterInFree: (root.sideways ? frameGeom.freeHeight : frameGeom.freeWidth) / 2
+
+  function updateTriggerCenter(): void {
     if (!root.trigger || !root.hostWindow) {
-      return (root.sideways ? frameGeom.freeHeight : frameGeom.freeWidth) / 2;
+      root.triggerCenterInFree = (root.sideways ? frameGeom.freeHeight : frameGeom.freeWidth) / 2;
+      return;
     }
     const pt = root.trigger.mapToItem(null, root.trigger.width / 2, root.trigger.height / 2);
     if (root.sideways) {
       const barStartsAtZero = frameGeom.layout !== "four";
       const offset = barStartsAtZero ? frameGeom.insets.top : 0;
-      return pt.y - offset;
+      root.triggerCenterInFree = pt.y - offset;
+    } else {
+      root.triggerCenterInFree = pt.x - frameGeom.insets.left;
     }
-    return pt.x - frameGeom.insets.left;
   }
+
+  onTriggerChanged: if (open) updateTriggerCenter()
+  onBarEdgeChanged: if (open) updateTriggerCenter()
+  onFrameGeomChanged: if (open) updateTriggerCenter()
+  Component.onCompleted: updateTriggerCenter()
   readonly property var attachedGeom: FrameLogic.computeAttachedPanelGeometry({
     barEdge: root.barEdge,
     freeWidth: frameGeom.freeWidth,
@@ -112,6 +121,7 @@ QtObject {
     contentBox.x = root.sideways ? root.startOffset : 0;
     contentBox.y = root.sideways ? 0 : root.startOffset;
     contentBox.opacity = 0;
+    contentBox.reveal = 0;
   }
 
   function animateShow(): void {
@@ -127,6 +137,7 @@ QtObject {
       contentBox.x = 0;
       contentBox.y = 0;
       contentBox.opacity = 1;
+      contentBox.reveal = 1;
     } else if (m === "animators") {
       entry.restart();
     } else {
@@ -184,6 +195,7 @@ QtObject {
 
   onOpenChanged: {
     if (open) {
+      updateTriggerCenter();
       priv.closing = false;
       popup.visible = true;
       animateShow();
@@ -229,6 +241,16 @@ QtObject {
         easing.overshoot: root.durationEntry ? 1.70158 : Motion.overshoot
         easing.type: root.durationEntry ? Easing.BezierSpline : Easing.OutBack
       }
+
+      NumberAnimation {
+        target: root.attached ? contentBox : null
+        property: "reveal"
+        to: 1
+        duration: priv.enterDuration
+        easing.bezierCurve: root.durationEntry ? Motion.curveOut : []
+        easing.overshoot: root.durationEntry ? 1.70158 : Motion.overshoot
+        easing.type: root.durationEntry ? Easing.BezierSpline : Easing.OutBack
+      }
     },
 
     ParallelAnimation {
@@ -259,6 +281,15 @@ QtObject {
       YAnimator {
         target: root.sideways ? null : contentBox
         to: root.startOffset
+        duration: priv.exitDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Motion.curveIn
+      }
+
+      NumberAnimation {
+        target: root.attached ? contentBox : null
+        property: "reveal"
+        to: 0
         duration: priv.exitDuration
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Motion.curveIn
@@ -312,6 +343,24 @@ QtObject {
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Motion.curveOut
       }
+
+      SpringAnimation {
+        target: root.attached && !root.durationEntry ? contentBox : null
+        property: "reveal"
+        to: 1
+        spring: Motion.springStiffness
+        damping: Motion.springDamping
+        mass: Motion.springMass
+      }
+
+      NumberAnimation {
+        target: root.attached && root.durationEntry ? contentBox : null
+        property: "reveal"
+        to: 1
+        duration: priv.enterDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Motion.curveOut
+      }
     },
 
     ParallelAnimation {
@@ -349,6 +398,15 @@ QtObject {
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Motion.curveIn
       }
+
+      NumberAnimation {
+        target: root.attached ? contentBox : null
+        property: "reveal"
+        to: 0
+        duration: priv.exitDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Motion.curveIn
+      }
     },
 
     Connections {
@@ -366,22 +424,24 @@ QtObject {
     anchor.item: root.attached && root.hostWindow ? null : root.trigger
     anchor.rect: {
       if (!root.attached || !root.hostWindow) {
-        return Qt.rect(0, 0, 1, 1);
+        return root.trigger
+          ? Qt.rect(0, 0, Math.max(1, root.trigger.width), Math.max(1, root.trigger.height))
+          : Qt.rect(0, 0, 1, 1);
       }
       const g = root.attachedGeom;
       const ins = root.frameGeom.insets;
       if (root.barEdge === "top") {
-        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, root.hostWindow.height, g.popupWidth, 1);
+        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, 0, g.popupWidth, Math.max(1, root.hostWindow.height - 1));
       }
       if (root.barEdge === "bottom") {
-        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, 0, g.popupWidth, 1);
+        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, 1, g.popupWidth, 1);
       }
       if (root.barEdge === "left") {
         const yOff = root.frameGeom.layout === "four" ? 0 : ins.top;
-        return Qt.rect(root.hostWindow.width, yOff + g.clampedStart - g.leadingFillet, 1, g.popupHeight);
+        return Qt.rect(0, yOff + g.clampedStart - g.leadingFillet, Math.max(1, root.hostWindow.width - 1), g.popupHeight);
       }
       const yOff = root.frameGeom.layout === "four" ? 0 : ins.top;
-      return Qt.rect(0, yOff + g.clampedStart - g.leadingFillet, 1, g.popupHeight);
+      return Qt.rect(1, yOff + g.clampedStart - g.leadingFillet, 1, g.popupHeight);
     }
     anchor.edges: openingEdge
     anchor.gravity: openingEdge
@@ -450,6 +510,7 @@ QtObject {
 
         visible: root.attached
         anchors.fill: parent
+        opacity: root.attached ? Math.max(0, Math.min(1, contentBox.reveal * 3)) : 0
 
         readonly property var g: root.attachedGeom
         readonly property int r: root.frameGeom.radius
@@ -542,11 +603,21 @@ QtObject {
       Rectangle {
         id: frame
 
-        x: root.attached ? root.attachedGeom.panelX : (contentBox.x + (root.sideways ? (root.direction === "left" ? 24 : 4) : root.horizontalInset))
-        y: root.attached ? root.attachedGeom.panelY : (contentBox.y + (root.direction === "top" ? 24
-          : !root.sideways && root.gapFromBar >= 0 ? popup.triggerInset + root.gapFromBar : 4))
-        width: root.attached ? root.attachedGeom.panelWidth : root.desiredFrameWidth
-        height: root.attached ? root.attachedGeom.panelHeight : root.desiredFrameHeight
+        readonly property real revealProgress: root.attached ? Math.max(0, Math.min(1, contentBox.reveal)) : 1
+
+        x: root.attached
+          ? (root.barEdge === "right" ? root.attachedGeom.panelX + root.attachedGeom.panelWidth - frame.width : root.attachedGeom.panelX)
+          : (contentBox.x + (root.sideways ? (root.direction === "left" ? 24 : 4) : root.horizontalInset))
+        y: root.attached
+          ? (root.barEdge === "bottom" ? root.attachedGeom.panelY + root.attachedGeom.panelHeight - frame.height : root.attachedGeom.panelY)
+          : (contentBox.y + (root.direction === "top" ? 24
+            : !root.sideways && root.gapFromBar >= 0 ? popup.triggerInset + root.gapFromBar : 4))
+        width: root.attached
+          ? (root.sideways ? Math.round(root.attachedGeom.panelWidth * revealProgress) : root.attachedGeom.panelWidth)
+          : root.desiredFrameWidth
+        height: root.attached
+          ? (root.sideways ? root.attachedGeom.panelHeight : Math.round(root.attachedGeom.panelHeight * revealProgress))
+          : root.desiredFrameHeight
         implicitWidth: root.desiredFrameWidth
         implicitHeight: root.desiredFrameHeight
         radius: root.attached ? 0 : 16
@@ -564,7 +635,7 @@ QtObject {
           anchors.fill: parent
 
           readonly property var g: root.attachedGeom
-          readonly property int r: root.frameGeom.radius
+          readonly property int r: Math.min(root.frameGeom.radius, Math.floor(Math.min(panelShape.width, panelShape.height) / 2))
           readonly property int tl: (!g.touchesFreeEdge && ((g.barEdge === "bottom" && !g.touchesLeadingBand) || (g.barEdge === "right" && !g.touchesLeadingBand))) ? r : 0
           readonly property int tr: (!g.touchesFreeEdge && ((g.barEdge === "bottom" && !g.touchesTrailingBand) || (g.barEdge === "left" && !g.touchesLeadingBand))) ? r : 0
           readonly property int br: (!g.touchesFreeEdge && ((g.barEdge === "top" && !g.touchesTrailingBand) || (g.barEdge === "left" && !g.touchesTrailingBand))) ? r : 0
@@ -605,6 +676,8 @@ QtObject {
         Item {
           id: contentBox
 
+          property real reveal: 0
+
           width: parent.width
           height: parent.height
           x: root.sideways ? root.startOffset : 0
@@ -622,14 +695,15 @@ QtObject {
         }
 
         Flickable {
-          anchors.fill: parent
+          x: root.attached ? (root.barEdge === "left" ? frame.width - root.attachedGeom.panelWidth : 0) : 0
+          y: root.attached ? (root.barEdge === "top" ? frame.height - root.attachedGeom.panelHeight : 0) : 0
+          width: root.attached ? root.attachedGeom.panelWidth : parent.width
+          height: root.attached ? root.attachedGeom.panelHeight : parent.height
           contentWidth: layout.implicitWidth + root.padLeft + root.padRight
           contentHeight: layout.implicitHeight + root.padTop + root.padBottom
           clip: true
           interactive: contentWidth > width || contentHeight > height
           boundsBehavior: Flickable.StopAtBounds
-          x: root.attached ? contentBox.x : 0
-          y: root.attached ? contentBox.y : 0
           opacity: root.attached ? contentBox.opacity : 1
 
           Column {

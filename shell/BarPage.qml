@@ -115,8 +115,9 @@ Item {
         required property var modelData
         readonly property bool selected: modelData.value === seg.currentValue
 
-        implicitWidth: segText.implicitWidth + 24
         implicitHeight: 30
+        leftPadding: 12
+        rightPadding: 12
         checkable: true
         checked: selected
         focusPolicy: Qt.StrongFocus
@@ -147,7 +148,8 @@ Item {
         contentItem: Text {
           id: segText
 
-          anchors.centerIn: parent
+          horizontalAlignment: Text.AlignHCenter
+          verticalAlignment: Text.AlignVCenter
           color: segBtn.selected ? Theme.primary : Theme.foreground
           font.family: "Inter"
           font.pixelSize: 12

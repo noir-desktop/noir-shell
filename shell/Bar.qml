@@ -737,12 +737,13 @@ PanelWindow {
 
   AiBarItem {
     id: aiItem
+    visible: bar.ownsItem("ai")
   }
 
   BarItem {
     id: metricsItem
 
-    visible: (bar.vertical || bar.width >= 1400) && Config.barMetrics
+    visible: bar.ownsItem("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
       && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
     active: systemPanel.open
     accessibleName: "System"
@@ -839,6 +840,7 @@ PanelWindow {
   BarItem {
     id: wallpaperItem
 
+    visible: bar.ownsItem("wallpaper")
     iconName: "image"
     active: Wallpaper.pickerOpen
     accessibleName: qsTr("Wallpaper")
@@ -867,7 +869,7 @@ PanelWindow {
 
     leftPadding: bar.vertical ? 0 : 8
     rightPadding: bar.vertical ? 0 : 8
-    visible: Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
+    visible: bar.ownsItem("weather") && Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
     iconName: Weather.state === "ready" && Weather.data ? WeatherLogic.iconName(Weather.data.current.code, Weather.data.current.isDay) : "cloud"
     text: bar.vertical ? "" : (Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--")
     active: weatherPanel.open
@@ -911,6 +913,7 @@ PanelWindow {
 
     leftPadding: bar.vertical ? 0 : 8
     rightPadding: bar.vertical ? 0 : 8
+    visible: bar.ownsItem("clock")
     text: clockText
     active: clockPanel.open && clockPanel.trigger === clockItem
     accessibleName: clockText
