@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
+import "lib/barlayout.js" as BarLayout
 import "lib/bluetooth.js" as BluetoothLogic
 import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
@@ -54,8 +55,53 @@ PanelWindow {
   readonly property int barThickness: FrameLogic.barThickness(edge, Config.frameStyle, Config.barHeight, Config.barHeightExplicit)
   readonly property int iconButtonWidth: vertical ? Math.min(barThickness, 32) : 32
 
+  readonly property var activeLayoutGroups: {
+    if (bar.layoutMode === "four") {
+      return Config.barItemsFour[bar.edge] || { leading: [], center: [], trailing: [] };
+    }
+    return bar.edge === bar.singleEdge ? Config.barItemsSingle : { leading: [], center: [], trailing: [] };
+  }
+
+  function groupItems(groupName: string): var {
+    return bar.activeLayoutGroups[groupName] || [];
+  }
+
   function ownsItem(itemId: string): bool {
-    return FrameLogic.barOwnsItem(bar.layoutMode, bar.edge, bar.singleEdge, itemId);
+    return BarLayout.barOwnsItem(bar.layoutMode, bar.edge, bar.singleEdge, itemId, Config.barItemsSingle, Config.barItemsFour);
+  }
+
+  function itemForId(itemId: string): Item {
+    switch (itemId) {
+    case "launcher": return launcherItem;
+    case "workspaces": return dots;
+    case "media": return mediaItem;
+    case "clock": return clockItem;
+    case "ai": return aiItem;
+    case "metrics": return metricsItem;
+    case "tray": return trayRowLoader;
+    case "wallpaper": return wallpaperItem;
+    case "brightness": return brightnessItem;
+    case "wifi": return wifiItem;
+    case "bluetooth": return bluetoothItem;
+    case "audio": return audioItem;
+    case "weather": return weatherItem;
+    case "notifications": return notificationItem;
+    case "updates": return updatesItem;
+    case "settings": return settingsItem;
+    case "session": return sessionItem;
+    default: return null;
+    }
+  }
+
+  function itemVisible(itemId: string): bool {
+    const item = itemForId(itemId);
+    if (!item) {
+      return false;
+    }
+    if (itemId === "tray") {
+      return Config.barTray && bar.ownsItem("tray") && trayRowLoader.active;
+    }
+    return item.visible;
   }
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
@@ -555,18 +601,24 @@ PanelWindow {
     anchors.top: bar.vertical ? parent.top : undefined
     anchors.topMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 8
+    columns: bar.vertical ? 1 : 32
     rowSpacing: 5
     columnSpacing: 5
 
-    BarItem {
-      id: launcherItem
+    Repeater {
+      model: bar.groupItems("leading")
+      BarGroupProxy {
+        itemId: modelData
+        barWindow: bar
+      }
+    }
+  }
 
-      visible: bar.ownsItem("launcher")
-      Layout.preferredWidth: Math.min(bar.iconButtonWidth, 28)
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-      iconName: "layout-grid"
+  BarItem {
+    id: launcherItem
+
+    visible: bar.ownsItem("launcher")
+    iconName: "layout-grid"
       accent: true
       error: bar.launcherError
       accessibleName: "Launcher"
@@ -586,9 +638,6 @@ PanelWindow {
       id: dots
 
       visible: bar.ownsItem("workspaces") && shown
-      Layout.alignment: Qt.AlignCenter
-      Layout.leftMargin: bar.vertical ? 0 : 5.5
-      Layout.topMargin: bar.vertical ? 5.5 : 0
       outputName: bar.targetScreen ? bar.targetScreen.name : ""
       vertical: bar.vertical
     }
@@ -599,10 +648,6 @@ PanelWindow {
       property string shownTitle: Media.title
 
       visible: bar.ownsItem("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : Math.min(implicitWidth, 240)
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-      Layout.leftMargin: bar.vertical ? 0 : 8
       leftPadding: bar.vertical ? 0 : 12
       rightPadding: bar.vertical ? 0 : 16
       iconName: "music"
@@ -688,61 +733,21 @@ PanelWindow {
         }
       }
     }
-    LayoutItemProxy {
-      target: bar.fourBar && bar.ownsItem("settings") ? settingsItem : null
-      visible: target !== null && settingsItem.visible
-      Layout.preferredWidth: 28
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: bar.fourBar && bar.ownsItem("wallpaper") ? wallpaperItem : null
-      visible: target !== null
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : 28
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: bar.fourBar && bar.ownsItem("metrics") ? metricsItem : null
-      visible: target !== null && metricsItem.visible
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : metricsItem.implicitWidth
-      Layout.preferredHeight: bar.vertical ? 28 : metricsItem.implicitHeight
-      Layout.alignment: Qt.AlignCenter
-    }
-  }
-
   GridLayout {
     id: centerGroup
 
     anchors.centerIn: parent
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 4
+    columns: bar.vertical ? 1 : 32
     rowSpacing: 8
     columnSpacing: 12
 
-    LayoutItemProxy {
-      target: bar.edgeStyle && !bar.vertical && bar.ownsItem("clock") ? clockItem : null
-      visible: target !== null
-      Layout.fillHeight: true
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: (!bar.edgeStyle || bar.fourBar) && bar.ownsItem("ai") ? aiItem : null
-      visible: target !== null && aiItem.visible
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : aiItem.implicitWidth
-      Layout.preferredHeight: bar.vertical ? 28 : aiItem.implicitHeight
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: !bar.edgeStyle && bar.ownsItem("metrics") ? metricsItem : null
-      visible: target !== null && metricsItem.visible
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : metricsItem.implicitWidth
-      Layout.preferredHeight: bar.vertical ? 28 : metricsItem.implicitHeight
-      Layout.alignment: Qt.AlignCenter
+    Repeater {
+      model: bar.groupItems("center")
+      BarGroupProxy {
+        itemId: modelData
+        barWindow: bar
+      }
     }
   }
 
@@ -983,82 +988,46 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 16
+    columns: bar.vertical ? 1 : 32
     rowSpacing: 8
     columnSpacing: 4
 
-    LayoutItemProxy {
-      target: bar.edgeStyle && bar.vertical && bar.ownsItem("clock") ? clockItem : null
-      visible: target !== null
-      Layout.preferredWidth: bar.iconButtonWidth
-      Layout.preferredHeight: 32
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: bar.edgeStyle && bar.vertical && bar.ownsItem("weather") ? weatherItem : null
-      visible: target !== null && weatherItem.visible
-      Layout.preferredWidth: bar.iconButtonWidth
-      Layout.preferredHeight: 36
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: bar.edgeStyle && !bar.fourBar && bar.ownsItem("ai") ? aiItem : null
-      visible: target !== null && aiItem.visible
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : aiItem.implicitWidth
-      Layout.preferredHeight: bar.vertical ? 28 : aiItem.implicitHeight
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: bar.edgeStyle && !bar.fourBar && bar.ownsItem("metrics") ? metricsItem : null
-      visible: target !== null && metricsItem.visible
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : metricsItem.implicitWidth
-      Layout.preferredHeight: bar.vertical ? 28 : metricsItem.implicitHeight
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    Loader {
-      id: trayRowLoader
-
-      active: Config.barTray && bar.ownsItem("tray")
-      Layout.alignment: Qt.AlignCenter
-      sourceComponent: TrayRow {
-        vertical: bar.vertical
-        panelOpen: trayPanelLoader.item ? trayPanelLoader.item.open : false
-        menu: trayMenuLoader.item
+    Repeater {
+      model: bar.groupItems("trailing")
+      BarGroupProxy {
+        itemId: modelData
+        barWindow: bar
       }
     }
+  }
 
-    Connections {
-      target: trayRowLoader.item
-      function onChevronClicked() {
-        bar.closeOthers("tray");
-        Wallpaper.closePicker();
-        if (trayPanelLoader.item) {
-          trayPanelLoader.item.open = !trayPanelLoader.item.open;
-        }
+  Loader {
+    id: trayRowLoader
+
+    active: Config.barTray && bar.ownsItem("tray")
+    sourceComponent: TrayRow {
+      vertical: bar.vertical
+      panelOpen: trayPanelLoader.item ? trayPanelLoader.item.open : false
+      menu: trayMenuLoader.item
+    }
+  }
+
+  Connections {
+    target: trayRowLoader.item
+    function onChevronClicked() {
+      bar.closeOthers("tray");
+      Wallpaper.closePicker();
+      if (trayPanelLoader.item) {
+        trayPanelLoader.item.open = !trayPanelLoader.item.open;
       }
     }
+  }
 
-    LayoutItemProxy {
-      target: !bar.fourBar && bar.ownsItem("wallpaper") ? wallpaperItem : null
-      visible: target !== null
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-    }
+  BarItem {
+    id: brightnessItem
 
-    BarItem {
-      id: brightnessItem
-
-      visible: bar.ownsItem("brightness")
-
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-      iconName: "sun"
+    visible: bar.ownsItem("brightness")
+    iconName: "sun"
       active: brightnessPanel.open
       accessibleName: "Brightness"
       Accessible.description: {
@@ -1075,9 +1044,6 @@ PanelWindow {
       id: wifiItem
 
       visible: bar.ownsItem("wifi")
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
       iconName: WifiLogic.barIconName(WifiState.state, WifiState.strength)
       iconTint: WifiState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
       active: wifiPanel.open
@@ -1106,9 +1072,6 @@ PanelWindow {
       id: bluetoothItem
 
       visible: bar.ownsItem("bluetooth")
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
       iconName: BluetoothLogic.barIconName(BluetoothState.state)
       iconTint: BluetoothState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
       active: bluetoothPanel.open
@@ -1145,9 +1108,6 @@ PanelWindow {
       property real wheelDelta: 0
 
       visible: bar.ownsItem("audio")
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
       iconName: Audio.available ? AudioLogic.iconName(Audio.volume, Audio.muted || Audio.sourceMuted) : "volume-x"
       iconTint: Audio.available ? Theme.foreground : Theme.mutedForeground
       active: audioPanel.open
@@ -1201,33 +1161,10 @@ PanelWindow {
       }
     }
 
-    LayoutItemProxy {
-      target: !(bar.edgeStyle && bar.vertical) && bar.ownsItem("weather") ? weatherItem : null
-      visible: target !== null && weatherItem.visible
-      Layout.fillHeight: !bar.vertical
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : weatherItem.implicitWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignVCenter
-    }
-
-    LayoutItemProxy {
-      target: !bar.edgeStyle && bar.ownsItem("clock") ? clockItem : null
-      visible: target !== null
-      Layout.fillHeight: !bar.vertical
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : clockItem.implicitWidth
-      Layout.preferredHeight: bar.vertical ? 32 : clockItem.implicitHeight
-      Layout.alignment: Qt.AlignCenter
-      Layout.leftMargin: bar.vertical ? 0 : 8
-      Layout.rightMargin: bar.vertical ? 0 : 8
-    }
-
     BarItem {
       id: notificationItem
 
       visible: bar.ownsItem("notifications")
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
       iconName: Notifications.dnd ? "bell-off" : "bell"
       badge: !Notifications.dnd && Notifications.unseen > 0
       active: notificationPanel.open
@@ -1248,26 +1185,12 @@ PanelWindow {
       id: updatesItem
 
       visible: bar.ownsItem("updates") && Config.updatesEnabled
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
-      Layout.preferredWidth: Math.max(rightGroup.itemWidth, implicitWidth)
-    }
-
-    LayoutItemProxy {
-      target: !bar.fourBar && bar.ownsItem("settings") ? settingsItem : null
-      visible: target !== null && settingsItem.visible
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
     }
 
     BarItem {
       id: sessionItem
 
       visible: bar.ownsItem("session")
-      Layout.preferredWidth: rightGroup.itemWidth
-      Layout.preferredHeight: 28
-      Layout.alignment: Qt.AlignCenter
       iconName: "power"
       active: sessionMenu.open
       error: bar.sessionError
@@ -1280,7 +1203,6 @@ PanelWindow {
         sessionMenu.open = !sessionMenu.open;
       }
     }
-  }
 
   BarItem {
     id: settingsItem
