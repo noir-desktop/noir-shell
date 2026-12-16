@@ -432,9 +432,6 @@ PanelWindow {
     console.log("noir-shell: bar surface blur=" + Config.barBlur + " alpha=" + (Config.barBlur ? glassAlpha : 1) + " namespace=noir-shell-bar");
     console.log("noir-shell: input regions " + inputMask.regions.length);
     console.log("noir-shell: clock " + clockItem.text);
-  }
-
-  Component.onCompleted: {
     if (bar.outputCoordinator && typeof bar.outputCoordinator.registerBar === "function") {
       bar.outputCoordinator.registerBar(bar.edge, bar);
     }
