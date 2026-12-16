@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
+import "lib/frame.js" as FrameLogic
 import "lib/placement.js" as Placement
 import "lib/panelmotion.js" as PanelMotion
 
@@ -29,10 +31,57 @@ QtObject {
   property string motionSurface: "panel"
   property alias visible: popup.visible
   default property alias content: contentSlot.data
+  readonly property bool attached: Config.frameStyle === "edge"
   readonly property string direction: Placement.panelEdge(barEdge)
   readonly property bool sideways: direction === "left" || direction === "right"
   readonly property real startOffset: direction === "bottom" || direction === "right"
     ? -Motion.riseDistance : Motion.riseDistance
+  readonly property var hostWindow: root.trigger ? root.trigger.Window.window : null
+  readonly property var hostScreen: hostWindow ? hostWindow.screen : null
+  readonly property var frameGeom: FrameLogic.computeInsets({
+    screenWidth: hostScreen ? hostScreen.width : 1920,
+    screenHeight: hostScreen ? hostScreen.height : 1080,
+    style: Config.frameStyle,
+    layout: Config.barLayout,
+    singleEdge: root.barEdge,
+    barHeight: Config.barHeight,
+    barHeightExplicit: Config.barHeightExplicit,
+    frameBorder: Config.frameBorder,
+    frameRadius: Config.frameRadius
+  })
+  readonly property var attachedPad: FrameLogic.attachedPanelPadding(root.barEdge)
+  readonly property int padLeft: root.attached ? root.attachedPad.left : root.contentPadding
+  readonly property int padRight: root.attached ? root.attachedPad.right : root.contentPadding
+  readonly property int padTop: root.attached ? root.attachedPad.top : root.contentPadding
+  readonly property int padBottom: root.attached ? root.attachedPad.bottom : root.contentPadding
+  readonly property int desiredFrameWidth: root.contentWidth + root.padLeft + root.padRight
+  readonly property int desiredFrameHeight: layout.implicitHeight + root.padTop + root.padBottom
+  readonly property real triggerCenterInFree: {
+    if (!root.trigger || !root.hostWindow) {
+      return (root.sideways ? frameGeom.freeHeight : frameGeom.freeWidth) / 2;
+    }
+    const pt = root.trigger.mapToItem(null, root.trigger.width / 2, root.trigger.height / 2);
+    if (root.sideways) {
+      const barStartsAtZero = frameGeom.layout !== "four";
+      const offset = barStartsAtZero ? frameGeom.insets.top : 0;
+      return pt.y - offset;
+    }
+    return pt.x - frameGeom.insets.left;
+  }
+  readonly property var attachedGeom: FrameLogic.computeAttachedPanelGeometry({
+    barEdge: root.barEdge,
+    freeWidth: frameGeom.freeWidth,
+    freeHeight: frameGeom.freeHeight,
+    radius: frameGeom.radius,
+    panelWidth: root.desiredFrameWidth,
+    panelHeight: root.desiredFrameHeight,
+    triggerCenter: root.triggerCenterInFree
+  })
+  readonly property int screenWidthWatch: hostScreen ? hostScreen.width : 0
+  readonly property int screenHeightWatch: hostScreen ? hostScreen.height : 0
+
+  onScreenWidthWatchChanged: closeNow()
+  onScreenHeightWatchChanged: closeNow()
 
   function handleKey(event: var): void {
   }
@@ -294,16 +343,52 @@ QtObject {
       }
     },
 
+    Connections {
+      target: Config
+      function onFrameStyleChanged(): void { root.closeNow(); }
+      function onBarLayoutChanged(): void { root.closeNow(); }
+      function onFrameRadiusChanged(): void { root.closeNow(); }
+      function onFrameBorderChanged(): void { root.closeNow(); }
+    },
+
     PopupWindow {
       id: popup
 
-    anchor.item: root.trigger
+    anchor.window: root.attached ? root.hostWindow : null
+    anchor.item: root.attached ? null : root.trigger
+    anchor.rect: {
+      if (!root.attached || !root.hostWindow) {
+        return Qt.rect(0, 0, 1, 1);
+      }
+      const g = root.attachedGeom;
+      const ins = root.frameGeom.insets;
+      if (root.barEdge === "top") {
+        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, root.hostWindow.height, g.popupWidth, 1);
+      }
+      if (root.barEdge === "bottom") {
+        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, 0, g.popupWidth, 1);
+      }
+      if (root.barEdge === "left") {
+        const yOff = root.frameGeom.layout === "four" ? 0 : ins.top;
+        return Qt.rect(root.hostWindow.width, yOff + g.clampedStart - g.leadingFillet, 1, g.popupHeight);
+      }
+      const yOff = root.frameGeom.layout === "four" ? 0 : ins.top;
+      return Qt.rect(0, yOff + g.clampedStart - g.leadingFillet, 1, g.popupHeight);
+    }
     anchor.edges: openingEdge
     anchor.gravity: openingEdge
-    anchor.adjustment: PopupAdjustment.Slide
+    anchor.adjustment: root.attached ? PopupAdjustment.None : PopupAdjustment.Slide
     color: "transparent"
     visible: false
     grabFocus: true
+    mask: root.attached ? attachedMask : null
+
+    Region {
+      id: attachedMask
+      Region {
+        item: frame
+      }
+    }
 
     readonly property int openingEdge: {
       switch (root.direction) {
@@ -316,9 +401,9 @@ QtObject {
     readonly property real triggerThickness: root.sideways ? root.trigger.width : root.trigger.height
     readonly property int triggerInset: Math.max(0, Math.round((Config.barHeight - triggerThickness) / 2))
 
-    implicitWidth: frame.implicitWidth + (root.sideways ? 28 + triggerInset : 2 * root.horizontalInset)
-    implicitHeight: frame.implicitHeight + (root.sideways ? 8
-      : root.gapFromBar >= 0 ? 24 + triggerInset + root.gapFromBar : 28 + triggerInset)
+    implicitWidth: root.attached ? root.attachedGeom.popupWidth : (frame.implicitWidth + (root.sideways ? 28 + triggerInset : 2 * root.horizontalInset))
+    implicitHeight: root.attached ? root.attachedGeom.popupHeight : (frame.implicitHeight + (root.sideways ? 8
+      : root.gapFromBar >= 0 ? 24 + triggerInset + root.gapFromBar : 28 + triggerInset))
 
     onVisibleChanged: {
       if (!visible && root.open) {
@@ -333,39 +418,187 @@ QtObject {
     }
 
     Item {
-      id: contentBox
+      id: popupCanvas
 
       width: popup.implicitWidth
       height: popup.implicitHeight
-      x: root.sideways ? root.startOffset : 0
-      y: root.sideways ? 0 : root.startOffset
-      opacity: 0
 
       RectangularShadow {
-        x: frame.x
-        y: frame.y
+        visible: !root.attached
+        x: contentBox.x + frame.x
+        y: contentBox.y + frame.y
         width: frame.width
         height: frame.height
         radius: frame.radius
         blur: 26
         offset: Qt.vector2d(0, 8)
         color: Qt.rgba(0, 0, 0, 0.4)
+        opacity: contentBox.opacity
+      }
+
+      // Attached concave fillets drawn outside `frame` (excluded from input mask)
+      Shape {
+        visible: root.attached
+        anchors.fill: parent
+
+        readonly property var g: root.attachedGeom
+        readonly property int r: root.frameGeom.radius
+
+        // Leading bar-junction fillet
+        ShapePath {
+          strokeWidth: -1
+          fillColor: g.leadingFillet > 0 ? Theme.background : "transparent"
+          startX: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX : (g.barEdge === "left" ? 0 : g.panelX + g.panelWidth)
+          startY: g.barEdge === "top" ? 0 : (g.barEdge === "bottom" ? popupCanvas.height : g.panelY)
+          PathLine {
+            x: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX - g.leadingFillet : (g.barEdge === "left" ? 0 : g.panelX + g.panelWidth)
+            y: g.barEdge === "top" ? 0 : (g.barEdge === "bottom" ? popupCanvas.height : g.panelY - g.leadingFillet)
+          }
+          PathArc {
+            x: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX : (g.barEdge === "left" ? g.leadingFillet : g.panelX + g.panelWidth - g.leadingFillet)
+            y: g.barEdge === "top" ? g.leadingFillet : (g.barEdge === "bottom" ? popupCanvas.height - g.leadingFillet : g.panelY)
+            radiusX: g.leadingFillet
+            radiusY: g.leadingFillet
+            direction: (g.barEdge === "top" || g.barEdge === "right") ? PathArc.Clockwise : PathArc.Counterclockwise
+          }
+          PathLine {
+            x: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX : (g.barEdge === "left" ? 0 : g.panelX + g.panelWidth)
+            y: g.barEdge === "top" ? 0 : (g.barEdge === "bottom" ? popupCanvas.height : g.panelY)
+          }
+        }
+
+        // Trailing bar-junction fillet
+        ShapePath {
+          strokeWidth: -1
+          fillColor: g.trailingFillet > 0 ? Theme.background : "transparent"
+          startX: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX + g.panelWidth : (g.barEdge === "left" ? 0 : g.panelX + g.panelWidth)
+          startY: g.barEdge === "top" ? 0 : (g.barEdge === "bottom" ? popupCanvas.height : g.panelY + g.panelHeight)
+          PathLine {
+            x: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX + g.panelWidth + g.trailingFillet : (g.barEdge === "left" ? 0 : g.panelX + g.panelWidth)
+            y: g.barEdge === "top" ? 0 : (g.barEdge === "bottom" ? popupCanvas.height : g.panelY + g.panelHeight + g.trailingFillet)
+          }
+          PathArc {
+            x: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX + g.panelWidth : (g.barEdge === "left" ? g.trailingFillet : g.panelX + g.panelWidth - g.trailingFillet)
+            y: g.barEdge === "top" ? g.trailingFillet : (g.barEdge === "bottom" ? popupCanvas.height - g.trailingFillet : g.panelY + g.panelHeight)
+            radiusX: g.trailingFillet
+            radiusY: g.trailingFillet
+            direction: (g.barEdge === "top" || g.barEdge === "right") ? PathArc.Counterclockwise : PathArc.Clockwise
+          }
+          PathLine {
+            x: g.barEdge === "top" || g.barEdge === "bottom" ? g.panelX + g.panelWidth : (g.barEdge === "left" ? 0 : g.panelX + g.panelWidth)
+            y: g.barEdge === "top" ? 0 : (g.barEdge === "bottom" ? popupCanvas.height : g.panelY + g.panelHeight)
+          }
+        }
+
+        // Band-merge fillet on leading side when panel touches leading band
+        ShapePath {
+          strokeWidth: -1
+          fillColor: g.freeEdgeLeadingExtension > 0 ? Theme.background : "transparent"
+          startX: g.barEdge === "right" ? g.panelX : 0
+          startY: g.barEdge === "bottom" ? g.panelY : g.panelY + g.panelHeight
+          PathLine {
+            x: g.barEdge === "right" ? g.panelX - g.freeEdgeLeadingExtension : 0
+            y: g.barEdge === "bottom" ? g.panelY - g.freeEdgeLeadingExtension : g.panelY + g.panelHeight + (g.barEdge === "top" ? g.freeEdgeLeadingExtension : 0)
+          }
+          PathArc {
+            x: g.barEdge === "right" ? g.panelX : g.freeEdgeLeadingExtension
+            y: g.barEdge === "bottom" ? g.panelY : (g.barEdge === "top" ? g.panelY + g.panelHeight : g.panelY)
+            radiusX: g.freeEdgeLeadingExtension
+            radiusY: g.freeEdgeLeadingExtension
+            direction: (g.barEdge === "top" || g.barEdge === "right") ? PathArc.Counterclockwise : PathArc.Clockwise
+          }
+        }
+
+        // Band-merge fillet on trailing side when panel touches trailing band
+        ShapePath {
+          strokeWidth: -1
+          fillColor: g.freeEdgeTrailingExtension > 0 ? Theme.background : "transparent"
+          startX: g.barEdge === "left" ? g.panelWidth : popupCanvas.width
+          startY: g.barEdge === "bottom" ? g.panelY : g.panelY + g.panelHeight
+          PathLine {
+            x: g.barEdge === "left" ? g.panelWidth + g.freeEdgeTrailingExtension : popupCanvas.width
+            y: g.barEdge === "bottom" ? g.panelY - g.freeEdgeTrailingExtension : g.panelY + g.panelHeight + (g.barEdge === "top" ? g.freeEdgeTrailingExtension : 0)
+          }
+          PathArc {
+            x: g.barEdge === "left" ? g.panelWidth : popupCanvas.width - g.freeEdgeTrailingExtension
+            y: g.barEdge === "bottom" ? g.panelY : (g.barEdge === "top" ? g.panelY + g.panelHeight : g.panelY + g.panelHeight)
+            radiusX: g.freeEdgeTrailingExtension
+            radiusY: g.freeEdgeTrailingExtension
+            direction: (g.barEdge === "top" || g.barEdge === "right") ? PathArc.Clockwise : PathArc.Counterclockwise
+          }
+        }
       }
 
       Rectangle {
         id: frame
 
-        x: root.sideways ? (root.direction === "left" ? 24 : 4) : root.horizontalInset
-        y: root.direction === "top" ? 24
-          : !root.sideways && root.gapFromBar >= 0 ? popup.triggerInset + root.gapFromBar : 4
-        width: root.contentWidth + root.contentPadding * 2
-        height: layout.implicitHeight + root.contentPadding * 2
-        implicitWidth: root.contentWidth + root.contentPadding * 2
-        implicitHeight: layout.implicitHeight + root.contentPadding * 2
-        radius: 16
-        color: root.frameColor
-        border.width: 1
+        x: root.attached ? root.attachedGeom.panelX : (contentBox.x + (root.sideways ? (root.direction === "left" ? 24 : 4) : root.horizontalInset))
+        y: root.attached ? root.attachedGeom.panelY : (contentBox.y + (root.direction === "top" ? 24
+          : !root.sideways && root.gapFromBar >= 0 ? popup.triggerInset + root.gapFromBar : 4))
+        width: root.attached ? root.attachedGeom.panelWidth : root.desiredFrameWidth
+        height: root.attached ? root.attachedGeom.panelHeight : root.desiredFrameHeight
+        implicitWidth: root.desiredFrameWidth
+        implicitHeight: root.desiredFrameHeight
+        radius: root.attached ? 0 : 16
+        color: root.attached ? "transparent" : root.frameColor
+        opacity: root.attached ? 1 : contentBox.opacity
+        border.width: root.attached ? 0 : 1
         border.color: Theme.border
+        clip: root.attached
+
+        // Attached background with per-corner radii (0 on bar edge and merged band edge, frameRadius on free corners)
+        Shape {
+          visible: root.attached
+          anchors.fill: parent
+
+          readonly property var g: root.attachedGeom
+          readonly property int r: root.frameGeom.radius
+          readonly property int tl: (!g.touchesFreeEdge && ((g.barEdge === "bottom" && !g.touchesLeadingBand) || (g.barEdge === "right" && !g.touchesLeadingBand))) ? r : 0
+          readonly property int tr: (!g.touchesFreeEdge && ((g.barEdge === "bottom" && !g.touchesTrailingBand) || (g.barEdge === "left" && !g.touchesLeadingBand))) ? r : 0
+          readonly property int br: (!g.touchesFreeEdge && ((g.barEdge === "top" && !g.touchesTrailingBand) || (g.barEdge === "left" && !g.touchesTrailingBand))) ? r : 0
+          readonly property int bl: (!g.touchesFreeEdge && ((g.barEdge === "top" && !g.touchesLeadingBand) || (g.barEdge === "right" && !g.touchesTrailingBand))) ? r : 0
+
+          ShapePath {
+            strokeWidth: -1
+            fillColor: Theme.background
+            startX: parent.tl
+            startY: 0
+            PathLine { x: parent.width - parent.tr; y: 0 }
+            PathArc {
+              x: parent.width; y: parent.tr
+              radiusX: parent.tr; radiusY: parent.tr
+              direction: PathArc.Clockwise
+            }
+            PathLine { x: parent.width; y: parent.height - parent.br }
+            PathArc {
+              x: parent.width - parent.br; y: parent.height
+              radiusX: parent.br; radiusY: parent.br
+              direction: PathArc.Clockwise
+            }
+            PathLine { x: parent.bl; y: parent.height }
+            PathArc {
+              x: 0; y: parent.height - parent.bl
+              radiusX: parent.bl; radiusY: parent.bl
+              direction: PathArc.Clockwise
+            }
+            PathLine { x: 0; y: parent.tl }
+            PathArc {
+              x: parent.tl; y: 0
+              radiusX: parent.tl; radiusY: parent.tl
+              direction: PathArc.Clockwise
+            }
+          }
+        }
+
+        Item {
+          id: contentBox
+
+          width: parent.width
+          height: parent.height
+          x: root.sideways ? root.startOffset : 0
+          y: root.sideways ? 0 : root.startOffset
+          opacity: 0
+        }
 
         Keys.onPressed: event => {
           if (event.key === Qt.Key_Escape) {
@@ -376,46 +609,57 @@ QtObject {
           }
         }
 
-        Column {
-          id: layout
+        Flickable {
+          anchors.fill: parent
+          contentWidth: layout.implicitWidth + root.padLeft + root.padRight
+          contentHeight: layout.implicitHeight + root.padTop + root.padBottom
+          clip: true
+          interactive: contentWidth > width || contentHeight > height
+          boundsBehavior: Flickable.StopAtBounds
+          x: root.attached ? contentBox.x : 0
+          y: root.attached ? contentBox.y : 0
+          opacity: root.attached ? contentBox.opacity : 1
 
-          anchors.top: parent.top
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.margins: root.contentPadding
-          spacing: titleRow.visible ? root.titleSpacing : 0
+          Column {
+            id: layout
 
-          Item {
-            id: titleRow
-
-            visible: root.title !== ""
-            width: parent.width
-            height: visible ? root.titleHeight : 0
-
-            Text {
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              color: Theme.foreground
-              font.family: "Inter"
-              font.pixelSize: root.titlePixelSize
-              font.weight: Font.DemiBold
-              text: root.title
-              Accessible.role: Accessible.Heading
-              Accessible.name: text
-            }
-
-            Loader {
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              sourceComponent: root.trailing
-            }
-          }
-
-          Item {
-            id: contentSlot
-
+            x: root.padLeft
+            y: root.padTop
             width: root.contentWidth
-            height: childrenRect.height
+            spacing: titleRow.visible ? root.titleSpacing : 0
+
+            Item {
+              id: titleRow
+
+              visible: root.title !== ""
+              width: parent.width
+              height: visible ? root.titleHeight : 0
+
+              Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.foreground
+                font.family: "Inter"
+                font.pixelSize: root.titlePixelSize
+                font.weight: Font.DemiBold
+                text: root.title
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
+              }
+
+              Loader {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: root.trailing
+              }
+            }
+
+            Item {
+              id: contentSlot
+
+              width: root.contentWidth
+              height: childrenRect.height
+            }
           }
         }
       }

@@ -107,4 +107,84 @@ TestCase {
     compare(geom.radius, 0);
     compare(geom.bandEdges, []);
   }
+
+  function test_attached_panel_centered_has_both_fillets() {
+    const p = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "top",
+      freeWidth: 1904,
+      freeHeight: 1036,
+      radius: 26,
+      panelWidth: 332,
+      panelHeight: 400,
+      triggerCenter: 952
+    });
+    compare(p.panelWidth, 332);
+    compare(p.panelHeight, 400);
+    compare(p.leadingFillet, 26);
+    compare(p.trailingFillet, 26);
+    compare(p.touchesLeadingBand, false);
+    compare(p.touchesTrailingBand, false);
+    compare(p.popupWidth, 332 + 52);
+    compare(p.popupHeight, 400);
+    compare(p.panelX, 26);
+    compare(p.panelY, 0);
+  }
+
+  function test_attached_panel_reaches_trailing_band_merges() {
+    const p = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "top",
+      freeWidth: 1904,
+      freeHeight: 1036,
+      radius: 26,
+      panelWidth: 728,
+      panelHeight: 320,
+      triggerCenter: 1750
+    });
+    compare(p.touchesLeadingBand, false);
+    compare(p.touchesTrailingBand, true);
+    compare(p.leadingFillet, 26);
+    compare(p.trailingFillet, 0);
+    compare(p.popupWidth, 728 + 26);
+    compare(p.popupHeight, 320 + 26);
+    compare(p.panelX, 26);
+    compare(p.panelY, 0);
+  }
+
+  function test_attached_panel_left_bar_reaches_bottom_band_merges() {
+    const p = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "left",
+      freeWidth: 1868,
+      freeHeight: 1064,
+      radius: 26,
+      panelWidth: 728,
+      panelHeight: 420,
+      triggerCenter: 990
+    });
+    compare(p.touchesLeadingBand, false);
+    compare(p.touchesTrailingBand, true);
+    compare(p.leadingFillet, 26);
+    compare(p.trailingFillet, 0);
+    compare(p.popupWidth, 728 + 26);
+    compare(p.popupHeight, 420 + 26);
+    compare(p.panelX, 0);
+    compare(p.panelY, 26);
+  }
+
+  function test_attached_panel_clamps_to_narrow_free_area() {
+    const p = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "bottom",
+      freeWidth: 600,
+      freeHeight: 350,
+      radius: 26,
+      panelWidth: 728,
+      panelHeight: 420,
+      triggerCenter: 300
+    });
+    compare(p.panelWidth, 600);
+    compare(p.panelHeight, 350);
+    compare(p.touchesLeadingBand, true);
+    compare(p.touchesTrailingBand, true);
+    compare(p.leadingFillet, 0);
+    compare(p.trailingFillet, 0);
+  }
 }

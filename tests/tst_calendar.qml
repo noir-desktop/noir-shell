@@ -80,4 +80,14 @@ TestCase {
       compare(name.length, 3);
     }
   }
+
+  function test_iso_week_and_day_of_year() {
+    const dec12 = new Date(2026, 11, 12, 12);
+    compare(CalendarLogic.isoWeek(dec12), 50);
+    compare(CalendarLogic.dayOfYear(dec12), 346);
+
+    const jan1 = new Date(2026, 0, 1, 12);
+    compare(CalendarLogic.isoWeek(jan1), 1);
+    compare(CalendarLogic.dayOfYear(jan1), 1);
+  }
 }

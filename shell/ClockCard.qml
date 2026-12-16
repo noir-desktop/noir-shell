@@ -1,18 +1,17 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import "lib/calendar.js" as CalendarLogic
-import "lib/profile.js" as ProfileLogic
 import "ui" as Ui
 
-// Clock card for the Clock panel: the hour and minute stacked in a
-// large mono face, the AM/PM label for 12-hour locales and the date under
-// them. It follows the system clock and updates every minute.
+// Clock card for the Clock panel: current time and local date on the left,
+// ISO week and day-of-year pills on the right.
 Rectangle {
   id: root
 
-  width: 120
-  height: layout.implicitHeight + 28
-  radius: 12
+  width: 300
+  height: layout.implicitHeight + 32
+  radius: Ui.Tokens.radiusCard
   color: Theme.elevated
   border.width: 1
   border.color: clockHover.hovered ? Theme.mutedForeground : Theme.border
@@ -37,57 +36,75 @@ Rectangle {
     precision: SystemClock.Minutes
   }
 
-  readonly property var parts: ProfileLogic.splitTime(clock.date, Qt.locale())
-  readonly property string dateText: CalendarLogic.formatBarDate(clock.date, Qt.locale())
+  readonly property string timeText: CalendarLogic.formatBarTime(clock.date, Qt.locale(), 0)
+  readonly property string weekdayText: Qt.locale().standaloneDayName(clock.date.getDay(), Locale.LongFormat)
+  readonly property string dateText: CalendarLogic.formatBarDate(clock.date, Qt.locale(), 0)
+  readonly property string weekText: qsTr("Week %1").arg(CalendarLogic.isoWeek(clock.date))
+  readonly property string dayText: qsTr("Day %1").arg(CalendarLogic.dayOfYear(clock.date))
 
-  Column {
+  RowLayout {
     id: layout
 
     anchors.centerIn: parent
-    width: parent.width - 24
-    spacing: 0
+    width: parent.width - 32
+    spacing: 12
 
-    Text {
-      width: parent.width
-      color: Theme.foreground
-      font.family: "JetBrains Mono"
-      font.pixelSize: 40
-      horizontalAlignment: Text.AlignHCenter
-      text: root.parts.hour
-      Accessible.role: Accessible.StaticText
-      Accessible.name: root.parts.hour
+    Column {
+      Layout.fillWidth: true
+      spacing: 2
+
+      Text {
+        color: Theme.foreground
+        font.family: "JetBrains Mono"
+        font.pixelSize: 36
+        font.weight: Font.Medium
+        text: root.timeText
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root.timeText
+      }
+
+      Text {
+        color: Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        text: root.weekdayText + " · " + root.dateText
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root.weekdayText + ", " + root.dateText
+      }
     }
 
-    Text {
-      width: parent.width
-      color: Theme.foreground
-      font.family: "JetBrains Mono"
-      font.pixelSize: 40
-      horizontalAlignment: Text.AlignHCenter
-      text: root.parts.minute
-      Accessible.role: Accessible.StaticText
-      Accessible.name: root.parts.minute
-    }
+    Column {
+      Layout.alignment: Qt.AlignVCenter
+      spacing: 6
 
-    Text {
-      visible: root.parts.suffix !== ""
-      width: parent.width
-      color: Theme.mutedForeground
-      font.family: "Inter"
-      font.pixelSize: 12
-      horizontalAlignment: Text.AlignHCenter
-      text: root.parts.suffix
-    }
+      Repeater {
+        model: [root.weekText, root.dayText]
 
-    Text {
-      width: parent.width
-      color: Theme.mutedForeground
-      font.family: "Inter"
-      font.pixelSize: 12
-      horizontalAlignment: Text.AlignHCenter
-      text: root.dateText
-      Accessible.role: Accessible.StaticText
-      Accessible.name: root.dateText
+        Rectangle {
+          required property string modelData
+
+          implicitWidth: pillLabel.implicitWidth + 20
+          implicitHeight: 22
+          anchors.right: parent ? parent.right : undefined
+          radius: Ui.Tokens.radiusPill
+          color: Theme.surface
+          border.width: 1
+          border.color: Theme.border
+
+          Text {
+            id: pillLabel
+
+            anchors.centerIn: parent
+            color: Theme.mutedForeground
+            font.family: "Inter"
+            font.pixelSize: 11
+            font.weight: Font.Medium
+            text: modelData
+            Accessible.role: Accessible.StaticText
+            Accessible.name: modelData
+          }
+        }
+      }
     }
   }
 }

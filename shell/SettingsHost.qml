@@ -77,7 +77,7 @@ Item {
     width: 196
     height: host.height
     color: Theme.elevated
-    radius: 12
+    radius: Ui.Tokens.radiusCard
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Settings pages")
 

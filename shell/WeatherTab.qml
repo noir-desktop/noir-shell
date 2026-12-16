@@ -105,7 +105,7 @@ ColumnLayout {
     Rectangle {
       width: 368
       height: 149
-      radius: 12
+      radius: Ui.Tokens.radiusCard
       color: Theme.elevated
       border.width: 1
       border.color: Theme.border
@@ -154,7 +154,7 @@ ColumnLayout {
     Rectangle {
       width: 316
       height: 149
-      radius: 12
+      radius: Ui.Tokens.radiusCard
       color: Theme.elevated
       border.width: 1
       border.color: Theme.border

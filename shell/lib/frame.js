@@ -81,3 +81,90 @@ function computeInsets(params) {
     barEdges: barEdges
   };
 }
+
+function attachedPanelPadding(barEdge) {
+  switch (barEdge) {
+  case "top":
+    return { top: 8, bottom: 20, left: 16, right: 16 };
+  case "bottom":
+    return { top: 20, bottom: 8, left: 16, right: 16 };
+  case "left":
+    return { top: 16, bottom: 16, left: 8, right: 20 };
+  case "right":
+    return { top: 16, bottom: 16, left: 20, right: 8 };
+  default:
+    return { top: 20, bottom: 8, left: 16, right: 16 };
+  }
+}
+
+function computeAttachedPanelGeometry(params) {
+  var barEdge = EDGES.indexOf(params && params.barEdge) !== -1 ? params.barEdge : "bottom";
+  var vertical = isVertical(barEdge);
+  var freeWidth = Math.max(1, Number(params && params.freeWidth) || 1);
+  var freeHeight = Math.max(1, Number(params && params.freeHeight) || 1);
+  var radius = Math.max(0, Number(params && params.radius) || 0);
+  var reqW = Math.max(1, Number(params && params.panelWidth) || 1);
+  var reqH = Math.max(1, Number(params && params.panelHeight) || 1);
+
+  var panelWidth = Math.min(reqW, freeWidth);
+  var panelHeight = Math.min(reqH, freeHeight);
+  var freeSpan = vertical ? freeHeight : freeWidth;
+  var panelSpan = vertical ? panelHeight : panelWidth;
+  var freeDepth = vertical ? freeWidth : freeHeight;
+  var panelDepth = vertical ? panelWidth : panelHeight;
+  var triggerCenter = Number(params && params.triggerCenter);
+  if (!isFinite(triggerCenter)) {
+    triggerCenter = freeSpan / 2;
+  }
+
+  var rawStart = triggerCenter - panelSpan / 2;
+  var clampedStart = Math.max(0, Math.min(freeSpan - panelSpan, rawStart));
+  var touchesLeadingBand = clampedStart <= 0;
+  var touchesTrailingBand = clampedStart + panelSpan >= freeSpan;
+  var touchesFreeEdge = panelDepth >= freeDepth;
+
+  var leadingFillet = touchesLeadingBand ? 0 : Math.min(radius, clampedStart);
+  var trailingFillet = touchesTrailingBand ? 0 : Math.min(radius, freeSpan - (clampedStart + panelSpan));
+  var freeEdgeLeadingExtension = (!touchesFreeEdge && touchesLeadingBand) ? Math.min(radius, freeDepth - panelDepth) : 0;
+  var freeEdgeTrailingExtension = (!touchesFreeEdge && touchesTrailingBand) ? Math.min(radius, freeDepth - panelDepth) : 0;
+  var freeEdgeExtension = Math.max(freeEdgeLeadingExtension, freeEdgeTrailingExtension);
+
+  var popupWidth = vertical ? (panelWidth + freeEdgeExtension) : (panelWidth + leadingFillet + trailingFillet);
+  var popupHeight = vertical ? (panelHeight + leadingFillet + trailingFillet) : (panelHeight + freeEdgeExtension);
+
+  var panelX = 0;
+  var panelY = 0;
+  if (barEdge === "top") {
+    panelX = leadingFillet;
+    panelY = 0;
+  } else if (barEdge === "bottom") {
+    panelX = leadingFillet;
+    panelY = freeEdgeExtension;
+  } else if (barEdge === "left") {
+    panelX = 0;
+    panelY = leadingFillet;
+  } else if (barEdge === "right") {
+    panelX = freeEdgeExtension;
+    panelY = leadingFillet;
+  }
+
+  return {
+    barEdge: barEdge,
+    vertical: vertical,
+    panelWidth: panelWidth,
+    panelHeight: panelHeight,
+    clampedStart: clampedStart,
+    touchesLeadingBand: touchesLeadingBand,
+    touchesTrailingBand: touchesTrailingBand,
+    touchesFreeEdge: touchesFreeEdge,
+    leadingFillet: leadingFillet,
+    trailingFillet: trailingFillet,
+    freeEdgeLeadingExtension: freeEdgeLeadingExtension,
+    freeEdgeTrailingExtension: freeEdgeTrailingExtension,
+    freeEdgeExtension: freeEdgeExtension,
+    popupWidth: popupWidth,
+    popupHeight: popupHeight,
+    panelX: panelX,
+    panelY: panelY
+  };
+}

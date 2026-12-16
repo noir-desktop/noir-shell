@@ -73,3 +73,17 @@ function twoLetterDayName(locale, dayIndex) {
   const full = locale.standaloneDayName(dayIndex, Qml.Locale.ShortFormat);
   return colliding ? full.slice(0, 3) : full.slice(0, 2);
 }
+
+function isoWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
+function dayOfYear(date) {
+  const start = new Date(Date.UTC(date.getFullYear(), 0, 0));
+  const current = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  return Math.floor((current - start) / 86400000);
+}

@@ -1,7 +1,7 @@
 import QtQuick
 import "ui" as Ui
 
-// Clock panel on the shared panel frame: the clock card next to the
+// Clock panel on the shared panel frame: the clock card stacked over the
 // calendar card. It opens from the clock bar item or a right bar click.
 Panel {
   id: root
@@ -12,7 +12,7 @@ Panel {
 
   panelId: "clock"
   title: ""
-  contentWidth: 432
+  contentWidth: 300
   contentPadding: 12
   durationEntry: true
   entryMs: Motion.popoverEnterMs
@@ -25,11 +25,11 @@ Panel {
     }
   }
 
-  Row {
+  Column {
     spacing: 12
 
     Ui.Reveal {
-      width: 120
+      width: 300
       height: clockCard.height
       shown: root.open
       surface: "popover"

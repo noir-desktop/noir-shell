@@ -72,7 +72,7 @@ RowLayout {
     visible: !Media.available
     Layout.fillWidth: true
     height: 344
-    radius: 12
+    radius: Ui.Tokens.radiusCard
     color: Theme.elevated
     border.width: 1
     border.color: Theme.border
@@ -105,7 +105,7 @@ RowLayout {
     visible: Media.available
     width: 300
     height: 344
-    radius: 12
+    radius: Ui.Tokens.radiusCard
     color: Theme.elevated
     border.width: 1
     border.color: Theme.border
@@ -123,7 +123,7 @@ RowLayout {
     visible: Media.available
     Layout.fillWidth: true
     height: 344
-    radius: 12
+    radius: Ui.Tokens.radiusCard
     color: Theme.elevated
     border.width: 1
     border.color: Theme.border
