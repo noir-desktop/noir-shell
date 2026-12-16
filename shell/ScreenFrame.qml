@@ -40,10 +40,6 @@ Scope {
         left: vertical || modelData === "left"
         right: vertical || modelData === "right"
       }
-      margins {
-        top: vertical ? root.frameGeometry.insets.top : 0
-        bottom: vertical ? root.frameGeometry.insets.bottom : 0
-      }
       implicitWidth: vertical ? Config.frameBorder : 0
       implicitHeight: vertical ? 0 : Config.frameBorder
       exclusiveZone: Config.frameBorder
@@ -56,6 +52,8 @@ Scope {
   }
 
   PanelWindow {
+    id: cornersWindow
+
     visible: root.frameGeometry.style === "edge" && root.frameGeometry.radius > 0
     screen: root.screen
     anchors {
@@ -84,8 +82,8 @@ Scope {
       id: tlCorner
       x: 0
       y: 0
-      width: parent.cornerRadius
-      height: parent.cornerRadius
+      width: cornersWindow.cornerRadius
+      height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
         fillColor: Theme.background
@@ -106,10 +104,10 @@ Scope {
     // Top-right concave fillet
     Shape {
       id: trCorner
-      x: parent.width - parent.cornerRadius
+      x: cornersWindow.width - cornersWindow.cornerRadius
       y: 0
-      width: parent.cornerRadius
-      height: parent.cornerRadius
+      width: cornersWindow.cornerRadius
+      height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
         fillColor: Theme.background
@@ -130,10 +128,10 @@ Scope {
     // Bottom-right concave fillet
     Shape {
       id: brCorner
-      x: parent.width - parent.cornerRadius
-      y: parent.height - parent.cornerRadius
-      width: parent.cornerRadius
-      height: parent.cornerRadius
+      x: cornersWindow.width - cornersWindow.cornerRadius
+      y: cornersWindow.height - cornersWindow.cornerRadius
+      width: cornersWindow.cornerRadius
+      height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
         fillColor: Theme.background
@@ -155,9 +153,9 @@ Scope {
     Shape {
       id: blCorner
       x: 0
-      y: parent.height - parent.cornerRadius
-      width: parent.cornerRadius
-      height: parent.cornerRadius
+      y: cornersWindow.height - cornersWindow.cornerRadius
+      width: cornersWindow.cornerRadius
+      height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
         fillColor: Theme.background

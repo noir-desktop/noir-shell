@@ -311,10 +311,6 @@ PanelWindow {
     top: bar.vertical || bar.edge === "top"
     bottom: bar.vertical || bar.edge === "bottom"
   }
-  margins {
-    top: (bar.fourBar && bar.vertical) ? bar.frameGeom.insets.top : 0
-    bottom: (bar.fourBar && bar.vertical) ? bar.frameGeom.insets.bottom : 0
-  }
   implicitWidth: vertical ? barThickness : 0
   implicitHeight: vertical ? 0 : barThickness
   exclusiveZone: barThickness
