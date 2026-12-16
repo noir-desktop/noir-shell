@@ -254,36 +254,23 @@ Panel {
           }
         }
 
-        Component.onCompleted: {
-          if (Motion.speed("panel") !== 0) {
-            opacity = 0;
-            appear.start();
-          }
-        }
-
-        SequentialAnimation {
-          id: appear
-
-          PauseAnimation {
-            duration: Motion.stagger(Math.max(0, networkRow.index), Motion.cascadeStepMs, "panel")
-          }
-          NumberAnimation {
-            target: networkRow
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Motion.duration(Motion.blendMs, "panel")
-          }
-        }
-
-        RowLayout {
-          id: rowContent
+        Ui.Reveal {
+          id: rowReveal
 
           anchors.fill: parent
-          anchors.margins: 6
-          anchors.leftMargin: 8
-          anchors.rightMargin: 8
-          spacing: 8
+          shown: false
+          surface: "panel"
+          delayIndex: Math.min(Math.max(0, networkRow.index), 8)
+          Component.onCompleted: shown = true
+
+          RowLayout {
+            id: rowContent
+
+            anchors.fill: parent
+            anchors.margins: 6
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
+            spacing: 8
 
           Rectangle {
             Layout.preferredWidth: 32
@@ -337,14 +324,15 @@ Panel {
                 }
               }
 
-              NumberAnimation {
+              Ui.EaseNumber {
                 id: failureFade
 
                 target: failureText
                 property: "opacity"
                 from: 0
                 to: 1
-                duration: Motion.duration(Motion.blendMs, "panel")
+                kind: "hover"
+                surface: "panel"
               }
             }
 
@@ -381,6 +369,7 @@ Panel {
               }
             }
           }
+        }
         }
       }
     }
@@ -428,14 +417,15 @@ Panel {
         }
       }
 
-      NumberAnimation {
+      Ui.EaseNumber {
         id: stateFade
 
         target: wifiCard
         property: "opacity"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.fadeMs, "panel")
+        kind: "enter"
+        surface: "panel"
       }
     }
 
@@ -468,12 +458,19 @@ Panel {
             name: "refresh-cw"
             tint: Theme.mutedForeground
 
-            NumberAnimation on rotation {
-              running: root.scanning && Motion.speed("panel") !== 0
+            RotationAnimator {
+              target: scanIcon
+              running: root.scanning && root.open && Motion.speed("panel") !== 0
               from: 0
               to: 360
-              duration: Motion.duration(900, "panel")
+              duration: Motion.duration(Motion.pulseMs, "panel")
+              easing.type: Easing.Linear
               loops: Animation.Infinite
+              onRunningChanged: {
+                if (!running) {
+                  scanIcon.rotation = 0;
+                }
+              }
             }
           }
         }

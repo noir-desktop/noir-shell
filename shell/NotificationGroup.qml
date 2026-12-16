@@ -150,24 +150,22 @@ Column {
     id: rowsContainer
 
     width: root.width
-    clip: !root.isExpanded
-    implicitHeight: root.isExpanded ? rowsColumn.height + 8 : 0
+    clip: true
+    height: root.isExpanded ? rowsColumn.height + 8 : 0
     opacity: root.isExpanded ? 1 : 0
-    visible: implicitHeight > 0 || opacity > 0
+    visible: height > 0 || opacity > 0
 
-    Behavior on implicitHeight {
-      enabled: Motion.speed("panel") > 0
-      NumberAnimation {
-        duration: Motion.duration(Motion.blendMs, "panel")
-        easing.type: Easing.OutCubic
+    Behavior on height {
+      Ui.EaseNumber {
+        kind: "enter"
+        surface: "panel"
       }
     }
 
     Behavior on opacity {
-      enabled: Motion.speed("panel") > 0
-      NumberAnimation {
-        duration: Motion.duration(Motion.blendMs, "panel")
-        easing.type: Easing.OutCubic
+      Ui.EaseNumber {
+        kind: "enter"
+        surface: "panel"
       }
     }
 
@@ -187,7 +185,7 @@ Column {
         NumberAnimation { property: "y"; duration: root.animationMs; easing.type: Easing.OutCubic }
       }
       remove: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: root.animationMs }
+        Ui.EaseNumber { property: "opacity"; to: 0; kind: "exit"; surface: "panel" }
       }
 
       delegate: NotificationRow {

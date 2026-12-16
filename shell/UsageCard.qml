@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "ui" as Ui
 
 // One usage window card: title, percent, progress track with a pace marker
 // and the caption. Every text comes from lib/usage.js through properties.
@@ -48,20 +49,22 @@ Rectangle {
       duration: Motion.stagger(root.order, Motion.cascadeStepMs, "panel")
     }
     ParallelAnimation {
-      NumberAnimation {
+      Ui.EaseNumber {
         target: root
         property: "fillFrac"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.blendMs, "panel")
+        kind: "enter"
+        surface: "panel"
       }
 
-      NumberAnimation {
+      Ui.EaseNumber {
         target: root
         property: "opacity"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.blendMs, "panel")
+        kind: "enter"
+        surface: "panel"
       }
     }
   }
@@ -109,14 +112,15 @@ Rectangle {
           }
         }
 
-        NumberAnimation {
+        Ui.EaseNumber {
           id: percentFade
 
           target: percentText
           property: "opacity"
           from: 0.3
           to: 1
-          duration: Motion.duration(Motion.blendMs, "panel")
+          kind: "hover"
+          surface: "panel"
         }
       }
     }
@@ -134,9 +138,9 @@ Rectangle {
         color: root.statusColor
 
         Behavior on width {
-          enabled: Motion.speed("panel") !== 0
-          NumberAnimation {
-            duration: Motion.duration(Motion.blendMs, "panel")
+          Ui.EaseNumber {
+            kind: "enter"
+            surface: "panel"
           }
         }
       }
@@ -156,9 +160,9 @@ Rectangle {
         color: Qt.alpha(Theme.mutedForeground, 0.6)
 
         Behavior on width {
-          enabled: Motion.speed("panel") !== 0
-          NumberAnimation {
-            duration: Motion.duration(Motion.blendMs, "panel")
+          Ui.EaseNumber {
+            kind: "enter"
+            surface: "panel"
           }
         }
       }

@@ -102,9 +102,9 @@ Panel {
       color: Theme.primary
 
       Behavior on width {
-        enabled: Motion.speed("panel") !== 0
-        NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "panel")
+        Ui.EaseNumber {
+          kind: "enter"
+          surface: "panel"
         }
       }
     }

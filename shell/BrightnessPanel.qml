@@ -65,36 +65,24 @@ Panel {
         color: Theme.elevated
         border.width: 1
         border.color: Theme.border
-        opacity: 0
 
-        Component.onCompleted: {
-          if (Motion.speed("panel") === 0) {
-            opacity = 1;
-          } else {
-            showAnim.restart();
-          }
-        }
+        Ui.Reveal {
+          id: cardReveal
 
-        SequentialAnimation {
-          id: showAnim
-          PauseAnimation {
-            duration: Motion.stagger(index, Motion.cascadeStepMs, "panel")
-          }
-          NumberAnimation {
-            target: displayCard
-            property: "opacity"
-            to: 1
-            duration: Motion.duration(Motion.blendMs, "panel")
-          }
-        }
+          width: parent.width
+          implicitHeight: cardColumn.implicitHeight + 24
+          shown: false
+          surface: "panel"
+          delayIndex: Math.min(Math.max(0, index), 8)
+          Component.onCompleted: shown = true
 
-        ColumnLayout {
-          id: cardColumn
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.top: parent.top
-          anchors.margins: 12
-          spacing: 10
+          ColumnLayout {
+            id: cardColumn
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 12
+            spacing: 10
 
           RowLayout {
             Layout.fillWidth: true
@@ -178,6 +166,7 @@ Panel {
             onActionTriggered: Brightness.retryDisplay(modelData.name)
           }
         }
+        }
       }
     }
 
@@ -212,9 +201,9 @@ Panel {
           }
 
           Behavior on color {
-            enabled: Motion.speed("panel") !== 0
-            ColorAnimation {
-              duration: Motion.duration(Motion.blendMs, "panel")
+            Ui.EaseColor {
+              kind: "hover"
+              surface: "panel"
             }
           }
         }

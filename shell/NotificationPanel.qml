@@ -216,8 +216,11 @@ Panel {
                 color: dndToggle.checked ? Theme.background : Theme.mutedForeground
 
                 Behavior on x {
-                  enabled: root.animationMs > 0
-                  NumberAnimation { duration: root.animationMs }
+                  Ui.EaseNumber {
+                    kind: "enter"
+                    playful: true
+                    surface: "panel"
+                  }
                 }
               }
             }
@@ -282,7 +285,7 @@ Panel {
         NumberAnimation { property: "y"; duration: root.animationMs; easing.type: Easing.OutCubic }
       }
       remove: Transition {
-        NumberAnimation { property: "opacity"; to: 0; duration: root.animationMs }
+        Ui.EaseNumber { property: "opacity"; to: 0; kind: "exit"; surface: "panel" }
       }
 
       delegate: NotificationGroup {

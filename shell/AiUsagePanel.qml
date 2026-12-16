@@ -155,16 +155,21 @@ Panel {
           tint: Theme.mutedForeground
           opacity: refreshButton.enabled ? 1 : 0.5
 
-          NumberAnimation {
+          RotationAnimator {
             id: refreshSpin
 
             target: refreshIcon
-            property: "rotation"
             from: 0
             to: 360
-            duration: 900
+            duration: Motion.duration(Motion.pulseMs, "panel")
+            easing.type: Easing.Linear
             loops: Animation.Infinite
-            running: AiUsage.busy && Motion.speed("panel") !== 0
+            running: AiUsage.busy && root.open && Motion.speed("panel") !== 0
+            onRunningChanged: {
+              if (!running) {
+                refreshIcon.rotation = 0;
+              }
+            }
           }
         }
       }
@@ -274,14 +279,15 @@ Panel {
       id: enterAnim
 
       PauseAnimation {
-        duration: Motion.stagger(order, Motion.cascadeStepMs, "panel")
+        duration: Motion.stagger(Math.min(order, 8), Motion.cascadeStepMs, "panel")
       }
-      NumberAnimation {
+      Ui.EaseNumber {
         target: entry
         property: "opacity"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.blendMs, "panel")
+        kind: "enter"
+        surface: "panel"
       }
     }
   }
@@ -335,6 +341,8 @@ Panel {
           from: 0.3
           to: 1
           duration: Motion.duration(Motion.tabSlideMs, "panel")
+          easing.type: Easing.BezierSpline
+          easing.bezierCurve: Motion.curveOut
         }
       }
 
@@ -453,14 +461,15 @@ Panel {
         Controls.ScrollBar.vertical: Controls.ScrollBar {
         }
 
-        NumberAnimation {
+        Ui.EaseNumber {
           id: cardFade
 
           target: cardsColumn
           property: "opacity"
           from: 0
           to: 1
-          duration: Motion.duration(Motion.fadeMs, "panel")
+          kind: "enter"
+          surface: "panel"
         }
 
         ColumnLayout {

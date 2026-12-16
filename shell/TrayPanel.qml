@@ -152,9 +152,9 @@ Panel {
           border.color: cellIcon.visualFocus ? Theme.primary : Theme.border
 
           Behavior on color {
-            enabled: Motion.speed("popover") !== 0
-            ColorAnimation {
-              duration: Motion.duration(Motion.blendMs, "popover")
+            Ui.EaseColor {
+              kind: "hover"
+              surface: "panel"
             }
           }
         }
@@ -203,14 +203,15 @@ Panel {
           id: fadeIn
 
           PauseAnimation {
-            duration: Motion.stagger(index, Motion.cascadeStepMs, "popover")
+            duration: Motion.stagger(Math.min(index, 8), Motion.cascadeStepMs, "panel")
           }
 
-          PropertyAnimation {
+          Ui.EaseNumber {
             target: cell
             property: "opacity"
             to: 1
-            duration: Motion.duration(Motion.fadeMs, "popover")
+            kind: "enter"
+            surface: "panel"
           }
         }
 

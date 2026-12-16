@@ -115,9 +115,9 @@ Panel {
             : Qt.alpha(Theme.foreground, 0.05)
 
           Behavior on color {
-            enabled: Motion.speed("panel") !== 0
-            ColorAnimation {
-              duration: Motion.duration(Motion.blendMs, "panel")
+            Ui.EaseColor {
+              kind: "hover"
+              surface: "panel"
             }
           }
         }

@@ -267,30 +267,18 @@ Panel {
               objects: streamRow.streamNode ? [streamRow.streamNode] : []
             }
 
-            Component.onCompleted: {
-              if (Motion.speed("panel") !== 0) {
-                appearAnim.start();
-              }
-            }
+            Ui.Reveal {
+              id: streamReveal
 
-            SequentialAnimation {
-              id: appearAnim
+              anchors.fill: parent
+              shown: false
+              surface: "panel"
+              delayIndex: Math.min(Math.max(0, streamRow.index), 8)
+              Component.onCompleted: shown = true
 
-              PauseAnimation {
-                duration: Motion.stagger(streamRow.index, 40, "panel")
-              }
-              NumberAnimation {
-                target: streamRow
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Motion.duration(Motion.blendMs, "panel")
-              }
-            }
-
-            RowLayout {
-              Layout.fillWidth: true
-              spacing: 8
+              RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
 
               Ui.Icon {
                 name: /music|player|spotify/i.test(streamRow.modelData.name) ? "music" : "app-window"
@@ -328,6 +316,7 @@ Panel {
               }
             }
           }
+        }
         }
       }
     }

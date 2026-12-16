@@ -231,37 +231,25 @@ Panel {
         color: Theme.surface
         border.width: 1
         border.color: Theme.border
-        opacity: Motion.speed("panel") === 0 ? 1 : 0
 
-        Component.onCompleted: {
-          if (Motion.speed("panel") !== 0) {
-            appearAnim.start();
-          }
-        }
+        Ui.Reveal {
+          id: deviceReveal
 
-        SequentialAnimation {
-          id: appearAnim
+          width: parent.width
+          implicitHeight: deviceRowLayout.implicitHeight + 16
+          shown: false
+          surface: "panel"
+          delayIndex: Math.min(Math.max(0, deviceRow.index), 8)
+          Component.onCompleted: shown = true
 
-          PauseAnimation {
-            duration: Motion.stagger(deviceRow.index, Motion.cascadeStepMs, "panel")
-          }
-          NumberAnimation {
-            target: deviceRow
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Motion.duration(Motion.blendMs, "panel")
-          }
-        }
+          RowLayout {
+            id: deviceRowLayout
 
-        RowLayout {
-          id: deviceRowLayout
-
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.top: parent.top
-          anchors.margins: 8
-          spacing: 10
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 8
+            spacing: 10
 
           Rectangle {
             Layout.alignment: Qt.AlignVCenter
@@ -406,6 +394,7 @@ Panel {
               modelData.device.forget();
             }
           }
+        }
         }
       }
     }
