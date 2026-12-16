@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "lib/about.js" as About
+import "lib/barlayout.js" as BarLayout
 import "lib/frame.js" as FrameLogic
 import "lib/profile.js" as ProfileLogic
 import "lib/screens.js" as Screens
@@ -36,6 +37,80 @@ ShellRoot {
       signal closeOthersOnOutput(string sourceEdge)
       signal openSettingsOnOutput(string pageId, var returnFocusItem)
 
+      property var registeredBars: ({})
+      property bool dragActive: false
+      property string dragItemId: ""
+      property string dragSourceEdge: ""
+      property real dragScreenX: 0
+      property real dragScreenY: 0
+      property var dragTarget: null
+
+      function registerBar(edge, barObj): void {
+        const next = Object.assign({}, registeredBars);
+        next[edge] = barObj;
+        registeredBars = next;
+      }
+
+      function unregisterBar(edge, barObj): void {
+        if (registeredBars[edge] !== barObj) {
+          return;
+        }
+        const next = Object.assign({}, registeredBars);
+        delete next[edge];
+        registeredBars = next;
+      }
+
+      function beginBarDrag(itemId, sourceEdge, screenX, screenY): void {
+        dragItemId = itemId;
+        dragSourceEdge = sourceEdge;
+        dragActive = true;
+        updateBarDrag(screenX, screenY);
+      }
+
+      function updateBarDrag(screenX, screenY): void {
+        dragScreenX = screenX;
+        dragScreenY = screenY;
+        const snapshots = [];
+        for (let i = 0; i < barEdges.length; i++) {
+          const b = registeredBars[barEdges[i]];
+          if (b && typeof b.barSnapshot === "function") {
+            snapshots.push(b.barSnapshot());
+          }
+        }
+        dragTarget = BarLayout.hitTestTarget({
+          pointerX: screenX,
+          pointerY: screenY,
+          bars: snapshots
+        });
+      }
+
+      function endBarDrag(commit): void {
+        if (commit && dragActive && dragTarget && dragItemId !== "") {
+          if (layoutMode === "four") {
+            const nextFour = BarLayout.moveItemFour(
+              Config.barItemsFour,
+              dragItemId,
+              dragTarget.edge,
+              dragTarget.group,
+              dragTarget.insertIndex
+            );
+            Config.setKey(["bar", "items", "four"], nextFour);
+          } else {
+            const nextSingle = BarLayout.moveItemSingle(
+              Config.barItemsSingle,
+              dragItemId,
+              dragTarget.group,
+              dragTarget.insertIndex
+            );
+            Config.setKey(["bar", "items", "single"], nextSingle);
+          }
+        }
+        dragActive = false;
+        dragItemId = "";
+        dragSourceEdge = "";
+        dragTarget = null;
+      }
+
       ScreenFrame {
         modelData: outputHost.screen
       }
@@ -50,6 +125,15 @@ ShellRoot {
           edgeOverride: modelData
           outputCoordinator: outputHost
         }
+      }
+
+      BarDragOverlay {
+        screenObj: outputHost.screen
+        dragActive: outputHost.dragActive
+        dragItemId: outputHost.dragItemId
+        dragScreenX: outputHost.dragScreenX
+        dragScreenY: outputHost.dragScreenY
+        dragTarget: outputHost.dragTarget
       }
     }
   }

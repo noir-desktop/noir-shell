@@ -434,6 +434,102 @@ PanelWindow {
     console.log("noir-shell: clock " + clockItem.text);
   }
 
+  Component.onCompleted: {
+    if (bar.outputCoordinator && typeof bar.outputCoordinator.registerBar === "function") {
+      bar.outputCoordinator.registerBar(bar.edge, bar);
+    }
+  }
+
+  Component.onDestruction: {
+    if (bar.outputCoordinator && typeof bar.outputCoordinator.unregisterBar === "function") {
+      bar.outputCoordinator.unregisterBar(bar.edge, bar);
+    }
+  }
+
+  function barScreenOrigin(): var {
+    const sw = bar.targetScreen ? bar.targetScreen.width : 1920;
+    const sh = bar.targetScreen ? bar.targetScreen.height : 1080;
+    const bx = bar.edge === "right" ? (sw - bar.width) : 0;
+    const by = bar.edge === "bottom"
+      ? (sh - bar.height)
+      : ((bar.fourBar && bar.vertical && bar.height < sh) ? bar.frameGeom.insets.top : 0);
+    return { x: bx, y: by };
+  }
+
+  function toScreenCoords(localX: real, localY: real): var {
+    const origin = barScreenOrigin();
+    return { x: origin.x + localX, y: origin.y + localY };
+  }
+
+  function itemIdAt(localX: real, localY: real): string {
+    const groups = ["leading", "center", "trailing"];
+    for (let g = 0; g < groups.length; g++) {
+      const ids = bar.groupItems(groups[g]);
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        if (!bar.itemVisible(id)) {
+          continue;
+        }
+        const item = bar.itemForId(id);
+        if (!item || item.width <= 0 || item.height <= 0) {
+          continue;
+        }
+        const pt = item.mapToItem(bar.contentItem, 0, 0);
+        if (localX >= pt.x && localX <= pt.x + item.width && localY >= pt.y && localY <= pt.y + item.height) {
+          return id;
+        }
+      }
+    }
+    return "";
+  }
+
+  function groupSnapshot(groupName: string, groupContainer: Item, origin: var): var {
+    const ids = bar.groupItems(groupName);
+    const items = [];
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      if (!bar.itemVisible(id)) {
+        continue;
+      }
+      const item = bar.itemForId(id);
+      if (!item || item.width <= 0 || item.height <= 0) {
+        continue;
+      }
+      const pt = item.mapToItem(bar.contentItem, 0, 0);
+      items.push({
+        id: id,
+        x: origin.x + pt.x,
+        y: origin.y + pt.y,
+        width: item.width,
+        height: item.height
+      });
+    }
+    return {
+      x: origin.x + groupContainer.x,
+      y: origin.y + groupContainer.y,
+      width: groupContainer.width,
+      height: groupContainer.height,
+      items: items
+    };
+  }
+
+  function barSnapshot(): var {
+    const origin = barScreenOrigin();
+    return {
+      edge: bar.edge,
+      x: origin.x,
+      y: origin.y,
+      width: bar.width,
+      height: bar.height,
+      vertical: bar.vertical,
+      groups: {
+        leading: groupSnapshot("leading", leftGroup, origin),
+        center: groupSnapshot("center", centerGroup, origin),
+        trailing: groupSnapshot("trailing", rightGroup, origin)
+      }
+    };
+  }
+
   Connections {
     target: bar.outputCoordinator
 
@@ -589,6 +685,61 @@ PanelWindow {
     interval: 3000
     repeat: false
     onTriggered: bar.sessionError = false
+  }
+
+  MouseArea {
+    id: dragCatcher
+
+    property string activeItemId: ""
+
+    anchors.fill: parent
+    z: 100
+    acceptedButtons: Qt.LeftButton
+    propagateComposedEvents: true
+    hoverEnabled: false
+
+    onPressed: mouse => {
+      if (!(mouse.modifiers & Qt.MetaModifier)) {
+        mouse.accepted = false;
+        return;
+      }
+      const hitId = bar.itemIdAt(mouse.x, mouse.y);
+      if (hitId === "") {
+        mouse.accepted = false;
+        return;
+      }
+      activeItemId = hitId;
+      bar.closeAllPanels();
+      barTooltip.hideNow();
+      const pos = bar.toScreenCoords(mouse.x, mouse.y);
+      if (bar.outputCoordinator && typeof bar.outputCoordinator.beginBarDrag === "function") {
+        bar.outputCoordinator.beginBarDrag(hitId, bar.edge, pos.x, pos.y);
+      }
+      mouse.accepted = true;
+    }
+
+    onPositionChanged: mouse => {
+      if (activeItemId === "" || !bar.outputCoordinator) {
+        return;
+      }
+      const pos = bar.toScreenCoords(mouse.x, mouse.y);
+      bar.outputCoordinator.updateBarDrag(pos.x, pos.y);
+    }
+
+    onReleased: {
+      if (activeItemId === "" || !bar.outputCoordinator) {
+        return;
+      }
+      activeItemId = "";
+      bar.outputCoordinator.endBarDrag(true);
+    }
+
+    onCanceled: {
+      if (activeItemId !== "" && bar.outputCoordinator) {
+        activeItemId = "";
+        bar.outputCoordinator.endBarDrag(false);
+      }
+    }
   }
 
   GridLayout {
