@@ -81,6 +81,7 @@ Scope {
 
     // Top-left concave fillet
     Shape {
+      id: tlCorner
       x: 0
       y: 0
       width: parent.cornerRadius
@@ -90,12 +91,12 @@ Scope {
         fillColor: Theme.background
         startX: 0
         startY: 0
-        PathLine { x: parent.width; y: 0 }
+        PathLine { x: tlCorner.width; y: 0 }
         PathArc {
           x: 0
-          y: parent.height
-          radiusX: parent.width
-          radiusY: parent.height
+          y: tlCorner.height
+          radiusX: tlCorner.width
+          radiusY: tlCorner.height
           direction: PathArc.Counterclockwise
         }
         PathLine { x: 0; y: 0 }
@@ -104,6 +105,7 @@ Scope {
 
     // Top-right concave fillet
     Shape {
+      id: trCorner
       x: parent.width - parent.cornerRadius
       y: 0
       width: parent.cornerRadius
@@ -111,22 +113,23 @@ Scope {
       ShapePath {
         strokeWidth: -1
         fillColor: Theme.background
-        startX: parent.width
+        startX: trCorner.width
         startY: 0
-        PathLine { x: parent.width; y: parent.height }
+        PathLine { x: trCorner.width; y: trCorner.height }
         PathArc {
           x: 0
           y: 0
-          radiusX: parent.width
-          radiusY: parent.height
+          radiusX: trCorner.width
+          radiusY: trCorner.height
           direction: PathArc.Counterclockwise
         }
-        PathLine { x: parent.width; y: 0 }
+        PathLine { x: trCorner.width; y: 0 }
       }
     }
 
     // Bottom-right concave fillet
     Shape {
+      id: brCorner
       x: parent.width - parent.cornerRadius
       y: parent.height - parent.cornerRadius
       width: parent.cornerRadius
@@ -134,22 +137,23 @@ Scope {
       ShapePath {
         strokeWidth: -1
         fillColor: Theme.background
-        startX: parent.width
-        startY: parent.height
-        PathLine { x: 0; y: parent.height }
+        startX: brCorner.width
+        startY: brCorner.height
+        PathLine { x: 0; y: brCorner.height }
         PathArc {
-          x: parent.width
+          x: brCorner.width
           y: 0
-          radiusX: parent.width
-          radiusY: parent.height
+          radiusX: brCorner.width
+          radiusY: brCorner.height
           direction: PathArc.Counterclockwise
         }
-        PathLine { x: parent.width; y: parent.height }
+        PathLine { x: brCorner.width; y: brCorner.height }
       }
     }
 
     // Bottom-left concave fillet
     Shape {
+      id: blCorner
       x: 0
       y: parent.height - parent.cornerRadius
       width: parent.cornerRadius
@@ -158,16 +162,16 @@ Scope {
         strokeWidth: -1
         fillColor: Theme.background
         startX: 0
-        startY: parent.height
+        startY: blCorner.height
         PathLine { x: 0; y: 0 }
         PathArc {
-          x: parent.width
-          y: parent.height
-          radiusX: parent.width
-          radiusY: parent.height
+          x: blCorner.width
+          y: blCorner.height
+          radiusX: blCorner.width
+          radiusY: blCorner.height
           direction: PathArc.Counterclockwise
         }
-        PathLine { x: 0; y: parent.height }
+        PathLine { x: 0; y: blCorner.height }
       }
     }
   }

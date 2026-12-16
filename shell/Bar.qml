@@ -1277,30 +1277,35 @@ PanelWindow {
   AiUsagePanel {
     id: aiPanel
 
+    barWindow: bar
     barEdge: bar.edge
     trigger: aiItem
   }
 
   AudioPanel {
     id: audioPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: audioItem
   }
 
   BrightnessPanel {
     id: brightnessPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: brightnessItem
   }
 
   NotificationPanel {
     id: notificationPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: notificationItem
   }
 
   WifiPanel {
     id: wifiPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: wifiItem
   }
@@ -1310,6 +1315,7 @@ PanelWindow {
 
     active: Config.barTray && trayRowLoader.status === Loader.Ready
     sourceComponent: TrayPanel {
+      barWindow: bar
       barEdge: bar.edge
       trigger: trayRowLoader.item.chevron
       menu: trayMenuLoader.item
@@ -1329,6 +1335,7 @@ PanelWindow {
   UpdatesPanel {
     id: updatesPanel
 
+    barWindow: bar
     barEdge: bar.edge
     trigger: updatesItem
   }
@@ -1342,12 +1349,14 @@ PanelWindow {
 
   BluetoothPanel {
     id: bluetoothPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: bluetoothItem
   }
 
   SystemPanel {
     id: systemPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: metricsItem
   }
@@ -1362,6 +1371,7 @@ PanelWindow {
 
   ClockPanel {
     id: clockPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: clockItem
     today: clock.date
@@ -1369,18 +1379,21 @@ PanelWindow {
 
   MediaPanel {
     id: mediaPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: mediaItem
   }
 
   WeatherPanel {
     id: weatherPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: weatherItem
   }
 
   SettingsPanel {
     id: settingsPanel
+    barWindow: bar
     barEdge: bar.edge
     trigger: settingsItem
     fallbackTrigger: settingsItem
@@ -1388,6 +1401,7 @@ PanelWindow {
 
   SessionMenu {
     id: sessionMenu
+    barWindow: bar
     barEdge: bar.edge
     trigger: sessionItem
   }
