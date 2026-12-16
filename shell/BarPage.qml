@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import Quickshell
 import "lib/settings.js" as SettingsLogic
 import "ui" as Ui
 
@@ -15,10 +16,29 @@ Item {
   property int draft: Config.barHeight
   property int radiusDraft: Config.frameRadius
   property int borderDraft: Config.frameBorder
+  property int opacityDraft: Math.round(Config.barOpacity * 100)
 
   readonly property string activeError: root.saveError
     ? qsTr("Could not save the setting")
     : (root.reloadError ? qsTr("Config file has invalid values; showing active defaults") : "")
+  readonly property var monitorOptions: {
+    const opts = [{ value: "", label: qsTr("All") }];
+    const screens = Quickshell.screens || [];
+    let seenCurrent = Config.barMonitor === "";
+    for (let i = 0; i < screens.length; i++) {
+      const name = screens[i] ? screens[i].name : "";
+      if (name !== "") {
+        opts.push({ value: name, label: name });
+        if (name === Config.barMonitor) {
+          seenCurrent = true;
+        }
+      }
+    }
+    if (!seenCurrent && Config.barMonitor !== "") {
+      opts.push({ value: Config.barMonitor, label: Config.barMonitor });
+    }
+    return opts;
+  }
 
   width: parent.width
   implicitHeight: pageColumn.implicitHeight
@@ -47,6 +67,14 @@ Item {
     Config.setKey(["frame", "border"], next);
   }
 
+  function writeOpacity(): void {
+    const next = Math.round(opacitySlider.value) / 100;
+    if (Math.abs(next - Config.barOpacity) < 0.005) {
+      return;
+    }
+    Config.setKey(["bar", "opacity"], next);
+  }
+
   function syncFromConfig(): void {
     heightSlider.value = Config.barHeight;
     root.draft = Config.barHeight;
@@ -54,6 +82,8 @@ Item {
     root.radiusDraft = Config.frameRadius;
     borderSlider.value = Config.frameBorder;
     root.borderDraft = Config.frameBorder;
+    opacitySlider.value = Math.round(Config.barOpacity * 100);
+    root.opacityDraft = Math.round(Config.barOpacity * 100);
     root.reloadError = !Config.configValid;
   }
 
@@ -80,6 +110,14 @@ Item {
       if (!borderSlider.pressed && !borderTimer.running) {
         borderSlider.value = Config.frameBorder;
         root.borderDraft = Config.frameBorder;
+      }
+    }
+
+    function onBarOpacityChanged(): void {
+      if (!opacitySlider.pressed && !opacityTimer.running) {
+        const pct = Math.round(Config.barOpacity * 100);
+        opacitySlider.value = pct;
+        root.opacityDraft = pct;
       }
     }
 
@@ -220,6 +258,24 @@ Item {
 
       SettingsRow {
         width: parent.width
+        label: qsTr("Monitor")
+        description: qsTr("All monitors or a specific output")
+
+        OptionSegmented {
+          accessibleName: qsTr("Bar monitor")
+          currentValue: Config.barMonitor
+          options: root.monitorOptions
+          onPicked: value => {
+            root.saveError = false;
+            if (value !== Config.barMonitor) {
+              Config.setKey(["bar", "monitor"], value);
+            }
+          }
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
         label: qsTr("Height")
         description: qsTr("16 to 120 px")
 
@@ -265,6 +321,72 @@ Item {
             font.family: "JetBrains Mono"
             font.pixelSize: 12
             text: SettingsLogic.heightLabel(root.draft)
+          }
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Opacity")
+        description: qsTr("10% to 100%")
+
+        Row {
+          spacing: 12
+
+          Ui.Slider {
+            id: opacitySlider
+
+            anchors.verticalCenter: parent.verticalCenter
+            width: 240
+            from: 10
+            to: 100
+            stepSize: 5
+            keyStep: 5
+            snapMode: Controls.Slider.SnapAlways
+            accessibleName: qsTr("Bar opacity")
+            accessibleDescription: root.opacityDraft + "%"
+
+            onMoved: {
+              root.opacityDraft = Math.round(opacitySlider.value);
+              root.saveError = false;
+              opacityTimer.restart();
+            }
+            onPressedChanged: {
+              if (!opacitySlider.pressed) {
+                opacityTimer.stop();
+                root.writeOpacity();
+              }
+            }
+            Keys.onPressed: event => {
+              if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+                opacityTimer.restart();
+              }
+            }
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 48
+            horizontalAlignment: Text.AlignRight
+            color: Theme.foreground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 12
+            text: root.opacityDraft + "%"
+          }
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Blur")
+        description: qsTr("Translucent glass background")
+
+        Ui.Toggle {
+          checked: Config.barBlur
+          Accessible.name: qsTr("Bar blur")
+          onToggled: {
+            root.saveError = false;
+            Config.setKey(["bar", "blur"], checked);
           }
         }
       }
@@ -387,6 +509,10 @@ Item {
       }
     }
 
+    SettingsBarItems {
+      width: parent.width
+    }
+
     SettingsBarTray {
       width: parent.width
     }
@@ -421,6 +547,17 @@ Item {
     onTriggered: {
       if (!borderSlider.pressed) {
         root.writeBorder();
+      }
+    }
+  }
+
+  Timer {
+    id: opacityTimer
+
+    interval: 400
+    onTriggered: {
+      if (!opacitySlider.pressed) {
+        root.writeOpacity();
       }
     }
   }

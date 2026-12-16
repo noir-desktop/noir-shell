@@ -10,12 +10,14 @@ Item {
   id: host
 
   property string currentId: ""
+  property int maxHeight: 0
   readonly property var ordered: SettingsLogic.orderedPages(SettingsPages.pages)
   readonly property var topPages: ordered.filter(page => page.placement === "top")
   readonly property var bottomPages: ordered.filter(page => page.placement === "bottom")
+  readonly property int naturalHeight: Math.max(navCard.implicitHeight, pageArea.implicitHeight)
 
   implicitWidth: 696
-  implicitHeight: Math.max(navCard.implicitHeight, pageArea.implicitHeight)
+  implicitHeight: maxHeight > 0 ? Math.min(maxHeight, naturalHeight) : naturalHeight
 
   function currentEntry(): var {
     for (let i = 0; i < ordered.length; i++) {
@@ -68,6 +70,7 @@ Item {
 
   onCurrentIdChanged: {
     FrameProbe.begin("settings-page");
+    pageFlickable.contentY = 0;
     pageEnter.restart();
   }
 
@@ -299,17 +302,49 @@ Item {
 
     x: 208
     width: host.width - 208
-    implicitHeight: pageLoader.active && pageLoader.item ? pageLoader.item.implicitHeight : stateCard.implicitHeight
-    height: implicitHeight
+    implicitHeight: pageFlickable.contentHeight
+    height: host.height
 
-    Loader {
-      id: pageLoader
+    Flickable {
+      id: pageFlickable
 
-      width: pageArea.width
-      height: active && item ? item.implicitHeight : 0
-      active: host.currentEntry() !== null
-      sourceComponent: active ? host.currentEntry().component : null
-      opacity: 1
+      anchors.fill: parent
+      contentWidth: width
+      contentHeight: pageLoader.active && pageLoader.item ? pageLoader.item.implicitHeight : stateCard.implicitHeight
+      clip: true
+      interactive: contentHeight > height
+      boundsBehavior: Flickable.StopAtBounds
+
+      Controls.ScrollBar.vertical: Controls.ScrollBar {
+        policy: pageFlickable.contentHeight > pageFlickable.height ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff
+        width: 8
+        padding: 2
+        background: Item {}
+        contentItem: Rectangle {
+          implicitWidth: 3
+          radius: 1.5
+          color: Qt.alpha(Theme.mutedForeground, 0.45)
+        }
+      }
+
+      Loader {
+        id: pageLoader
+
+        width: pageFlickable.width - (pageFlickable.contentHeight > pageFlickable.height ? 10 : 0)
+        height: active && item ? item.implicitHeight : 0
+        active: host.currentEntry() !== null
+        sourceComponent: active ? host.currentEntry().component : null
+        opacity: 1
+      }
+
+      Ui.PanelStateCard {
+        id: stateCard
+
+        width: pageFlickable.width
+        visible: !pageLoader.active
+        iconName: "settings"
+        message: "No settings pages yet"
+      }
     }
 
     Ui.EaseNumber {
@@ -321,15 +356,6 @@ Item {
       to: 1
       kind: "enter"
       surface: "popover"
-    }
-
-    Ui.PanelStateCard {
-      id: stateCard
-
-      width: pageArea.width
-      visible: !pageLoader.active
-      iconName: "settings"
-      message: "No settings pages yet"
     }
   }
 }

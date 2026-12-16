@@ -26,6 +26,7 @@ Panel {
     id: hostComponent
 
     SettingsHost {
+      maxHeight: root.maxContentHeight
     }
   }
 }
