@@ -59,6 +59,16 @@ TestCase {
     compare(audio.rows[2], { label: "Mic", value: "Muted" });
   }
 
+  function test_clock_weather_text() {
+    compare(Tooltip.weatherText(true, { temperature: 24, code: 0 }, "metric"), "24°C Clear");
+    compare(Tooltip.weatherText(true, { temperature: 75, code: 1 }, "imperial"), "75°F Mostly clear");
+    compare(Tooltip.weatherText(false, null, "metric"), "");
+    compare(Tooltip.weatherText(false, { temperature: 24, code: 0 }, "metric"), "");
+    compare(Tooltip.weatherText(true, null, "metric"), "");
+    compare(Tooltip.weatherText(true, { temperature: "x", code: 0 }, "metric"), "");
+    compare(Tooltip.clockRows({}).rows[0].value, "Open calendar");
+  }
+
   function test_ai_media_brightness_bt_notif_clock_session() {
     const ai = Tooltip.aiRows({ provider: "Claude", plan: "Max", sessionText: "6% · resets in 2h", weeklyText: "45% · resets in 4d" });
     compare(ai.rows[0], { label: "Claude", value: "Max" });

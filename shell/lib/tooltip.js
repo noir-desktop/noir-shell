@@ -1,4 +1,5 @@
 .pragma library
+.import "weather.js" as WeatherLogic
 
 function clean(value, maxLen) {
   if (typeof value !== "string") {
@@ -211,6 +212,15 @@ function audioRows(a) {
   return { rows: rows };
 }
 
+function weatherText(ready, current, units) {
+  if (ready !== true || !current || typeof current.temperature !== "number" || !isFinite(current.temperature)) {
+    return "";
+  }
+  return WeatherLogic.formatTemperature(current.temperature)
+    + WeatherLogic.unitLabels(units).temperature.slice(1)
+    + " " + WeatherLogic.conditionShort(current.code);
+}
+
 function clockRows(c) {
   var rows = [];
   if (c && c.dateText) {
@@ -223,7 +233,7 @@ function clockRows(c) {
     rows.push(row("Weather", clean(c.weatherText, 32)));
   }
   if (rows.length === 0) {
-    rows.push(row("Calendar", "Open overview"));
+    rows.push(row("Calendar", "Open calendar"));
   }
   return { rows: rows };
 }

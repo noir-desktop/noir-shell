@@ -24,7 +24,7 @@ BarItem {
     ? qsTr("%1 updates pending").arg(root.label.text)
     : root.label.icon === "loader-circle" ? qsTr("Checking for updates") : qsTr("Up to date")
   onClicked: {
-    overview.closeNow();
+    closeContentPanels();
     audioPanel.closeNow();
     aiPanel.closeNow();
     bluetoothPanel.closeNow();

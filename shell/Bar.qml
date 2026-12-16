@@ -11,6 +11,7 @@ import "lib/wifi.js" as WifiLogic
 import "lib/brightness.js" as BrightnessLogic
 import "lib/media.js" as MediaLogic
 import "lib/notifications.js" as NotificationsLogic
+import "lib/panels.js" as PanelsLogic
 import "lib/placement.js" as Placement
 import "lib/tooltip.js" as TooltipLogic
 import "lib/updates.js" as UpdatesLogic
@@ -28,7 +29,7 @@ PanelWindow {
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
-  readonly property bool anyPanelOpen: overview.open || audioPanel.open || aiPanel.open
+  readonly property bool anyPanelOpen: overview.open || clockPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
     || updatesPanel.open || sessionMenu.open || systemPanel.open
     || notificationPanel.open
@@ -50,8 +51,44 @@ PanelWindow {
     { item: sessionItem, key: "session" }
   ]
 
-  function closeAllPanels(): void {
+  function closeContentPanels(): void {
+    clockPanel.closeNow();
     overview.closeNow();
+  }
+
+  function openPanel(id: string, anchor: Item): void {
+    audioPanel.closeNow();
+    aiPanel.closeNow();
+    bluetoothPanel.closeNow();
+    brightnessPanel.closeNow();
+    sessionMenu.closeNow();
+    systemPanel.closeNow();
+    wifiPanel.closeNow();
+    trayPanelLoader.item?.closeNow();
+    updatesPanel.closeNow();
+    trayMenuLoader.item?.closeNow();
+    notificationPanel.closeNow();
+    const current = clockPanel.open ? "clock" : (overview.open ? "overview" : "");
+    const next = PanelsLogic.nextPanel(current, id);
+    if (next === "") {
+      closeContentPanels();
+      return;
+    }
+    if (!PanelsLogic.isKnownPanel(next)) {
+      console.warn("noir-shell: panel " + id + " unknown");
+      return;
+    }
+    if (next === "clock") {
+      closeContentPanels();
+      clockPanel.trigger = anchor ? anchor : clockItem;
+      clockPanel.open = true;
+    } else {
+      console.warn("noir-shell: panel " + id + " unknown");
+    }
+  }
+
+  function closeAllPanels(): void {
+    closeContentPanels();
     audioPanel.closeNow();
     aiPanel.closeNow();
     bluetoothPanel.closeNow();
@@ -163,14 +200,10 @@ PanelWindow {
         micMuted: Audio.sourceMuted
       });
     case "clock": {
-      let weatherText = "";
-      if (Weather.state === "ready" && Weather.data && Weather.data.current) {
-        weatherText = Math.round(Weather.data.current.temp) + "° " + (Weather.data.current.condition || "");
-      }
       return TooltipLogic.clockRows({
         dateText: clockItem.clockDate,
         timeText: clockItem.clockTime,
-        weatherText: weatherText
+        weatherText: TooltipLogic.weatherText(Weather.state === "ready", Weather.data ? Weather.data.current : null, Config.weatherUnits)
       });
     }
     case "notifications":
@@ -308,6 +341,7 @@ PanelWindow {
   property string overviewSource: ""
 
   function openOverviewTab(tabId: string, source: string): void {
+    clockPanel.closeNow();
     audioPanel.closeNow();
     aiPanel.closeNow();
     bluetoothPanel.closeNow();
@@ -320,7 +354,7 @@ PanelWindow {
     trayMenuLoader.item?.closeNow();
     notificationPanel.closeNow();
     overviewSource = source;
-    overview.trigger = source === "clock" ? clockItem : (source === "media" ? mediaItem : overviewClickAnchor);
+    overview.trigger = source === "clock" ? clockItem : (source === "media" ? mediaItem : panelClickAnchor);
     overview.openTab(tabId);
   }
 
@@ -586,7 +620,7 @@ PanelWindow {
         return parts.join(", ");
       }
       onClicked: {
-        overview.closeNow();
+        closeContentPanels();
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
@@ -704,7 +738,7 @@ PanelWindow {
     Connections {
       target: trayRowLoader.item
       function onChevronClicked() {
-        overview.closeNow();
+        closeContentPanels();
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
@@ -765,7 +799,7 @@ PanelWindow {
         return header !== "" ? qsTr("Brightness %1 percent").arg(header.replace("%", "")) : qsTr("Open the brightness panel");
       }
       onClicked: {
-        overview.closeNow();
+        closeContentPanels();
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
@@ -805,7 +839,7 @@ PanelWindow {
         }
       }
       onClicked: {
-        overview.closeNow();
+        closeContentPanels();
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
@@ -851,7 +885,7 @@ PanelWindow {
         return qsTr("On");
       }
       onClicked: {
-        overview.closeNow();
+        closeContentPanels();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
         updatesPanel.closeNow();
@@ -897,7 +931,7 @@ PanelWindow {
               ? qsTr("Microphone muted, volume %1 percent").arg(Audio.volumePercent)
               : qsTr("Volume %1 percent").arg(Audio.volumePercent)
       onClicked: {
-        overview.closeNow();
+        closeContentPanels();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
         updatesPanel.closeNow();
@@ -954,12 +988,12 @@ PanelWindow {
       leftPadding: bar.vertical ? 0 : 8
       rightPadding: bar.vertical ? 0 : 8
       text: clockText
-      active: overview.open && bar.overviewSource === "clock"
+      active: clockPanel.open && clockPanel.trigger === clockItem
       accessibleName: clockText
-      Accessible.description: overview.open
-        ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(overview.monthLabel)
-        : qsTr("Open the overview")
-      onClicked: bar.openOverviewTab("overview", "clock")
+      Accessible.description: clockPanel.open
+        ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(clockPanel.monthLabel)
+        : qsTr("Open the calendar")
+      onClicked: bar.openPanel("clock", null)
 
       contentItem: Item {
         implicitWidth: timeLayout.implicitWidth
@@ -1010,7 +1044,7 @@ PanelWindow {
       accessibleName: qsTr("Notifications")
       Accessible.description: NotificationsLogic.bellDescription(Notifications.entries.length, Notifications.dnd)
       onClicked: {
-        overview.closeNow();
+        closeContentPanels();
         audioPanel.closeNow();
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
@@ -1057,7 +1091,7 @@ PanelWindow {
         aiPanel.closeNow();
         bluetoothPanel.closeNow();
         brightnessPanel.closeNow();
-        overview.closeNow();
+        closeContentPanels();
         wifiPanel.closeNow();
         trayPanelLoader.item?.closeNow();
         updatesPanel.closeNow();
@@ -1131,7 +1165,7 @@ PanelWindow {
   Connections {
     target: trayMenuLoader.item
     function onMenuOpened() {
-      overview.closeNow();
+      closeContentPanels();
       audioPanel.closeNow();
       aiPanel.closeNow();
       bluetoothPanel.closeNow();
@@ -1158,7 +1192,7 @@ PanelWindow {
   }
 
   Item {
-    id: overviewClickAnchor
+    id: panelClickAnchor
 
     width: bar.vertical ? bar.width : 2
     height: bar.vertical ? 2 : bar.height
@@ -1171,6 +1205,13 @@ PanelWindow {
     trigger: clockItem
     today: clock.date
     onOpenChanged: if (!open) bar.overviewSource = ""
+  }
+
+  ClockPanel {
+    id: clockPanel
+    barEdge: bar.edge
+    trigger: clockItem
+    today: clock.date
   }
 
   SessionMenu {
@@ -1220,11 +1261,12 @@ PanelWindow {
       }
       const mx = eventPoint.position.x;
       const my = eventPoint.position.y;
-      overviewClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - overviewClickAnchor.width, mx - overviewClickAnchor.width / 2));
-      overviewClickAnchor.y = bar.vertical ? Math.max(0, Math.min(bar.height - overviewClickAnchor.height, my - overviewClickAnchor.height / 2)) : 0;
-      if (button === Qt.RightButton) {
-        bar.openOverviewTab("overview", "bar");
-      } else if (button === Qt.MiddleButton) {
+      panelClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - panelClickAnchor.width, mx - panelClickAnchor.width / 2));
+      panelClickAnchor.y = bar.vertical ? Math.max(0, Math.min(bar.height - panelClickAnchor.height, my - panelClickAnchor.height / 2)) : 0;
+      const panelId = PanelsLogic.clickPanelId(button);
+      if (panelId === "clock") {
+        bar.openPanel("clock", panelClickAnchor);
+      } else if (panelId === "settings") {
         bar.openOverviewTab("settings", "bar");
       }
     }

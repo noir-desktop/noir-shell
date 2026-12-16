@@ -70,7 +70,7 @@ BarItem {
   }
 
   onClicked: {
-    overview.closeNow();
+    closeContentPanels();
     audioPanel.closeNow();
     bluetoothPanel.closeNow();
     brightnessPanel.closeNow();
