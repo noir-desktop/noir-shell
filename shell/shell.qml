@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "lib/about.js" as About
+import "lib/frame.js" as FrameLogic
 import "lib/profile.js" as ProfileLogic
 import "lib/screens.js" as Screens
 
@@ -21,13 +22,36 @@ ShellRoot {
   Variants {
     model: root.barScreens
 
-    ScreenFrame {}
-  }
+    Scope {
+      id: outputHost
 
-  Variants {
-    model: root.barScreens
+      required property var modelData
+      readonly property var screen: modelData
+      readonly property string singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
+        ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
+        : "bottom"
+      readonly property string layoutMode: FrameLogic.effectiveLayout(Config.frameStyle, Config.barLayout)
+      readonly property var barEdges: layoutMode === "four" ? FrameLogic.EDGES : [singleEdge]
 
-    Bar {}
+      signal closeOthersOnOutput(string sourceEdge)
+      signal openSettingsOnOutput(string pageId, var returnFocusItem)
+
+      ScreenFrame {
+        modelData: outputHost.screen
+      }
+
+      Variants {
+        model: outputHost.barEdges
+
+        Bar {
+          required property string modelData
+
+          screenObj: outputHost.screen
+          edgeOverride: modelData
+          outputCoordinator: outputHost
+        }
+      }
+    }
   }
 
   NotificationToasts {}

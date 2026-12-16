@@ -168,3 +168,37 @@ function computeAttachedPanelGeometry(params) {
     panelY: panelY
   };
 }
+
+var FOUR_BAR_ITEMS = {
+  launcher: { edge: "top", group: "leading" },
+  media: { edge: "top", group: "leading" },
+  clock: { edge: "top", group: "center" },
+  weather: { edge: "top", group: "trailing" },
+  notifications: { edge: "top", group: "trailing" },
+  workspaces: { edge: "left", group: "leading" },
+  wallpaper: { edge: "left", group: "center" },
+  settings: { edge: "left", group: "trailing" },
+  tray: { edge: "right", group: "leading" },
+  brightness: { edge: "right", group: "trailing" },
+  battery: { edge: "right", group: "trailing" },
+  bluetooth: { edge: "right", group: "trailing" },
+  wifi: { edge: "right", group: "trailing" },
+  audio: { edge: "right", group: "trailing" },
+  metrics: { edge: "bottom", group: "leading" },
+  ai: { edge: "bottom", group: "center" },
+  updates: { edge: "bottom", group: "trailing" },
+  session: { edge: "bottom", group: "trailing" }
+};
+
+function barOwnsItem(layout, edge, singleEdge, itemId) {
+  if (layout === "four") {
+    var entry = FOUR_BAR_ITEMS[itemId];
+    return entry ? entry.edge === edge : edge === singleEdge;
+  }
+  return edge === singleEdge;
+}
+
+function itemGroupInFourBar(itemId) {
+  var entry = FOUR_BAR_ITEMS[itemId];
+  return entry ? entry.group : "trailing";
+}

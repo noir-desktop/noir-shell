@@ -187,4 +187,52 @@ TestCase {
     compare(p.leadingFillet, 0);
     compare(p.trailingFillet, 0);
   }
+
+  function test_four_bar_insets_and_no_bands() {
+    const geom = FrameLogic.computeInsets({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "edge",
+      layout: "four",
+      singleEdge: "bottom",
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    compare(geom.layout, "four");
+    compare(geom.insets.top, 36);
+    compare(geom.insets.bottom, 36);
+    compare(geom.insets.left, 44);
+    compare(geom.insets.right, 44);
+    compare(geom.freeWidth, 1832);
+    compare(geom.freeHeight, 1008);
+    compare(geom.bandEdges, []);
+    compare(geom.barEdges, ["top", "bottom", "left", "right"]);
+  }
+
+  function test_four_bar_item_ownership_is_unique() {
+    const items = [
+      "launcher", "media", "clock", "weather", "notifications",
+      "workspaces", "wallpaper", "settings",
+      "tray", "brightness", "bluetooth", "wifi", "audio",
+      "metrics", "ai", "updates", "session"
+    ];
+    const edges = ["top", "bottom", "left", "right"];
+    for (const id of items) {
+      let owners = 0;
+      for (const edge of edges) {
+        if (FrameLogic.barOwnsItem("four", edge, "bottom", id)) {
+          owners++;
+        }
+      }
+      compare(owners, 1);
+    }
+    compare(FrameLogic.barOwnsItem("four", "left", "bottom", "settings"), true);
+    compare(FrameLogic.barOwnsItem("four", "right", "bottom", "wifi"), true);
+    compare(FrameLogic.barOwnsItem("four", "top", "bottom", "clock"), true);
+    compare(FrameLogic.barOwnsItem("four", "bottom", "bottom", "session"), true);
+    compare(FrameLogic.barOwnsItem("single", "bottom", "bottom", "wifi"), true);
+    compare(FrameLogic.barOwnsItem("single", "top", "bottom", "wifi"), false);
+  }
 }

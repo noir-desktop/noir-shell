@@ -13,6 +13,8 @@ QtObject {
   id: root
 
   required property Item trigger
+  property Item fallbackTrigger: null
+  property Item returnFocusTarget: null
   property string barEdge: "bottom"
   property string panelId: ""
   property bool open: false
@@ -171,7 +173,12 @@ QtObject {
     priv.closing = false;
     popup.visible = false;
     logClosed();
-    root.trigger.forceActiveFocus(Qt.PopupFocusReason);
+    const target = root.returnFocusTarget && root.returnFocusTarget.visible ? root.returnFocusTarget
+      : (root.trigger && root.trigger.visible ? root.trigger : root.fallbackTrigger);
+    root.returnFocusTarget = null;
+    if (target) {
+      target.forceActiveFocus(Qt.PopupFocusReason);
+    }
   }
 
   onOpenChanged: {

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "lib/frame.js" as FrameLogic
 import "lib/notifications.js" as Logic
 import "lib/placement.js" as Placement
 import "lib/screens.js" as Screens
@@ -17,6 +18,17 @@ PanelWindow {
     : Screens.select(Quickshell.screens, focusedOutput)
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property string direction: Placement.panelEdge(edge)
+  readonly property var frameGeom: FrameLogic.computeInsets({
+    screenWidth: screen ? screen.width : 1920,
+    screenHeight: screen ? screen.height : 1080,
+    style: Config.frameStyle,
+    layout: Config.barLayout,
+    singleEdge: edge,
+    barHeight: Config.barHeight,
+    barHeightExplicit: Config.barHeightExplicit,
+    frameBorder: Config.frameBorder,
+    frameRadius: Config.frameRadius
+  })
   readonly property var desiredIds: Notifications.toastIds
   readonly property int animationMs: Motion.duration(Motion.blendMs, "notification")
   readonly property int maxHeight: screen ? Math.max(1, screen.height - margins.top - margins.bottom) : 1
@@ -99,9 +111,9 @@ PanelWindow {
   }
 
   margins {
-    right: edge === "right" ? Config.barHeight + 8 : 0
-    top: edge === "top" ? Config.barHeight + 8 : 8
-    bottom: edge === "bottom" ? Config.barHeight + 8 : 8
+    right: Config.frameStyle === "edge" ? frameGeom.insets.right + 8 : (edge === "right" ? Config.barHeight + 8 : 0)
+    top: Config.frameStyle === "edge" ? frameGeom.insets.top + 8 : (edge === "top" ? Config.barHeight + 8 : 8)
+    bottom: Config.frameStyle === "edge" ? frameGeom.insets.bottom + 8 : (edge === "bottom" ? Config.barHeight + 8 : 8)
   }
 
   implicitWidth: edge === "right" ? 412 : 424
