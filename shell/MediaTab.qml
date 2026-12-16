@@ -27,38 +27,42 @@ RowLayout {
   SequentialAnimation {
     id: enterAnim
     ParallelAnimation {
-      NumberAnimation {
+      Ui.EaseNumber {
         target: artCard
         property: "opacity"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
-      NumberAnimation {
+      Ui.EaseNumber {
         target: artCard
         property: "y"
         from: 8
         to: 0
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
     }
     PauseAnimation {
       duration: Motion.stagger(0, Motion.cascadeStepMs, "popover")
     }
     ParallelAnimation {
-      NumberAnimation {
+      Ui.EaseNumber {
         target: infoCard
         property: "opacity"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
-      NumberAnimation {
+      Ui.EaseNumber {
         target: infoCard
         property: "y"
         from: 8
         to: 0
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
     }
   }
@@ -171,9 +175,9 @@ RowLayout {
         textFormat: Text.PlainText
 
         Behavior on opacity {
-          enabled: Motion.speed("popover") !== 0
-          NumberAnimation {
-            duration: Motion.duration(Motion.fadeMs, "popover")
+          Ui.EaseNumber {
+            kind: "hover"
+            surface: "popover"
           }
         }
       }

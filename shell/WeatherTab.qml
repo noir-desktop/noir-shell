@@ -51,38 +51,42 @@ ColumnLayout {
   SequentialAnimation {
     id: revealAnim
     ParallelAnimation {
-      NumberAnimation {
+      Ui.EaseNumber {
         target: topRow
         property: "opacity"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
-      NumberAnimation {
+      Ui.EaseNumber {
         target: topTranslate
         property: "y"
         from: 8
         to: 0
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
     }
     PauseAnimation {
       duration: Motion.stagger(0, Motion.cascadeStepMs, "popover")
     }
     ParallelAnimation {
-      NumberAnimation {
+      Ui.EaseNumber {
         target: bottomRow
         property: "opacity"
         from: 0
         to: 1
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
-      NumberAnimation {
+      Ui.EaseNumber {
         target: bottomTranslate
         property: "y"
         from: 8
         to: 0
-        duration: Motion.duration(Motion.popoverEnterMs, "popover")
+        kind: "enter"
+        surface: "popover"
       }
     }
   }

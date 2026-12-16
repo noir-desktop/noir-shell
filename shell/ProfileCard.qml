@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/profile.js" as ProfileLogic
+import "ui" as Ui
 
 // Profile card for the Settings panel: a 56 px avatar circle (the user's
 // ~/.face.icon cropped to a circle, or the initial on a bordered circle),
@@ -27,9 +28,9 @@ Rectangle {
   }
 
   Behavior on border.color {
-    enabled: Motion.speed("popover") !== 0
-    ColorAnimation {
-      duration: Motion.duration(Motion.fadeMs, "popover")
+    Ui.EaseColor {
+      kind: "hover"
+      surface: "popover"
     }
   }
 

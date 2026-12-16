@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "lib/calendar.js" as CalendarLogic
 import "lib/profile.js" as ProfileLogic
+import "ui" as Ui
 
 // Clock card for the Clock panel: the hour and minute stacked in a
 // large mono face, the AM/PM label for 12-hour locales and the date under
@@ -24,9 +25,9 @@ Rectangle {
   }
 
   Behavior on border.color {
-    enabled: Motion.speed("popover") !== 0
-    ColorAnimation {
-      duration: Motion.duration(Motion.fadeMs, "popover")
+    Ui.EaseColor {
+      kind: "hover"
+      surface: "popover"
     }
   }
 

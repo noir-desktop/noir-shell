@@ -80,12 +80,13 @@ FocusScope {
     event.accepted = true;
   }
 
-  NumberAnimation {
+  Ui.EaseNumber {
     id: gridFade
 
     target: gridBox
     property: "opacity"
-    duration: 60
+    kind: "hover"
+    surface: "popover"
     onStopped: {
       if (gridBox.opacity === 0 && root._queuedMonth !== null) {
         const next = root._queuedMonth;
@@ -120,9 +121,9 @@ FocusScope {
       border.color: Theme.primary
 
       Behavior on color {
-        enabled: Motion.speed("popover") !== 0
-        ColorAnimation {
-          duration: Motion.duration(Motion.fadeMs, "popover")
+        Ui.EaseColor {
+          kind: "hover"
+          surface: "popover"
         }
       }
     }
@@ -252,9 +253,9 @@ FocusScope {
             }
 
             Behavior on color {
-              enabled: Motion.speed("popover") !== 0
-              ColorAnimation {
-                duration: Motion.duration(Motion.fadeMs, "popover")
+              Ui.EaseColor {
+                kind: "hover"
+                surface: "popover"
               }
             }
 

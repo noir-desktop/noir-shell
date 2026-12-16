@@ -70,16 +70,7 @@ BarItem {
   }
 
   onClicked: {
-    closeContentPanels();
-    audioPanel.closeNow();
-    bluetoothPanel.closeNow();
-    brightnessPanel.closeNow();
-    wifiPanel.closeNow();
-    trayPanelLoader.item?.closeNow();
-    updatesPanel.closeNow();
-    trayMenuLoader.item?.closeNow();
-    sessionMenu.closeNow();
-    systemPanel.closeNow();
+    bar.closeOthers("ai-usage");
     aiPanel.open = !aiPanel.open;
   }
 

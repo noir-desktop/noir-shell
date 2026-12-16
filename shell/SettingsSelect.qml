@@ -156,9 +156,9 @@ Item {
     spacing: 2
 
     Behavior on height {
-      enabled: Motion.speed("popover") !== 0
-      NumberAnimation {
-        duration: Motion.duration(Motion.fadeMs, "popover")
+      Ui.EaseNumber {
+        kind: "enter"
+        surface: "popover"
       }
     }
 

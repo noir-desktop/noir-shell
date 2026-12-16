@@ -66,7 +66,10 @@ Item {
     }
   }
 
-  onCurrentIdChanged: pageFade.restart()
+  onCurrentIdChanged: {
+    FrameProbe.begin("settings-page");
+    pageEnter.restart();
+  }
 
   Rectangle {
     id: navCard
@@ -140,9 +143,9 @@ Item {
             color: topButton.checked ? Qt.alpha(Theme.primary, 0.15) : (topButton.hovered ? Qt.alpha(Theme.foreground, 0.04) : "transparent")
 
             Behavior on color {
-              enabled: Motion.speed("popover") !== 0
-              ColorAnimation {
-                duration: Motion.duration(Motion.fadeMs, "popover")
+              Ui.EaseColor {
+                kind: "hover"
+                surface: "popover"
               }
             }
 
@@ -177,9 +180,9 @@ Item {
               text: modelData.label
 
               Behavior on color {
-                enabled: Motion.speed("popover") !== 0
-                ColorAnimation {
-                  duration: Motion.duration(Motion.fadeMs, "popover")
+                Ui.EaseColor {
+                  kind: "hover"
+                  surface: "popover"
                 }
               }
             }
@@ -242,9 +245,9 @@ Item {
             color: bottomButton.checked ? Qt.alpha(Theme.primary, 0.15) : (bottomButton.hovered ? Qt.alpha(Theme.foreground, 0.04) : "transparent")
 
             Behavior on color {
-              enabled: Motion.speed("popover") !== 0
-              ColorAnimation {
-                duration: Motion.duration(Motion.fadeMs, "popover")
+              Ui.EaseColor {
+                kind: "hover"
+                surface: "popover"
               }
             }
 
@@ -279,9 +282,9 @@ Item {
               text: modelData.label
 
               Behavior on color {
-                enabled: Motion.speed("popover") !== 0
-                ColorAnimation {
-                  duration: Motion.duration(Motion.fadeMs, "popover")
+                Ui.EaseColor {
+                  kind: "hover"
+                  surface: "popover"
                 }
               }
             }
@@ -309,14 +312,15 @@ Item {
       opacity: 1
     }
 
-    NumberAnimation {
-      id: pageFade
+    Ui.EaseNumber {
+      id: pageEnter
 
       target: pageLoader
       property: "opacity"
       from: 0
       to: 1
-      duration: Motion.speed("popover") !== 0 ? Motion.duration(Motion.fadeMs, "popover") : 0
+      kind: "enter"
+      surface: "popover"
     }
 
     Ui.PanelStateCard {

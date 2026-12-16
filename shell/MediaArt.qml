@@ -50,9 +50,9 @@ Rectangle {
     opacity: 0
 
     Behavior on opacity {
-      enabled: Motion.speed("popover") !== 0
-      NumberAnimation {
-        duration: Motion.duration(Motion.fadeMs, "popover")
+      Ui.EaseNumber {
+        kind: "enter"
+        surface: "popover"
       }
     }
 

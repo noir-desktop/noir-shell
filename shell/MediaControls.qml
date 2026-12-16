@@ -54,9 +54,9 @@ RowLayout {
       border.color: Theme.primary
 
       Behavior on color {
-        enabled: Motion.speed("popover") !== 0
-        ColorAnimation {
-          duration: Motion.duration(Motion.fadeMs, "popover")
+        Ui.EaseColor {
+          kind: "hover"
+          surface: "popover"
         }
       }
     }
@@ -105,17 +105,17 @@ RowLayout {
       border.color: Theme.foreground
 
       Behavior on color {
-        enabled: Motion.speed("popover") !== 0
-        ColorAnimation {
-          duration: Motion.duration(Motion.fadeMs, "popover")
+        Ui.EaseColor {
+          kind: "hover"
+          surface: "popover"
         }
       }
 
       scale: playButton.pressed ? 0.96 : 1
       Behavior on scale {
-        enabled: Motion.speed("popover") !== 0
-        NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "popover")
+        Ui.EaseNumber {
+          kind: "hover"
+          surface: "popover"
         }
       }
     }
@@ -157,9 +157,9 @@ RowLayout {
       border.color: Theme.primary
 
       Behavior on color {
-        enabled: Motion.speed("popover") !== 0
-        ColorAnimation {
-          duration: Motion.duration(Motion.fadeMs, "popover")
+        Ui.EaseColor {
+          kind: "hover"
+          surface: "popover"
         }
       }
     }

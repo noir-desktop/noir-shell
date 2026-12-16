@@ -8,6 +8,7 @@ import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
 import "lib/session.js" as SessionLogic
 import "lib/wifi.js" as WifiLogic
+import "lib/panelmotion.js" as PanelMotion
 import "ui" as Ui
 import "lib/brightness.js" as BrightnessLogic
 import "lib/media.js" as MediaLogic
@@ -60,46 +61,82 @@ PanelWindow {
     settingsPanel.closeNow();
   }
 
-  function openPanel(id: string, anchor: Item): void {
-    audioPanel.closeNow();
-    aiPanel.closeNow();
-    bluetoothPanel.closeNow();
-    brightnessPanel.closeNow();
-    sessionMenu.closeNow();
-    systemPanel.closeNow();
-    wifiPanel.closeNow();
+  function closeOthers(keepId: string): bool {
+    const panels = [
+      clockPanel, mediaPanel, weatherPanel, settingsPanel,
+      audioPanel, aiPanel, bluetoothPanel, brightnessPanel,
+      wifiPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel
+    ];
+    let closedAny = false;
+    for (let i = 0; i < panels.length; i++) {
+      if (panels[i].panelId !== keepId) {
+        if (panels[i].open) {
+          closedAny = true;
+        }
+        panels[i].open = false;
+      }
+    }
     trayPanelLoader.item?.closeNow();
-    updatesPanel.closeNow();
     trayMenuLoader.item?.closeNow();
-    notificationPanel.closeNow();
+    return closedAny;
+  }
+
+  property var _pendingPanel: null
+
+  Timer {
+    id: switchTimer
+    repeat: false
+    onTriggered: {
+      if (bar._pendingPanel) {
+        bar._pendingPanel.open = true;
+        bar._pendingPanel = null;
+      }
+    }
+  }
+
+  function openWithSwitchDelay(panel): void {
+    const delay = PanelMotion.switchDelayMs(Motion.speed(panel.motionSurface), Motion.exitMs, Motion.hoverMs);
+    if (delay > 0) {
+      bar._pendingPanel = panel;
+      switchTimer.interval = delay;
+      switchTimer.restart();
+    } else {
+      panel.open = true;
+    }
+  }
+
+  function openPanel(id: string, anchor: Item): void {
     const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (settingsPanel.open ? "settings" : "")));
     const next = PanelsLogic.nextPanel(current, id);
     if (next === "") {
-      closeContentPanels();
+      closeOthers("");
       return;
     }
     if (!PanelsLogic.isKnownPanel(next)) {
       console.warn("noir-shell: panel " + id + " unknown");
       return;
     }
+    const hadOther = closeOthers(next);
+    let target = null;
     if (next === "clock") {
-      closeContentPanels();
       clockPanel.trigger = anchor ? anchor : clockItem;
-      clockPanel.open = true;
+      target = clockPanel;
     } else if (next === "media") {
-      closeContentPanels();
       mediaPanel.trigger = anchor ? anchor : mediaItem;
-      mediaPanel.open = true;
+      target = mediaPanel;
     } else if (next === "weather") {
-      closeContentPanels();
       weatherPanel.trigger = anchor ? anchor : weatherItem;
-      weatherPanel.open = true;
+      target = weatherPanel;
     } else if (next === "settings") {
-      closeContentPanels();
       settingsPanel.trigger = anchor ? anchor : settingsItem;
-      settingsPanel.open = true;
-    } else {
-      console.warn("noir-shell: panel " + id + " unknown");
+      target = settingsPanel;
+    }
+    if (target) {
+      if (hadOther) {
+        openWithSwitchDelay(target);
+      } else {
+        target.open = true;
+      }
     }
   }
 
@@ -633,17 +670,7 @@ PanelWindow {
         return parts.join(", ");
       }
       onClicked: {
-        closeContentPanels();
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        brightnessPanel.closeNow();
-        wifiPanel.closeNow();
-        trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
-        sessionMenu.closeNow();
-        notificationPanel.closeNow();
+        bar.closeOthers("system");
         systemPanel.open = !systemPanel.open;
       }
 
@@ -751,17 +778,7 @@ PanelWindow {
     Connections {
       target: trayRowLoader.item
       function onChevronClicked() {
-        closeContentPanels();
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        brightnessPanel.closeNow();
-        wifiPanel.closeNow();
-        sessionMenu.closeNow();
-        systemPanel.closeNow();
-        notificationPanel.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
+        bar.closeOthers("tray");
         Wallpaper.closePicker();
         if (trayPanelLoader.item) {
           trayPanelLoader.item.open = !trayPanelLoader.item.open;
@@ -812,17 +829,7 @@ PanelWindow {
         return header !== "" ? qsTr("Brightness %1 percent").arg(header.replace("%", "")) : qsTr("Open the brightness panel");
       }
       onClicked: {
-        closeContentPanels();
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        sessionMenu.closeNow();
-        systemPanel.closeNow();
-        wifiPanel.closeNow();
-        trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
-        notificationPanel.closeNow();
+        bar.closeOthers("brightness");
         brightnessPanel.open = !brightnessPanel.open;
       }
     }
@@ -852,17 +859,7 @@ PanelWindow {
         }
       }
       onClicked: {
-        closeContentPanels();
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        brightnessPanel.closeNow();
-        sessionMenu.closeNow();
-        systemPanel.closeNow();
-        notificationPanel.closeNow();
-        trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
+        bar.closeOthers("wifi");
         wifiPanel.open = !wifiPanel.open;
       }
     }
@@ -898,17 +895,7 @@ PanelWindow {
         return qsTr("On");
       }
       onClicked: {
-        closeContentPanels();
-        wifiPanel.closeNow();
-        trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        brightnessPanel.closeNow();
-        sessionMenu.closeNow();
-        systemPanel.closeNow();
-        notificationPanel.closeNow();
+        bar.closeOthers("bluetooth");
         bluetoothPanel.open = !bluetoothPanel.open;
       }
     }
@@ -944,17 +931,7 @@ PanelWindow {
               ? qsTr("Microphone muted, volume %1 percent").arg(Audio.volumePercent)
               : qsTr("Volume %1 percent").arg(Audio.volumePercent)
       onClicked: {
-        closeContentPanels();
-        wifiPanel.closeNow();
-        trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
-        sessionMenu.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        brightnessPanel.closeNow();
-        systemPanel.closeNow();
-        notificationPanel.closeNow();
+        bar.closeOthers("audio");
         audioPanel.open = !audioPanel.open;
       }
 
@@ -1077,17 +1054,7 @@ PanelWindow {
       accessibleName: qsTr("Notifications")
       Accessible.description: NotificationsLogic.bellDescription(Notifications.entries.length, Notifications.dnd)
       onClicked: {
-        closeContentPanels();
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        brightnessPanel.closeNow();
-        wifiPanel.closeNow();
-        trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
-        sessionMenu.closeNow();
-        systemPanel.closeNow();
+        bar.closeOthers("notifications");
         notificationPanel.open = !notificationPanel.open;
       }
 
@@ -1133,17 +1100,7 @@ PanelWindow {
         ? qsTr("Could not run %1").arg(bar.sessionLabel(bar.sessionFailedAction))
         : qsTr("Open the session menu")
       onClicked: {
-        audioPanel.closeNow();
-        aiPanel.closeNow();
-        bluetoothPanel.closeNow();
-        brightnessPanel.closeNow();
-        closeContentPanels();
-        wifiPanel.closeNow();
-        trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
-        trayMenuLoader.item?.closeNow();
-        systemPanel.closeNow();
-        notificationPanel.closeNow();
+        bar.closeOthers("session");
         sessionMenu.open = !sessionMenu.open;
       }
     }
@@ -1211,17 +1168,7 @@ PanelWindow {
   Connections {
     target: trayMenuLoader.item
     function onMenuOpened() {
-      closeContentPanels();
-      audioPanel.closeNow();
-      aiPanel.closeNow();
-      bluetoothPanel.closeNow();
-      brightnessPanel.closeNow();
-      wifiPanel.closeNow();
-      sessionMenu.closeNow();
-      systemPanel.closeNow();
-      notificationPanel.closeNow();
-      trayPanelLoader.item?.closeNow();
-      updatesPanel.closeNow();
+      bar.closeOthers("tray-menu");
     }
   }
 
