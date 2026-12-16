@@ -781,4 +781,57 @@ TestCase {
       verify(!config.valid);
     }
   }
+
+  function test_frame_defaults() {
+    for (const input of ["", "invalid", "{}", '{"frame":{}}', '{"frame":false}', '{"bar":{}}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.frameStyle, "edge");
+      compare(config.frameRadius, 26);
+      compare(config.frameBorder, 8);
+      compare(config.barLayout, "single");
+      compare(config.heightExplicit, false);
+    }
+  }
+
+  function test_frame_custom_is_valid() {
+    const config = ConfigModule.parseConfig('{"frame":{"style":"floating","radius":0,"border":24},"bar":{"layout":"four","height":40}}');
+    compare(config.frameStyle, "floating");
+    compare(config.frameRadius, 0);
+    compare(config.frameBorder, 24);
+    compare(config.barLayout, "four");
+    compare(config.heightExplicit, true);
+    compare(config.height, 40);
+    verify(config.valid);
+  }
+
+  function test_frame_bounds() {
+    const min = ConfigModule.parseConfig('{"frame":{"style":"edge","radius":0,"border":0},"bar":{"layout":"single"}}');
+    compare(min.frameRadius, 0);
+    compare(min.frameBorder, 0);
+    verify(min.valid);
+
+    const max = ConfigModule.parseConfig('{"frame":{"style":"edge","radius":40,"border":24}}');
+    compare(max.frameRadius, 40);
+    compare(max.frameBorder, 24);
+    verify(max.valid);
+  }
+
+  function test_frame_invalid_falls_back() {
+    for (const frame of [{style: "glass"}, {style: 1},
+                         {radius: -1}, {radius: 41}, {radius: 12.5}, {radius: "26"},
+                         {border: -1}, {border: 25}, {border: 4.5}, {border: "8"}]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({frame: frame, bar: {height: 48}}));
+      compare(config.frameStyle, "edge");
+      compare(config.frameRadius, 26);
+      compare(config.frameBorder, 8);
+      compare(config.height, 48);
+      compare(config.heightExplicit, true);
+      verify(!config.valid);
+    }
+    for (const bar of [{layout: "two"}, {layout: 4}, {layout: null}]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({bar: bar}));
+      compare(config.barLayout, "single");
+      verify(!config.valid);
+    }
+  }
 }

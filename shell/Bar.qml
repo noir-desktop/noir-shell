@@ -11,6 +11,7 @@ import "lib/wifi.js" as WifiLogic
 import "lib/panelmotion.js" as PanelMotion
 import "ui" as Ui
 import "lib/brightness.js" as BrightnessLogic
+import "lib/frame.js" as FrameLogic
 import "lib/media.js" as MediaLogic
 import "lib/notifications.js" as NotificationsLogic
 import "lib/panels.js" as PanelsLogic
@@ -30,8 +31,10 @@ PanelWindow {
   required property var modelData
 
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
+  readonly property bool edgeStyle: Config.frameStyle === "edge"
   readonly property bool vertical: edge === "left" || edge === "right"
-  readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
+  readonly property int barThickness: FrameLogic.barThickness(edge, Config.frameStyle, Config.barHeight, Config.barHeightExplicit)
+  readonly property int iconButtonWidth: vertical ? Math.min(barThickness, 32) : 32
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
     || updatesPanel.open || sessionMenu.open || systemPanel.open
@@ -283,9 +286,9 @@ PanelWindow {
     top: bar.vertical || bar.edge === "top"
     bottom: bar.vertical || bar.edge === "bottom"
   }
-  implicitWidth: vertical ? Config.barHeight : 0
-  implicitHeight: vertical ? 0 : Config.barHeight
-  exclusiveZone: Config.barHeight
+  implicitWidth: vertical ? barThickness : 0
+  implicitHeight: vertical ? 0 : barThickness
+  exclusiveZone: barThickness
   color: "transparent"
   WlrLayershell.namespace: "noir-shell-bar"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
@@ -363,7 +366,7 @@ PanelWindow {
     id: strip
 
     anchors.fill: parent
-    color: Config.barBlur ? Qt.alpha(Theme.background, glassAlpha) : Theme.background
+    color: bar.edgeStyle ? Theme.background : (Config.barBlur ? Qt.alpha(Theme.background, glassAlpha) : Theme.background)
 
     MouseArea {
       anchors.fill: parent
@@ -378,6 +381,7 @@ PanelWindow {
   }
 
   Rectangle {
+    visible: !bar.edgeStyle
     anchors.top: bar.edge === "top" ? undefined : parent.top
     anchors.bottom: bar.edge === "bottom" ? undefined : parent.bottom
     anchors.left: bar.edge === "left" ? undefined : parent.left
@@ -545,13 +549,13 @@ PanelWindow {
 
       property string shownTitle: Media.title
 
-      visible: !bar.vertical && bar.width >= 1000 && Config.barMedia && Media.available
-      Layout.preferredWidth: Math.min(implicitWidth, 240)
+      visible: (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : Math.min(implicitWidth, 240)
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
-      Layout.leftMargin: 8
-      leftPadding: 12
-      rightPadding: 16
+      Layout.leftMargin: bar.vertical ? 0 : 8
+      leftPadding: bar.vertical ? 0 : 12
+      rightPadding: bar.vertical ? 0 : 16
       iconName: "music"
       font.weight: Font.Medium
       font.pixelSize: 14
@@ -559,7 +563,7 @@ PanelWindow {
       opacity: Media.state === "playing" ? 1 : 0.6
       contentItem: Row {
         anchors.centerIn: parent
-        spacing: 8
+        spacing: bar.vertical ? 0 : 8
 
         Ui.Icon {
           anchors.verticalCenter: parent.verticalCenter
@@ -570,6 +574,7 @@ PanelWindow {
         }
 
         Text {
+          visible: !bar.vertical
           anchors.verticalCenter: parent.verticalCenter
           width: Math.min(implicitWidth, 188)
           color: Theme.foreground
@@ -634,116 +639,227 @@ PanelWindow {
 
     anchors.centerIn: parent
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 2
+    columns: bar.vertical ? 1 : 3
     rowSpacing: 8
     columnSpacing: 12
 
-    AiBarItem {
-      id: aiItem
-
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
-      Layout.preferredHeight: bar.vertical ? 28 : implicitHeight
+    LayoutItemProxy {
+      target: bar.edgeStyle && !bar.vertical ? clockItem : null
+      visible: target !== null
+      Layout.fillHeight: true
       Layout.alignment: Qt.AlignCenter
     }
 
-    BarItem {
-      id: metricsItem
-
-      visible: (bar.vertical || bar.width >= 1400) && Config.barMetrics
-        && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
-      Layout.preferredHeight: bar.vertical ? 28 : implicitHeight
+    LayoutItemProxy {
+      target: !bar.edgeStyle ? aiItem : null
+      visible: target !== null && aiItem.visible
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : aiItem.implicitWidth
+      Layout.preferredHeight: bar.vertical ? 28 : aiItem.implicitHeight
       Layout.alignment: Qt.AlignCenter
-      active: systemPanel.open
-      accessibleName: "System"
-      Accessible.description: {
-        const parts = [];
-        if (Metrics.cpu !== null) {
-          parts.push(qsTr("CPU %1 percent").arg(Metrics.cpu));
-        }
-        if (Metrics.memory !== null) {
-          parts.push(qsTr("%1 memory used").arg(MetricsLogic.formatBytes(Metrics.memory.used)));
-        }
-        if (Metrics.network !== null) {
-          parts.push(qsTr("%1 download").arg(MetricsLogic.formatRate(Metrics.network.down)));
-        }
-        return parts.join(", ");
+    }
+
+    LayoutItemProxy {
+      target: !bar.edgeStyle ? metricsItem : null
+      visible: target !== null && metricsItem.visible
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : metricsItem.implicitWidth
+      Layout.preferredHeight: bar.vertical ? 28 : metricsItem.implicitHeight
+      Layout.alignment: Qt.AlignCenter
+    }
+  }
+
+  AiBarItem {
+    id: aiItem
+  }
+
+  BarItem {
+    id: metricsItem
+
+    visible: (bar.vertical || bar.width >= 1400) && Config.barMetrics
+      && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
+    active: systemPanel.open
+    accessibleName: "System"
+    Accessible.description: {
+      const parts = [];
+      if (Metrics.cpu !== null) {
+        parts.push(qsTr("CPU %1 percent").arg(Metrics.cpu));
       }
-      onClicked: {
-        bar.closeOthers("system");
-        systemPanel.open = !systemPanel.open;
+      if (Metrics.memory !== null) {
+        parts.push(qsTr("%1 memory used").arg(MetricsLogic.formatBytes(Metrics.memory.used)));
+      }
+      if (Metrics.network !== null) {
+        parts.push(qsTr("%1 download").arg(MetricsLogic.formatRate(Metrics.network.down)));
+      }
+      return parts.join(", ");
+    }
+    onClicked: {
+      bar.closeOthers("system");
+      systemPanel.open = !systemPanel.open;
+    }
+
+    contentItem: Row {
+      anchors.centerIn: parent
+      spacing: 12
+
+      Ui.Icon {
+        visible: bar.vertical
+        anchors.verticalCenter: parent.verticalCenter
+        name: "cpu"
       }
 
-      contentItem: Row {
-        anchors.centerIn: parent
-        spacing: 12
+      Row {
+        visible: !bar.vertical && Metrics.cpu !== null
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
 
         Ui.Icon {
-          visible: bar.vertical
           anchors.verticalCenter: parent.verticalCenter
           name: "cpu"
+          tint: Theme.foreground
         }
 
-        Row {
-          visible: !bar.vertical && Metrics.cpu !== null
+        Text {
           anchors.verticalCenter: parent.verticalCenter
-          spacing: 6
-
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: "cpu"
-            tint: Theme.foreground
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 13
-            text: Metrics.cpu !== null ? Metrics.cpu + "%" : ""
-          }
-        }
-
-        Row {
-          visible: !bar.vertical && Metrics.memory !== null
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: 6
-
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: "memory-stick"
-            tint: Theme.foreground
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 13
-            text: Metrics.memory !== null ? MetricsLogic.formatBytes(Metrics.memory.used) : ""
-          }
-        }
-
-        Row {
-          visible: !bar.vertical && Metrics.network !== null
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: 6
-
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: "arrow-down-up"
-            tint: Theme.foreground
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 13
-            text: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) : ""
-          }
+          color: Theme.foreground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 13
+          text: Metrics.cpu !== null ? Metrics.cpu + "%" : ""
         }
       }
+
+      Row {
+        visible: !bar.vertical && Metrics.memory !== null
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+
+        Ui.Icon {
+          anchors.verticalCenter: parent.verticalCenter
+          name: "memory-stick"
+          tint: Theme.foreground
+        }
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          color: Theme.foreground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 13
+          text: Metrics.memory !== null ? MetricsLogic.formatBytes(Metrics.memory.used) : ""
+        }
+      }
+
+      Row {
+        visible: !bar.vertical && Metrics.network !== null
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+
+        Ui.Icon {
+          anchors.verticalCenter: parent.verticalCenter
+          name: "arrow-down-up"
+          tint: Theme.foreground
+        }
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          color: Theme.foreground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 13
+          text: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) : ""
+        }
+      }
+    }
+  }
+
+  BarItem {
+    id: weatherItem
+
+    leftPadding: bar.vertical ? 0 : 8
+    rightPadding: bar.vertical ? 0 : 8
+    visible: Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
+    iconName: Weather.state === "ready" && Weather.data ? WeatherLogic.iconName(Weather.data.current.code, Weather.data.current.isDay) : "cloud"
+    text: bar.vertical ? "" : (Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--")
+    active: weatherPanel.open
+    accessibleName: qsTr("Weather")
+    Accessible.description: Weather.state === "ready" && Weather.data
+      ? WeatherLogic.formatTemperature(Weather.data.current.temperature) + " " + WeatherLogic.conditionShort(Weather.data.current.code)
+      : qsTr("Open the weather")
+    onClicked: bar.openPanel("weather", null)
+
+    contentItem: GridLayout {
+      anchors.centerIn: parent
+      columns: bar.vertical ? 1 : 2
+      rowSpacing: 2
+      columnSpacing: 6
+
+      Ui.Icon {
+        Layout.alignment: Qt.AlignCenter
+        width: 16
+        height: 16
+        name: weatherItem.iconName
+        tint: Theme.foreground
+      }
+
+      Text {
+        Layout.alignment: Qt.AlignCenter
+        color: Theme.foreground
+        font.family: "Inter"
+        font.pixelSize: bar.vertical ? 11 : 13
+        text: Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--"
+      }
+    }
+  }
+
+  BarItem {
+    id: clockItem
+
+    property int formatMode: 0
+    readonly property string clockTime: CalendarLogic.formatBarTime(clock.date, Qt.locale(), formatMode)
+    readonly property string clockDate: CalendarLogic.formatBarDate(clock.date, Qt.locale(), formatMode)
+    readonly property string clockText: clockTime + "  " + clockDate
+
+    leftPadding: bar.vertical ? 0 : 8
+    rightPadding: bar.vertical ? 0 : 8
+    text: clockText
+    active: clockPanel.open && clockPanel.trigger === clockItem
+    accessibleName: clockText
+    Accessible.description: clockPanel.open
+      ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(clockPanel.monthLabel)
+      : qsTr("Open the calendar")
+    onClicked: bar.openPanel("clock", null)
+
+    contentItem: Item {
+      implicitWidth: timeLayout.implicitWidth
+      implicitHeight: timeLayout.implicitHeight
+
+      GridLayout {
+        id: timeLayout
+
+        anchors.centerIn: parent
+        columns: bar.vertical ? 1 : 2
+        rowSpacing: 0
+        columnSpacing: 8
+
+        Text {
+          Layout.alignment: Qt.AlignCenter
+          color: Theme.foreground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 13
+          text: bar.vertical ? Qt.formatTime(clock.date, "HH") : clockItem.clockTime
+        }
+
+        Text {
+          Layout.alignment: Qt.AlignCenter
+          color: Theme.foreground
+          font.family: bar.vertical ? "JetBrains Mono" : "Inter"
+          font.pixelSize: 13
+          text: bar.vertical ? Qt.formatTime(clock.date, "mm") : clockItem.clockDate
+        }
+      }
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      acceptedButtons: Qt.MiddleButton
+      cursorShape: Qt.PointingHandCursor
+      onClicked: clockItem.formatMode = (clockItem.formatMode + 1) % 3
     }
   }
 
@@ -759,9 +875,41 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 12
+    columns: bar.vertical ? 1 : 16
     rowSpacing: 8
     columnSpacing: 4
+
+    LayoutItemProxy {
+      target: bar.edgeStyle && bar.vertical ? clockItem : null
+      visible: target !== null
+      Layout.preferredWidth: bar.iconButtonWidth
+      Layout.preferredHeight: 32
+      Layout.alignment: Qt.AlignCenter
+    }
+
+    LayoutItemProxy {
+      target: bar.edgeStyle && bar.vertical ? weatherItem : null
+      visible: target !== null && weatherItem.visible
+      Layout.preferredWidth: bar.iconButtonWidth
+      Layout.preferredHeight: 36
+      Layout.alignment: Qt.AlignCenter
+    }
+
+    LayoutItemProxy {
+      target: bar.edgeStyle ? aiItem : null
+      visible: target !== null && aiItem.visible
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : aiItem.implicitWidth
+      Layout.preferredHeight: bar.vertical ? 28 : aiItem.implicitHeight
+      Layout.alignment: Qt.AlignCenter
+    }
+
+    LayoutItemProxy {
+      target: bar.edgeStyle ? metricsItem : null
+      visible: target !== null && metricsItem.visible
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : metricsItem.implicitWidth
+      Layout.preferredHeight: bar.vertical ? 28 : metricsItem.implicitHeight
+      Layout.alignment: Qt.AlignCenter
+    }
 
     Loader {
       id: trayRowLoader
@@ -961,85 +1109,24 @@ PanelWindow {
       }
     }
 
-    BarItem {
-      id: weatherItem
-
+    LayoutItemProxy {
+      target: !(bar.edgeStyle && bar.vertical) ? weatherItem : null
+      visible: target !== null && weatherItem.visible
       Layout.fillHeight: !bar.vertical
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : weatherItem.implicitWidth
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignVCenter
-      leftPadding: bar.vertical ? 0 : 8
-      rightPadding: bar.vertical ? 0 : 8
-      visible: Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
-      iconName: Weather.state === "ready" && Weather.data ? WeatherLogic.iconName(Weather.data.current.code, Weather.data.current.isDay) : "cloud"
-      text: bar.vertical ? "" : (Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--")
-      active: weatherPanel.open
-      accessibleName: qsTr("Weather")
-      Accessible.description: Weather.state === "ready" && Weather.data
-        ? WeatherLogic.formatTemperature(Weather.data.current.temperature) + " " + WeatherLogic.conditionShort(Weather.data.current.code)
-        : qsTr("Open the weather")
-      onClicked: bar.openPanel("weather", null)
     }
 
-    BarItem {
-      id: clockItem
-
-      property int formatMode: 0
-      readonly property string clockTime: CalendarLogic.formatBarTime(clock.date, Qt.locale(), formatMode)
-      readonly property string clockDate: CalendarLogic.formatBarDate(clock.date, Qt.locale(), formatMode)
-      readonly property string clockText: clockTime + "  " + clockDate
-
+    LayoutItemProxy {
+      target: !bar.edgeStyle ? clockItem : null
+      visible: target !== null
       Layout.fillHeight: !bar.vertical
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
-      Layout.preferredHeight: bar.vertical ? 32 : implicitHeight
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : clockItem.implicitWidth
+      Layout.preferredHeight: bar.vertical ? 32 : clockItem.implicitHeight
       Layout.alignment: Qt.AlignCenter
       Layout.leftMargin: bar.vertical ? 0 : 8
       Layout.rightMargin: bar.vertical ? 0 : 8
-      leftPadding: bar.vertical ? 0 : 8
-      rightPadding: bar.vertical ? 0 : 8
-      text: clockText
-      active: clockPanel.open && clockPanel.trigger === clockItem
-      accessibleName: clockText
-      Accessible.description: clockPanel.open
-        ? qsTr("%1. Use Left and Right to change month, Home for this month, and Escape to close.").arg(clockPanel.monthLabel)
-        : qsTr("Open the calendar")
-      onClicked: bar.openPanel("clock", null)
-
-      contentItem: Item {
-        implicitWidth: timeLayout.implicitWidth
-
-        GridLayout {
-          id: timeLayout
-
-          anchors.centerIn: parent
-          columns: bar.vertical ? 1 : 2
-          rowSpacing: 0
-          columnSpacing: 8
-
-          Text {
-            Layout.alignment: Qt.AlignCenter
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 13
-            text: bar.vertical ? Qt.formatTime(clock.date, "HH") : clockItem.clockTime
-          }
-
-          Text {
-            Layout.alignment: Qt.AlignCenter
-            color: Theme.foreground
-            font.family: bar.vertical ? "JetBrains Mono" : "Inter"
-            font.pixelSize: 13
-            text: bar.vertical ? Qt.formatTime(clock.date, "mm") : clockItem.clockDate
-          }
-        }
-      }
-
-      MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.MiddleButton
-        cursorShape: Qt.PointingHandCursor
-        onClicked: clockItem.formatMode = (clockItem.formatMode + 1) % 3
-      }
     }
 
     BarItem {

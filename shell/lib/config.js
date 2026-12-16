@@ -40,9 +40,33 @@ var DEFAULT_AUR_HELPER = "paru";
 var DEFAULT_SCREENSHOT_DIRECTORY = "~/Pictures/Screenshots";
 var DEFAULT_SCREENSHOT_FORMAT = "png";
 var SCREENSHOT_FORMATS = ["png", "jpg", "webp"];
+var DEFAULT_FRAME_STYLE = "edge";
+var FRAME_STYLES = ["edge", "floating"];
+var DEFAULT_FRAME_RADIUS = 26;
+var MAX_FRAME_RADIUS = 40;
+var DEFAULT_FRAME_BORDER = 8;
+var MAX_FRAME_BORDER = 24;
+var DEFAULT_BAR_LAYOUT = "single";
+var BAR_LAYOUTS = ["single", "four"];
 
 function isScreenshotFormat(value) {
   return typeof value === "string" && SCREENSHOT_FORMATS.indexOf(value) !== -1;
+}
+
+function isFrameStyle(value) {
+  return typeof value === "string" && FRAME_STYLES.indexOf(value) !== -1;
+}
+
+function isFrameRadius(value) {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_FRAME_RADIUS;
+}
+
+function isFrameBorder(value) {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_FRAME_BORDER;
+}
+
+function isBarLayout(value) {
+  return typeof value === "string" && BAR_LAYOUTS.indexOf(value) !== -1;
 }
 
 function isCommand(value) {
@@ -242,6 +266,11 @@ function isWallpaperInterval(value) {
 function defaultSettings(valid, themeValid) {
   return {
     height: DEFAULT_HEIGHT,
+    heightExplicit: false,
+    barLayout: DEFAULT_BAR_LAYOUT,
+    frameStyle: DEFAULT_FRAME_STYLE,
+    frameRadius: DEFAULT_FRAME_RADIUS,
+    frameBorder: DEFAULT_FRAME_BORDER,
     theme: DEFAULT_THEME,
     motion: defaultMotion(),
     blur: DEFAULT_BLUR,
@@ -302,7 +331,16 @@ function parseConfig(text) {
   }
 
   const barValid = parsed.bar === undefined || isPlainObject(parsed.bar);
-  const height = validated(barValid ? parsed.bar?.height : undefined, DEFAULT_HEIGHT, isBarHeight);
+  const heightRaw = barValid ? parsed.bar?.height : undefined;
+  const height = validated(heightRaw, DEFAULT_HEIGHT, isBarHeight);
+  const heightExplicit = heightRaw !== undefined && height.valid;
+  const barLayout = validated(barValid ? parsed.bar?.layout : undefined, DEFAULT_BAR_LAYOUT, isBarLayout);
+  const frameSection = parsed.frame;
+  const frameValid = frameSection === undefined || isPlainObject(frameSection);
+  const frameRaw = frameValid && frameSection ? frameSection : {};
+  const frameStyle = validated(frameRaw.style, DEFAULT_FRAME_STYLE, isFrameStyle);
+  const frameRadius = validated(frameRaw.radius, DEFAULT_FRAME_RADIUS, isFrameRadius);
+  const frameBorder = validated(frameRaw.border, DEFAULT_FRAME_BORDER, isFrameBorder);
   const theme = validated(parsed.theme, DEFAULT_THEME, isThemeName);
   const motion = parseMotion(parsed.motion);
   const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
@@ -374,6 +412,11 @@ function parseConfig(text) {
   const screenshotFormat = validated(shotRaw.format, DEFAULT_SCREENSHOT_FORMAT, isScreenshotFormat);
   return {
     height: height.value,
+    heightExplicit: heightExplicit,
+    barLayout: barLayout.value,
+    frameStyle: frameStyle.value,
+    frameRadius: frameRadius.value,
+    frameBorder: frameBorder.value,
     theme: theme.value,
     motion: motion.value,
     blur: blur.value,
@@ -416,7 +459,7 @@ function parseConfig(text) {
     screenshotSaveToDisk: screenshotSaveToDisk.value,
     screenshotDirectory: screenshotDirectory.value,
     screenshotFormat: screenshotFormat.value,
-    valid: barValid && height.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid,
+    valid: barValid && height.valid && barLayout.valid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid,
     themeValid: theme.valid
   };
 }

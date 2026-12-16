@@ -21,6 +21,12 @@ ShellRoot {
   Variants {
     model: root.barScreens
 
+    ScreenFrame {}
+  }
+
+  Variants {
+    model: root.barScreens
+
     Bar {}
   }
 
