@@ -16,6 +16,8 @@ Singleton {
   readonly property int barHeight: settings.height
   readonly property bool barHeightExplicit: settings.heightExplicit
   readonly property string barLayout: settings.barLayout
+  readonly property var barItemsSingle: settings.barItemsSingle
+  readonly property var barItemsFour: settings.barItemsFour
   readonly property string frameStyle: settings.frameStyle
   readonly property int frameRadius: settings.frameRadius
   readonly property int frameBorder: settings.frameBorder

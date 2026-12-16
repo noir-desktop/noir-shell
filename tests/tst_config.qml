@@ -852,4 +852,43 @@ TestCase {
     compare(parsed.barLayout, "four");
     verify(parsed.valid);
   }
+
+  function test_bar_items_defaults_and_custom() {
+    const defCfg = ConfigModule.parseConfig("{}");
+    compare(defCfg.barItemsSingle.leading[0], "launcher");
+    compare(defCfg.barItemsFour.left.leading[0], "media");
+    verify(defCfg.valid);
+
+    const custom = {
+      bar: {
+        items: {
+          single: {
+            leading: ["clock", "launcher"],
+            center: [],
+            trailing: []
+          },
+          four: {
+            right: {
+              leading: ["media", "tray"],
+              center: [],
+              trailing: []
+            }
+          }
+        }
+      }
+    };
+    const parsed = ConfigModule.parseConfig(JSON.stringify(custom));
+    verify(parsed.valid);
+    compare(parsed.barItemsSingle.leading[0], "clock");
+    compare(parsed.barItemsSingle.leading[1], "launcher");
+    compare(parsed.barItemsFour.right.leading[0], "media");
+    compare(parsed.barItemsFour.left.leading.indexOf("media"), -1);
+  }
+
+  function test_bar_items_invalid_falls_back() {
+    const bad = ConfigModule.parseConfig('{"bar":{"items":"bad"}}');
+    verify(!bad.valid);
+    compare(bad.barItemsSingle.leading[0], "launcher");
+    compare(bad.barItemsFour.left.leading[0], "media");
+  }
 }
