@@ -610,27 +610,34 @@ PanelWindow {
       font.pixelSize: 14
       active: mediaPanel.open
       opacity: Media.state === "playing" ? 1 : 0.6
-      contentItem: Row {
-        anchors.centerIn: parent
-        spacing: bar.vertical ? 0 : 8
+      contentItem: Item {
+        implicitWidth: mediaRow.implicitWidth
+        implicitHeight: mediaRow.implicitHeight
 
-        Ui.Icon {
-          anchors.verticalCenter: parent.verticalCenter
-          width: 16
-          height: 16
-          name: "music"
-          tint: Theme.foreground
-        }
+        Row {
+          id: mediaRow
 
-        Text {
-          visible: !bar.vertical
-          anchors.verticalCenter: parent.verticalCenter
-          width: Math.min(implicitWidth, 188)
-          color: Theme.foreground
-          font: mediaItem.font
-          text: mediaItem.shownTitle
-          elide: Text.ElideRight
-          verticalAlignment: Text.AlignVCenter
+          anchors.centerIn: parent
+          spacing: bar.vertical ? 0 : 8
+
+          Ui.Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 16
+            height: 16
+            name: "music"
+            tint: Theme.foreground
+          }
+
+          Text {
+            visible: !bar.vertical
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 188)
+            color: Theme.foreground
+            font: mediaItem.font
+            text: mediaItem.shownTitle
+            elide: Text.ElideRight
+            verticalAlignment: Text.AlignVCenter
+          }
         }
       }
       accessibleName: "Media"
