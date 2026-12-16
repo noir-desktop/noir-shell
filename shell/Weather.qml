@@ -4,7 +4,9 @@ import QtQuick
 import Quickshell
 import "lib/weather.js" as WeatherLogic
 
-// Fetches the Open-Meteo forecast only while the popover is open.
+// Fetches the Open-Meteo forecast at shell start and every refresh interval
+// while bar.weather is true and a location is set, and while a weather panel
+// is open.
 Singleton {
   id: root
 
@@ -17,6 +19,7 @@ Singleton {
   property var activeXhr: null
   property string lastLocationKey: ""
   property bool started: false
+  readonly property bool backgroundRefresh: Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
 
   function start(): void {
     if (started) {
@@ -28,6 +31,9 @@ Singleton {
     console.log("noir-shell: weather configured=" + configured);
     lastLocationKey = locationKey();
     state = configured ? "error" : "unconfigured";
+    if (WeatherLogic.shouldFetchAtStart(Config.barWeather, configured)) {
+      refresh();
+    }
   }
 
   function locationKey(): string {
@@ -41,9 +47,6 @@ Singleton {
   function setPanelOpen(open: bool): void {
     if (open) {
       openPanels++;
-      if (openPanels === 1) {
-        refreshTimer.start();
-      }
       const key = locationKey();
       if (key !== lastLocationKey) {
         lastLocationKey = key;
@@ -64,9 +67,6 @@ Singleton {
       }
     } else if (openPanels > 0) {
       openPanels--;
-      if (openPanels === 0) {
-        refreshTimer.stop();
-      }
     }
   }
 
@@ -189,9 +189,9 @@ Singleton {
     id: refreshTimer
     interval: 60000
     repeat: true
-    running: false
+    running: root.openPanels > 0 || root.backgroundRefresh
     onTriggered: {
-      if (root.openPanels > 0 && root.data) {
+      if (root.openPanels > 0 || root.backgroundRefresh) {
         if (WeatherLogic.isStale(root.lastUpdateMs, Date.now(), Config.weatherRefreshMinutes)) {
           root.refresh();
         }

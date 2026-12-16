@@ -30,6 +30,7 @@ Singleton {
   readonly property int aiUsagePollMinutes: settings.aiUsagePollMinutes
   readonly property string aiUsageClaudeUserAgent: settings.aiUsageClaudeUserAgent
   readonly property bool barMedia: settings.media
+  readonly property bool barWeather: settings.weather
   readonly property bool barWorkspaces: settings.workspaces
   readonly property var weatherLocation: settings.weatherLocation
   readonly property string weatherUnits: settings.weatherUnits

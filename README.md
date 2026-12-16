@@ -94,6 +94,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
+| `bar.weather` | `true` | Show the temperature and condition icon in the bar when a weather location is set |
 | `bar.workspaces` | `true` | Show workspace dots for the bar output, grouped with the launcher |
 | `bar.tray` | `true` | Show the system tray |
 | `bar.tray_pinned` | `[]` | Ids of tray apps shown in the bar, an array of strings |
@@ -115,7 +116,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `weather.longitude` | Unset | Longitude from -180 to 180, a number |
 | `weather.location_name` | `""` | Place label, 1 to 64 characters; look it up in a map app, the shell never detects it |
 | `weather.units` | `"metric"` | `"metric"` (°C, km/h) or `"imperial"` (°F, mph) |
-| `weather.refresh_minutes` | `30` | Forecast refresh in minutes while the popover stays open, an integer from 10 to 180 |
+| `weather.refresh_minutes` | `30` | Forecast refresh in minutes at shell start and while `bar.weather` is true and a location is set, and while the Weather panel is open, an integer from 10 to 180 |
 | `ai_usage.show_codex` | `true` | Show and poll Codex, a boolean |
 | `ai_usage.show_agy` | `true` | Show and poll Antigravity, a boolean |
 | `ai_usage.show_muse` | `true` | Show and poll Muse, a boolean |
@@ -289,8 +290,8 @@ The Brightness panel runs `busctl` (logind `SetBrightness`), `ddcutil` and `wlsu
 
 The update check keeps its own database copy: `checkupdates` (from `pacman-contrib`) downloads the pacman sync databases, the configured AUR helper (`paru` or `yay`) answers its own RPC, and `flatpak remote-ls` reads the Flatpak remote metadata. The only other remote host is `archlinux.org`, over HTTPS, for the single news feed request to `https://archlinux.org/feeds/news`. The shell never runs `sudo`, never executes a package name, and renders package names, versions and news titles as plain text (`Text.PlainText`).
 
-The Overview shows the weather card and the Weather tab shows the forecast. The only remote host is `api.open-meteo.com`, over HTTPS.
-Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the tab draws. It receives the configured coordinates and the user IP address. The request starts only when the Overview popover opens and a location is set. The shell never detects the location, and the data never touches the disk.
+The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
+Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.
 
 Settings pages write `config.json`. They write only the keys `theme` and `bar.height`, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 

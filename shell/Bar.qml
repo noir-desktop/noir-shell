@@ -16,6 +16,7 @@ import "lib/placement.js" as Placement
 import "lib/tooltip.js" as TooltipLogic
 import "lib/updates.js" as UpdatesLogic
 import "lib/usage.js" as UsageLogic
+import "lib/weather.js" as WeatherLogic
 import "ui" as Ui
 
 // Edge bar for one screen. It reserves its thickness through the layer-shell
@@ -29,7 +30,7 @@ PanelWindow {
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
-  readonly property bool anyPanelOpen: overview.open || clockPanel.open || mediaPanel.open || audioPanel.open || aiPanel.open
+  readonly property bool anyPanelOpen: overview.open || clockPanel.open || mediaPanel.open || weatherPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
     || updatesPanel.open || sessionMenu.open || systemPanel.open
     || notificationPanel.open
@@ -54,6 +55,7 @@ PanelWindow {
   function closeContentPanels(): void {
     clockPanel.closeNow();
     mediaPanel.closeNow();
+    weatherPanel.closeNow();
     overview.closeNow();
   }
 
@@ -69,7 +71,7 @@ PanelWindow {
     updatesPanel.closeNow();
     trayMenuLoader.item?.closeNow();
     notificationPanel.closeNow();
-    const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (overview.open ? "overview" : ""));
+    const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (overview.open ? "overview" : "")));
     const next = PanelsLogic.nextPanel(current, id);
     if (next === "") {
       closeContentPanels();
@@ -87,6 +89,10 @@ PanelWindow {
       closeContentPanels();
       mediaPanel.trigger = anchor ? anchor : mediaItem;
       mediaPanel.open = true;
+    } else if (next === "weather") {
+      closeContentPanels();
+      weatherPanel.trigger = anchor ? anchor : weatherItem;
+      weatherPanel.open = true;
     } else {
       console.warn("noir-shell: panel " + id + " unknown");
     }
@@ -282,6 +288,9 @@ PanelWindow {
       item: audioItem
     }
     Region {
+      item: weatherItem
+    }
+    Region {
       item: clockItem
     }
     Region {
@@ -348,6 +357,7 @@ PanelWindow {
   function openOverviewTab(tabId: string, source: string): void {
     clockPanel.closeNow();
     mediaPanel.closeNow();
+    weatherPanel.closeNow();
     audioPanel.closeNow();
     aiPanel.closeNow();
     bluetoothPanel.closeNow();
@@ -725,7 +735,7 @@ PanelWindow {
     anchors.bottom: bar.vertical ? parent.bottom : undefined
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 10
+    columns: bar.vertical ? 1 : 12
     rowSpacing: 8
     columnSpacing: 4
 
@@ -978,6 +988,26 @@ PanelWindow {
     }
 
     BarItem {
+      id: weatherItem
+
+      Layout.fillHeight: !bar.vertical
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : implicitWidth
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignVCenter
+      leftPadding: bar.vertical ? 0 : 8
+      rightPadding: bar.vertical ? 0 : 8
+      visible: Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
+      iconName: Weather.state === "ready" && Weather.data ? WeatherLogic.iconName(Weather.data.current.code, Weather.data.current.isDay) : "cloud"
+      text: bar.vertical ? "" : (Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--")
+      active: weatherPanel.open
+      accessibleName: qsTr("Weather")
+      Accessible.description: Weather.state === "ready" && Weather.data
+        ? WeatherLogic.formatTemperature(Weather.data.current.temperature) + " " + WeatherLogic.conditionShort(Weather.data.current.code)
+        : qsTr("Open the weather")
+      onClicked: bar.openPanel("weather", null)
+    }
+
+    BarItem {
       id: clockItem
 
       property int formatMode: 0
@@ -1224,6 +1254,12 @@ PanelWindow {
     id: mediaPanel
     barEdge: bar.edge
     trigger: mediaItem
+  }
+
+  WeatherPanel {
+    id: weatherPanel
+    barEdge: bar.edge
+    trigger: weatherItem
   }
 
   SessionMenu {

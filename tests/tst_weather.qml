@@ -77,6 +77,15 @@ TestCase {
     compare(Weather.ageText(1000, 1000 + 12 * 60000), "Updated 12 min ago");
     compare(Weather.ageText(1000, 1000 + 2 * 3600000), "Updated 2 h ago");
   }
+  function test_should_fetch_at_start() {
+    verify(Weather.shouldFetchAtStart(true, true));
+    verify(!Weather.shouldFetchAtStart(true, false));
+    verify(!Weather.shouldFetchAtStart(false, true));
+    verify(!Weather.shouldFetchAtStart(false, false));
+    verify(!Weather.shouldFetchAtStart(undefined, true));
+    verify(!Weather.shouldFetchAtStart(true, null));
+    verify(!Weather.shouldFetchAtStart("true", true));
+  }
   function test_view_state() {
     compare(Weather.viewState(false, false, false), "unconfigured");
     compare(Weather.viewState(true, true, true), "ready");

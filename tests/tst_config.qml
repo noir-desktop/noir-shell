@@ -579,6 +579,14 @@ TestCase {
     verify(!bad.valid);
   }
 
+  function test_bar_weather() {
+    compare(ConfigModule.parseConfig("{}").weather, true);
+    compare(ConfigModule.parseConfig('{"bar":{"weather":false}}').weather, false);
+    const bad = ConfigModule.parseConfig('{"bar":{"weather":"x"}}');
+    compare(bad.weather, true);
+    verify(!bad.valid);
+  }
+
   function test_set_config_value_adds_nested_key() {
     const result = ConfigModule.setConfigValue('{"theme": "noir"}', ["battery", "low_warning"], 20);
     verify(result.ok);

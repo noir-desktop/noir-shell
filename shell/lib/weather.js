@@ -158,6 +158,10 @@ function locationLabel(location) {
   return "";
 }
 
+function shouldFetchAtStart(barWeather, locationConfigured) {
+  return barWeather === true && locationConfigured === true;
+}
+
 function isStale(lastUpdateMs, nowMs, refreshMinutes) {
   if (lastUpdateMs === null || lastUpdateMs === undefined) {
     return true;
