@@ -68,8 +68,9 @@ Item {
       opacity = 1;
       return;
     }
-    enterSlide.duration = ms;
-    enterFade.duration = ms;
+    FrameProbe.begin("toast:enter");
+    enterSlide.duration = Motion.duration(Motion.enterMs, "notification");
+    enterFade.duration = Motion.duration(Motion.enterMs, "notification");
     enterAnim.restart();
   }
 
@@ -81,14 +82,16 @@ Item {
       target: root
       property: "slideOffset"
       to: 0
-      easing.type: Easing.OutCubic
+      easing.type: Easing.BezierSpline
+      easing.bezierCurve: Motion.curveOut
     }
     NumberAnimation {
       id: enterFade
       target: root
       property: "opacity"
       to: 1
-      easing.type: Easing.OutCubic
+      easing.type: Easing.BezierSpline
+      easing.bezierCurve: Motion.curveOut
     }
   }
 
@@ -122,15 +125,15 @@ Item {
     }
   }
 
-  MultiEffect {
-    anchors.fill: cardRect
-    source: cardRect
-    autoPaddingEnabled: true
-    shadowEnabled: true
-    shadowColor: Theme.background
-    shadowOpacity: 0.4
-    shadowBlur: 0.8
-    shadowVerticalOffset: 8
+  RectangularShadow {
+    x: cardRect.x
+    y: cardRect.y
+    width: cardRect.width
+    height: cardRect.height
+    radius: cardRect.radius
+    blur: 26
+    offset: Qt.vector2d(0, 8)
+    color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.4)
   }
 
   Rectangle {

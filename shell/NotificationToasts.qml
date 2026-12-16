@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import "lib/notifications.js" as Logic
 import "lib/placement.js" as Placement
 import "lib/screens.js" as Screens
+import "ui" as Ui
 
 PanelWindow {
   id: root
@@ -104,12 +105,7 @@ PanelWindow {
   }
 
   implicitWidth: edge === "right" ? 412 : 424
-  implicitHeight: Math.min(maxHeight, toastModel.count === 0 ? lastNonemptyHeight : Math.ceil(stack.contentHeight) + 12)
-  onImplicitHeightChanged: {
-    if (toastModel.count > 0) {
-      lastNonemptyHeight = implicitHeight;
-    }
-  }
+  implicitHeight: toastModel.count > 0 ? maxHeight : 0
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   WlrLayershell.layer: WlrLayer.Overlay
@@ -204,7 +200,8 @@ PanelWindow {
       }
     }
     remove: Transition {
-      NumberAnimation { property: "opacity"; to: 0; duration: root.animationMs }
+      ScriptAction { script: FrameProbe.begin("toast:exit") }
+      Ui.EaseNumber { property: "opacity"; to: 0; kind: "exit"; surface: "notification" }
     }
 
     delegate: NotificationCard {

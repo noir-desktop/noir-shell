@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell.Io
 import "lib/workspaces.js" as WorkspacesLogic
+import "ui" as Ui
 
 // One workspace mark in the bar: an 8 px outline circle, or a 24 x 8 px
 // amber pill when active. The mark is centered in a 24 px high hit area
@@ -23,18 +24,16 @@ Controls.AbstractButton {
   hoverEnabled: true
 
   Behavior on implicitWidth {
-    enabled: Motion.speed("bar") !== 0
-    NumberAnimation {
-      duration: Motion.duration(Motion.fadeMs, "bar")
-      easing.type: Easing.OutCubic
+    Ui.EaseNumber {
+      kind: "hover"
+      surface: "bar"
     }
   }
 
   Behavior on implicitHeight {
-    enabled: Motion.speed("bar") !== 0
-    NumberAnimation {
-      duration: Motion.duration(Motion.fadeMs, "bar")
-      easing.type: Easing.OutCubic
+    Ui.EaseNumber {
+      kind: "hover"
+      surface: "bar"
     }
   }
 
@@ -102,26 +101,25 @@ Controls.AbstractButton {
       border.color: Theme.foreground
 
       Behavior on width {
-        enabled: Motion.speed("bar") !== 0
-        NumberAnimation {
-          duration: Motion.duration(Motion.fadeMs, "bar")
-          easing.type: Easing.OutCubic
+        Ui.EaseNumber {
+          kind: "enter"
+          playful: true
+          surface: "bar"
         }
       }
 
       Behavior on height {
-        enabled: Motion.speed("bar") !== 0
-        NumberAnimation {
-          duration: Motion.duration(Motion.fadeMs, "bar")
-          easing.type: Easing.OutCubic
+        Ui.EaseNumber {
+          kind: "enter"
+          playful: true
+          surface: "bar"
         }
       }
 
       Behavior on color {
-        enabled: Motion.speed("bar") !== 0
-        ColorAnimation {
-          duration: Motion.duration(Motion.fadeMs, "bar")
-          easing.type: Easing.OutCubic
+        Ui.EaseColor {
+          kind: "hover"
+          surface: "bar"
         }
       }
     }
@@ -138,9 +136,9 @@ Controls.AbstractButton {
       color: root.down ? Theme.border : (root.hovered ? Theme.elevated : "transparent")
 
       Behavior on color {
-        enabled: Motion.speed("bar") !== 0
-        ColorAnimation {
-          duration: Motion.duration(Motion.blendMs, "bar")
+        Ui.EaseColor {
+          kind: "hover"
+          surface: "bar"
         }
       }
     }
@@ -172,9 +170,9 @@ Controls.AbstractButton {
       opacity: root.showFailure ? 1 : 0
 
       Behavior on opacity {
-        enabled: Motion.speed("bar") !== 0
-        NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "bar")
+        Ui.EaseNumber {
+          kind: "hover"
+          surface: "bar"
         }
       }
     }

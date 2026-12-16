@@ -84,9 +84,9 @@ BarItem {
   }
 
   Behavior on opacity {
-    enabled: Motion.speed("bar") !== 0
-    NumberAnimation {
-      duration: Motion.duration(Motion.blendMs, "bar")
+    Ui.EaseNumber {
+      kind: "hover"
+      surface: "bar"
     }
   }
 
@@ -102,14 +102,15 @@ BarItem {
       tint: root.iconTint
     }
 
-    NumberAnimation {
+    Ui.EaseNumber {
       id: providerFade
 
       target: providerGlyph
       property: "opacity"
       from: 0.25
       to: 1
-      duration: Motion.duration(Motion.blendMs, "bar")
+      kind: "hover"
+      surface: "bar"
     }
 
     Text {
@@ -130,14 +131,15 @@ BarItem {
         }
       }
 
-      NumberAnimation {
+      Ui.EaseNumber {
         id: textFade
 
         target: usageText
         property: "opacity"
         from: 0.3
         to: 1
-        duration: Motion.duration(Motion.blendMs, "bar")
+        kind: "hover"
+        surface: "bar"
       }
     }
 
@@ -159,9 +161,9 @@ BarItem {
         color: root.live ? root.statusColor : Theme.mutedForeground
 
         Behavior on width {
-          enabled: Motion.speed("bar") !== 0
-          NumberAnimation {
-            duration: Motion.duration(Motion.blendMs, "bar")
+          Ui.EaseNumber {
+            kind: "enter"
+            surface: "bar"
           }
         }
       }

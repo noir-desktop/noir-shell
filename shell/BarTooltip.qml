@@ -3,6 +3,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import "lib/placement.js" as Placement
+import "ui" as Ui
 
 // Animated, transitioning hover tooltip for bar items. Anchors to the
 // hovered item toward the screen interior, morphs size and cross-fades
@@ -32,7 +33,7 @@ PopupWindow {
   }
   readonly property real startOffset: direction === "bottom" || direction === "right" ? -6 : 6
   readonly property var rows: root.model && root.model.rows ? root.model.rows : []
-  readonly property bool animate: Motion.speed("popover") !== 0
+  readonly property bool animate: Motion.speed("bar") !== 0
 
   anchor.item: root.currentTarget
   anchor.edges: root.openingEdge
@@ -64,18 +65,12 @@ PopupWindow {
       return;
     }
     if (root.visible && root.closing) {
-      exitAnim.stop();
       root.closing = false;
       root.pendingTarget = null;
       root.pendingKey = "";
       root.currentTarget = target;
       root.currentKey = key;
-      if (root.animate) {
-        enterAnim.restart();
-      } else {
-        box.opacity = 1;
-        box.offset = 0;
-      }
+      reveal.shown = true;
       return;
     }
     root.pendingTarget = target;
@@ -97,7 +92,6 @@ PopupWindow {
   function showNow(): void {
     showTimer.stop();
     hideTimer.stop();
-    exitAnim.stop();
     if (root.pendingTarget) {
       root.currentTarget = root.pendingTarget;
       root.currentKey = root.pendingKey;
@@ -109,14 +103,7 @@ PopupWindow {
     }
     root.closing = false;
     root.visible = true;
-    if (!root.animate) {
-      box.opacity = 1;
-      box.offset = 0;
-      return;
-    }
-    box.opacity = 0;
-    box.offset = root.startOffset;
-    enterAnim.restart();
+    reveal.shown = true;
   }
 
   function beginHide(): void {
@@ -128,23 +115,19 @@ PopupWindow {
       return;
     }
     root.closing = true;
-    enterAnim.stop();
-    exitAnim.restart();
+    reveal.shown = false;
   }
 
   function hideNow(): void {
     showTimer.stop();
     hideTimer.stop();
-    enterAnim.stop();
-    exitAnim.stop();
     switchFade.stop();
     root.closing = false;
     root.pendingTarget = null;
     root.pendingKey = "";
     root.currentTarget = null;
     root.currentKey = "";
-    box.opacity = 0;
-    box.offset = root.startOffset;
+    reveal.shown = false;
     root.visible = false;
   }
 
@@ -164,94 +147,50 @@ PopupWindow {
     onTriggered: root.beginHide()
   }
 
-  ParallelAnimation {
-    id: enterAnim
-
-    NumberAnimation {
-      target: box
-      property: "opacity"
-      to: 1
-      duration: Motion.duration(Motion.fadeMs, "popover")
-      easing.type: Easing.OutCubic
-    }
-
-    NumberAnimation {
-      target: box
-      property: "offset"
-      to: 0
-      duration: Motion.duration(Motion.fadeMs, "popover")
-      easing.type: Easing.OutCubic
-    }
-  }
-
-  ParallelAnimation {
-    id: exitAnim
-
-    NumberAnimation {
-      target: box
-      property: "opacity"
-      to: 0
-      duration: Motion.duration(Motion.blendMs, "popover")
-      easing.type: Easing.InCubic
-    }
-
-    NumberAnimation {
-      target: box
-      property: "offset"
-      to: root.startOffset
-      duration: Motion.duration(Motion.blendMs, "popover")
-      easing.type: Easing.InCubic
-    }
-
-    onStopped: {
-      if (root.closing) {
-        root.hideNow();
-      }
-    }
-  }
-
   SequentialAnimation {
     id: switchFade
 
-    NumberAnimation {
+    Ui.EaseNumber {
       target: contentCol
       property: "opacity"
       to: 0.35
-      duration: Math.max(40, Math.round(Motion.duration(Motion.blendMs, "popover") * 0.4))
-      easing.type: Easing.OutQuad
+      kind: "exit"
+      surface: "bar"
     }
 
-    NumberAnimation {
+    Ui.EaseNumber {
       target: contentCol
       property: "opacity"
       to: 1
-      duration: Math.max(60, Math.round(Motion.duration(Motion.blendMs, "popover") * 0.6))
-      easing.type: Easing.OutCubic
+      kind: "enter"
+      surface: "bar"
     }
   }
 
-  Item {
-    id: box
+  Ui.Reveal {
+    id: reveal
 
     width: root.implicitWidth
     height: root.implicitHeight
-    opacity: 0
-    property real offset: root.startOffset
-
-    transform: Translate {
-      x: root.sideways ? box.offset : 0
-      y: root.sideways ? 0 : box.offset
+    shown: false
+    surface: "bar"
+    axis: root.sideways ? "x" : "y"
+    distance: root.startOffset
+    onFinished: {
+      if (root.closing && !shown) {
+        root.hideNow();
+      }
     }
 
-    MultiEffect {
-      anchors.fill: frame
-      source: frame
-      autoPaddingEnabled: true
-      shadowEnabled: true
-      shadowColor: "black"
-      shadowOpacity: 0.35
-      shadowBlur: 0.7
-      shadowVerticalOffset: 6
+    RectangularShadow {
+      x: frame.x
+      y: frame.y
+      width: frame.width
+      height: frame.height
+      radius: 12
+      blur: 22
+      offset: Qt.vector2d(0, 6)
+      color: Qt.rgba(0, 0, 0, 0.35)
     }
 
     Rectangle {
@@ -265,22 +204,6 @@ PopupWindow {
       border.width: 1
       border.color: Theme.border
       clip: true
-
-      Behavior on implicitWidth {
-        enabled: root.animate && root.visible
-        NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "popover")
-          easing.type: Easing.OutCubic
-        }
-      }
-
-      Behavior on implicitHeight {
-        enabled: root.animate && root.visible
-        NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "popover")
-          easing.type: Easing.OutCubic
-        }
-      }
 
       ColumnLayout {
         id: contentCol

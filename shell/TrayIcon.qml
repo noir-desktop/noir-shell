@@ -79,9 +79,9 @@ Controls.AbstractButton {
     border.color: Theme.primary
 
     Behavior on color {
-      enabled: Motion.speed("bar") !== 0
-      ColorAnimation {
-        duration: Motion.duration(Motion.blendMs, "bar")
+      Ui.EaseColor {
+        kind: "hover"
+        surface: "bar"
       }
     }
   }

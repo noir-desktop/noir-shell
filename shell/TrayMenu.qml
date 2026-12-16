@@ -113,22 +113,24 @@ PopupWindow {
     }
   }
 
-  NumberAnimation {
+  Ui.EaseNumber {
     id: showAnim
 
     target: content
     property: "opacity"
     to: 1
-    duration: Motion.duration(Motion.fadeMs, "popover")
+    kind: "enter"
+    surface: "popover"
   }
 
-  NumberAnimation {
+  Ui.EaseNumber {
     id: hideAnim
 
     target: content
     property: "opacity"
     to: 0
-    duration: Motion.duration(Motion.fadeMs, "popover")
+    kind: "exit"
+    surface: "popover"
     onStopped: {
       if (root.open) {
         root.finishClose(root.pendingRefocus);

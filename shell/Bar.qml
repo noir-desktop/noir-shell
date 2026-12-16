@@ -8,6 +8,7 @@ import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
 import "lib/session.js" as SessionLogic
 import "lib/wifi.js" as WifiLogic
+import "ui" as Ui
 import "lib/brightness.js" as BrightnessLogic
 import "lib/media.js" as MediaLogic
 import "lib/notifications.js" as NotificationsLogic
@@ -545,9 +546,9 @@ PanelWindow {
       Accessible.description: Media.available ? MediaLogic.describe(Media.state, Media.title, Media.artist) : qsTr("No media playing")
 
       Behavior on opacity {
-        enabled: Motion.speed("bar") !== 0
-        NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "bar")
+        Ui.EaseNumber {
+          kind: "hover"
+          surface: "bar"
         }
       }
 
@@ -559,17 +560,19 @@ PanelWindow {
 
       SequentialAnimation {
         id: titleFadeOut
-        NumberAnimation {
+        Ui.EaseNumber {
           target: mediaItem.contentItem
           property: "opacity"
           to: 0
-          duration: Motion.duration(Motion.fadeMs, "bar") / 2
+          kind: "exit"
+          surface: "bar"
         }
-        NumberAnimation {
+        Ui.EaseNumber {
           target: mediaItem.contentItem
           property: "opacity"
           to: 1
-          duration: Motion.duration(Motion.fadeMs, "bar") / 2
+          kind: "enter"
+          surface: "bar"
         }
       }
 
@@ -925,9 +928,9 @@ PanelWindow {
       error: bar.audioSettingsError
 
       Behavior on opacity {
-        enabled: Motion.speed("bar") !== 0
-        NumberAnimation {
-          duration: Motion.duration(Motion.blendMs, "bar")
+        Ui.EaseNumber {
+          kind: "hover"
+          surface: "bar"
         }
       }
       accessibleName: "Audio"
@@ -1317,10 +1320,8 @@ PanelWindow {
       panelClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - panelClickAnchor.width, mx - panelClickAnchor.width / 2));
       panelClickAnchor.y = bar.vertical ? Math.max(0, Math.min(bar.height - panelClickAnchor.height, my - panelClickAnchor.height / 2)) : 0;
       const panelId = PanelsLogic.clickPanelId(button);
-      if (panelId === "clock") {
-        bar.openPanel("clock", panelClickAnchor);
-      } else if (panelId === "settings") {
-        bar.openPanel("settings", panelClickAnchor);
+      if (panelId !== "") {
+        bar.openPanel(panelId, panelClickAnchor);
       }
     }
   }
