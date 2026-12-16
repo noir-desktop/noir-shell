@@ -9,7 +9,7 @@ import "lib/screens.js" as Screens
 ShellRoot {
   id: root
 
-  readonly property string monitor: Quickshell.env("NOIR_SHELL_MONITOR")
+  readonly property string monitor: Config.barMonitor
   readonly property var barScreens: Screens.select(Quickshell.screens, monitor)
 
   Variants {
@@ -94,15 +94,7 @@ ShellRoot {
               dragTarget.group,
               dragTarget.insertIndex
             );
-            const entries = [];
-            for (let e = 0; e < BarLayout.EDGES.length; e++) {
-              const edge = BarLayout.EDGES[e];
-              for (let g = 0; g < BarLayout.GROUPS.length; g++) {
-                const grp = BarLayout.GROUPS[g];
-                entries.push({ path: ["bar", "items", "four", edge, grp], value: nextFour[edge][grp] });
-              }
-            }
-            Config.setKeys(entries);
+            Config.setKeys(BarLayout.configEntriesForFour(nextFour));
           } else {
             const nextSingle = BarLayout.moveItemSingle(
               Config.barItemsSingle,
@@ -110,12 +102,7 @@ ShellRoot {
               dragTarget.group,
               dragTarget.insertIndex
             );
-            const entries = [];
-            for (let g = 0; g < BarLayout.GROUPS.length; g++) {
-              const grp = BarLayout.GROUPS[g];
-              entries.push({ path: ["bar", "items", "single", grp], value: nextSingle[grp] });
-            }
-            Config.setKeys(entries);
+            Config.setKeys(BarLayout.configEntriesForSingle(nextSingle));
           }
         }
         dragActive = false;
@@ -234,7 +221,7 @@ ShellRoot {
 
     Component.onCompleted: {
       if (root.monitor !== "" && root.barScreens.length === 0) {
-        console.warn("noir-shell: no Wayland output matches NOIR_SHELL_MONITOR");
+        console.warn("noir-shell: no Wayland output matches bar.monitor=" + root.monitor);
       }
       console.log("noir-shell: config bar.height=" + Config.barHeight);
       if (!Config.barTray) {

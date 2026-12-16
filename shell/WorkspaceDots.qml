@@ -39,8 +39,10 @@ FocusScope {
   property int failedActive: -1
 
   visible: shown
-  width: shown ? grid.width : 0
-  height: shown ? grid.height : 0
+  implicitWidth: shown ? grid.width : 0
+  implicitHeight: shown ? grid.height : 0
+  width: implicitWidth
+  height: implicitHeight
 
   function maybeLog(): void {
     if (!Config.barWorkspaces || !Workspaces.available) {
@@ -118,6 +120,7 @@ FocusScope {
   Grid {
     id: grid
 
+    anchors.centerIn: parent
     flow: root.vertical ? Grid.TopToBottom : Grid.LeftToRight
     columns: root.vertical ? 1 : Math.max(1, root.count)
     rows: root.vertical ? Math.max(1, root.count) : 1

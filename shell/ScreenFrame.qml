@@ -30,24 +30,36 @@ Scope {
     model: root.frameGeometry.bandEdges
 
     PanelWindow {
+      id: bandWin
+
       required property string modelData
       readonly property bool vertical: FrameLogic.isVertical(modelData)
 
       screen: root.screen
       anchors {
-        top: !vertical || modelData === "top"
-        bottom: !vertical || modelData === "bottom"
-        left: vertical || modelData === "left"
-        right: vertical || modelData === "right"
+        top: vertical || modelData === "top"
+        bottom: vertical || modelData === "bottom"
+        left: !vertical || modelData === "left"
+        right: !vertical || modelData === "right"
       }
       implicitWidth: vertical ? Config.frameBorder : 0
       implicitHeight: vertical ? 0 : Config.frameBorder
       exclusiveZone: Config.frameBorder
-      color: Theme.background
+      color: Qt.alpha(Theme.background, Config.barOpacity)
       WlrLayershell.layer: WlrLayer.Top
-      WlrLayershell.namespace: "noir-shell-frame-band"
+      WlrLayershell.namespace: Config.barBlur ? "noir-shell-frame-band" : "noir-shell-frame-band-noblur"
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
       mask: Region {}
+
+      Connections {
+        target: Config
+        function onBarBlurChanged(): void {
+          bandWin.visible = false;
+          Qt.callLater(() => {
+            bandWin.visible = true;
+          });
+        }
+      }
     }
   }
 
@@ -71,11 +83,21 @@ Scope {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "noir-shell-frame-corners"
+    WlrLayershell.namespace: Config.barBlur ? "noir-shell-frame-corners" : "noir-shell-frame-corners-noblur"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
 
     readonly property int cornerRadius: root.frameGeometry.radius
+
+    Connections {
+      target: Config
+      function onBarBlurChanged(): void {
+        cornersWindow.visible = false;
+        Qt.callLater(() => {
+          cornersWindow.visible = Qt.binding(() => root.frameGeometry.style === "edge" && root.frameGeometry.radius > 0);
+        });
+      }
+    }
 
     // Top-left concave fillet
     Shape {
@@ -86,7 +108,7 @@ Scope {
       height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
-        fillColor: Theme.background
+        fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         startX: 0
         startY: 0
         PathLine { x: tlCorner.width; y: 0 }
@@ -110,7 +132,7 @@ Scope {
       height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
-        fillColor: Theme.background
+        fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         startX: trCorner.width
         startY: 0
         PathLine { x: trCorner.width; y: trCorner.height }
@@ -134,7 +156,7 @@ Scope {
       height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
-        fillColor: Theme.background
+        fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         startX: brCorner.width
         startY: brCorner.height
         PathLine { x: 0; y: brCorner.height }
@@ -158,7 +180,7 @@ Scope {
       height: cornersWindow.cornerRadius
       ShapePath {
         strokeWidth: -1
-        fillColor: Theme.background
+        fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         startX: 0
         startY: blCorner.height
         PathLine { x: 0; y: 0 }

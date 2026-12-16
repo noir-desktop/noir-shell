@@ -93,25 +93,29 @@ PanelWindow {
     }
   }
 
+  function isItemHidden(itemId: string): bool {
+    return (Config.barHiddenItems || []).indexOf(itemId) !== -1;
+  }
+
   readonly property var itemVisibilityMap: ({
-    launcher: bar.ownsItem("launcher"),
-    workspaces: bar.ownsItem("workspaces") && dots.shown,
-    media: bar.ownsItem("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available,
-    ai: bar.ownsItem("ai"),
-    metrics: bar.ownsItem("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
+    launcher: bar.ownsItem("launcher") && !bar.isItemHidden("launcher"),
+    workspaces: bar.ownsItem("workspaces") && !bar.isItemHidden("workspaces") && dots.shown,
+    media: bar.ownsItem("media") && !bar.isItemHidden("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available,
+    ai: bar.ownsItem("ai") && !bar.isItemHidden("ai"),
+    metrics: bar.ownsItem("metrics") && !bar.isItemHidden("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
       && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null),
-    tray: Config.barTray && bar.ownsItem("tray") && trayRowLoader.active,
-    wallpaper: bar.ownsItem("wallpaper"),
-    brightness: bar.ownsItem("brightness"),
-    wifi: bar.ownsItem("wifi"),
-    bluetooth: bar.ownsItem("bluetooth"),
-    audio: bar.ownsItem("audio"),
-    weather: bar.ownsItem("weather") && Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
-    clock: bar.ownsItem("clock"),
-    notifications: bar.ownsItem("notifications"),
-    updates: bar.ownsItem("updates") && Config.updatesEnabled,
-    settings: bar.ownsItem("settings"),
-    session: bar.ownsItem("session")
+    tray: Config.barTray && bar.ownsItem("tray") && !bar.isItemHidden("tray") && trayRowLoader.active,
+    wallpaper: bar.ownsItem("wallpaper") && !bar.isItemHidden("wallpaper"),
+    brightness: bar.ownsItem("brightness") && !bar.isItemHidden("brightness"),
+    wifi: bar.ownsItem("wifi") && !bar.isItemHidden("wifi"),
+    bluetooth: bar.ownsItem("bluetooth") && !bar.isItemHidden("bluetooth"),
+    audio: bar.ownsItem("audio") && !bar.isItemHidden("audio"),
+    weather: bar.ownsItem("weather") && !bar.isItemHidden("weather") && Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
+    clock: bar.ownsItem("clock") && !bar.isItemHidden("clock"),
+    notifications: bar.ownsItem("notifications") && !bar.isItemHidden("notifications"),
+    updates: bar.ownsItem("updates") && !bar.isItemHidden("updates") && Config.updatesEnabled,
+    settings: bar.ownsItem("settings") && !bar.isItemHidden("settings"),
+    session: bar.ownsItem("session") && !bar.isItemHidden("session")
   })
 
   function itemVisible(itemId: string): bool {
@@ -375,7 +379,7 @@ PanelWindow {
   implicitHeight: vertical ? 0 : barThickness
   exclusiveZone: barThickness
   color: "transparent"
-  WlrLayershell.namespace: "noir-shell-bar"
+  WlrLayershell.namespace: Config.barBlur ? "noir-shell-bar" : "noir-shell-bar-noblur"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
   // Every new interactive item adds one child Region.
   mask: Region {
@@ -438,6 +442,7 @@ PanelWindow {
   }
 
   readonly property real glassAlpha: 0.5
+  readonly property real effectiveAlpha: Config.barOpacity < 1 ? Config.barOpacity : (bar.edgeStyle ? 1 : (Config.barBlur ? glassAlpha : 1))
   readonly property alias itemPool: itemPool
 
   Item {
@@ -563,11 +568,23 @@ PanelWindow {
     }
   }
 
+  Connections {
+    target: Config
+
+    function onBarBlurChanged(): void {
+      bar.closeAllPanels();
+      bar.visible = false;
+      Qt.callLater(() => {
+        bar.visible = true;
+      });
+    }
+  }
+
   Rectangle {
     id: strip
 
     anchors.fill: parent
-    color: bar.edgeStyle ? Theme.background : (Config.barBlur ? Qt.alpha(Theme.background, glassAlpha) : Theme.background)
+    color: Qt.alpha(Theme.background, bar.effectiveAlpha)
 
     MouseArea {
       anchors.fill: parent
@@ -1172,7 +1189,7 @@ PanelWindow {
   Loader {
     id: trayRowLoader
 
-    active: Config.barTray && bar.ownsItem("tray")
+    active: Config.barTray && bar.ownsItem("tray") && !bar.isItemHidden("tray")
     sourceComponent: TrayRow {
       vertical: bar.vertical
       panelOpen: trayPanelLoader.item ? trayPanelLoader.item.open : false

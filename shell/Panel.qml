@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
@@ -25,7 +26,8 @@ QtObject {
   property int titleHeight: 32
   property int titlePixelSize: 18
   property int titleSpacing: 12
-  property color frameColor: Config.barBlur ? Qt.alpha(Theme.neutral, 0.72) : Theme.neutral
+  readonly property real effectiveAlpha: Config.barOpacity < 1 ? Config.barOpacity : (root.attached ? 1 : (Config.barBlur ? 0.72 : 1))
+  property color frameColor: Qt.alpha(Theme.neutral, effectiveAlpha)
   property int horizontalInset: 4
   property int gapFromBar: -1
   property Component trailing
@@ -57,8 +59,10 @@ QtObject {
   readonly property int padRight: root.attached ? root.attachedPad.right : root.contentPadding
   readonly property int padTop: root.attached ? root.attachedPad.top : root.contentPadding
   readonly property int padBottom: root.attached ? root.attachedPad.bottom : root.contentPadding
+  readonly property int maxPanelHeight: Math.min(640, Math.max(320, Math.round(frameGeom.freeHeight * 0.75)))
+  readonly property int maxContentHeight: Math.max(0, root.maxPanelHeight - root.padTop - root.padBottom)
   readonly property int desiredFrameWidth: root.contentWidth + root.padLeft + root.padRight
-  readonly property int desiredFrameHeight: layout.implicitHeight + root.padTop + root.padBottom
+  readonly property int desiredFrameHeight: Math.min(root.maxPanelHeight, layout.implicitHeight + root.padTop + root.padBottom)
   property real triggerCenterInFree: (root.sideways ? frameGeom.freeHeight : frameGeom.freeWidth) / 2
 
   function updateTriggerCenter(): void {
@@ -430,18 +434,19 @@ QtObject {
       }
       const g = root.attachedGeom;
       const ins = root.frameGeom.insets;
+      const overlap = root.effectiveAlpha < 1 ? 0 : 1;
       if (root.barEdge === "top") {
-        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, 0, g.popupWidth, Math.max(1, root.hostWindow.height - 1));
+        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, 0, g.popupWidth, Math.max(1, root.hostWindow.height - overlap));
       }
       if (root.barEdge === "bottom") {
-        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, 1, g.popupWidth, 1);
+        return Qt.rect(ins.left + g.clampedStart - g.leadingFillet, overlap, g.popupWidth, 1);
       }
       if (root.barEdge === "left") {
         const yOff = root.frameGeom.layout === "four" ? 0 : ins.top;
-        return Qt.rect(0, yOff + g.clampedStart - g.leadingFillet, Math.max(1, root.hostWindow.width - 1), g.popupHeight);
+        return Qt.rect(0, yOff + g.clampedStart - g.leadingFillet, Math.max(1, root.hostWindow.width - overlap), g.popupHeight);
       }
       const yOff = root.frameGeom.layout === "four" ? 0 : ins.top;
-      return Qt.rect(1, yOff + g.clampedStart - g.leadingFillet, 1, g.popupHeight);
+      return Qt.rect(overlap, yOff + g.clampedStart - g.leadingFillet, 1, g.popupHeight);
     }
     anchor.edges: openingEdge
     anchor.gravity: openingEdge
@@ -518,7 +523,7 @@ QtObject {
         // Leading bar-junction fillet
         ShapePath {
           strokeWidth: -1
-          fillColor: filletShape.g.leadingFillet > 0 ? Theme.background : "transparent"
+          fillColor: filletShape.g.leadingFillet > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
           startX: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
           startY: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY)
           PathLine {
@@ -541,7 +546,7 @@ QtObject {
         // Trailing bar-junction fillet
         ShapePath {
           strokeWidth: -1
-          fillColor: filletShape.g.trailingFillet > 0 ? Theme.background : "transparent"
+          fillColor: filletShape.g.trailingFillet > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
           startX: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX + filletShape.g.panelWidth : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
           startY: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY + filletShape.g.panelHeight)
           PathLine {
@@ -564,7 +569,7 @@ QtObject {
         // Band-merge fillet on leading side when panel touches leading band
         ShapePath {
           strokeWidth: -1
-          fillColor: filletShape.g.freeEdgeLeadingExtension > 0 ? Theme.background : "transparent"
+          fillColor: filletShape.g.freeEdgeLeadingExtension > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
           startX: filletShape.g.barEdge === "right" ? filletShape.g.panelX : 0
           startY: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : filletShape.g.panelY + filletShape.g.panelHeight
           PathLine {
@@ -583,7 +588,7 @@ QtObject {
         // Band-merge fillet on trailing side when panel touches trailing band
         ShapePath {
           strokeWidth: -1
-          fillColor: filletShape.g.freeEdgeTrailingExtension > 0 ? Theme.background : "transparent"
+          fillColor: filletShape.g.freeEdgeTrailingExtension > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
           startX: filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : popupCanvas.width
           startY: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : filletShape.g.panelY + filletShape.g.panelHeight
           PathLine {
@@ -643,7 +648,7 @@ QtObject {
 
           ShapePath {
             strokeWidth: -1
-            fillColor: Theme.background
+            fillColor: Qt.alpha(Theme.background, root.effectiveAlpha)
             startX: panelShape.tl
             startY: 0
             PathLine { x: panelShape.width - panelShape.tr; y: 0 }
@@ -705,6 +710,18 @@ QtObject {
           interactive: contentWidth > width || contentHeight > height
           boundsBehavior: Flickable.StopAtBounds
           opacity: root.attached ? contentBox.opacity : 1
+
+          Controls.ScrollBar.vertical: Controls.ScrollBar {
+            policy: parent.contentHeight > parent.height ? Controls.ScrollBar.AsNeeded : Controls.ScrollBar.AlwaysOff
+            width: 8
+            padding: 2
+            background: Item {}
+            contentItem: Rectangle {
+              implicitWidth: 3
+              radius: 1.5
+              color: Qt.alpha(Theme.mutedForeground, 0.45)
+            }
+          }
 
           Column {
             id: layout

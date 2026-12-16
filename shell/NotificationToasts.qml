@@ -11,7 +11,7 @@ import "ui" as Ui
 PanelWindow {
   id: root
 
-  readonly property string monitor: Quickshell.env("NOIR_SHELL_MONITOR")
+  readonly property string monitor: Config.barMonitor
   property string focusedOutput: ""
   readonly property var targetScreens: monitor !== ""
     ? Screens.select(Quickshell.screens, monitor)
