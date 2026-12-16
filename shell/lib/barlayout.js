@@ -1,0 +1,348 @@
+.pragma library
+
+var EDGES = ["top", "bottom", "left", "right"];
+var GROUPS = ["leading", "center", "trailing"];
+
+var ITEM_IDS = [
+  "launcher",
+  "workspaces",
+  "media",
+  "clock",
+  "ai",
+  "metrics",
+  "tray",
+  "wallpaper",
+  "brightness",
+  "wifi",
+  "bluetooth",
+  "audio",
+  "weather",
+  "notifications",
+  "updates",
+  "settings",
+  "session"
+];
+
+function cloneGroups(src) {
+  return {
+    leading: src.leading.slice(),
+    center: src.center.slice(),
+    trailing: src.trailing.slice()
+  };
+}
+
+function defaultSingleLayout() {
+  return {
+    leading: ["launcher", "workspaces", "media"],
+    center: ["clock"],
+    trailing: [
+      "ai", "metrics", "tray", "wallpaper",
+      "brightness", "wifi", "bluetooth", "audio",
+      "weather", "notifications", "updates", "settings", "session"
+    ]
+  };
+}
+
+function defaultFourLayout() {
+  return {
+    top: {
+      leading: ["launcher", "workspaces"],
+      center: ["clock"],
+      trailing: ["brightness", "bluetooth", "wifi", "audio", "weather", "notifications"]
+    },
+    bottom: {
+      leading: ["settings", "wallpaper", "metrics"],
+      center: ["ai"],
+      trailing: ["updates", "session"]
+    },
+    left: {
+      leading: ["media"],
+      center: [],
+      trailing: []
+    },
+    right: {
+      leading: ["tray"],
+      center: [],
+      trailing: []
+    }
+  };
+}
+
+function isKnownItem(itemId) {
+  return typeof itemId === "string" && ITEM_IDS.indexOf(itemId) !== -1;
+}
+
+function collectGroupItems(rawGroup, seen) {
+  var result = [];
+  if (!Array.isArray(rawGroup)) {
+    return result;
+  }
+  for (var i = 0; i < rawGroup.length; i++) {
+    var id = rawGroup[i];
+    if (isKnownItem(id) && !seen[id]) {
+      seen[id] = true;
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+function normalizeSingleLayout(raw) {
+  var defaults = defaultSingleLayout();
+  var out = { leading: [], center: [], trailing: [] };
+  var seen = {};
+  var source = raw && typeof raw === "object" ? raw : {};
+
+  for (var g = 0; g < GROUPS.length; g++) {
+    var group = GROUPS[g];
+    out[group] = collectGroupItems(source[group], seen);
+  }
+
+  for (var g2 = 0; g2 < GROUPS.length; g2++) {
+    var defGroup = GROUPS[g2];
+    var defList = defaults[defGroup];
+    for (var i = 0; i < defList.length; i++) {
+      var id = defList[i];
+      if (!seen[id]) {
+        seen[id] = true;
+        out[defGroup].push(id);
+      }
+    }
+  }
+  return out;
+}
+
+function normalizeFourLayout(raw) {
+  var defaults = defaultFourLayout();
+  var out = {};
+  var seen = {};
+  var source = raw && typeof raw === "object" ? raw : {};
+
+  for (var e = 0; e < EDGES.length; e++) {
+    var edge = EDGES[e];
+    var rawEdge = source[edge] && typeof source[edge] === "object" ? source[edge] : {};
+    out[edge] = { leading: [], center: [], trailing: [] };
+    for (var g = 0; g < GROUPS.length; g++) {
+      var group = GROUPS[g];
+      out[edge][group] = collectGroupItems(rawEdge[group], seen);
+    }
+  }
+
+  for (var e2 = 0; e2 < EDGES.length; e2++) {
+    var defEdge = EDGES[e2];
+    for (var g2 = 0; g2 < GROUPS.length; g2++) {
+      var defGroup = GROUPS[g2];
+      var defList = defaults[defEdge][defGroup];
+      for (var i = 0; i < defList.length; i++) {
+        var id = defList[i];
+        if (!seen[id]) {
+          seen[id] = true;
+          out[defEdge][defGroup].push(id);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function moveInGroupContainers(containers, targetContainerKey, itemId, targetGroup, targetIndex) {
+  if (!isKnownItem(itemId) || GROUPS.indexOf(targetGroup) === -1 || !containers[targetContainerKey]) {
+    return containers;
+  }
+
+  var srcContainerKey = null;
+  var srcGroup = null;
+  var srcIndex = -1;
+
+  var keys = Object.keys(containers);
+  for (var k = 0; k < keys.length; k++) {
+    var cKey = keys[k];
+    for (var g = 0; g < GROUPS.length; g++) {
+      var grp = GROUPS[g];
+      var idx = containers[cKey][grp].indexOf(itemId);
+      if (idx !== -1) {
+        srcContainerKey = cKey;
+        srcGroup = grp;
+        srcIndex = idx;
+        containers[cKey][grp].splice(idx, 1);
+        break;
+      }
+    }
+    if (srcIndex !== -1) {
+      break;
+    }
+  }
+
+  var insertAt = Number(targetIndex);
+  if (!isFinite(insertAt)) {
+    insertAt = containers[targetContainerKey][targetGroup].length;
+  }
+  if (srcContainerKey === targetContainerKey && srcGroup === targetGroup && srcIndex !== -1 && srcIndex < insertAt) {
+    insertAt -= 1;
+  }
+  var destList = containers[targetContainerKey][targetGroup];
+  insertAt = Math.max(0, Math.min(destList.length, Math.round(insertAt)));
+  destList.splice(insertAt, 0, itemId);
+  return containers;
+}
+
+function moveItemSingle(layout, itemId, targetGroup, targetIndex) {
+  var norm = normalizeSingleLayout(layout);
+  var wrapped = { single: cloneGroups(norm) };
+  moveInGroupContainers(wrapped, "single", itemId, targetGroup, targetIndex);
+  return wrapped.single;
+}
+
+function moveItemFour(layout, itemId, targetEdge, targetGroup, targetIndex) {
+  var norm = normalizeFourLayout(layout);
+  var cloned = {};
+  for (var e = 0; e < EDGES.length; e++) {
+    cloned[EDGES[e]] = cloneGroups(norm[EDGES[e]]);
+  }
+  if (EDGES.indexOf(targetEdge) === -1) {
+    return cloned;
+  }
+  return moveInGroupContainers(cloned, targetEdge, itemId, targetGroup, targetIndex);
+}
+
+function barOwnsItem(layoutMode, edge, singleEdge, itemId, singleLayout, fourLayout) {
+  if (layoutMode === "four") {
+    var map = fourLayout || defaultFourLayout();
+    var entry = map[edge];
+    if (!entry) {
+      return false;
+    }
+    for (var g = 0; g < GROUPS.length; g++) {
+      if (entry[GROUPS[g]] && entry[GROUPS[g]].indexOf(itemId) !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+  return edge === singleEdge;
+}
+
+function selectGroupOnBar(bar, pointerPos) {
+  var barStart = bar.vertical ? bar.y : bar.x;
+  var barSpan = Math.max(1, bar.vertical ? bar.height : bar.width);
+  var groups = bar.groups || {};
+
+  function groupCenter(name, fallbackRatio) {
+    var g = groups[name];
+    if (g && g.items && g.items.length > 0) {
+      return bar.vertical ? (g.y + g.height / 2) : (g.x + g.width / 2);
+    }
+    return barStart + barSpan * fallbackRatio;
+  }
+
+  var leadingCenter = groupCenter("leading", 0.16);
+  var centerCenter = groupCenter("center", 0.50);
+  var trailingCenter = groupCenter("trailing", 0.84);
+
+  var split1 = (leadingCenter + centerCenter) / 2;
+  var split2 = (centerCenter + trailingCenter) / 2;
+
+  if (pointerPos < split1) {
+    return "leading";
+  }
+  if (pointerPos < split2) {
+    return "center";
+  }
+  return "trailing";
+}
+
+function computeIndicator(bar, groupObj, groupName, insertIndex) {
+  var items = groupObj && groupObj.items ? groupObj.items : [];
+  var thickness = 2;
+  var crossPad = 6;
+  var mainPos;
+
+  if (items.length === 0) {
+    var barStart = bar.vertical ? bar.y : bar.x;
+    var barSpan = bar.vertical ? bar.height : bar.width;
+    if (groupName === "leading") {
+      mainPos = barStart + 14;
+    } else if (groupName === "center") {
+      mainPos = barStart + barSpan / 2;
+    } else {
+      mainPos = barStart + barSpan - 14;
+    }
+  } else if (insertIndex <= 0) {
+    var first = items[0];
+    mainPos = (bar.vertical ? first.y : first.x) - 3;
+  } else if (insertIndex >= items.length) {
+    var last = items[items.length - 1];
+    mainPos = (bar.vertical ? (last.y + last.height) : (last.x + last.width)) + 3;
+  } else {
+    var prev = items[insertIndex - 1];
+    var next = items[insertIndex];
+    var prevEnd = bar.vertical ? (prev.y + prev.height) : (prev.x + prev.width);
+    var nextStart = bar.vertical ? next.y : next.x;
+    mainPos = (prevEnd + nextStart) / 2;
+  }
+
+  if (bar.vertical) {
+    return {
+      x: bar.x + crossPad,
+      y: Math.round(mainPos - thickness / 2),
+      width: Math.max(8, bar.width - crossPad * 2),
+      height: thickness
+    };
+  }
+  return {
+    x: Math.round(mainPos - thickness / 2),
+    y: bar.y + crossPad,
+    width: thickness,
+    height: Math.max(8, bar.height - crossPad * 2)
+  };
+}
+
+function hitTestTarget(params) {
+  var px = Number(params && params.pointerX);
+  var py = Number(params && params.pointerY);
+  var bars = (params && params.bars) || [];
+  var tolerance = Number(params && params.tolerance);
+  if (!isFinite(tolerance)) {
+    tolerance = 24;
+  }
+
+  var bestBar = null;
+  var bestDist = Infinity;
+
+  for (var i = 0; i < bars.length; i++) {
+    var b = bars[i];
+    var dx = px < b.x ? (b.x - px) : (px > b.x + b.width ? (px - (b.x + b.width)) : 0);
+    var dy = py < b.y ? (b.y - py) : (py > b.y + b.height ? (py - (b.y + b.height)) : 0);
+    var dist = Math.max(dx, dy);
+    if (dist <= tolerance && dist < bestDist) {
+      bestDist = dist;
+      bestBar = b;
+    }
+  }
+
+  if (!bestBar) {
+    return null;
+  }
+
+  var pointerPos = bestBar.vertical ? py : px;
+  var groupName = selectGroupOnBar(bestBar, pointerPos);
+  var groupObj = (bestBar.groups && bestBar.groups[groupName]) || { items: [] };
+  var items = groupObj.items || [];
+
+  var insertIndex = items.length;
+  for (var j = 0; j < items.length; j++) {
+    var item = items[j];
+    var mid = bestBar.vertical ? (item.y + item.height / 2) : (item.x + item.width / 2);
+    if (pointerPos < mid) {
+      insertIndex = j;
+      break;
+    }
+  }
+
+  return {
+    edge: bestBar.edge,
+    group: groupName,
+    insertIndex: insertIndex,
+    indicator: computeIndicator(bestBar, groupObj, groupName, insertIndex)
+  };
+}
