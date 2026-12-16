@@ -549,13 +549,13 @@ PanelWindow {
     id: leftGroup
 
     anchors.left: bar.vertical ? undefined : parent.left
-    anchors.leftMargin: 8
+    anchors.leftMargin: bar.fourBar && !bar.vertical ? Math.max(0, Math.round((bar.frameGeom.insets.left - 28) / 2)) : 8
     anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
     anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
     anchors.top: bar.vertical ? parent.top : undefined
     anchors.topMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
-    columns: bar.vertical ? 1 : 3
+    columns: bar.vertical ? 1 : 8
     rowSpacing: 5
     columnSpacing: 5
 
@@ -682,6 +682,22 @@ PanelWindow {
       }
     }
     LayoutItemProxy {
+      target: bar.fourBar && bar.ownsItem("settings") ? settingsItem : null
+      visible: target !== null && settingsItem.visible
+      Layout.preferredWidth: 28
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+    }
+
+    LayoutItemProxy {
+      target: bar.fourBar && bar.ownsItem("wallpaper") ? wallpaperItem : null
+      visible: target !== null
+      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : 28
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+    }
+
+    LayoutItemProxy {
       target: bar.fourBar && bar.ownsItem("metrics") ? metricsItem : null
       visible: target !== null && metricsItem.visible
       Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : metricsItem.implicitWidth
@@ -719,14 +735,6 @@ PanelWindow {
       visible: target !== null && metricsItem.visible
       Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : metricsItem.implicitWidth
       Layout.preferredHeight: bar.vertical ? 28 : metricsItem.implicitHeight
-      Layout.alignment: Qt.AlignCenter
-    }
-
-    LayoutItemProxy {
-      target: bar.fourBar && bar.ownsItem("wallpaper") ? wallpaperItem : null
-      visible: target !== null
-      Layout.preferredWidth: bar.vertical ? bar.iconButtonWidth : 28
-      Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
     }
   }
@@ -962,7 +970,7 @@ PanelWindow {
     readonly property int itemWidth: bar.vertical ? bar.iconButtonWidth : 28
 
     anchors.right: bar.vertical ? undefined : parent.right
-    anchors.rightMargin: 12
+    anchors.rightMargin: bar.fourBar && !bar.vertical ? Math.max(0, Math.round((bar.frameGeom.insets.right - rightGroup.itemWidth) / 2)) : 12
     anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
     anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
     anchors.bottom: bar.vertical ? parent.bottom : undefined
@@ -1238,18 +1246,12 @@ PanelWindow {
       Layout.preferredWidth: Math.max(rightGroup.itemWidth, implicitWidth)
     }
 
-    BarItem {
-      id: settingsItem
-
-      visible: bar.ownsItem("settings")
+    LayoutItemProxy {
+      target: !bar.fourBar && bar.ownsItem("settings") ? settingsItem : null
+      visible: target !== null && settingsItem.visible
       Layout.preferredWidth: rightGroup.itemWidth
       Layout.preferredHeight: 28
       Layout.alignment: Qt.AlignCenter
-      iconName: "settings"
-      active: settingsPanel.open
-      accessibleName: qsTr("Settings")
-      Accessible.description: qsTr("Open the settings")
-      onClicked: bar.openPanel("settings", null)
     }
 
     BarItem {
@@ -1271,6 +1273,19 @@ PanelWindow {
         sessionMenu.open = !sessionMenu.open;
       }
     }
+  }
+
+  BarItem {
+    id: settingsItem
+
+    visible: bar.ownsItem("settings")
+    width: 28
+    height: 28
+    iconName: "settings"
+    active: settingsPanel.open
+    accessibleName: qsTr("Settings")
+    Accessible.description: qsTr("Open the settings")
+    onClicked: bar.openPanel("settings", null)
   }
 
   AiUsagePanel {

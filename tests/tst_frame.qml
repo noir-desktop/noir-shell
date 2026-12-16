@@ -228,8 +228,11 @@ TestCase {
       }
       compare(owners, 1);
     }
-    compare(FrameLogic.barOwnsItem("four", "left", "bottom", "settings"), true);
-    compare(FrameLogic.barOwnsItem("four", "right", "bottom", "wifi"), true);
+    compare(FrameLogic.barOwnsItem("four", "bottom", "bottom", "settings"), true);
+    compare(FrameLogic.barOwnsItem("four", "bottom", "bottom", "wallpaper"), true);
+    compare(FrameLogic.barOwnsItem("four", "top", "bottom", "workspaces"), true);
+    compare(FrameLogic.barOwnsItem("four", "left", "bottom", "media"), true);
+    compare(FrameLogic.barOwnsItem("four", "top", "bottom", "wifi"), true);
     compare(FrameLogic.barOwnsItem("four", "top", "bottom", "clock"), true);
     compare(FrameLogic.barOwnsItem("four", "bottom", "bottom", "session"), true);
     compare(FrameLogic.barOwnsItem("single", "bottom", "bottom", "wifi"), true);
