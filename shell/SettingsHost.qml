@@ -3,7 +3,7 @@ import QtQuick.Controls as Controls
 import "lib/settings.js" as SettingsLogic
 import "ui" as Ui
 
-// Settings tab host: a 196 px navigation card on the left and the page area
+// Settings panel host: a 196 px navigation card on the left and the page area
 // on the right. Selects the first top page on open, or the page asked for
 // with SettingsPages.select. The page fades in over the popover speed.
 Item {
@@ -78,7 +78,15 @@ Item {
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Settings pages")
 
-    implicitHeight: Math.max(topColumn.implicitHeight + bottomColumn.implicitHeight + 16, 360)
+    implicitHeight: Math.max(topColumn.implicitHeight + bottomColumn.implicitHeight + 16 + 48, 360)
+
+    ProfileCard {
+      compact: true
+      x: 8
+      y: 8
+      width: navCard.width - 16
+      height: 40
+    }
 
     Column {
       id: topColumn
@@ -86,7 +94,7 @@ Item {
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      anchors.topMargin: 8
+      anchors.topMargin: 56
       anchors.leftMargin: 8
       anchors.rightMargin: 8
       spacing: 2

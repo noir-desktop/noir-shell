@@ -70,7 +70,7 @@ The Update button opens the user's terminal with the AUR helper and `-Syu`; the 
 
 ### Settings
 
-The Settings tab of the Overview popover shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Middle-click the bar to open the tab.
+The Settings panel shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Click the gear item or middle-click the bar to open the panel.
 
 ### Screenshots
 

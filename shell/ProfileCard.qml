@@ -10,7 +10,9 @@ import "lib/profile.js" as ProfileLogic
 Rectangle {
   id: root
 
-  height: 98
+  property bool compact: false
+
+  height: compact ? 40 : 98
   radius: 12
   color: Theme.elevated
   border.width: 1
@@ -62,10 +64,10 @@ Rectangle {
     id: avatar
 
     anchors.left: parent.left
-    anchors.leftMargin: 16
+    anchors.leftMargin: compact ? 8 : 16
     anchors.verticalCenter: parent.verticalCenter
-    width: 56
-    height: 56
+    width: compact ? 28 : 56
+    height: compact ? 28 : 56
 
     Canvas {
       id: avatarCanvas
@@ -99,7 +101,7 @@ Rectangle {
 
     Rectangle {
       anchors.fill: parent
-      radius: 28
+      radius: compact ? 14 : 28
       color: Theme.border
       visible: !avatarCanvas.faceReady
 
@@ -107,7 +109,7 @@ Rectangle {
         anchors.centerIn: parent
         color: Theme.foreground
         font.family: "Inter"
-        font.pixelSize: 20
+        font.pixelSize: compact ? 12 : 20
         font.weight: Font.DemiBold
         text: ProfileLogic.initial(root.userNameText)
       }
@@ -115,7 +117,7 @@ Rectangle {
 
     Rectangle {
       anchors.fill: parent
-      radius: 28
+      radius: compact ? 14 : 28
       color: "transparent"
       border.width: 1
       border.color: Theme.border
@@ -146,6 +148,7 @@ Rectangle {
     }
 
     Text {
+      visible: !compact
       width: parent.width
       color: Theme.mutedForeground
       font.family: "Inter"
@@ -155,7 +158,7 @@ Rectangle {
     }
 
     Text {
-      visible: root.uptimeText !== ""
+      visible: !compact && root.uptimeText !== ""
       width: parent.width
       color: Theme.mutedForeground
       font.family: "Inter"

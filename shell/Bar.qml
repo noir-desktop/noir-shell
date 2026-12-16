@@ -30,7 +30,7 @@ PanelWindow {
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
-  readonly property bool anyPanelOpen: overview.open || clockPanel.open || mediaPanel.open || weatherPanel.open || audioPanel.open || aiPanel.open
+  readonly property bool anyPanelOpen: overview.open || clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
     || updatesPanel.open || sessionMenu.open || systemPanel.open
     || notificationPanel.open
@@ -56,6 +56,7 @@ PanelWindow {
     clockPanel.closeNow();
     mediaPanel.closeNow();
     weatherPanel.closeNow();
+    settingsPanel.closeNow();
     overview.closeNow();
   }
 
@@ -71,7 +72,7 @@ PanelWindow {
     updatesPanel.closeNow();
     trayMenuLoader.item?.closeNow();
     notificationPanel.closeNow();
-    const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (overview.open ? "overview" : "")));
+    const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (settingsPanel.open ? "settings" : (overview.open ? "overview" : ""))));
     const next = PanelsLogic.nextPanel(current, id);
     if (next === "") {
       closeContentPanels();
@@ -93,6 +94,10 @@ PanelWindow {
       closeContentPanels();
       weatherPanel.trigger = anchor ? anchor : weatherItem;
       weatherPanel.open = true;
+    } else if (next === "settings") {
+      closeContentPanels();
+      settingsPanel.trigger = anchor ? anchor : settingsItem;
+      settingsPanel.open = true;
     } else {
       console.warn("noir-shell: panel " + id + " unknown");
     }
@@ -294,6 +299,9 @@ PanelWindow {
       item: clockItem
     }
     Region {
+      item: settingsItem
+    }
+    Region {
       item: notificationItem
     }
     Region {
@@ -354,10 +362,20 @@ PanelWindow {
   property string sessionFailedAction: ""
   property string overviewSource: ""
 
+  function openSettings(pageId: string): void {
+    if (pageId !== "") {
+      SettingsPages.select(pageId);
+    }
+    if (!settingsPanel.open) {
+      openPanel("settings", null);
+    }
+  }
+
   function openOverviewTab(tabId: string, source: string): void {
     clockPanel.closeNow();
     mediaPanel.closeNow();
     weatherPanel.closeNow();
+    settingsPanel.closeNow();
     audioPanel.closeNow();
     aiPanel.closeNow();
     bluetoothPanel.closeNow();
@@ -1110,6 +1128,19 @@ PanelWindow {
     }
 
     BarItem {
+      id: settingsItem
+
+      Layout.preferredWidth: rightGroup.itemWidth
+      Layout.preferredHeight: 28
+      Layout.alignment: Qt.AlignCenter
+      iconName: "settings"
+      active: settingsPanel.open
+      accessibleName: qsTr("Settings")
+      Accessible.description: qsTr("Open the settings")
+      onClicked: bar.openPanel("settings", null)
+    }
+
+    BarItem {
       id: sessionItem
 
       Layout.preferredWidth: rightGroup.itemWidth
@@ -1178,7 +1209,7 @@ PanelWindow {
       barEdge: bar.edge
       trigger: trayRowLoader.item.chevron
       menu: trayMenuLoader.item
-      onOpenSettings: bar.openOverviewTab("settings", "bar")
+      onOpenSettings: bar.openSettings("")
     }
   }
 
@@ -1262,6 +1293,12 @@ PanelWindow {
     trigger: weatherItem
   }
 
+  SettingsPanel {
+    id: settingsPanel
+    barEdge: bar.edge
+    trigger: settingsItem
+  }
+
   SessionMenu {
     id: sessionMenu
     barEdge: bar.edge
@@ -1315,7 +1352,7 @@ PanelWindow {
       if (panelId === "clock") {
         bar.openPanel("clock", panelClickAnchor);
       } else if (panelId === "settings") {
-        bar.openOverviewTab("settings", "bar");
+        bar.openPanel("settings", panelClickAnchor);
       }
     }
   }
