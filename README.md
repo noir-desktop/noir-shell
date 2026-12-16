@@ -6,7 +6,7 @@ noir-shell is a small Wayland desktop shell for Umbriel, built with Quickshell.
 
 Umbriel users need to check network, audio and system state without leaving their workspace. The maintainer wanted a smaller set of controls after the Noctalia interface changed.
 
-> Early development. The bar includes Overview, System, Wi-Fi, Bluetooth, Audio, session controls and AI usage.
+> Early development. The bar includes the Clock, Media, Weather and Settings panels, System, Wi-Fi, Bluetooth, Audio, session controls and AI usage.
 
 ## Install
 
@@ -26,7 +26,9 @@ cd noir-shell
 qs -p shell
 ```
 
-A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Overview popover. On bars at least 1000 px wide the launcher is followed by the media item with the current track; click it to open the Media tab. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
+A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Clock panel, click the media item to open the Media panel, click the weather item to open the Weather panel, click the gear item to open the Settings panel, right-click the bar for the Clock panel and middle-click it for the Settings panel. On bars at least 1000 px wide the launcher is followed by the media item with the current track. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
+
+The About page in the Settings panel shows the Noir Shell version, the Quickshell version, the compositor and the config file path, with two actions: Open config folder reveals the configuration folder in the file manager, and Copy diagnostics copies an eight-line summary (versions, compositor, session, config state, theme, bar height and motion reduction) to the clipboard.
 
 ### Wi-Fi
 
@@ -274,7 +276,7 @@ For disk use it runs `df -B1 --output=used,size /`. For top processes it runs `p
 
 The launcher and the Audio and Bluetooth settings buttons run their configured commands through `setsid`, with fixed arguments and no shell. Each session menu row runs its configured `session.commands.*` command only on activation.
 
-The AI usage service calls `api.anthropic.com` over HTTPS when Claude's poll interval and any cooldown have elapsed. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`.
+The AI usage service calls `api.anthropic.com` over HTTPS when Claude's poll interval and any cooldown have elapsed. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`. The About page also runs `xdg-open` on the configuration folder and `wl-copy` for the diagnostics, both with fixed arguments and no shell, only when the chips are activated. The diagnostics text holds eight lines: the Noir Shell and Quickshell versions, the compositor, the session type, the config file path with its state, the theme, the bar height and the motion reduction flag.
 
 The shell stores usage readings and retry timestamps in its Quickshell cache directory under `$XDG_CACHE_HOME` (default `~/.cache`). The cache contains no credentials or raw responses. It uses `flock` to coordinate polling between instances.
 

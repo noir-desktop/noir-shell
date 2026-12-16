@@ -70,6 +70,31 @@ ShellRoot {
       quickshellVersion: AboutInfo.quickshellVersion
       compositorText: ProfileLogic.compositorName(Quickshell.env("XDG_CURRENT_DESKTOP"))
       configText: About.displayPath(Config.configDir + "/config.json", Quickshell.env("HOME"))
+      chipSource: Component {
+        Row {
+          spacing: 8
+
+          AboutChip {
+            text: qsTr("Open config folder")
+            iconName: "folder"
+            baseDescription: qsTr("Open config folder")
+            command: ["setsid", "-f", "xdg-open", Config.configDir]
+            runVerb: "xdg-open"
+            failureDescription: qsTr("The folder could not be opened")
+          }
+
+          AboutChip {
+            text: qsTr("Copy diagnostics")
+            iconName: "copy"
+            successIcon: "check"
+            successLabel: qsTr("Copied")
+            baseDescription: qsTr("Copy diagnostics to the clipboard")
+            buildCommand: () => ["setsid", "wl-copy", "-n", AboutInfo.diagnostics()]
+            runVerb: "wl-copy"
+            failureDescription: qsTr("The diagnostics could not be copied")
+          }
+        }
+      }
 
       Component.onCompleted: AboutInfo.start()
     }

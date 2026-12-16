@@ -14,6 +14,8 @@ Item {
   property string compositorText: ""
   property string configText: ""
 
+  property Component chipSource: null
+
   implicitWidth: 488
   implicitHeight: card1.height + 12 + card2.height
 
@@ -153,6 +155,14 @@ Item {
     height: 12 + 28 + 12
     radius: 12
     color: Ui.Theme.elevated
+
+    Loader {
+      anchors.left: parent.left
+      anchors.leftMargin: 16
+      anchors.verticalCenter: parent.verticalCenter
+      active: root.chipSource !== null
+      sourceComponent: root.chipSource
+    }
 
     SequentialAnimation {
       id: card2Enter
