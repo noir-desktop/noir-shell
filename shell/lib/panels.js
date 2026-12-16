@@ -10,10 +10,7 @@ function isKnownPanel(id) {
 }
 
 function clickPanelId(button) {
-  if (button === 2) {
-    return "clock";
-  }
-  if (button === 4) {
+  if (button === 2 || button === 4) {
     return "settings";
   }
   return "";

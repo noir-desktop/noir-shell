@@ -17,7 +17,7 @@ TestCase {
   }
 
   function test_click_panel_id() {
-    compare(PanelsLogic.clickPanelId(2), "clock");
+    compare(PanelsLogic.clickPanelId(2), "settings");
     compare(PanelsLogic.clickPanelId(4), "settings");
     compare(PanelsLogic.clickPanelId(1), "");
     compare(PanelsLogic.clickPanelId(0), "");
