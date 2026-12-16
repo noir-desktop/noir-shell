@@ -1471,9 +1471,7 @@ PanelWindow {
       panelClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - panelClickAnchor.width, mx - panelClickAnchor.width / 2));
       panelClickAnchor.y = bar.vertical ? Math.max(0, Math.min(bar.height - panelClickAnchor.height, my - panelClickAnchor.height / 2)) : 0;
       const panelId = PanelsLogic.clickPanelId(button);
-      if (panelId === "settings" && bar.fourBar && !bar.ownsItem("settings")) {
-        bar.openSettings("", null);
-      } else if (panelId !== "") {
+      if (panelId !== "") {
         bar.openPanel(panelId, panelClickAnchor);
       }
     }
