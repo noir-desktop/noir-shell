@@ -580,6 +580,7 @@ TestCase {
   }
 
   function test_bar_weather() {
+    compare(ConfigModule.parseConfig("").weather, true);
     compare(ConfigModule.parseConfig("{}").weather, true);
     compare(ConfigModule.parseConfig('{"bar":{"weather":false}}').weather, false);
     const bad = ConfigModule.parseConfig('{"bar":{"weather":"x"}}');

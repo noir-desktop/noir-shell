@@ -246,6 +246,7 @@ function defaultSettings(valid, themeValid) {
     blur: DEFAULT_BLUR,
     metrics: true,
     media: true,
+    weather: true,
     workspaces: true,
     launcherCommand: DEFAULT_LAUNCHER_COMMAND.slice(),
     audioSettingsCommand: DEFAULT_AUDIO_SETTINGS_COMMAND.slice(),
