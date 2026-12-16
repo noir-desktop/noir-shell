@@ -81,6 +81,20 @@ TestCase {
     verify(text.indexOf("/home/ana") === -1);
   }
 
+  function test_about_page_component() {
+    const component = Qt.createComponent("../shell/AboutPage.qml");
+    compare(component.status, Component.Ready);
+    const page = component.createObject(null, {
+      shellVersion: "0.1.0",
+      quickshellVersion: "0.3.2",
+      compositorText: "Umbriel",
+      configText: "~/.config/noir-shell/config.json"
+    });
+    verify(page !== null);
+    page.playEntrance();
+    page.destroy();
+  }
+
   function test_diagnostics_text_missing_values() {
     const info = sampleInfo();
     info.quickshellVersion = undefined;

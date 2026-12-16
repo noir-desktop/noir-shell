@@ -1,5 +1,7 @@
 import QtQuick
 import Quickshell
+import "lib/about.js" as About
+import "lib/profile.js" as ProfileLogic
 import "lib/screens.js" as Screens
 
 ShellRoot {
@@ -60,6 +62,19 @@ ShellRoot {
     }
   }
 
+  Component {
+    id: aboutPageComponent
+
+    AboutPage {
+      shellVersion: About.SHELL_VERSION
+      quickshellVersion: AboutInfo.quickshellVersion
+      compositorText: ProfileLogic.compositorName(Quickshell.env("XDG_CURRENT_DESKTOP"))
+      configText: About.displayPath(Config.configDir + "/config.json", Quickshell.env("HOME"))
+
+      Component.onCompleted: AboutInfo.start()
+    }
+  }
+
   // Component.onCompleted is unavailable on ShellRoot itself in
   // Quickshell 0.3.2, so a child object performs the startup log.
   QtObject {
@@ -86,6 +101,7 @@ ShellRoot {
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
       SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top");
       SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top");
+      SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
     }
   }
 }
