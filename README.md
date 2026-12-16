@@ -157,10 +157,11 @@ The bar draws its strip with the background color at 50% opacity, and Umbriel bl
 
 ```toml
 [[layer_rule]]
-match.namespace = "^noir-shell-bar$"
+match.namespace = "^noir-shell-(bar|frame-band|frame-corners)$"
 blur = true
-blur_ignore_alpha = 0.3
+blur_ignore_alpha = 0.05
 blur_popups = true
+blur_optimized = false
 
 [[layer_rule]]
 match.namespace = "^noir-shell-notifications$"
