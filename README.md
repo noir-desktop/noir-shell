@@ -26,7 +26,7 @@ cd noir-shell
 qs -p shell
 ```
 
-A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Clock panel, click the media item to open the Media panel, click the weather item to open the Weather panel, click the gear item to open the Settings panel, right-click the bar for the Clock panel and middle-click it for the Settings panel. On bars at least 1000 px wide the launcher is followed by the media item with the current track. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
+A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Clock panel, click the media item to open the Media panel, click the weather item to open the Weather panel, click the gear item to open the Settings panel, and right-click or middle-click the bar for the Settings panel. On bars at least 1000 px wide the launcher is followed by the media item with the current track. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
 
 The About page in the Settings panel shows the Noir Shell version, the Quickshell version, the compositor and the config file path, with two actions: Open config folder reveals the configuration folder in the file manager, and Copy diagnostics copies an eight-line summary (versions, compositor, session, config state, theme, bar height and motion reduction) to the clipboard.
 
@@ -74,7 +74,7 @@ The Update button opens the user's terminal with the AUR helper and `-Syu`; the 
 
 ### Settings
 
-The Settings panel shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Click the gear item or middle-click the bar to open the panel.
+The Settings panel shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Click the gear item, right-click or middle-click the bar to open the panel.
 
 ### Screenshots
 
@@ -87,6 +87,8 @@ qs -c noir-shell ipc call screenshot window
 ```
 
 The editor offers Rectangle, Arrow and Text tools in four colors, plus Undo (`Ctrl+Z`), Save (`Ctrl+S`, always writes to disk), Copy (`Enter` or `Ctrl+C`) and Cancel (`Esc`). Captures save to `screenshot.directory` and copy to the clipboard by default (`screenshot.save_to_disk: true`); the Screenshot page in Settings lets you pick the directory, switch the file format (`png`, `jpg`, `webp`), or enable clipboard-only mode.
+
+To measure transition frame times, set `NOIR_SHELL_FRAME_LOG=1` when starting the shell; see [docs/motion.md](docs/motion.md) for the probe format, presets and motion tuning keys.
 
 ### Configuration
 
@@ -138,6 +140,10 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
 | `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
+| `motion.reduce` | `false` | Boolean: every transition is instant |
+| `motion.speed` | `1` | Number from 0 to 3 (`0` is instant) |
+| `motion.surfaces.<name>` | `1` | Number from 0 to 3 per surface (`bar`, `panel`, `popover`, `notification`, `osd`) |
+| `motion.animators` | `true` | Boolean: panel motion on the render thread |
 
 Two themes ship today: `noir` (dark) and `noir-light`. Settings rewrites `config.json` with two-space indent and keeps key order.
 
@@ -262,7 +268,7 @@ qmltestrunner -input tests/tst_config.qml
 
 Run any `tests/tst_*.qml` the same way. `qmltestrunner` comes with Qt 6 declarative tools. The theme file tests read files from disk, so run them with `QML_XHR_ALLOW_FILE_READ=1`.
 
-Motion numbers, the palette, the Lucide icon set and the shared QML core come from the [`noir-ui`](https://github.com/noir-desktop/noir-ui) submodule at `vendor/noir-ui` (pinned at `v0.6.0`, read through the `shell/ui` symlink). To bump it, check out the new tag inside `vendor/noir-ui` and commit the changed gitlink. A clone without `--recurse-submodules` leaves a dangling symlink and the shell fails at startup; run `git submodule update --init` in that case.
+Motion numbers, the palette, the Lucide icon set and the shared QML core come from the [`noir-ui`](https://github.com/noir-desktop/noir-ui) submodule at `vendor/noir-ui` (pinned at `v0.7.0`, read through the `shell/ui` symlink). To bump it, check out the new tag inside `vendor/noir-ui` and commit the changed gitlink. A clone without `--recurse-submodules` leaves a dangling symlink and the shell fails at startup; run `git submodule update --init` in that case.
 
 ## Roadmap
 
