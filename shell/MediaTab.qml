@@ -14,7 +14,6 @@ RowLayout {
   readonly property bool known: Media.available && MediaLogic.lengthKnown(Media.length)
 
   Component.onCompleted: {
-    console.log("noir-shell: media tab open");
     if (Motion.speed("popover") !== 0) {
       enterAnim.restart();
     }

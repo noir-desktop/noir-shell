@@ -29,7 +29,7 @@ PanelWindow {
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property int iconButtonWidth: vertical ? Math.min(Config.barHeight, 32) : 32
-  readonly property bool anyPanelOpen: overview.open || clockPanel.open || audioPanel.open || aiPanel.open
+  readonly property bool anyPanelOpen: overview.open || clockPanel.open || mediaPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
     || updatesPanel.open || sessionMenu.open || systemPanel.open
     || notificationPanel.open
@@ -53,6 +53,7 @@ PanelWindow {
 
   function closeContentPanels(): void {
     clockPanel.closeNow();
+    mediaPanel.closeNow();
     overview.closeNow();
   }
 
@@ -68,7 +69,7 @@ PanelWindow {
     updatesPanel.closeNow();
     trayMenuLoader.item?.closeNow();
     notificationPanel.closeNow();
-    const current = clockPanel.open ? "clock" : (overview.open ? "overview" : "");
+    const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (overview.open ? "overview" : ""));
     const next = PanelsLogic.nextPanel(current, id);
     if (next === "") {
       closeContentPanels();
@@ -82,6 +83,10 @@ PanelWindow {
       closeContentPanels();
       clockPanel.trigger = anchor ? anchor : clockItem;
       clockPanel.open = true;
+    } else if (next === "media") {
+      closeContentPanels();
+      mediaPanel.trigger = anchor ? anchor : mediaItem;
+      mediaPanel.open = true;
     } else {
       console.warn("noir-shell: panel " + id + " unknown");
     }
@@ -342,6 +347,7 @@ PanelWindow {
 
   function openOverviewTab(tabId: string, source: string): void {
     clockPanel.closeNow();
+    mediaPanel.closeNow();
     audioPanel.closeNow();
     aiPanel.closeNow();
     bluetoothPanel.closeNow();
@@ -507,7 +513,7 @@ PanelWindow {
       iconName: "music"
       font.weight: Font.Medium
       font.pixelSize: 14
-      active: overview.open && bar.overviewSource === "media"
+      active: mediaPanel.open
       opacity: Media.state === "playing" ? 1 : 0.6
       contentItem: Row {
         anchors.centerIn: parent
@@ -563,7 +569,7 @@ PanelWindow {
         }
       }
 
-      onClicked: bar.openOverviewTab("media", "media")
+      onClicked: bar.openPanel("media", null)
 
       MouseArea {
         anchors.fill: parent
@@ -1212,6 +1218,12 @@ PanelWindow {
     barEdge: bar.edge
     trigger: clockItem
     today: clock.date
+  }
+
+  MediaPanel {
+    id: mediaPanel
+    barEdge: bar.edge
+    trigger: mediaItem
   }
 
   SessionMenu {
