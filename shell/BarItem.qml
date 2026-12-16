@@ -30,6 +30,12 @@ Controls.AbstractButton {
   Accessible.description: ""
   Accessible.role: Accessible.Button
 
+  onHoveredChanged: {
+    if (hovered) {
+      FrameProbe.begin("bar-hover");
+    }
+  }
+
   HoverHandler {
     cursorShape: Qt.PointingHandCursor
   }

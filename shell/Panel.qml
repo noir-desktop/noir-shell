@@ -49,6 +49,10 @@ QtObject {
   }
 
   function animateShow(): void {
+    FrameProbe.reportGraphics(contentBox.GraphicsInfo.api);
+    if (panelId !== "") {
+      FrameProbe.begin("panel:" + panelId + ":open");
+    }
     entryRise.stop();
     exitRise.stop();
     riseAnim.stop();
@@ -76,6 +80,9 @@ QtObject {
   }
 
   function animateHide(): void {
+    if (panelId !== "") {
+      FrameProbe.begin("panel:" + panelId + ":close");
+    }
     entryRise.stop();
     exitRise.stop();
     riseAnim.stop();
