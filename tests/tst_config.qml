@@ -891,4 +891,27 @@ TestCase {
     compare(bad.barItemsSingle.leading[0], "launcher");
     compare(bad.barItemsFour.left.leading[0], "media");
   }
+
+  function test_set_config_values_batch_bar_items() {
+    const res = ConfigModule.setConfigValues('{"theme":"noir"}', [
+      { path: ["bar", "items", "single", "leading"], value: ["clock", "launcher"] },
+      { path: ["bar", "items", "single", "center"], value: [] },
+      { path: ["bar", "items", "single", "trailing"], value: ["settings", "session"] }
+    ]);
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.theme, "noir");
+    compare(parsed.barItemsSingle.leading[0], "clock");
+    compare(parsed.barItemsSingle.leading[1], "launcher");
+    compare(parsed.barItemsSingle.center.length, 0);
+    compare(parsed.barItemsSingle.trailing[0], "settings");
+    compare(parsed.barItemsSingle.trailing[1], "session");
+
+    const bad = ConfigModule.setConfigValues('{"theme":"noir"}', [
+      { path: ["bar", "items", "single", "leading"], value: {} }
+    ]);
+    verify(!bad.ok);
+    compare(bad.text, '{"theme":"noir"}');
+  }
 }

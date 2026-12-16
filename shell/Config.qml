@@ -97,6 +97,16 @@ Singleton {
     source.setText(result.text);
   }
 
+  function setKeys(entries: var): void {
+    const result = ConfigLogic.setConfigValues(source.text(), entries);
+    if (!result.ok) {
+      console.warn("noir-shell: config save failed");
+      root.saveFailed();
+      return;
+    }
+    source.setText(result.text);
+  }
+
   function loadConfig(): var {
     const text = source.text();
     const result = ConfigLogic.parseConfig(text);

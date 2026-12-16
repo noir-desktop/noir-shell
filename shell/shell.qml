@@ -94,7 +94,15 @@ ShellRoot {
               dragTarget.group,
               dragTarget.insertIndex
             );
-            Config.setKey(["bar", "items", "four"], nextFour);
+            const entries = [];
+            for (let e = 0; e < BarLayout.EDGES.length; e++) {
+              const edge = BarLayout.EDGES[e];
+              for (let g = 0; g < BarLayout.GROUPS.length; g++) {
+                const grp = BarLayout.GROUPS[g];
+                entries.push({ path: ["bar", "items", "four", edge, grp], value: nextFour[edge][grp] });
+              }
+            }
+            Config.setKeys(entries);
           } else {
             const nextSingle = BarLayout.moveItemSingle(
               Config.barItemsSingle,
@@ -102,7 +110,12 @@ ShellRoot {
               dragTarget.group,
               dragTarget.insertIndex
             );
-            Config.setKey(["bar", "items", "single"], nextSingle);
+            const entries = [];
+            for (let g = 0; g < BarLayout.GROUPS.length; g++) {
+              const grp = BarLayout.GROUPS[g];
+              entries.push({ path: ["bar", "items", "single", grp], value: nextSingle[grp] });
+            }
+            Config.setKeys(entries);
           }
         }
         dragActive = false;

@@ -553,3 +553,24 @@ function setConfigValue(text, path, value) {
   node[path[path.length - 1]] = value;
   return { ok: true, text: JSON.stringify(root, null, 2) + "\n" };
 }
+
+// Applies multiple { path, value } updates atomically to config JSON text.
+function setConfigValues(text, entries) {
+  var input = typeof text === "string" ? text : "";
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return { ok: false, text: input };
+  }
+  var current = input;
+  for (var i = 0; i < entries.length; i++) {
+    var entry = entries[i];
+    if (!entry || typeof entry !== "object") {
+      return { ok: false, text: input };
+    }
+    var res = setConfigValue(current, entry.path, entry.value);
+    if (!res.ok) {
+      return { ok: false, text: input };
+    }
+    current = res.text;
+  }
+  return { ok: true, text: current };
+}
