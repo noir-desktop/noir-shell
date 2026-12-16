@@ -137,4 +137,49 @@ TestCase {
     });
     compare(hit3, null);
   }
+
+  function test_item_labels_and_step_in_group() {
+    compare(BarLayout.itemLabel("launcher"), "Launcher");
+    compare(BarLayout.itemLabel("ai"), "AI usage");
+    compare(BarLayout.itemLabel("wifi"), "Wi-Fi");
+
+    var single = BarLayout.defaultSingleLayout();
+    var movedDown = BarLayout.stepItemSingle(single, "launcher", 1);
+    compare(movedDown.leading[0], "workspaces");
+    compare(movedDown.leading[1], "launcher");
+
+    var movedUp = BarLayout.stepItemSingle(movedDown, "launcher", -1);
+    compare(movedUp.leading[0], "launcher");
+
+    // Moving past start/end stays unchanged
+    var atStart = BarLayout.stepItemSingle(single, "launcher", -1);
+    compare(atStart.leading[0], "launcher");
+
+    var four = BarLayout.defaultFourLayout();
+    var movedFour = BarLayout.stepItemFour(four, "top", "workspaces", -1);
+    compare(movedFour.top.leading[0], "workspaces");
+    compare(movedFour.top.leading[1], "launcher");
+
+    var singleEntries = BarLayout.configEntriesForSingle(single);
+    compare(singleEntries.length, 3);
+    compare(singleEntries[0].path[2], "single");
+    compare(singleEntries[0].path[3], "leading");
+
+    var fourEntries = BarLayout.configEntriesForFour(four);
+    compare(fourEntries.length, 12);
+    compare(fourEntries[0].path[2], "four");
+  }
+
+  function test_hidden_items_toggle_and_normalize() {
+    compare(BarLayout.normalizeHiddenItems(undefined).length, 0);
+    compare(BarLayout.normalizeHiddenItems(["weather", "weather", "unknown"]).length, 1);
+    compare(BarLayout.normalizeHiddenItems(["weather", "weather", "unknown"])[0], "weather");
+
+    var added = BarLayout.toggleHiddenItem([], "media");
+    compare(added.length, 1);
+    compare(added[0], "media");
+
+    var removed = BarLayout.toggleHiddenItem(added, "media");
+    compare(removed.length, 0);
+  }
 }

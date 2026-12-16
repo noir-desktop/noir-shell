@@ -16,8 +16,10 @@ Singleton {
   readonly property int barHeight: settings.height
   readonly property bool barHeightExplicit: settings.heightExplicit
   readonly property string barLayout: settings.barLayout
+  readonly property string barMonitor: settings.barMonitor
   readonly property var barItemsSingle: settings.barItemsSingle
   readonly property var barItemsFour: settings.barItemsFour
+  readonly property var barHiddenItems: settings.barHiddenItems
   readonly property string frameStyle: settings.frameStyle
   readonly property int frameRadius: settings.frameRadius
   readonly property int frameBorder: settings.frameBorder
@@ -25,6 +27,7 @@ Singleton {
   readonly property string theme: settings.theme
   readonly property var motion: settings.motion
   readonly property bool barBlur: settings.blur
+  readonly property real barOpacity: settings.barOpacity
   readonly property bool barMetrics: settings.metrics
   readonly property list<string> launcherCommand: settings.launcherCommand
   readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand

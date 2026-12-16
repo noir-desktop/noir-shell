@@ -264,13 +264,33 @@ function isWallpaperInterval(value) {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 1440;
 }
 
+function isBarMonitor(value) {
+  if (typeof value !== "string" || value.length > 64) {
+    return false;
+  }
+  for (var i = 0; i < value.length; i++) {
+    var code = value.charCodeAt(i);
+    if (code < 32 || code === 127) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isBarOpacity(value) {
+  return typeof value === "number" && isFinite(value) && value >= 0.1 && value <= 1;
+}
+
 function defaultSettings(valid, themeValid) {
   return {
     height: DEFAULT_HEIGHT,
     heightExplicit: false,
     barLayout: DEFAULT_BAR_LAYOUT,
+    barMonitor: "",
+    barOpacity: 1,
     barItemsSingle: BarLayout.defaultSingleLayout(),
     barItemsFour: BarLayout.defaultFourLayout(),
+    barHiddenItems: [],
     frameStyle: DEFAULT_FRAME_STYLE,
     frameRadius: DEFAULT_FRAME_RADIUS,
     frameBorder: DEFAULT_FRAME_BORDER,
@@ -338,6 +358,7 @@ function parseConfig(text) {
   const height = validated(heightRaw, DEFAULT_HEIGHT, isBarHeight);
   const heightExplicit = heightRaw !== undefined && height.valid;
   const barLayout = validated(barValid ? parsed.bar?.layout : undefined, DEFAULT_BAR_LAYOUT, isBarLayout);
+  const barMonitor = validated(barValid ? parsed.bar?.monitor : undefined, "", isBarMonitor);
   const barItemsRaw = barValid ? parsed.bar?.items : undefined;
   const barItemsValid = barItemsRaw === undefined || isPlainObject(barItemsRaw);
   const barItemsSingleRaw = barItemsValid && barItemsRaw ? barItemsRaw.single : undefined;
@@ -346,6 +367,17 @@ function parseConfig(text) {
   const barItemsFourValid = barItemsFourRaw === undefined || isPlainObject(barItemsFourRaw);
   const barItemsSingle = barItemsSingleValid ? BarLayout.normalizeSingleLayout(barItemsSingleRaw) : BarLayout.defaultSingleLayout();
   const barItemsFour = barItemsFourValid ? BarLayout.normalizeFourLayout(barItemsFourRaw) : BarLayout.defaultFourLayout();
+  const barHiddenRaw = barValid ? parsed.bar?.hidden_items : undefined;
+  let barHiddenValid = barHiddenRaw === undefined || Array.isArray(barHiddenRaw);
+  if (barHiddenValid && Array.isArray(barHiddenRaw)) {
+    for (let i = 0; i < barHiddenRaw.length; i++) {
+      if (!BarLayout.isKnownItem(barHiddenRaw[i])) {
+        barHiddenValid = false;
+        break;
+      }
+    }
+  }
+  const barHiddenItems = barHiddenValid ? BarLayout.normalizeHiddenItems(barHiddenRaw) : [];
   const frameSection = parsed.frame;
   const frameValid = frameSection === undefined || isPlainObject(frameSection);
   const frameRaw = frameValid && frameSection ? frameSection : {};
@@ -355,6 +387,7 @@ function parseConfig(text) {
   const theme = validated(parsed.theme, DEFAULT_THEME, isThemeName);
   const motion = parseMotion(parsed.motion);
   const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
+  const barOpacity = validated(barValid ? parsed.bar?.opacity : undefined, 1, isBarOpacity);
   const metrics = validated(barValid ? parsed.bar?.metrics : undefined, true, isBoolean);
   const media = validated(barValid ? parsed.bar?.media : undefined, true, isBoolean);
   const weather = validated(barValid ? parsed.bar?.weather : undefined, true, isBoolean);
@@ -425,14 +458,17 @@ function parseConfig(text) {
     height: height.value,
     heightExplicit: heightExplicit,
     barLayout: barLayout.value,
+    barMonitor: barMonitor.value,
     barItemsSingle: barItemsSingle,
     barItemsFour: barItemsFour,
+    barHiddenItems: barHiddenItems,
     frameStyle: frameStyle.value,
     frameRadius: frameRadius.value,
     frameBorder: frameBorder.value,
     theme: theme.value,
     motion: motion.value,
     blur: blur.value,
+    barOpacity: barOpacity.value,
     metrics: metrics.value,
     media: media.value,
     weather: weather.value,
@@ -472,7 +508,7 @@ function parseConfig(text) {
     screenshotSaveToDisk: screenshotSaveToDisk.value,
     screenshotDirectory: screenshotDirectory.value,
     screenshotFormat: screenshotFormat.value,
-    valid: barValid && height.valid && barLayout.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid,
     themeValid: theme.valid
   };
 }

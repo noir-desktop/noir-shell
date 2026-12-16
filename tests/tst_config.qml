@@ -914,4 +914,54 @@ TestCase {
     verify(!bad.ok);
     compare(bad.text, '{"theme":"noir"}');
   }
+
+  function test_bar_hidden_items_parse_and_validate() {
+    const defCfg = ConfigModule.parseConfig("{}");
+    verify(defCfg.valid);
+    compare(defCfg.barHiddenItems.length, 0);
+
+    const custom = ConfigModule.parseConfig('{"bar":{"hidden_items":["weather","ai","weather"]}}');
+    verify(custom.valid);
+    compare(custom.barHiddenItems.length, 2);
+    compare(custom.barHiddenItems[0], "weather");
+    compare(custom.barHiddenItems[1], "ai");
+
+    const invalidType = ConfigModule.parseConfig('{"bar":{"hidden_items":"weather"}}');
+    verify(!invalidType.valid);
+    compare(invalidType.barHiddenItems.length, 0);
+
+    const invalidItem = ConfigModule.parseConfig('{"bar":{"hidden_items":["unknown_item"]}}');
+    verify(!invalidItem.valid);
+    compare(invalidItem.barHiddenItems.length, 0);
+  }
+
+  function test_bar_monitor_parse_and_validate() {
+    const defCfg = ConfigModule.parseConfig("{}");
+    verify(defCfg.valid);
+    compare(defCfg.barMonitor, "");
+
+    const custom = ConfigModule.parseConfig('{"bar":{"monitor":"DP-1"}}');
+    verify(custom.valid);
+    compare(custom.barMonitor, "DP-1");
+
+    const invalidType = ConfigModule.parseConfig('{"bar":{"monitor":123}}');
+    verify(!invalidType.valid);
+    compare(invalidType.barMonitor, "");
+  }
+
+  function test_bar_opacity_parse_and_validate() {
+    const defCfg = ConfigModule.parseConfig("{}");
+    verify(defCfg.valid);
+    compare(defCfg.barOpacity, 1);
+
+    const custom = ConfigModule.parseConfig('{"bar":{"opacity":0.75}}');
+    verify(custom.valid);
+    compare(custom.barOpacity, 0.75);
+
+    for (const bad of [-0.1, 1.5, "half", null]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ bar: { opacity: bad } }));
+      verify(!res.valid);
+      compare(res.barOpacity, 1);
+    }
+  }
 }

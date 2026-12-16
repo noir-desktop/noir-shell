@@ -346,3 +346,117 @@ function hitTestTarget(params) {
     indicator: computeIndicator(bestBar, groupObj, groupName, insertIndex)
   };
 }
+
+var ITEM_LABELS = {
+  launcher: "Launcher",
+  workspaces: "Workspaces",
+  media: "Media",
+  clock: "Clock",
+  ai: "AI usage",
+  metrics: "System metrics",
+  tray: "System tray",
+  wallpaper: "Wallpaper",
+  brightness: "Brightness",
+  wifi: "Wi-Fi",
+  bluetooth: "Bluetooth",
+  audio: "Audio",
+  weather: "Weather",
+  notifications: "Notifications",
+  updates: "Updates",
+  settings: "Settings",
+  session: "Session"
+};
+
+function itemLabel(itemId) {
+  return ITEM_LABELS[itemId] || String(itemId);
+}
+
+function stepItemInGroups(groupsObj, itemId, delta) {
+  if (!groupsObj || !isKnownItem(itemId)) {
+    return groupsObj;
+  }
+  for (var g = 0; g < GROUPS.length; g++) {
+    var grp = GROUPS[g];
+    var list = groupsObj[grp];
+    var idx = list.indexOf(itemId);
+    if (idx !== -1) {
+      var nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < list.length) {
+        list.splice(idx, 1);
+        list.splice(nextIdx, 0, itemId);
+      }
+      break;
+    }
+  }
+  return groupsObj;
+}
+
+function stepItemSingle(layout, itemId, delta) {
+  var cloned = cloneGroups(normalizeSingleLayout(layout));
+  return stepItemInGroups(cloned, itemId, delta);
+}
+
+function stepItemFour(layout, edge, itemId, delta) {
+  var norm = normalizeFourLayout(layout);
+  var cloned = {};
+  for (var e = 0; e < EDGES.length; e++) {
+    cloned[EDGES[e]] = cloneGroups(norm[EDGES[e]]);
+  }
+  if (cloned[edge]) {
+    stepItemInGroups(cloned[edge], itemId, delta);
+  }
+  return cloned;
+}
+
+function configEntriesForSingle(layout) {
+  var norm = normalizeSingleLayout(layout);
+  var entries = [];
+  for (var g = 0; g < GROUPS.length; g++) {
+    var grp = GROUPS[g];
+    entries.push({ path: ["bar", "items", "single", grp], value: norm[grp] });
+  }
+  return entries;
+}
+
+function configEntriesForFour(layout) {
+  var norm = normalizeFourLayout(layout);
+  var entries = [];
+  for (var e = 0; e < EDGES.length; e++) {
+    var edge = EDGES[e];
+    for (var g = 0; g < GROUPS.length; g++) {
+      var grp = GROUPS[g];
+      entries.push({ path: ["bar", "items", "four", edge, grp], value: norm[edge][grp] });
+    }
+  }
+  return entries;
+}
+
+function normalizeHiddenItems(raw) {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < raw.length; i++) {
+    var id = raw[i];
+    if (isKnownItem(id) && !seen[id]) {
+      seen[id] = true;
+      out.push(id);
+    }
+  }
+  return out;
+}
+
+function toggleHiddenItem(hiddenList, itemId) {
+  var next = normalizeHiddenItems(hiddenList);
+  if (!isKnownItem(itemId)) {
+    return next;
+  }
+  var idx = next.indexOf(itemId);
+  if (idx !== -1) {
+    next.splice(idx, 1);
+  } else {
+    next.push(itemId);
+  }
+  return next;
+}
