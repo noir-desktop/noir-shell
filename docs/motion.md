@@ -34,4 +34,8 @@ Confirmed render loop on this system (`QSG_INFO=1 qs -p shell`): `threaded rende
 
 ## Measurements
 
-_Pending interactive Wayland baseline run._
+_Pending interactive Wayland baseline run (open/close Wi-Fi, Bluetooth, Audio, System, Clock 10 times each)._
+
+### First open check
+
+Warm-up (`PanelWarmup.qml`) is only added if the first open `max` exceeds the median `max` of opens 2 to 10 by more than 30 ms on 3 or more panels. No warm-up code added before interactive probe data fires the rule.
