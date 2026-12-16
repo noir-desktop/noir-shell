@@ -19,6 +19,7 @@ Singleton {
   readonly property string frameStyle: settings.frameStyle
   readonly property int frameRadius: settings.frameRadius
   readonly property int frameBorder: settings.frameBorder
+  readonly property bool configValid: settings.valid
   readonly property string theme: settings.theme
   readonly property var motion: settings.motion
   readonly property bool barBlur: settings.blur

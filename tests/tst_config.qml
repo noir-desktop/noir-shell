@@ -834,4 +834,22 @@ TestCase {
       verify(!config.valid);
     }
   }
+
+  function test_set_config_value_frame_and_layout() {
+    let text = "{}";
+    let res = ConfigModule.setConfigValue(text, ["frame", "style"], "floating");
+    verify(res.ok);
+    res = ConfigModule.setConfigValue(res.text, ["frame", "radius"], 16);
+    verify(res.ok);
+    res = ConfigModule.setConfigValue(res.text, ["frame", "border"], 0);
+    verify(res.ok);
+    res = ConfigModule.setConfigValue(res.text, ["bar", "layout"], "four");
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    compare(parsed.frameStyle, "floating");
+    compare(parsed.frameRadius, 16);
+    compare(parsed.frameBorder, 0);
+    compare(parsed.barLayout, "four");
+    verify(parsed.valid);
+  }
 }
