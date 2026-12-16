@@ -14,6 +14,9 @@ Singleton {
   property real lastSeenMs: Date.now()
   property var liveById: ({})
   property QtObject openPanel: null
+  property var soundCandidates: []
+
+  signal soundSyncRequested()
 
   readonly property int unseen: Logic.unseenCount(entries, lastSeenMs)
   readonly property var toastIds: Logic.toastIds(
@@ -150,6 +153,7 @@ Singleton {
     onNotification: function(notification) {
       notification.tracked = true;
       const id = notification.id;
+      const isNew = root.liveById[id] === undefined && notification.lastGeneration !== true;
       root.liveById = Object.assign({}, root.liveById, { [id]: notification });
 
       notification.closed.connect(function(reason) {
@@ -174,6 +178,10 @@ Singleton {
       notification.actionsChanged.connect(changed);
 
       root.record(notification);
+      if (isNew) {
+        root.soundCandidates = Logic.addSoundCandidate(root.soundCandidates, id, Logic.suppressSound(notification.hints));
+        root.soundSyncRequested();
+      }
       const appName = (notification.appName || "Unknown").slice(0, 80);
       console.log("noir-shell: notification received " + id + " " + JSON.stringify(appName));
     }

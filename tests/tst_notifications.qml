@@ -174,6 +174,51 @@ TestCase {
     compare(Notifications.unseenCount([], 200), 0);
   }
 
+  function test_suppress_sound_strict_boolean() {
+    verify(Notifications.suppressSound({ "suppress-sound": true }));
+    verify(!Notifications.suppressSound({ "suppress-sound": "true" }));
+    verify(!Notifications.suppressSound({ "suppress-sound": 1 }));
+    verify(!Notifications.suppressSound({ "suppress-sound": false }));
+    verify(!Notifications.suppressSound({}));
+    verify(!Notifications.suppressSound(null));
+    verify(!Notifications.suppressSound(undefined));
+  }
+
+  function test_sound_candidate_first_receipt_only() {
+    let candidates = Notifications.addSoundCandidate([], 7, false);
+    compare(candidates.length, 1);
+    candidates = Notifications.addSoundCandidate(candidates, 7, false);
+    compare(candidates.length, 1);
+    candidates = Notifications.addSoundCandidate(candidates, 8, true);
+    compare(candidates.length, 2);
+    compare(candidates[1], { id: 8, suppressed: true });
+  }
+
+  function test_sound_dispatch_plays_for_visible_candidate() {
+    const open = { dnd: false, hasOutput: true, centerOpen: false, windowVisible: true, busy: false };
+    verify(Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [7, 5], open));
+    verify(Notifications.soundShouldPlay([{ id: 7, suppressed: false }, { id: 8, suppressed: true }], [8, 7], open));
+  }
+
+  function test_sound_dispatch_stays_silent() {
+    const open = { dnd: false, hasOutput: true, centerOpen: false, windowVisible: true, busy: false };
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [7], { dnd: true, hasOutput: true, centerOpen: false, windowVisible: true, busy: false }));
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: true }], [7], open));
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [], open));
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [5], open));
+    verify(!Notifications.soundShouldPlay([], [7], open));
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [7], { dnd: false, hasOutput: false, centerOpen: false, windowVisible: true, busy: false }));
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [7], { dnd: false, hasOutput: true, centerOpen: true, windowVisible: true, busy: false }));
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [7], { dnd: false, hasOutput: true, centerOpen: false, windowVisible: false, busy: false }));
+    verify(!Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [7], { dnd: false, hasOutput: true, centerOpen: false, windowVisible: true, busy: true }));
+  }
+
+  function test_sound_repeated_sync_plays_nothing() {
+    const open = { dnd: false, hasOutput: true, centerOpen: false, windowVisible: true, busy: false };
+    verify(Notifications.soundShouldPlay([{ id: 7, suppressed: false }], [7], open));
+    verify(!Notifications.soundShouldPlay([], [7], open));
+  }
+
   function test_accessible_descriptions() {
     compare(Notifications.bellDescription(0, false), "No notifications");
     compare(Notifications.bellDescription(0, true), "No notifications");

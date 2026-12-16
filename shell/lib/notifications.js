@@ -25,6 +25,44 @@ function toastIds(entries, max) {
   return entries.slice(0, max).map(entry => entry.id);
 }
 
+function suppressSound(hints) {
+  return !!hints && hints["suppress-sound"] === true;
+}
+
+function addSoundCandidate(candidates, id, suppressed) {
+  const list = Array.isArray(candidates) ? candidates.slice() : [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] && list[i].id === id) {
+      return list;
+    }
+  }
+  list.push({ id: id, suppressed: suppressed === true });
+  return list;
+}
+
+function soundShouldPlay(candidates, visibleIds, opts) {
+  const o = opts || {};
+  if (o.dnd === true || o.centerOpen === true || o.busy === true) {
+    return false;
+  }
+  if (o.hasOutput !== true || o.windowVisible !== true) {
+    return false;
+  }
+  if (!Array.isArray(visibleIds) || visibleIds.length === 0) {
+    return false;
+  }
+  if (!Array.isArray(candidates) || candidates.length === 0) {
+    return false;
+  }
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    if (candidate && candidate.suppressed !== true && visibleIds.includes(candidate.id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function syncModel(model, keys) {
   for (let i = model.count - 1; i >= 0; i--) {
     if (!keys.includes(model.get(i).entryKey)) {

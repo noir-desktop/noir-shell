@@ -42,6 +42,36 @@ PanelWindow {
   Connections {
     target: Notifications
     function onOpenPanelChanged(): void { Qt.callLater(root.syncToasts); }
+    function onSoundSyncRequested(): void { Qt.callLater(root.syncToasts); }
+  }
+
+  function playChime(): void {
+    if (chimeProcess.running) {
+      return;
+    }
+    chimeProcess.didStart = false;
+    chimeProcess.timedOut = false;
+    chimeProcess.command = ["pw-play", "--media-role=Notification", "--volume=0.35", Quickshell.shellPath("sounds/notification.wav")];
+    chimeProcess.running = true;
+    killTimer.restart();
+  }
+
+  function drainSound(): void {
+    const candidates = Notifications.soundCandidates;
+    Notifications.soundCandidates = [];
+    if (candidates.length === 0) {
+      return;
+    }
+    if (!Logic.soundShouldPlay(candidates, desiredIds, {
+      dnd: Notifications.dnd,
+      hasOutput: screen !== null,
+      centerOpen: Notifications.openPanel !== null,
+      windowVisible: root.visible,
+      busy: chimeProcess.running
+    })) {
+      return;
+    }
+    playChime();
   }
 
   function syncToasts(): void {
@@ -55,6 +85,7 @@ PanelWindow {
     } else if (visible) {
       exitTimer.restart();
     }
+    drainSound();
   }
 
   screen: targetScreens.length > 0 ? targetScreens[0] : null
@@ -103,6 +134,41 @@ PanelWindow {
     id: exitTimer
     interval: root.animationMs
     onTriggered: root.visible = false
+  }
+
+  Timer {
+    id: killTimer
+
+    interval: 2000
+    repeat: false
+    onTriggered: {
+      if (chimeProcess.running) {
+        chimeProcess.timedOut = true;
+        chimeProcess.signal(9);
+        console.warn("noir-shell: notification sound failed");
+      }
+    }
+  }
+
+  Process {
+    id: chimeProcess
+
+    property bool didStart: false
+    property bool timedOut: false
+
+    onStarted: didStart = true
+    onRunningChanged: {
+      if (!running && !didStart) {
+        killTimer.stop();
+        console.warn("noir-shell: notification sound failed");
+      }
+    }
+    onExited: exitCode => {
+      killTimer.stop();
+      if (!timedOut && exitCode !== 0) {
+        console.warn("noir-shell: notification sound failed");
+      }
+    }
   }
 
   ListView {
