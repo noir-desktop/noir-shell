@@ -31,6 +31,8 @@ A 34 px bar appears on the bottom edge of every output and reserves its height. 
 
 The About page in the Settings panel shows the Noir Shell version, the Quickshell version, the compositor and the config file path, with two actions: Open config folder reveals the configuration folder in the file manager, and Copy diagnostics copies an eight-line summary (versions, compositor, session, config state, theme, bar height and motion reduction) to the clipboard.
 
+Right-click the wallpaper to open the desktop menu with Settings and Wallpaper. It opens at the cursor on that output; Escape, an outside click, arrows and Enter work as expected.
+
 ### Wi-Fi
 
 Open the Wi-Fi item to switch the radio on or off and connect to or disconnect from networks. The panel groups connected, saved and available networks. It keeps the available network list current while open. The scan indicator ends after ten seconds. Use **Wi-Fi settings** to enter a password for a new secured network.
