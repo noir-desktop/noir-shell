@@ -166,6 +166,49 @@ function buildDisplays(names, backlightDevice, ddcDisplays) {
   return rows;
 }
 
+// Hardware key target: prefer the connected built-in display with a
+// working backlight, otherwise the first DDC/CI display in
+// connector-name order. Writes go only to the picked display.
+function pickKeyTarget(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return null;
+  }
+  var i;
+  for (i = 0; i < rows.length; i++) {
+    if (rows[i] && rows[i].kind === "backlight" && typeof rows[i].name === "string") {
+      return rows[i].name;
+    }
+  }
+  var ddc = [];
+  for (i = 0; i < rows.length; i++) {
+    if (rows[i] && rows[i].kind === "ddc" && typeof rows[i].name === "string") {
+      ddc.push(rows[i].name);
+    }
+  }
+  if (ddc.length === 0) {
+    return null;
+  }
+  ddc.sort();
+  return ddc[0];
+}
+
+var KEY_STEP_MIN = -20;
+var KEY_STEP_MAX = 20;
+
+function clampKeySteps(steps) {
+  if (!isFiniteNumber(steps)) {
+    return 0;
+  }
+  var next = Math.round(steps);
+  if (next < KEY_STEP_MIN) {
+    next = KEY_STEP_MIN;
+  }
+  if (next > KEY_STEP_MAX) {
+    next = KEY_STEP_MAX;
+  }
+  return next;
+}
+
 function headerPercent(rows) {
   if (!Array.isArray(rows)) {
     return "";

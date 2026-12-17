@@ -252,6 +252,9 @@ Singleton {
     if (done.start !== null) {
       startWrite(key, done.start);
     }
+    if (keyBatch && !keyBatch.settled && key === keyWriteKey()) {
+      keyIdleTimer.restart();
+    }
   }
 
   function updatePercent(name: string, percent: var, error: string): void {
@@ -337,6 +340,247 @@ Singleton {
     lookupPending = false;
     ddcPending = false;
     refreshOutputs();
+  }
+
+  // Hardware key batches. One batch accumulates the signed step count of
+  // a quick series of key presses and writes the latest requested level
+  // to a single display. A fresh batch re-resolves the target and level
+  // after the last write settles and the keys stay idle for one second.
+  property int keyGeneration: 0
+  property var keyBatch: null
+
+  function keyWriteKey(): string {
+    if (!keyBatch || keyBatch.targetKind !== "ddc") {
+      return "backlight";
+    }
+    return "ddc-" + keyBatch.bus;
+  }
+
+  function keyTopologyChanged(): bool {
+    if (!keyBatch || !Array.isArray(keyBatch.outputs)) {
+      return true;
+    }
+    const current = currentOutputNames().slice().sort();
+    const pinned = keyBatch.outputs.slice().sort();
+    if (current.length !== pinned.length) {
+      return true;
+    }
+    for (let i = 0; i < current.length; i++) {
+      if (current[i] !== pinned[i]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function keyHolds(name: string): bool {
+    return !!keyBatch && !keyBatch.settled && keyBatch.requested && keyBatch.targetName === name;
+  }
+
+  function keyWriteRunning(): bool {
+    if (!keyBatch || keyBatch.settled || !keyBatch.resolved) {
+      return false;
+    }
+    const key = keyWriteKey();
+    const tracked = writeState[key];
+    if (tracked && tracked.running) {
+      return true;
+    }
+    return !!inFlightJob[key];
+  }
+
+  function discardKeyBatch(): void {
+    keyBatch = null;
+    keyBatchTimer.stop();
+    keyIdleTimer.stop();
+  }
+
+  function settleKeyBatch(): void {
+    if (keyBatch) {
+      const next = Object.assign({}, keyBatch);
+      next.settled = true;
+      keyBatch = next;
+    }
+    keyBatchTimer.stop();
+    keyIdleTimer.stop();
+  }
+
+  function startKeyBatch(direction: int): void {
+    keyGeneration++;
+    keyBatch = {
+      generation: keyGeneration,
+      steps: BrightnessLogic.clampKeySteps(direction),
+      targetName: null,
+      targetKind: null,
+      device: null,
+      bus: null,
+      baseLevel: null,
+      outputs: currentOutputNames(),
+      resolved: false,
+      requested: false,
+      settled: false
+    };
+    if (lookupDone && backlightDevice === "") {
+      lookupDone = false;
+      lookupPending = false;
+      const next = cloneStates();
+      for (let i = 0; i < displays.length; i++) {
+        if (displays[i].kind === "ddc" && stateFor(displays[i].name).error) {
+          next[displays[i].name] = {
+            percent: stateFor(displays[i].name).percent,
+            error: "",
+            loading: true,
+            max: stateFor(displays[i].name).max
+          };
+        }
+      }
+      stateByName = next;
+    }
+    refreshOutputs();
+    keyBatchTimer.restart();
+    keyIdleTimer.restart();
+    tryResolveKeyBatch();
+    tryWriteKeyBatch();
+    console.log("noir-shell: brightness key batch " + keyGeneration);
+  }
+
+  function keyStep(direction: int): void {
+    if (keyBatch && !keyBatch.settled && keyTopologyChanged()) {
+      discardKeyBatch();
+    }
+    if (!keyBatch || keyBatch.settled) {
+      startKeyBatch(direction);
+      return;
+    }
+    keyBatch.steps = BrightnessLogic.clampKeySteps(keyBatch.steps + direction);
+    keyBatchTimer.restart();
+    keyIdleTimer.restart();
+    tryResolveKeyBatch();
+    tryWriteKeyBatch();
+  }
+
+  function keyUp(): void {
+    keyStep(1);
+  }
+
+  function keyDown(): void {
+    keyStep(-1);
+  }
+
+  function tryResolveKeyBatch(): void {
+    if (!keyBatch || keyBatch.resolved || keyBatch.settled) {
+      return;
+    }
+    if (!lookupDone) {
+      return;
+    }
+    if (keyTopologyChanged()) {
+      discardKeyBatch();
+      return;
+    }
+    if (backlightDevice !== "") {
+      const internal = findDisplayKind("backlight");
+      if (internal) {
+        keyBatch.targetName = internal.name;
+        keyBatch.targetKind = "backlight";
+        keyBatch.device = backlightDevice;
+        keyBatch.bus = null;
+        keyBatch.baseLevel = stateFor(internal.name).percent;
+        keyBatch.resolved = true;
+        return;
+      }
+    }
+    if (!ddcDone) {
+      return;
+    }
+    const names = [];
+    for (let i = 0; i < displays.length; i++) {
+      if (displays[i].kind === "ddc") {
+        names.push(displays[i].name);
+      }
+    }
+    names.sort();
+    let pending = false;
+    for (let j = 0; j < names.length; j++) {
+      const st = stateFor(names[j]);
+      if (st.percent !== null && st.percent !== undefined && !st.error) {
+        const row = findDisplay(names[j]);
+        keyBatch.targetName = names[j];
+        keyBatch.targetKind = "ddc";
+        keyBatch.device = null;
+        keyBatch.bus = row ? row.bus : null;
+        keyBatch.baseLevel = st.percent;
+        keyBatch.resolved = true;
+        return;
+      }
+      if ((st.percent === null || st.percent === undefined) && !st.error) {
+        pending = true;
+      }
+    }
+    if (!pending) {
+      discardKeyBatch();
+    }
+  }
+
+  function findDisplayKind(kind: string): var {
+    for (let i = 0; i < displays.length; i++) {
+      if (displays[i].kind === kind) {
+        return displays[i];
+      }
+    }
+    return null;
+  }
+
+  function tryWriteKeyBatch(): void {
+    if (!keyBatch || !keyBatch.resolved || keyBatch.settled) {
+      return;
+    }
+    if (keyTopologyChanged()) {
+      discardKeyBatch();
+      return;
+    }
+    const row = findDisplay(keyBatch.targetName);
+    if (!row || row.kind !== keyBatch.targetKind) {
+      discardKeyBatch();
+      return;
+    }
+    if (keyBatch.targetKind === "backlight") {
+      if (backlightDevice === "" || backlightDevice !== keyBatch.device) {
+        discardKeyBatch();
+        return;
+      }
+    } else if (row.bus !== keyBatch.bus) {
+      discardKeyBatch();
+      return;
+    }
+    if (keyBatch.baseLevel === null || keyBatch.baseLevel === undefined) {
+      keyBatch.baseLevel = stateFor(keyBatch.targetName).percent;
+    }
+    if (keyBatch.baseLevel === null || keyBatch.baseLevel === undefined) {
+      return;
+    }
+    const level = BrightnessLogic.stepPercent(keyBatch.baseLevel, keyBatch.steps);
+    if (level === null) {
+      return;
+    }
+    const current = stateFor(keyBatch.targetName).percent;
+    if (keyBatch.requested && current === level) {
+      return;
+    }
+    setPercent(keyBatch.targetName, level);
+    keyBatch.requested = true;
+  }
+
+  IpcHandler {
+    target: "brightness"
+
+    function up(): void {
+      root.keyUp();
+    }
+
+    function down(): void {
+      root.keyDown();
+    }
   }
 
   function toggleNightLight(on: bool): void {
@@ -501,7 +745,7 @@ Singleton {
           } else {
             const pct = BrightnessLogic.percentFromRaw(parsed.value, parsed.max);
             const row = root.findDisplay(target);
-            if (row) {
+            if (row && !root.keyHolds(target)) {
               root.updateDdcValue(target, pct, parsed.max);
               root.maybeLogDisplay(row);
             }
@@ -587,7 +831,7 @@ Singleton {
       }
       const pct = BrightnessLogic.percentFromRaw(raw, max);
       for (let i = 0; i < displays.length; i++) {
-        if (displays[i].kind === "backlight" && displays[i].name !== draggingName) {
+        if (displays[i].kind === "backlight" && displays[i].name !== draggingName && !keyHolds(displays[i].name)) {
           updatePercent(displays[i].name, pct, backlightError);
         }
       }
@@ -608,6 +852,46 @@ Singleton {
       if (root.openPanels > 0 && root.backlightDevice !== "") {
         brightnessView.reload();
         maxView.reload();
+      }
+    }
+  }
+
+  onDisplaysChanged: {
+    tryResolveKeyBatch();
+    tryWriteKeyBatch();
+  }
+
+  onStateByNameChanged: {
+    tryResolveKeyBatch();
+    tryWriteKeyBatch();
+  }
+
+  onLookupDoneChanged: {
+    tryResolveKeyBatch();
+    tryWriteKeyBatch();
+  }
+
+  onDdcDoneChanged: {
+    tryResolveKeyBatch();
+    tryWriteKeyBatch();
+  }
+
+  Timer {
+    id: keyBatchTimer
+    interval: 5000
+    repeat: false
+    onTriggered: root.discardKeyBatch()
+  }
+
+  Timer {
+    id: keyIdleTimer
+    interval: 1000
+    repeat: false
+    onTriggered: {
+      if (root.keyWriteRunning()) {
+        keyIdleTimer.restart();
+      } else {
+        root.settleKeyBatch();
       }
     }
   }

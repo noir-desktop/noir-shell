@@ -139,6 +139,24 @@ TestCase {
     compare(Brightness.nightLightImmediateCommand(999), null);
   }
 
+  function test_pick_key_target() {
+    var rows = [{name: "HDMI-A-1", kind: "ddc"}, {name: "eDP-1", kind: "backlight"}];
+    compare(Brightness.pickKeyTarget(rows), "eDP-1");
+    var ddc = [{name: "DP-2", kind: "ddc"}, {name: "HDMI-A-1", kind: "ddc"}];
+    compare(Brightness.pickKeyTarget(ddc), "DP-2");
+    compare(Brightness.pickKeyTarget([{name: "eDP-1", kind: "unsupported"}]), null);
+    compare(Brightness.pickKeyTarget([{name: "HDMI-A-1", kind: "pending"}]), null);
+    compare(Brightness.pickKeyTarget([]), null);
+    compare(Brightness.pickKeyTarget(null), null);
+  }
+  function test_clamp_key_steps() {
+    compare(Brightness.clampKeySteps(25), 20);
+    compare(Brightness.clampKeySteps(-25), -20);
+    compare(Brightness.clampKeySteps(3), 3);
+    compare(Brightness.clampKeySteps(-2), -2);
+    compare(Brightness.clampKeySteps(0), 0);
+    compare(Brightness.clampKeySteps("x"), 0);
+  }
   function test_write_queue() {
     var r1 = Brightness.planWrite({running: false, pending: null}, 70);
     compare(r1.start, 70);
