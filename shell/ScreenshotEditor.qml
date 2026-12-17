@@ -25,8 +25,8 @@ PanelWindow {
   property real pendingY: 0
   property bool exporting: false
   property bool exportSave: false
-  property real imgW: 0
-  property real imgH: 0
+  readonly property real imgW: previewImage.status === Image.Ready ? previewImage.implicitWidth : 0
+  readonly property real imgH: previewImage.status === Image.Ready ? previewImage.implicitHeight : 0
 
   // Crop rectangle in view pixels scaled to saved-image pixels.
   readonly property real grabScale: Screenshot.editorViewW > 0 && imgW > 0 ? imgW / Screenshot.editorViewW : 1
@@ -70,8 +70,6 @@ PanelWindow {
     editingText = false;
     exporting = false;
     exportSave = false;
-    imgW = 0;
-    imgH = 0;
   }
 
   function toCropX(px: real): real {
@@ -216,11 +214,10 @@ PanelWindow {
         width: root.imgW * root.previewScale
         height: root.imgH * root.previewScale
         source: Screenshot.editorPath !== "" ? "file://" + Screenshot.editorPath : ""
+        cache: false
         smooth: true
         onStatusChanged: {
           if (status === Image.Ready) {
-            root.imgW = implicitWidth;
-            root.imgH = implicitHeight;
             canvas.requestPaint();
           }
         }
