@@ -16,6 +16,13 @@ function clickPanelId(button) {
   return "";
 }
 
+// Media panel spectrum demand: registered only while the panel is open
+// and its artwork card is visible. Released at the start of close, even
+// if the panel content stays loaded for the exit animation.
+function mediaPanelDemand(open, artVisible) {
+  return open === true && artVisible === true;
+}
+
 function nextPanel(current, requested) {
   if (requested === current) {
     return "";

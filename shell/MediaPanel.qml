@@ -30,6 +30,8 @@ Panel {
     id: mediaTabComponent
 
     MediaTab {
+      panelOpen: root.open
+      panelToken: root
     }
   }
 }

@@ -145,6 +145,15 @@ TestCase {
     verify(!Visualizer.placementEligible(true, true, true, NaN, true));
   }
 
+  function test_surface_visible_needs_eligible_frame() {
+    verify(Visualizer.surfaceVisible(true, true));
+    verify(!Visualizer.surfaceVisible(true, false));
+    verify(!Visualizer.surfaceVisible(false, true));
+    verify(!Visualizer.surfaceVisible(false, false));
+    verify(!Visualizer.surfaceVisible(1, 1));
+    verify(!Visualizer.surfaceVisible(undefined, undefined));
+  }
+
   function test_frames_equal() {
     verify(Visualizer.framesEqual(null, null));
     verify(!Visualizer.framesEqual([0.5], null));

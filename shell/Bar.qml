@@ -20,6 +20,7 @@ import "lib/placement.js" as Placement
 import "lib/tooltip.js" as TooltipLogic
 import "lib/updates.js" as UpdatesLogic
 import "lib/usage.js" as UsageLogic
+import "lib/visualizer.js" as VisualizerLogic
 import "lib/weather.js" as WeatherLogic
 import "ui" as Ui
 
@@ -773,7 +774,7 @@ Item {
       id: mediaItem
 
       property string shownTitle: Media.title
-      readonly property bool spectrumVisible: CavaSpectrum.barEligible && CavaSpectrum.hasFrame
+      readonly property bool spectrumVisible: VisualizerLogic.surfaceVisible(CavaSpectrum.barEligible, CavaSpectrum.hasFrame)
 
       function syncVisualizerDemand(): void {
         const holder = parent;

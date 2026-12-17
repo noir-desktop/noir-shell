@@ -25,6 +25,16 @@ TestCase {
     compare(PanelsLogic.clickPanelId(undefined), "");
   }
 
+  function test_media_panel_demand_needs_open_art() {
+    verify(PanelsLogic.mediaPanelDemand(true, true));
+    verify(!PanelsLogic.mediaPanelDemand(true, false));
+    verify(!PanelsLogic.mediaPanelDemand(false, true));
+    verify(!PanelsLogic.mediaPanelDemand(false, false));
+    verify(!PanelsLogic.mediaPanelDemand("yes", true));
+    verify(!PanelsLogic.mediaPanelDemand(true, 1));
+    verify(!PanelsLogic.mediaPanelDemand(undefined, undefined));
+  }
+
   function test_next_panel() {
     compare(PanelsLogic.nextPanel("clock", "clock"), "");
     compare(PanelsLogic.nextPanel("", "clock"), "clock");

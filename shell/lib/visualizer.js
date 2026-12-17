@@ -119,6 +119,12 @@ function placementEligible(masterEnabled, placementOn, hasDemand, motionSpeed, p
     && playing === true;
 }
 
+// A placement shows its spectrum only once a valid frame arrived for an
+// eligible surface. The static media UI stays visible until then.
+function surfaceVisible(eligible, hasFrame) {
+  return eligible === true && hasFrame === true;
+}
+
 function framesEqual(a, b) {
   if (a === null && b === null) {
     return true;

@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import "lib/media.js" as MediaLogic
 import "lib/audio.js" as AudioLogic
+import "lib/panels.js" as PanelsLogic
+import "lib/visualizer.js" as VisualizerLogic
 import "ui" as Ui
 
 // Media tab: cover art beside title, artist, seek, controls and volume.
@@ -11,14 +13,32 @@ RowLayout {
   width: 696
   spacing: 12
 
+  property bool panelOpen: false
+  property var panelToken: null
+
   readonly property bool known: Media.available && MediaLogic.lengthKnown(Media.length)
+  readonly property bool stripVisible: VisualizerLogic.surfaceVisible(CavaSpectrum.panelEligible, CavaSpectrum.hasFrame)
+
+  function syncPanelDemand(): void {
+    if (PanelsLogic.mediaPanelDemand(root.panelOpen, artCard.visible)) {
+      CavaSpectrum.addPanelConsumer(root.panelToken);
+    } else if (root.panelToken !== null && root.panelToken !== undefined) {
+      CavaSpectrum.removePanelConsumer(root.panelToken);
+    }
+  }
+
+  onPanelOpenChanged: syncPanelDemand()
 
   Component.onCompleted: {
     Media.track();
+    syncPanelDemand();
   }
 
   Component.onDestruction: {
     Media.untrack();
+    if (root.panelToken !== null && root.panelToken !== undefined) {
+      CavaSpectrum.removePanelConsumer(root.panelToken);
+    }
   }
 
   // Empty state
@@ -63,11 +83,35 @@ RowLayout {
     color: Theme.elevated
     border.width: 1
     border.color: Theme.border
+    onVisibleChanged: root.syncPanelDemand()
 
     MediaArt {
       anchors.centerIn: parent
       artUrl: Media.artUrl
       artSize: 260
+    }
+
+    Rectangle {
+      visible: root.stripVisible
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      anchors.leftMargin: 12
+      anchors.rightMargin: 12
+      anchors.bottomMargin: 12
+      height: 40
+      radius: 8
+      color: Theme.surface
+      clip: true
+
+      MediaVisualizer {
+        anchors.fill: parent
+        anchors.margins: 6
+        bands: 24
+        spectrum: CavaSpectrum.frame
+        intensity: Config.visualizerIntensity
+        barColor: Theme.primary
+      }
     }
   }
 
