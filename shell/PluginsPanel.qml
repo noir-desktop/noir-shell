@@ -36,82 +36,30 @@ Panel {
         readonly property string pluginId: modelData
         readonly property var cached: PluginHost.localData[pluginId]
         readonly property string failure: PluginHost.localErrors[pluginId] || ""
-        readonly property bool running: Boolean(PluginHost.localBusy[pluginId])
 
         width: parent.width
-        implicitHeight: sectionColumn.implicitHeight + 24
+        implicitHeight: Math.max(64, sectionText.implicitHeight + 24)
         radius: 12
         color: Theme.elevated
         border.width: 1
         border.color: Theme.border
 
-        Column {
-          id: sectionColumn
+        Text {
+          id: sectionText
 
           anchors.left: parent.left
           anchors.right: parent.right
-          anchors.top: parent.top
-          anchors.margins: 12
-          spacing: 8
-
-          Text {
-            width: parent.width
-            color: Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
-            text: cached ? cached.title : (failure !== "" ? qsTr("Unavailable") : qsTr("Loading..."))
-          }
-
-          Text {
-            visible: cached && cached.detail !== ""
-            width: parent.width
-            wrapMode: Text.WordWrap
-            color: Theme.mutedForeground
-            font.family: "Inter"
-            font.pixelSize: 12
-            text: cached ? cached.detail : ""
-          }
-
-          Text {
-            visible: failure !== ""
-            width: parent.width
-            wrapMode: Text.WordWrap
-            color: Theme.destructive
-            font.family: "Inter"
-            font.pixelSize: 12
-            text: qsTr("The plugin could not be loaded")
-          }
-
-          Flow {
-            visible: cached && cached.actions && cached.actions.length > 0
-            width: parent.width
-            spacing: 8
-
-            Repeater {
-              model: cached ? cached.actions : []
-
-              Ui.PanelPill {
-                required property var modelData
-                label: modelData.label
-                iconTint: Theme.foreground
-                enabled: !parent.parent.parent.parent.parent.running
-                opacity: enabled ? 1 : 0.5
-                Accessible.name: modelData.label
-                onClicked: PluginHost.refreshLocal(pluginId, modelData.id)
-              }
-            }
-          }
-
-          Ui.PanelPill {
-            iconName: "refresh-cw"
-            label: qsTr("Refresh")
-            iconTint: Theme.foreground
-            enabled: !parent.parent.running
-            opacity: enabled ? 1 : 0.5
-            Accessible.name: qsTr("Refresh %1").arg(pluginId)
-            onClicked: PluginHost.refreshLocal(pluginId, "refresh")
-          }
+          anchors.verticalCenter: parent.verticalCenter
+          anchors.leftMargin: 12
+          anchors.rightMargin: 12
+          horizontalAlignment: Text.AlignHCenter
+          verticalAlignment: Text.AlignVCenter
+          wrapMode: Text.WordWrap
+          color: failure !== "" ? Theme.destructive : Theme.foreground
+          font.family: "Inter"
+          font.pixelSize: 16
+          font.weight: Font.DemiBold
+          text: cached ? cached.title : (failure !== "" ? qsTr("Unavailable") : qsTr("Loading..."))
         }
       }
     }
