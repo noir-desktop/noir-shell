@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import "lib/media.js" as MediaLogic
 import "lib/audio.js" as AudioLogic
@@ -56,9 +57,23 @@ Singleton {
     }
     return player.playbackState === MprisPlaybackState.Paused ? "paused" : "stopped";
   }
-  readonly property bool canToggle: player ? (player.canControl !== false && player.canTogglePlaying) : false
-  readonly property bool canNext: player ? (player.canControl !== false && player.canGoNext) : false
-  readonly property bool canPrevious: player ? (player.canControl !== false && player.canGoPrevious) : false
+  function capsOf(p: var): var {
+    if (!p) {
+      return null;
+    }
+    return {
+      canControl: p.canControl,
+      canTogglePlaying: p.canTogglePlaying,
+      canGoNext: p.canGoNext,
+      canGoPrevious: p.canGoPrevious,
+      canPause: p.canPause
+    };
+  }
+
+  readonly property var caps: capsOf(player)
+  readonly property bool canToggle: MediaLogic.allowPlayPause(caps)
+  readonly property bool canNext: MediaLogic.allowNext(caps)
+  readonly property bool canPrevious: MediaLogic.allowPrevious(caps)
   readonly property bool canSeek: player ? (player.canSeek && player.positionSupported && player.lengthSupported) : false
   readonly property real position: player ? player.position : 0
   readonly property real length: player ? player.length : 0
@@ -130,6 +145,72 @@ Singleton {
     if (target !== null) {
       player.position = target;
       console.log("noir-shell: media seek");
+    }
+  }
+
+  // Shared hardware key and UI actions. Every entry dispatches to the
+  // player Media already selects and stays silent without one.
+  function playPause(): void {
+    if (!player || !MediaLogic.allowPlayPause(caps)) {
+      return;
+    }
+    player.togglePlaying();
+    console.log("noir-shell: media toggle");
+  }
+
+  function pausePlayback(): void {
+    if (!player || !MediaLogic.allowPause(caps, state)) {
+      return;
+    }
+    player.pause();
+    console.log("noir-shell: media pause");
+  }
+
+  function stopPlayback(): void {
+    if (!player || !MediaLogic.allowStop(caps, state)) {
+      return;
+    }
+    player.stop();
+    console.log("noir-shell: media stop");
+  }
+
+  function nextTrack(): void {
+    if (!player || !MediaLogic.allowNext(caps)) {
+      return;
+    }
+    player.next();
+    console.log("noir-shell: media next");
+  }
+
+  function previousTrack(): void {
+    if (!player || !MediaLogic.allowPrevious(caps)) {
+      return;
+    }
+    player.previous();
+    console.log("noir-shell: media previous");
+  }
+
+  IpcHandler {
+    target: "media"
+
+    function playPause(): void {
+      root.playPause();
+    }
+
+    function pause(): void {
+      root.pausePlayback();
+    }
+
+    function stop(): void {
+      root.stopPlayback();
+    }
+
+    function next(): void {
+      root.nextTrack();
+    }
+
+    function previous(): void {
+      root.previousTrack();
     }
   }
 

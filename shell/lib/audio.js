@@ -22,6 +22,72 @@ function stepVolume(volume, steps) {
   return Math.round(clampVolume(base + delta) * 100) / 100;
 }
 
+var KEY_STEP_TIMEOUT_MS = 250;
+
+function keyState(sinkId) {
+  return {sink: typeof sinkId === "string" ? sinkId : "", pending: null, at: 0};
+}
+
+function isKeyStateAlive(state, sinkId, nowMs) {
+  if (!state || state.pending === null || state.pending === undefined) {
+    return false;
+  }
+  if (state.sink !== sinkId) {
+    return false;
+  }
+  if (typeof nowMs !== "number" || !isFinite(nowMs) || typeof state.at !== "number" || !isFinite(state.at)) {
+    return false;
+  }
+  return (nowMs - state.at) <= KEY_STEP_TIMEOUT_MS;
+}
+
+// Volume keyboard steps: each press in a quick series builds on the last
+// pending value for the same sink, so no press is lost before PipeWire
+// confirms the write. A sink change, a stale batch or a direct slider
+// write falls back to the reported volume.
+function keyVolumeStep(state, reportedVolume, sinkId, steps, nowMs) {
+  var id = typeof sinkId === "string" ? sinkId : "";
+  var base;
+  if (state && state.sink === id && isKeyStateAlive(state, id, nowMs)) {
+    base = state.pending;
+  } else {
+    base = clampVolume(reportedVolume);
+  }
+  var next = stepVolume(base, steps);
+  return {volume: next, state: {sink: id, pending: next, at: typeof nowMs === "number" && isFinite(nowMs) ? nowMs : 0}};
+}
+
+// A PipeWire volume change matching the pending value confirms the write.
+function confirmKeyVolume(state, reportedVolume, sinkId) {
+  if (!state || state.pending === null || state.pending === undefined) {
+    return state ? state : keyState(sinkId);
+  }
+  if (state.sink !== sinkId) {
+    return state;
+  }
+  if (Math.abs(clampVolume(reportedVolume) - clampVolume(state.pending)) < 0.001) {
+    var next = {};
+    for (var k in state) {
+      next[k] = state[k];
+    }
+    next.pending = null;
+    return next;
+  }
+  return state;
+}
+
+function clearKeyVolume(state) {
+  if (!state) {
+    return keyState("");
+  }
+  var next = {};
+  for (var k in state) {
+    next[k] = state[k];
+  }
+  next.pending = null;
+  return next;
+}
+
 function iconName(volume, muted) {
   if (muted || volumePercent(volume) === 0) {
     return "volume-x";

@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "lib/audio.js" as AudioLogic
 
@@ -41,15 +42,75 @@ Singleton {
     console.log("noir-shell: audio sink=" + sinkLabel + " volume=" + volumePercent + " muted=" + muted);
   }
 
+  // Pending hardware key steps for the default sink. Quick repeats build
+  // on the last pending value until PipeWire confirms the write.
+  property var keyState: ({sink: "", pending: null, at: 0})
+
+  function sinkKey(): string {
+    return sink ? "sink-" + sink.id : "";
+  }
+
+  onVolumeChanged: {
+    keyState = AudioLogic.confirmKeyVolume(keyState, volume, sinkKey());
+  }
+
+  onSinkChanged: {
+    keyState = AudioLogic.clearKeyVolume(keyState);
+  }
+
   function setVolume(value: real): void {
     if (sink && sink.audio) {
+      keyState = AudioLogic.clearKeyVolume(keyState);
       sink.audio.volume = AudioLogic.clampVolume(value);
     }
   }
 
   function stepVolume(steps: int): void {
     if (sink && sink.audio) {
+      keyState = AudioLogic.clearKeyVolume(keyState);
       sink.audio.volume = AudioLogic.stepVolume(sink.audio.volume, steps);
+    }
+  }
+
+  // Hardware key entry points. Rapid presses accumulate on the pending
+  // value for the same sink; a sink change or a direct slider write
+  // falls back to the reported volume.
+  function stepKeyVolume(steps: int): void {
+    if (!sink || !sink.audio) {
+      return;
+    }
+    const id = sinkKey();
+    const applied = AudioLogic.keyVolumeStep(keyState, sink.audio.volume, id, steps, Date.now());
+    keyState = applied.state;
+    sink.audio.volume = applied.volume;
+    console.log("noir-shell: audio volume " + AudioLogic.volumePercent(applied.volume));
+  }
+
+  function volumeUp(): void {
+    stepKeyVolume(1);
+  }
+
+  function volumeDown(): void {
+    stepKeyVolume(-1);
+  }
+
+  function mute(): void {
+    toggleMute();
+  }
+
+  IpcHandler {
+    target: "audio"
+
+    function volumeUp(): void {
+      root.volumeUp();
+    }
+
+    function volumeDown(): void {
+      root.volumeDown();
+    }
+
+    function mute(): void {
+      root.mute();
     }
   }
 

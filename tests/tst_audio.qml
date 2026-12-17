@@ -64,6 +64,28 @@ TestCase {
     compare(sources[0].name, "USB Mic");
   }
 
+  function test_key_volume_steps() {
+    var s0 = AudioLogic.keyVolumeStep(null, 0.5, "sink-a", 1, 1000);
+    compare(s0.volume, 0.55);
+    var s1 = AudioLogic.keyVolumeStep(s0.state, 0.5, "sink-a", 1, 1010);
+    compare(s1.volume, 0.6);
+    var s2 = AudioLogic.keyVolumeStep(s1.state, 0.5, "sink-a", 1, 1020);
+    compare(s2.volume, 0.65);
+    var moved = AudioLogic.keyVolumeStep(s2.state, 0.2, "sink-b", 1, 1030);
+    compare(moved.volume, 0.25);
+    var stale = AudioLogic.keyVolumeStep(s2.state, 0.5, "sink-a", 1, 2000);
+    compare(stale.volume, 0.55);
+    var top = AudioLogic.keyVolumeStep(null, 0.98, "sink-a", 1, 1000);
+    compare(top.volume, 1);
+    var bottom = AudioLogic.keyVolumeStep(null, 0.02, "sink-a", -1, 1000);
+    compare(bottom.volume, 0);
+    var confirmed = AudioLogic.confirmKeyVolume(s2.state, 0.65, "sink-a");
+    compare(confirmed.pending, null);
+    var next = AudioLogic.keyVolumeStep(confirmed, 0.65, "sink-a", 1, 1040);
+    compare(next.volume, 0.7);
+    var cleared = AudioLogic.clearKeyVolume(s2.state);
+    compare(cleared.pending, null);
+  }
   function test_app_streams() {
     var nodes = [
       { id: 10, description: "AudioStream", isStream: true, hasAudio: true, mediaClass: "Stream/Output/Audio", appName: "Spotify" },

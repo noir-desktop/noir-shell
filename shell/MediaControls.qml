@@ -27,12 +27,7 @@ RowLayout {
     hoverEnabled: true
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Previous track")
-    onClicked: {
-      if (Media.player) {
-        Media.player.previous();
-        console.log("noir-shell: media previous");
-      }
-    }
+    onClicked: Media.previousTrack()
 
     HoverHandler {
       cursorShape: Qt.PointingHandCursor
@@ -73,12 +68,7 @@ RowLayout {
     hoverEnabled: true
     Accessible.role: Accessible.Button
     Accessible.name: MediaLogic.playLabel(Media.state)
-    onClicked: {
-      if (Media.player) {
-        Media.player.togglePlaying();
-        console.log("noir-shell: media toggle");
-      }
-    }
+    onClicked: Media.playPause()
     Component.onCompleted: {
       if (root.showFocus) {
         forceActiveFocus();
@@ -130,12 +120,7 @@ RowLayout {
     hoverEnabled: true
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Next track")
-    onClicked: {
-      if (Media.player) {
-        Media.player.next();
-        console.log("noir-shell: media next");
-      }
-    }
+    onClicked: Media.nextTrack()
 
     HoverHandler {
       cursorShape: Qt.PointingHandCursor

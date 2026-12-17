@@ -126,6 +126,27 @@ TestCase {
     verify(!Media.barVisible(1200, false, true));
     verify(!Media.barVisible(1200, true, false));
   }
+  function test_ipc_action_gates() {
+    verify(Media.allowPlayPause({canControl: true, canTogglePlaying: true}));
+    verify(!Media.allowPlayPause({canControl: false, canTogglePlaying: true}));
+    verify(!Media.allowPlayPause({canControl: true, canTogglePlaying: false}));
+    verify(!Media.allowPlayPause(null));
+    verify(Media.allowNext({canControl: true, canGoNext: true}));
+    verify(!Media.allowNext({canControl: false, canGoNext: true}));
+    verify(!Media.allowNext({canControl: true, canGoNext: false}));
+    verify(Media.allowPrevious({canControl: true, canGoPrevious: true}));
+    verify(!Media.allowPrevious({canControl: true, canGoPrevious: false}));
+    verify(Media.allowPause({canControl: true, canPause: true}, "playing"));
+    verify(!Media.allowPause({canControl: true, canPause: true}, "paused"));
+    verify(!Media.allowPause({canControl: true, canPause: true}, "stopped"));
+    verify(!Media.allowPause({canControl: true, canPause: false}, "playing"));
+    verify(!Media.allowPause({canControl: false, canPause: true}, "playing"));
+    verify(Media.allowStop({canControl: true}, "playing"));
+    verify(Media.allowStop({canControl: true}, "paused"));
+    verify(!Media.allowStop({canControl: true}, "stopped"));
+    verify(!Media.allowStop({canControl: false}, "playing"));
+    verify(!Media.allowStop(null, "playing"));
+  }
   function test_match_stream() {
     var streams = [{id: 1, name: "Google Chrome"}, {id: 2, name: "Spotify"}];
     compare(Media.matchStream("Spotify", "", streams).id, 2);

@@ -215,6 +215,32 @@ function marqueeScrolling(overflow, playing, motionSpeed) {
     && typeof motionSpeed === "number" && isFinite(motionSpeed) && motionSpeed > 0;
 }
 
+// Hardware key dispatch gates: one shared check for IPC handlers,
+// the bar and the Media controls so all three stay consistent.
+function controllable(caps) {
+  return !!caps && caps.canControl !== false;
+}
+
+function allowPlayPause(caps) {
+  return controllable(caps) && caps.canTogglePlaying === true;
+}
+
+function allowNext(caps) {
+  return controllable(caps) && caps.canGoNext === true;
+}
+
+function allowPrevious(caps) {
+  return controllable(caps) && caps.canGoPrevious === true;
+}
+
+function allowPause(caps, state) {
+  return controllable(caps) && caps.canPause === true && state === "playing";
+}
+
+function allowStop(caps, state) {
+  return controllable(caps) && (state === "playing" || state === "paused");
+}
+
 function barVisible(width, enabled, hasPlayer) {
   return enabled === true && hasPlayer === true && isFiniteNumber(width) && width >= MIN_BAR_WIDTH;
 }

@@ -936,10 +936,7 @@ Item {
         acceptedButtons: Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-          if (Media.player && Media.canToggle) {
-            Media.player.togglePlaying();
-            console.log("noir-shell: media toggle");
-          }
+          Media.playPause();
         }
       }
     }
