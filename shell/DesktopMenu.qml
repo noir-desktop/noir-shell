@@ -142,8 +142,8 @@ PanelWindow {
       anchors.right: parent.right
       anchors.top: parent.top
       anchors.topMargin: 12
-      anchors.leftMargin: 12
-      anchors.rightMargin: 12
+      anchors.leftMargin: 16
+      anchors.rightMargin: 16
       spacing: 6
 
       Repeater {
@@ -181,8 +181,8 @@ PanelWindow {
           }
 
           contentItem: Row {
-            x: 12
-            width: parent.width - 24
+            x: 16
+            width: parent.width - 32
             height: 20
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
