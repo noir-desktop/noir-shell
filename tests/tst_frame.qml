@@ -391,4 +391,14 @@ TestCase {
     });
     compare(Math.round(gHiDpi.clampedStart * 1.5), gHiDpi.clampedStart * 1.5);
   }
+
+  function test_radius_push_value() {
+    compare(FrameLogic.radiusPushValue(20, 20), null);
+    compare(FrameLogic.radiusPushValue(-1, 20), 20);
+    compare(FrameLogic.radiusPushValue(20, 26), 26);
+    compare(FrameLogic.radiusPushValue(26, 0), 0);
+    compare(FrameLogic.radiusPushValue(26, "x"), null);
+    compare(FrameLogic.radiusPushValue(26, -1), null);
+    compare(FrameLogic.radiusPushValue(26, null), null);
+  }
 }

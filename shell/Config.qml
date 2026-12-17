@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/config.js" as ConfigLogic
+import "lib/frame.js" as FrameLogic
 
 Singleton {
   id: root
@@ -125,6 +126,49 @@ Singleton {
       return;
     }
     source.setText(result.text);
+  }
+
+  // The shell owns the corner radius: Umbriel rounds every window with its
+  // own appearance.corner_radius, so the shell pushes its frame radius
+  // there on startup and on every change. Fixed arguments, no shell.
+  property int pushedRadius: -1
+
+  function pushFrameRadius(): void {
+    const pending = FrameLogic.radiusPushValue(pushedRadius, frameRadius);
+    if (pending === null || pushProcess.running) {
+      return;
+    }
+    pushProcess.command = ["umbriel", "config", "set", "appearance.corner_radius", String(pending)];
+    pushProcess.running = true;
+  }
+
+  function scheduleRadiusPush(): void {
+    pushDebounce.restart();
+  }
+
+  onFrameRadiusChanged: scheduleRadiusPush()
+  Component.onCompleted: pushFrameRadius()
+
+  Timer {
+    id: pushDebounce
+    interval: 400
+    repeat: false
+    onTriggered: root.pushFrameRadius()
+  }
+
+  Process {
+    id: pushProcess
+    running: false
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        console.warn("noir-shell: frame radius push failed");
+        return;
+      }
+      const pushed = parseInt(pushProcess.command[pushProcess.command.length - 1], 10);
+      if (isFinite(pushed)) {
+        root.pushedRadius = pushed;
+      }
+    }
   }
 
   function loadConfig(): var {

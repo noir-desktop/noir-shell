@@ -26,6 +26,19 @@ function effectiveLayout(style, layout) {
   return "single";
 }
 
+// Umbriel rounds every window (bars included) with its own
+// appearance.corner_radius, so the shell pushes its frame radius there.
+// Returns the value to push, or null when already in sync or invalid.
+function radiusPushValue(pushed, current) {
+  if (!Number.isInteger(current) || current < 0) {
+    return null;
+  }
+  if (pushed === current) {
+    return null;
+  }
+  return current;
+}
+
 function computeInsets(params) {
   var screenWidth = Math.max(0, Number(params && params.screenWidth) || 0);
   var screenHeight = Math.max(0, Number(params && params.screenHeight) || 0);
