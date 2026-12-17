@@ -15,6 +15,7 @@ QtObject {
 
   required property Item trigger
   property var barWindow: null
+  property var shellSurface: barWindow ? barWindow.shellSurface : null
   property Item fallbackTrigger: null
   property Item returnFocusTarget: null
   property string barEdge: "bottom"
@@ -34,7 +35,8 @@ QtObject {
   property bool durationEntry: false
   property int entryMs: 160
   property string motionSurface: "panel"
-  property alias visible: popup.visible
+  readonly property bool useSurfaceOverlay: root.attached && root.shellSurface !== null
+  readonly property bool visible: root.useSurfaceOverlay ? attachedCanvas.visible : popup.visible
   default property alias content: contentSlot.data
   readonly property bool attached: Config.frameStyle === "edge"
   readonly property string direction: Placement.panelEdge(barEdge)
@@ -72,9 +74,7 @@ QtObject {
     }
     const pt = root.trigger.mapToItem(null, root.trigger.width / 2, root.trigger.height / 2);
     if (root.sideways) {
-      const barStartsAtZero = frameGeom.layout !== "four";
-      const offset = barStartsAtZero ? frameGeom.insets.top : 0;
-      root.triggerCenterInFree = pt.y - offset;
+      root.triggerCenterInFree = pt.y - frameGeom.insets.top;
     } else {
       root.triggerCenterInFree = pt.x - frameGeom.insets.left;
     }
@@ -92,6 +92,11 @@ QtObject {
     panelWidth: root.desiredFrameWidth,
     panelHeight: root.desiredFrameHeight,
     triggerCenter: root.triggerCenterInFree
+  })
+  readonly property var attachedScreenRect: FrameLogic.attachedPanelScreenRect({
+    barEdge: root.barEdge,
+    frameGeom: root.frameGeom,
+    attachedGeom: root.attachedGeom
   })
   readonly property int screenWidthWatch: hostScreen ? hostScreen.width : 0
   readonly property int screenHeightWatch: hostScreen ? hostScreen.height : 0
@@ -170,16 +175,22 @@ QtObject {
   }
 
   function closeNow(): void {
-    if (!open && !popup.visible) {
+    const surfaceVis = root.useSurfaceOverlay ? attachedCanvas.visible : popup.visible;
+    if (!open && !surfaceVis) {
       return;
     }
     stopAll();
-    const wasVisible = popup.visible;
     priv.closing = false;
     resetHidden();
     popup.visible = false;
+    if (root.useSurfaceOverlay) {
+      attachedCanvas.visible = false;
+    }
+    if (root.shellSurface && root.shellSurface.activePanel === root) {
+      root.shellSurface.activePanel = null;
+    }
     open = false;
-    if (wasVisible) {
+    if (surfaceVis) {
       logClosed();
     }
   }
@@ -188,6 +199,12 @@ QtObject {
     resetHidden();
     priv.closing = false;
     popup.visible = false;
+    if (root.useSurfaceOverlay) {
+      attachedCanvas.visible = false;
+    }
+    if (root.shellSurface && root.shellSurface.activePanel === root) {
+      root.shellSurface.activePanel = null;
+    }
     logClosed();
     const target = root.returnFocusTarget && root.returnFocusTarget.visible ? root.returnFocusTarget
       : (root.trigger && root.trigger.visible ? root.trigger : root.fallbackTrigger);
@@ -197,13 +214,28 @@ QtObject {
     }
   }
 
+  onUseSurfaceOverlayChanged: {
+    if (!root.useSurfaceOverlay) {
+      attachedCanvas.visible = true;
+    } else if (!root.open && !priv.closing) {
+      attachedCanvas.visible = false;
+    }
+  }
+
   onOpenChanged: {
     if (open) {
       updateTriggerCenter();
       priv.closing = false;
-      popup.visible = true;
+      if (root.useSurfaceOverlay) {
+        popup.visible = false;
+        attachedCanvas.visible = true;
+        root.shellSurface.activePanel = root;
+      } else {
+        attachedCanvas.visible = true;
+        popup.visible = true;
+      }
       animateShow();
-    } else if (popup.visible) {
+    } else if (root.useSurfaceOverlay ? attachedCanvas.visible : popup.visible) {
       animateHide();
     }
   }
@@ -496,18 +528,15 @@ QtObject {
       width: popup.implicitWidth
       height: popup.implicitHeight
 
-      RectangularShadow {
-        visible: !root.attached
-        x: contentBox.x + frame.x
-        y: contentBox.y + frame.y
-        width: frame.width
-        height: frame.height
-        radius: frame.radius
-        blur: 26
-        offset: Qt.vector2d(0, 8)
-        color: Qt.rgba(0, 0, 0, 0.4)
-        opacity: contentBox.opacity
-      }
+      Item {
+        id: attachedCanvas
+
+        parent: root.useSurfaceOverlay ? root.shellSurface.attachedOverlayHost : popupCanvas
+        visible: !root.useSurfaceOverlay
+        x: root.useSurfaceOverlay ? root.attachedScreenRect.x : 0
+        y: root.useSurfaceOverlay ? root.attachedScreenRect.y : 0
+        width: root.useSurfaceOverlay ? root.attachedScreenRect.width : popup.implicitWidth
+        height: root.useSurfaceOverlay ? root.attachedScreenRect.height : popup.implicitHeight
 
       // Attached concave fillets drawn outside `frame` (excluded from input mask)
       Shape {
@@ -525,21 +554,21 @@ QtObject {
           strokeWidth: -1
           fillColor: filletShape.g.leadingFillet > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
           startX: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
-          startY: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY)
+          startY: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height : filletShape.g.panelY)
           PathLine {
             x: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX - filletShape.g.leadingFillet : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
-            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY - filletShape.g.leadingFillet)
+            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height : filletShape.g.panelY - filletShape.g.leadingFillet)
           }
           PathArc {
             x: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? filletShape.g.leadingFillet : filletShape.g.panelX + filletShape.g.panelWidth - filletShape.g.leadingFillet)
-            y: filletShape.g.barEdge === "top" ? filletShape.g.leadingFillet : (filletShape.g.barEdge === "bottom" ? popupCanvas.height - filletShape.g.leadingFillet : filletShape.g.panelY)
+            y: filletShape.g.barEdge === "top" ? filletShape.g.leadingFillet : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height - filletShape.g.leadingFillet : filletShape.g.panelY)
             radiusX: filletShape.g.leadingFillet
             radiusY: filletShape.g.leadingFillet
             direction: (filletShape.g.barEdge === "top" || filletShape.g.barEdge === "right") ? PathArc.Clockwise : PathArc.Counterclockwise
           }
           PathLine {
             x: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
-            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY)
+            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height : filletShape.g.panelY)
           }
         }
 
@@ -548,21 +577,21 @@ QtObject {
           strokeWidth: -1
           fillColor: filletShape.g.trailingFillet > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
           startX: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX + filletShape.g.panelWidth : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
-          startY: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY + filletShape.g.panelHeight)
+          startY: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height : filletShape.g.panelY + filletShape.g.panelHeight)
           PathLine {
             x: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX + filletShape.g.panelWidth + filletShape.g.trailingFillet : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
-            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY + filletShape.g.panelHeight + filletShape.g.trailingFillet)
+            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height : filletShape.g.panelY + filletShape.g.panelHeight + filletShape.g.trailingFillet)
           }
           PathArc {
             x: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX + filletShape.g.panelWidth : (filletShape.g.barEdge === "left" ? filletShape.g.trailingFillet : filletShape.g.panelX + filletShape.g.panelWidth - filletShape.g.trailingFillet)
-            y: filletShape.g.barEdge === "top" ? filletShape.g.trailingFillet : (filletShape.g.barEdge === "bottom" ? popupCanvas.height - filletShape.g.trailingFillet : filletShape.g.panelY + filletShape.g.panelHeight)
+            y: filletShape.g.barEdge === "top" ? filletShape.g.trailingFillet : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height - filletShape.g.trailingFillet : filletShape.g.panelY + filletShape.g.panelHeight)
             radiusX: filletShape.g.trailingFillet
             radiusY: filletShape.g.trailingFillet
             direction: (filletShape.g.barEdge === "top" || filletShape.g.barEdge === "right") ? PathArc.Counterclockwise : PathArc.Clockwise
           }
           PathLine {
             x: filletShape.g.barEdge === "top" || filletShape.g.barEdge === "bottom" ? filletShape.g.panelX + filletShape.g.panelWidth : (filletShape.g.barEdge === "left" ? 0 : filletShape.g.panelX + filletShape.g.panelWidth)
-            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? popupCanvas.height : filletShape.g.panelY + filletShape.g.panelHeight)
+            y: filletShape.g.barEdge === "top" ? 0 : (filletShape.g.barEdge === "bottom" ? attachedCanvas.height : filletShape.g.panelY + filletShape.g.panelHeight)
           }
         }
 
@@ -570,18 +599,22 @@ QtObject {
         ShapePath {
           strokeWidth: -1
           fillColor: filletShape.g.freeEdgeLeadingExtension > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
-          startX: filletShape.g.barEdge === "right" ? filletShape.g.panelX : 0
-          startY: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : filletShape.g.panelY + filletShape.g.panelHeight
+          startX: filletShape.g.barEdge === "right" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : 0)
+          startY: filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight : filletShape.g.panelY
           PathLine {
-            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX - filletShape.g.freeEdgeLeadingExtension : 0
-            y: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY - filletShape.g.freeEdgeLeadingExtension : filletShape.g.panelY + filletShape.g.panelHeight + (filletShape.g.barEdge === "top" ? filletShape.g.freeEdgeLeadingExtension : 0)
+            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX - filletShape.g.freeEdgeLeadingExtension : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth + filletShape.g.freeEdgeLeadingExtension : 0)
+            y: filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight + filletShape.g.freeEdgeLeadingExtension : (filletShape.g.barEdge === "bottom" ? filletShape.g.panelY - filletShape.g.freeEdgeLeadingExtension : filletShape.g.panelY)
           }
           PathArc {
-            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX : filletShape.g.freeEdgeLeadingExtension
-            y: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : (filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight : filletShape.g.panelY)
+            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : filletShape.g.freeEdgeLeadingExtension)
+            y: filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight : (filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : filletShape.g.panelY + filletShape.g.freeEdgeLeadingExtension)
             radiusX: filletShape.g.freeEdgeLeadingExtension
             radiusY: filletShape.g.freeEdgeLeadingExtension
-            direction: (filletShape.g.barEdge === "top" || filletShape.g.barEdge === "right") ? PathArc.Counterclockwise : PathArc.Clockwise
+            direction: (filletShape.g.barEdge === "top" || filletShape.g.barEdge === "right") ? PathArc.Clockwise : PathArc.Counterclockwise
+          }
+          PathLine {
+            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : 0)
+            y: filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight : filletShape.g.panelY
           }
         }
 
@@ -589,18 +622,22 @@ QtObject {
         ShapePath {
           strokeWidth: -1
           fillColor: filletShape.g.freeEdgeTrailingExtension > 0 ? Qt.alpha(Theme.background, root.effectiveAlpha) : "transparent"
-          startX: filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : popupCanvas.width
+          startX: filletShape.g.barEdge === "right" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : attachedCanvas.width)
           startY: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : filletShape.g.panelY + filletShape.g.panelHeight
           PathLine {
-            x: filletShape.g.barEdge === "left" ? filletShape.g.panelWidth + filletShape.g.freeEdgeTrailingExtension : popupCanvas.width
-            y: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY - filletShape.g.freeEdgeTrailingExtension : filletShape.g.panelY + filletShape.g.panelHeight + (filletShape.g.barEdge === "top" ? filletShape.g.freeEdgeTrailingExtension : 0)
+            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX - filletShape.g.freeEdgeTrailingExtension : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth + filletShape.g.freeEdgeTrailingExtension : attachedCanvas.width)
+            y: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY - filletShape.g.freeEdgeTrailingExtension : (filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight + filletShape.g.freeEdgeTrailingExtension : filletShape.g.panelY + filletShape.g.panelHeight)
           }
           PathArc {
-            x: filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : popupCanvas.width - filletShape.g.freeEdgeTrailingExtension
-            y: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : (filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight : filletShape.g.panelY + filletShape.g.panelHeight)
+            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : attachedCanvas.width - filletShape.g.freeEdgeTrailingExtension)
+            y: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : (filletShape.g.barEdge === "top" ? filletShape.g.panelY + filletShape.g.panelHeight : filletShape.g.panelY + filletShape.g.panelHeight - filletShape.g.freeEdgeTrailingExtension)
             radiusX: filletShape.g.freeEdgeTrailingExtension
             radiusY: filletShape.g.freeEdgeTrailingExtension
-            direction: (filletShape.g.barEdge === "top" || filletShape.g.barEdge === "right") ? PathArc.Clockwise : PathArc.Counterclockwise
+            direction: (filletShape.g.barEdge === "top" || filletShape.g.barEdge === "right") ? PathArc.Counterclockwise : PathArc.Clockwise
+          }
+          PathLine {
+            x: filletShape.g.barEdge === "right" ? filletShape.g.panelX : (filletShape.g.barEdge === "left" ? filletShape.g.panelWidth : attachedCanvas.width)
+            y: filletShape.g.barEdge === "bottom" ? filletShape.g.panelY : filletShape.g.panelY + filletShape.g.panelHeight
           }
         }
       }
@@ -631,6 +668,12 @@ QtObject {
         border.width: root.attached ? 0 : 1
         border.color: Theme.border
         clip: root.attached
+
+        MouseArea {
+          anchors.fill: parent
+          acceptedButtons: Qt.AllButtons
+          enabled: root.useSurfaceOverlay
+        }
 
         // Attached background with per-corner radii (0 on bar edge and merged band edge, frameRadius on free corners)
         Shape {
@@ -765,6 +808,7 @@ QtObject {
             }
           }
         }
+      }
       }
     }
   }
