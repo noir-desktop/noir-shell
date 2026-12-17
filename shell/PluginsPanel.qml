@@ -3,7 +3,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "ui" as Ui
 
-// Personal plugins panel: one shell-rendered section per enabled local
+// Plugins panel: one shell-rendered section per enabled plugin
 // plugin with plain-text title and detail and host-rendered action buttons.
 Panel {
   id: root
@@ -123,7 +123,7 @@ Panel {
       color: Theme.mutedForeground
       font.family: "Inter"
       font.pixelSize: 12
-      text: qsTr("No personal plugins enabled. Enable one in Settings, Plugins.")
+      text: qsTr("No plugins enabled. Enable one in Settings, Plugins.")
     }
   }
 }

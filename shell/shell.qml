@@ -285,7 +285,7 @@ ShellRoot {
       SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top");
       SettingsPages.register("power", "Power", "power", powerPageComponent, "top");
       SettingsPages.register("media", "Media", "music", mediaPageComponent, "top");
-      SettingsPages.register("plugins", "Plugins", "puzzle", pluginsPageComponent, "top");
+      SettingsPages.register("plugins", "Plugins", "package", pluginsPageComponent, "top");
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
     }
   }

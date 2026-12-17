@@ -100,5 +100,9 @@ TestCase {
     compare(clock.rows.length, 3);
     compare(Tooltip.launcherRows().rows[0].label, "Launcher");
     compare(Tooltip.sessionRows().rows[0].label, "Session");
+
+    compare(Tooltip.pluginsRows({ enabled: 0 }).rows[0], { label: "Plugins", value: "No plugins on" });
+    compare(Tooltip.pluginsRows({ enabled: 1 }).rows[0].value, "1 plugin on");
+    compare(Tooltip.pluginsRows({ enabled: 3 }).rows[0].value, "3 plugins on");
   }
 }

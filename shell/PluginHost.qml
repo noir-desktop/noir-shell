@@ -5,9 +5,9 @@ import Quickshell
 import Quickshell.Io
 import "lib/plugins.js" as Plugins
 
-// Registry and lifecycle for built-in and personal plugins. One entry per
-// plugin ID, one service state per plugin across all outputs. Weather and
-// Updates register as built-ins; personal adapters live under
+// Registry and lifecycle for plugins. One entry per plugin ID, one service
+// state per plugin across all outputs. Weather and Updates register as
+// first-party entries; installed adapters live under
 // $XDG_CONFIG_HOME/noir-shell/plugins as local.<slug>.
 Singleton {
   id: root
@@ -188,7 +188,7 @@ Singleton {
     folderProcess.running = true;
   }
 
-  // --- Personal plugins ---
+  // --- Installed plugins ---
 
   function rescan(): void {
     if (discoverProcess.running) {

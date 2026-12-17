@@ -293,3 +293,10 @@ function settingsRows() {
     rows: [row("Settings", "Open settings")]
   };
 }
+
+function pluginsRows(p) {
+  var count = p && typeof p.enabled === "number" ? p.enabled : 0;
+  return {
+    rows: [row("Plugins", count > 0 ? count + (count === 1 ? " plugin on" : " plugins on") : "No plugins on")]
+  };
+}

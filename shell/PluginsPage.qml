@@ -3,9 +3,9 @@ import QtQuick.Controls as Controls
 import "lib/plugins.js" as Plugins
 import "ui" as Ui
 
-// Plugins settings page: one row per built-in and local plugin with a
-// toggle, the local folder path with an Open folder action, and the trust
-// notice for executable adapters.
+// Plugins settings page: every installed plugin with a toggle, the local
+// folder with an Open folder action, and the trust notice for executable
+// adapters. No categorization: a plugin is a plugin.
 Item {
   id: root
 
@@ -13,9 +13,7 @@ Item {
   readonly property string activeError: root.saveError
     ? qsTr("Could not save the setting")
     : (Config.configValid ? "" : qsTr("Config file has invalid values; showing active defaults"))
-
-  width: parent.width
-  implicitHeight: content.implicitHeight
+  readonly property var localEntries: PluginHost.entries.filter(entry => entry && entry.source === "local")
 
   function isPending(id: string): bool {
     return PluginHost.pending && PluginHost.pending[id] !== undefined;
@@ -60,35 +58,7 @@ Item {
 
     SettingsCard {
       width: parent.width
-      title: qsTr("Built-in")
-
-      Repeater {
-        model: PluginHost.entries.filter(entry => entry && entry.source === "builtin")
-
-        SettingsRow {
-          required property var modelData
-
-          width: parent.width
-          label: modelData.name
-          description: modelData.version
-          descriptionMono: true
-          errorText: root.activeError
-
-          Ui.Toggle {
-            checked: root.toggleChecked(modelData.id)
-            enabled: !PluginHost.busy || root.isPending(modelData.id)
-            Accessible.name: modelData.id === "weather" ? qsTr("Weather plugin")
-              : modelData.id === "updates" ? qsTr("Updates plugin") : modelData.name
-            Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-            onToggled: PluginHost.setEnabled(modelData.id, checked)
-          }
-        }
-      }
-    }
-
-    SettingsCard {
-      width: parent.width
-      title: qsTr("Personal")
+      title: qsTr("Plugins")
 
       Text {
         width: parent.width
@@ -96,7 +66,7 @@ Item {
         color: Theme.mutedForeground
         font.family: "Inter"
         font.pixelSize: 12
-        text: qsTr("Personal plugins are executable code. They run with your permissions after you enable them. Review each adapter before turning it on.")
+        text: qsTr("Plugins are executable code. They run with your permissions after you enable them. Review each adapter before turning it on.")
       }
 
       SettingsRow {
@@ -123,7 +93,7 @@ Item {
           Controls.Button {
             text: qsTr("Rescan")
             focusPolicy: Qt.StrongFocus
-            Accessible.name: qsTr("Rescan personal plugins")
+            Accessible.name: qsTr("Rescan plugins")
             onClicked: PluginHost.rescan()
 
             HoverHandler {
@@ -134,7 +104,7 @@ Item {
       }
 
       Repeater {
-        model: PluginHost.entries.filter(entry => entry && entry.source === "local")
+        model: root.localEntries
 
         SettingsRow {
           required property var modelData
@@ -148,7 +118,7 @@ Item {
           Ui.Toggle {
             checked: root.toggleChecked(modelData.id)
             enabled: modelData.available && (!PluginHost.busy || root.isPending(modelData.id))
-            Accessible.name: qsTr("%1 personal plugin").arg(modelData.name)
+            Accessible.name: qsTr("%1 plugin").arg(modelData.name)
             Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
             onToggled: PluginHost.setEnabled(modelData.id, checked)
           }
@@ -156,12 +126,12 @@ Item {
       }
 
       Text {
-        visible: PluginHost.entries.filter(entry => entry && entry.source === "local").length === 0
+        visible: root.localEntries.length === 0
         width: parent.width
         color: Theme.mutedForeground
         font.family: "Inter"
         font.pixelSize: 12
-        text: qsTr("No personal plugins installed. Add a folder with manifest.json and a run executable, then Rescan.")
+        text: qsTr("No plugins installed. Add a folder with manifest.json and a run executable, then Rescan.")
       }
     }
   }

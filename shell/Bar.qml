@@ -391,6 +391,8 @@ Item {
       });
     case "settings":
       return TooltipLogic.settingsRows();
+    case "plugins":
+      return TooltipLogic.pluginsRows({ enabled: PluginHost.localEnabledIds.length });
     default:
       return null;
     }
@@ -1461,10 +1463,10 @@ Item {
       id: pluginsItem
 
       visible: bar.ownsItem("plugins") && PluginHost.showPluginsItem
-      iconName: "puzzle"
+      iconName: "package"
       active: pluginsPanel.open
       accessibleName: qsTr("Plugins")
-      Accessible.description: qsTr("Open personal plugins")
+      Accessible.description: qsTr("Open plugins")
       onClicked: {
         bar.closeOthers("plugins");
         pluginsPanel.open = !pluginsPanel.open;
