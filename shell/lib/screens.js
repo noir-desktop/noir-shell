@@ -5,7 +5,7 @@ function select(screens, monitor) {
 }
 
 function excluding(screens, monitor) {
-  if (!monitor || !Array.isArray(screens)) {
+  if (!monitor || !screens || typeof screens.filter !== "function") {
     return [];
   }
   return screens.filter(screen => screen && screen.name !== monitor);
