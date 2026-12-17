@@ -153,14 +153,14 @@ Two themes ship today: `noir` (dark) and `noir-light`. Settings rewrites `config
 
 ### Blur
 
-The bar draws its strip with the background color at 50% opacity, and Umbriel blurs the wallpaper behind it. The shell sets the layer namespace `noir-shell-bar`; add this rule to the Umbriel config so the blur applies (the popups of the bar blur too):
+The bar draws its strip with the background color at 50% opacity, and Umbriel blurs the wallpaper behind it. The shell sets the layer namespace `noir-shell-bar` on the unified bar, frame, and attached panel surface; add this rule to the Umbriel config so the blur applies:
 
 ```toml
 [[layer_rule]]
-match.namespace = "^noir-shell-(bar|frame-band|frame-corners)$"
+match.namespace = "^noir-shell-bar$"
 blur = true
 blur_ignore_alpha = 0.05
-blur_popups = true
+blur_popups = false
 blur_optimized = false
 
 [[layer_rule]]

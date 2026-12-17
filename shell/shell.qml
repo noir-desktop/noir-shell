@@ -111,20 +111,12 @@ ShellRoot {
         dragTarget = null;
       }
 
-      ScreenFrame {
-        modelData: outputHost.screen
-      }
-
-      Variants {
-        model: outputHost.barEdges
-
-        Bar {
-          required property string modelData
-
-          screenObj: outputHost.screen
-          edgeOverride: modelData
-          outputCoordinator: outputHost
-        }
+      ShellSurface {
+        screenObj: outputHost.screen
+        singleEdge: outputHost.singleEdge
+        layoutMode: outputHost.layoutMode
+        barEdges: outputHost.barEdges
+        outputCoordinator: outputHost
       }
 
       BarDragOverlay {
