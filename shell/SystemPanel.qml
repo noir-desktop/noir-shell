@@ -253,6 +253,7 @@ Panel {
     spacing: 8
 
     GridLayout {
+      visible: !root.showSettings
       Layout.fillWidth: true
       columns: 2
       rowSpacing: 8
@@ -260,6 +261,7 @@ Panel {
 
       MetricCard {
         visible: Config.systemCardsCpu
+        Layout.fillHeight: true
         iconName: "cpu"
         heading: qsTr("CPU")
 
@@ -278,6 +280,7 @@ Panel {
 
       MetricCard {
         visible: Config.systemCardsMemory
+        Layout.fillHeight: true
         iconName: "memory-stick"
         heading: qsTr("Memory")
 
@@ -296,6 +299,7 @@ Panel {
 
       MetricCard {
         visible: Config.systemCardsNetwork
+        Layout.fillHeight: true
         iconName: "arrow-down-up"
         heading: qsTr("Network")
 
@@ -310,6 +314,7 @@ Panel {
 
       MetricCard {
         visible: Config.systemCardsDisk
+        Layout.fillHeight: true
         iconName: "hard-drive"
         heading: qsTr("Disk")
 
@@ -493,6 +498,7 @@ Panel {
     }
 
     Rectangle {
+      visible: !root.showSettings
       Layout.fillWidth: true
       implicitHeight: topColumn.implicitHeight + 24
       radius: 12
