@@ -50,6 +50,7 @@ PanelWindow {
 
   function sync(): void {
     if (Osd.active) {
+      exitAnim.stop();
       exitTimer.stop();
       visible = true;
       if (animationMs > 0) {
@@ -59,6 +60,7 @@ PanelWindow {
         card.riseOffset = 0;
       }
     } else if (visible) {
+      enterAnim.stop();
       if (animationMs > 0) {
         exitAnim.restart();
         exitTimer.restart();
