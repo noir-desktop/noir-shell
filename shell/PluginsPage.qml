@@ -1,19 +1,25 @@
 import QtQuick
-import QtQuick.Controls as Controls
+import Quickshell
+import "lib/about.js" as About
 import "lib/plugins.js" as Plugins
 import "ui" as Ui
 
-// Plugins settings page: every installed plugin with a toggle, the local
-// folder with an Open folder action, and the trust notice for executable
-// adapters. No categorization: a plugin is a plugin.
+// Plugins settings page: every installed plugin with its icon chip, version
+// and toggle, followed by the local folder row with Rescan and Open folder
+// pills and the trust notice.
 Item {
   id: root
+
+  width: parent ? parent.width : 488
+  implicitHeight: content.implicitHeight
 
   property bool saveError: false
   readonly property string activeError: root.saveError
     ? qsTr("Could not save the setting")
     : (Config.configValid ? "" : qsTr("Config file has invalid values; showing active defaults"))
   readonly property var localEntries: PluginHost.entries.filter(entry => entry && entry.source === "local")
+  readonly property string displayDir: About.displayPath(PluginHost.localDir, Quickshell.env("HOME"))
+  readonly property string folderOrSaveError: PluginHost.folderError !== "" ? PluginHost.folderError : root.activeError
 
   function isPending(id: string): bool {
     return PluginHost.pending && PluginHost.pending[id] !== undefined;
@@ -25,6 +31,13 @@ Item {
     }
     const entry = PluginHost.entryFor(id);
     return entry ? entry.enabled : Plugins.defaultEnabled(id);
+  }
+
+  function versionLabel(version: string): string {
+    if (!version) {
+      return "";
+    }
+    return version.indexOf("v") === 0 ? version : "v" + version;
   }
 
   Component.onCompleted: {
@@ -60,67 +73,99 @@ Item {
       width: parent.width
       title: qsTr("Plugins")
 
-      Text {
-        width: parent.width
-        wrapMode: Text.WordWrap
-        color: Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 12
-        text: qsTr("Plugins are executable code. They run with your permissions after you enable them. Review each adapter before turning it on.")
-      }
-
-      SettingsRow {
-        width: parent.width
-        label: qsTr("Plugins folder")
-        description: PluginHost.localDir
-        descriptionMono: true
-        errorText: PluginHost.folderError !== "" ? PluginHost.folderError : root.activeError
-
-        Row {
-          spacing: 8
-
-          Controls.Button {
-            text: qsTr("Open folder")
-            focusPolicy: Qt.StrongFocus
-            Accessible.name: qsTr("Open plugins folder")
-            onClicked: PluginHost.openFolder()
-
-            HoverHandler {
-              cursorShape: Qt.PointingHandCursor
-            }
-          }
-
-          Controls.Button {
-            text: qsTr("Rescan")
-            focusPolicy: Qt.StrongFocus
-            Accessible.name: qsTr("Rescan plugins")
-            onClicked: PluginHost.rescan()
-
-            HoverHandler {
-              cursorShape: Qt.PointingHandCursor
-            }
-          }
-        }
-      }
-
       Repeater {
         model: root.localEntries
 
-        SettingsRow {
+        Item {
+          id: pluginRow
+
           required property var modelData
 
           width: parent.width
-          label: modelData.name
-          description: modelData.available ? modelData.version : (modelData.error || qsTr("Unavailable"))
-          descriptionMono: true
-          errorText: modelData.available ? "" : qsTr("Unavailable: %1").arg(modelData.error || "unknown")
+          implicitHeight: rowBody.implicitHeight
 
-          Ui.Toggle {
-            checked: root.toggleChecked(modelData.id)
-            enabled: modelData.available && (!PluginHost.busy || root.isPending(modelData.id))
-            Accessible.name: qsTr("%1 plugin").arg(modelData.name)
-            Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-            onToggled: PluginHost.setEnabled(modelData.id, checked)
+          Column {
+            id: rowBody
+
+            width: parent.width
+            spacing: 4
+
+            Item {
+              width: parent.width
+              height: Math.max(44, pluginLabels.implicitHeight)
+
+              Rectangle {
+                id: iconChip
+
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32
+                height: 32
+                radius: 16
+                color: Theme.border
+
+                Ui.Icon {
+                  anchors.centerIn: parent
+                  width: 16
+                  height: 16
+                  name: pluginRow.modelData.icon || "package"
+                  tint: Theme.mutedForeground
+                }
+              }
+
+              Column {
+                id: pluginLabels
+
+                anchors.left: iconChip.right
+                anchors.leftMargin: 12
+                anchors.right: pluginToggle.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                Text {
+                  width: parent.width
+                  color: Theme.foreground
+                  font.family: "Inter"
+                  font.pixelSize: 14
+                  text: pluginRow.modelData.name
+                  elide: Text.ElideRight
+                }
+
+                Text {
+                  visible: text !== ""
+                  width: parent.width
+                  color: Theme.mutedForeground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: pluginRow.modelData.available
+                    ? root.versionLabel(pluginRow.modelData.version)
+                    : (pluginRow.modelData.error || qsTr("Unavailable"))
+                  elide: Text.ElideRight
+                }
+              }
+
+              Ui.Toggle {
+                id: pluginToggle
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                checked: root.toggleChecked(pluginRow.modelData.id)
+                enabled: pluginRow.modelData.available && (!PluginHost.busy || root.isPending(pluginRow.modelData.id))
+                Accessible.name: qsTr("%1 plugin").arg(pluginRow.modelData.name)
+                Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+                onToggled: PluginHost.setEnabled(pluginRow.modelData.id, checked)
+              }
+            }
+
+            Text {
+              visible: !pluginRow.modelData.available
+              width: parent.width
+              color: Theme.destructive
+              font.family: "Inter"
+              font.pixelSize: 12
+              text: qsTr("Unavailable: %1").arg(pluginRow.modelData.error || "unknown")
+            }
           }
         }
       }
@@ -128,10 +173,73 @@ Item {
       Text {
         visible: root.localEntries.length === 0
         width: parent.width
+        wrapMode: Text.WordWrap
         color: Theme.mutedForeground
         font.family: "Inter"
         font.pixelSize: 12
         text: qsTr("No plugins installed. Add a folder with manifest.json and a run executable, then Rescan.")
+      }
+
+      Column {
+        width: parent.width
+        spacing: 4
+
+        Item {
+          width: parent.width
+          height: Math.max(44, folderButtons.height)
+
+          Text {
+            anchors.left: parent.left
+            anchors.right: folderButtons.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            color: Theme.mutedForeground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 12
+            elide: Text.ElideMiddle
+            text: root.displayDir
+          }
+
+          Row {
+            id: folderButtons
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+
+            Ui.PanelPill {
+              iconName: "refresh-cw"
+              label: qsTr("Rescan")
+              Accessible.name: qsTr("Rescan plugins")
+              onClicked: PluginHost.rescan()
+            }
+
+            Ui.PanelPill {
+              iconName: "folder"
+              label: qsTr("Open folder")
+              Accessible.name: qsTr("Open plugins folder")
+              onClicked: PluginHost.openFolder()
+            }
+          }
+        }
+
+        Text {
+          visible: root.folderOrSaveError !== ""
+          width: parent.width
+          color: Theme.destructive
+          font.family: "Inter"
+          font.pixelSize: 12
+          text: root.folderOrSaveError
+        }
+      }
+
+      Text {
+        width: parent.width
+        wrapMode: Text.WordWrap
+        color: Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        text: qsTr("Plugins are executable code. They run with your permissions after you enable them. Review each adapter before turning it on.")
       }
     }
   }
