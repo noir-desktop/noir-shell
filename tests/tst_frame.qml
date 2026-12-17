@@ -238,4 +238,131 @@ TestCase {
     compare(FrameLogic.barOwnsItem("single", "bottom", "bottom", "wifi"), true);
     compare(FrameLogic.barOwnsItem("single", "top", "bottom", "wifi"), false);
   }
+
+  function test_compute_surface_rects_single_edge() {
+    const s = FrameLogic.computeSurfaceRects({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "edge",
+      layout: "single",
+      singleEdge: "bottom",
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    compare(s.insets.top, 8);
+    compare(s.insets.bottom, 36);
+    compare(s.insets.left, 8);
+    compare(s.insets.right, 8);
+    compare(s.freeWidth, 1904);
+    compare(s.freeHeight, 1036);
+    compare(s.radius, 26);
+
+    compare(s.barRects.length, 1);
+    compare(s.barRects[0].edge, "bottom");
+    compare(s.barRects[0].vertical, false);
+    compare(s.barRects[0].x, 0);
+    compare(s.barRects[0].y, 1080 - 36);
+    compare(s.barRects[0].width, 1920);
+    compare(s.barRects[0].height, 36);
+    compare(s.barRects[0].exclusiveZone, 36);
+
+    compare(s.bandRects.length, 3);
+    compare(s.bandRects[0], { edge: "top", vertical: false, x: 0, y: 0, width: 1920, height: 8, exclusiveZone: 8 });
+    compare(s.bandRects[1], { edge: "left", vertical: true, x: 0, y: 8, width: 8, height: 1036, exclusiveZone: 8 });
+    compare(s.bandRects[2], { edge: "right", vertical: true, x: 1912, y: 8, width: 8, height: 1036, exclusiveZone: 8 });
+
+    compare(s.exclusionStrips.length, 4);
+    compare(s.exclusionStrips[0].edge, "top");
+    compare(s.exclusionStrips[0].exclusiveZone, 8);
+    compare(s.exclusionStrips[1].edge, "bottom");
+    compare(s.exclusionStrips[1].exclusiveZone, 36);
+    compare(s.exclusionStrips[2].edge, "left");
+    compare(s.exclusionStrips[2].exclusiveZone, 8);
+    compare(s.exclusionStrips[3].edge, "right");
+    compare(s.exclusionStrips[3].exclusiveZone, 8);
+  }
+
+  function test_compute_surface_rects_four_bars_no_corner_overlap() {
+    const s = FrameLogic.computeSurfaceRects({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "edge",
+      layout: "four",
+      singleEdge: "bottom",
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    compare(s.bandRects.length, 0);
+    compare(s.barRects.length, 4);
+    compare(s.barRects[0], { edge: "top", vertical: false, x: 0, y: 0, width: 1920, height: 36, exclusiveZone: 36 });
+    compare(s.barRects[1], { edge: "bottom", vertical: false, x: 0, y: 1080 - 36, width: 1920, height: 36, exclusiveZone: 36 });
+    compare(s.barRects[2], { edge: "left", vertical: true, x: 0, y: 36, width: 44, height: 1008, exclusiveZone: 44 });
+    compare(s.barRects[3], { edge: "right", vertical: true, x: 1920 - 44, y: 36, width: 44, height: 1008, exclusiveZone: 44 });
+    compare(s.exclusionStrips.length, 4);
+  }
+
+  function test_attached_panel_screen_rect_all_edges() {
+    const fg = FrameLogic.computeInsets({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "edge",
+      layout: "four",
+      singleEdge: "bottom",
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    // top
+    const agTop = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "top", freeWidth: fg.freeWidth, freeHeight: fg.freeHeight, radius: fg.radius,
+      panelWidth: 300, panelHeight: 200, triggerCenter: 500
+    });
+    compare(FrameLogic.attachedPanelScreenRect({ barEdge: "top", frameGeom: fg, attachedGeom: agTop }), {
+      x: fg.insets.left + agTop.clampedStart - agTop.leadingFillet,
+      y: fg.insets.top,
+      width: agTop.popupWidth,
+      height: agTop.popupHeight
+    });
+
+    // bottom
+    const agBottom = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "bottom", freeWidth: fg.freeWidth, freeHeight: fg.freeHeight, radius: fg.radius,
+      panelWidth: 300, panelHeight: 200, triggerCenter: 500
+    });
+    compare(FrameLogic.attachedPanelScreenRect({ barEdge: "bottom", frameGeom: fg, attachedGeom: agBottom }), {
+      x: fg.insets.left + agBottom.clampedStart - agBottom.leadingFillet,
+      y: fg.insets.top + fg.freeHeight - agBottom.popupHeight,
+      width: agBottom.popupWidth,
+      height: agBottom.popupHeight
+    });
+
+    // left
+    const agLeft = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "left", freeWidth: fg.freeWidth, freeHeight: fg.freeHeight, radius: fg.radius,
+      panelWidth: 300, panelHeight: 200, triggerCenter: 400
+    });
+    compare(FrameLogic.attachedPanelScreenRect({ barEdge: "left", frameGeom: fg, attachedGeom: agLeft }), {
+      x: fg.insets.left,
+      y: fg.insets.top + agLeft.clampedStart - agLeft.leadingFillet,
+      width: agLeft.popupWidth,
+      height: agLeft.popupHeight
+    });
+
+    // right
+    const agRight = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "right", freeWidth: fg.freeWidth, freeHeight: fg.freeHeight, radius: fg.radius,
+      panelWidth: 300, panelHeight: 200, triggerCenter: 400
+    });
+    compare(FrameLogic.attachedPanelScreenRect({ barEdge: "right", frameGeom: fg, attachedGeom: agRight }), {
+      x: fg.insets.left + fg.freeWidth - agRight.popupWidth,
+      y: fg.insets.top + agRight.clampedStart - agRight.leadingFillet,
+      width: agRight.popupWidth,
+      height: agRight.popupHeight
+    });
+  }
 }

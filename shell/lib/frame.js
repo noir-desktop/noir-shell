@@ -82,6 +82,101 @@ function computeInsets(params) {
   };
 }
 
+function edgeRect(edge, screenWidth, screenHeight, insets, freeHeight, thickness) {
+  var vertical = isVertical(edge);
+  var x = 0;
+  var y = 0;
+  if (edge === "bottom") {
+    y = Math.max(0, screenHeight - thickness);
+  } else if (edge === "left") {
+    y = insets.top;
+  } else if (edge === "right") {
+    x = Math.max(0, screenWidth - thickness);
+    y = insets.top;
+  }
+  return {
+    edge: edge,
+    vertical: vertical,
+    x: x,
+    y: y,
+    width: vertical ? thickness : screenWidth,
+    height: vertical ? freeHeight : thickness,
+    exclusiveZone: insets[edge]
+  };
+}
+
+function computeSurfaceRects(params) {
+  var screenWidth = Math.max(0, Number(params && params.screenWidth) || 0);
+  var screenHeight = Math.max(0, Number(params && params.screenHeight) || 0);
+  var geom = computeInsets(params);
+  var barRects = [];
+  var bandRects = [];
+  var exclusionStrips = [];
+
+  for (var i = 0; i < geom.barEdges.length; i++) {
+    var barEdge = geom.barEdges[i];
+    barRects.push(edgeRect(barEdge, screenWidth, screenHeight, geom.insets, geom.freeHeight, geom.insets[barEdge]));
+  }
+  for (var j = 0; j < geom.bandEdges.length; j++) {
+    var bandEdge = geom.bandEdges[j];
+    bandRects.push(edgeRect(bandEdge, screenWidth, screenHeight, geom.insets, geom.freeHeight, geom.insets[bandEdge]));
+  }
+  for (var k = 0; k < EDGES.length; k++) {
+    var edge = EDGES[k];
+    if (geom.insets[edge] > 0) {
+      exclusionStrips.push(edgeRect(edge, screenWidth, screenHeight, geom.insets, geom.freeHeight, 1));
+    }
+  }
+
+  return {
+    style: geom.style,
+    layout: geom.layout,
+    insets: geom.insets,
+    freeWidth: geom.freeWidth,
+    freeHeight: geom.freeHeight,
+    radius: geom.radius,
+    barRects: barRects,
+    bandRects: bandRects,
+    exclusionStrips: exclusionStrips
+  };
+}
+
+function attachedPanelScreenRect(params) {
+  var barEdge = EDGES.indexOf(params && params.barEdge) !== -1 ? params.barEdge : "bottom";
+  var frameGeom = params && params.frameGeom;
+  var attachedGeom = params && params.attachedGeom;
+  var insets = frameGeom ? frameGeom.insets : { top: 0, bottom: 0, left: 0, right: 0 };
+  var freeWidth = frameGeom ? frameGeom.freeWidth : 0;
+  var freeHeight = frameGeom ? frameGeom.freeHeight : 0;
+  var clampedStart = attachedGeom ? attachedGeom.clampedStart : 0;
+  var leadingFillet = attachedGeom ? attachedGeom.leadingFillet : 0;
+  var popupWidth = attachedGeom ? attachedGeom.popupWidth : 0;
+  var popupHeight = attachedGeom ? attachedGeom.popupHeight : 0;
+
+  var x = insets.left;
+  var y = insets.top;
+  if (barEdge === "top") {
+    x = insets.left + clampedStart - leadingFillet;
+    y = insets.top;
+  } else if (barEdge === "bottom") {
+    x = insets.left + clampedStart - leadingFillet;
+    y = insets.top + freeHeight - popupHeight;
+  } else if (barEdge === "left") {
+    x = insets.left;
+    y = insets.top + clampedStart - leadingFillet;
+  } else if (barEdge === "right") {
+    x = insets.left + freeWidth - popupWidth;
+    y = insets.top + clampedStart - leadingFillet;
+  }
+
+  return {
+    x: x,
+    y: y,
+    width: popupWidth,
+    height: popupHeight
+  };
+}
+
 function attachedPanelPadding(barEdge) {
   switch (barEdge) {
   case "top":
