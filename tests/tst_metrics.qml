@@ -95,6 +95,20 @@ TestCase {
     compare(ranked[0].cpu, null);
   }
 
+  function test_rank_processes_rss_sort_orders_by_bytes() {
+    var prev = { time: 100.0, rows: [] };
+    var curr = { time: 102.0, rows: [
+      { pid: 30, start: 1, cpu: 10, rssPages: 10, name: "small" },
+      { pid: 20, start: 1, cpu: 10, rssPages: 50, name: "big" },
+      { pid: 10, start: 1, cpu: 10, rssPages: 50, name: "big2" }
+    ] };
+    var ranked = MetricsLogic.rankProcesses(prev, curr, 100, 4096, 5, "rss");
+    compare(ranked.length, 3);
+    compare(ranked[0].pid, 10);
+    compare(ranked[1].pid, 20);
+    compare(ranked[2].pid, 30);
+  }
+
   function test_rank_processes_caps_five_and_breaks_ties_by_pid() {
     var rows = [];
     for (var i = 0; i < 7; i++) {

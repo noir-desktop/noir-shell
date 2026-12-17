@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "lib/metrics.js" as MetricsLogic
 import "ui" as Ui
@@ -13,7 +14,19 @@ Panel {
 
   panelId: "system"
   title: qsTr("System")
-  contentWidth: 400
+  contentWidth: Math.min(400, Math.max(0, frameGeom.freeWidth - padLeft - padRight))
+
+  function handleKey(event: var): void {
+    if (event.key === Qt.Key_C) {
+      Metrics.setProcessSort("cpu");
+      cpuSortButton.forceActiveFocus(Qt.ShortcutFocusReason);
+      event.accepted = true;
+    } else if (event.key === Qt.Key_M) {
+      Metrics.setProcessSort("rss");
+      rssSortButton.forceActiveFocus(Qt.ShortcutFocusReason);
+      event.accepted = true;
+    }
+  }
 
   trailing: Text {
     anchors.verticalCenter: parent.verticalCenter
@@ -213,22 +226,122 @@ Panel {
         anchors.margins: 12
         spacing: 8
 
-        Text {
+        RowLayout {
           Layout.fillWidth: true
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          font.weight: Font.Medium
-          text: qsTr("Top processes")
+          spacing: 4
+
+          Text {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            color: Theme.mutedForeground
+            font.family: "Inter"
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            text: qsTr("Top processes")
+          }
+
+          Controls.AbstractButton {
+            id: cpuSortButton
+
+            implicitWidth: 52
+            implicitHeight: 28
+            hoverEnabled: true
+            focusPolicy: Qt.StrongFocus
+            Accessible.role: Accessible.RadioButton
+            Accessible.name: qsTr("Sort by CPU")
+            Accessible.checked: Metrics.processSort === "cpu"
+            onClicked: Metrics.setProcessSort("cpu")
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+
+            HoverHandler {
+              cursorShape: Qt.PointingHandCursor
+            }
+
+            contentItem: Text {
+              anchors.centerIn: parent
+              color: Metrics.processSort === "cpu" ? Theme.background : Theme.mutedForeground
+              font.family: "Inter"
+              font.pixelSize: 12
+              font.weight: Font.Medium
+              text: qsTr("CPU")
+            }
+
+            background: Rectangle {
+              radius: 8
+              color: Metrics.processSort === "cpu" ? Theme.primary : cpuSortButton.hovered ? Theme.elevated : "transparent"
+              border.width: cpuSortButton.visualFocus ? 2 : 0
+              border.color: Theme.primary
+            }
+          }
+
+          Controls.AbstractButton {
+            id: rssSortButton
+
+            implicitWidth: 52
+            implicitHeight: 28
+            hoverEnabled: true
+            focusPolicy: Qt.StrongFocus
+            Accessible.role: Accessible.RadioButton
+            Accessible.name: qsTr("Sort by memory")
+            Accessible.checked: Metrics.processSort === "rss"
+            onClicked: Metrics.setProcessSort("rss")
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+
+            HoverHandler {
+              cursorShape: Qt.PointingHandCursor
+            }
+
+            contentItem: Text {
+              anchors.centerIn: parent
+              color: Metrics.processSort === "rss" ? Theme.background : Theme.mutedForeground
+              font.family: "Inter"
+              font.pixelSize: 12
+              font.weight: Font.Medium
+              text: qsTr("Mem")
+            }
+
+            background: Rectangle {
+              radius: 8
+              color: Metrics.processSort === "rss" ? Theme.primary : rssSortButton.hovered ? Theme.elevated : "transparent"
+              border.width: rssSortButton.visualFocus ? 2 : 0
+              border.color: Theme.primary
+            }
+          }
         }
 
         Text {
-          visible: Metrics.topProcesses.length === 0
+          visible: !Metrics.processReady && !Metrics.processError
           Layout.fillWidth: true
           color: Theme.mutedForeground
           font.family: "JetBrains Mono"
           font.pixelSize: 12
-          text: qsTr("n/a")
+          text: qsTr("Loading processes…")
+          Accessible.role: Accessible.StaticText
+          Accessible.name: text
+        }
+
+        Text {
+          visible: Metrics.processError
+          Layout.fillWidth: true
+          color: Theme.mutedForeground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 12
+          text: qsTr("Processes unavailable")
+          Accessible.role: Accessible.StaticText
+          Accessible.name: text
+        }
+
+        Text {
+          visible: Metrics.processReady && !Metrics.processError && Metrics.topProcesses.length === 0
+          Layout.fillWidth: true
+          color: Theme.mutedForeground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 12
+          text: qsTr("No processes")
+          Accessible.role: Accessible.StaticText
+          Accessible.name: text
         }
 
         Repeater {
@@ -239,9 +352,13 @@ Panel {
 
             Layout.fillWidth: true
             spacing: 8
+            Accessible.role: Accessible.ListItem
+            Accessible.name: modelData.name
+            Accessible.description: qsTr("PID %1, CPU %2, RSS %3").arg(modelData.pid).arg(modelData.cpu !== null && modelData.cpu !== undefined ? (Math.round(modelData.cpu * 10) / 10) + "%" : "—").arg(modelData.rssBytes !== null && modelData.rssBytes !== undefined ? MetricsLogic.formatBytes(modelData.rssBytes) : qsTr("n/a"))
 
             Text {
               Layout.fillWidth: true
+              Layout.alignment: Qt.AlignVCenter
               color: Theme.foreground
               font.family: "Inter"
               font.pixelSize: 13
@@ -250,6 +367,7 @@ Panel {
             }
 
             Text {
+              Layout.alignment: Qt.AlignVCenter
               color: Theme.mutedForeground
               font.family: "JetBrains Mono"
               font.pixelSize: 12
@@ -257,6 +375,7 @@ Panel {
             }
 
             Text {
+              Layout.alignment: Qt.AlignVCenter
               color: Theme.mutedForeground
               font.family: "JetBrains Mono"
               font.pixelSize: 12

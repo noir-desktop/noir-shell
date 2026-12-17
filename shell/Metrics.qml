@@ -42,6 +42,9 @@ Singleton {
   property bool topPending: false
 
   property var prevProcessSnapshot: null
+  property var currProcessSnapshot: null
+  property bool processReady: false
+  property bool processError: false
   property int clkTck: 0
   property int pageSize: 0
   property string processSort: "cpu"
@@ -160,6 +163,19 @@ Singleton {
     topWatchdog.restart();
   }
 
+  function setProcessSort(sort: string): void {
+    if (sort !== "cpu" && sort !== "rss") {
+      return;
+    }
+    if (processSort === sort) {
+      return;
+    }
+    processSort = sort;
+    if (currProcessSnapshot) {
+      topProcesses = MetricsLogic.rankProcesses(prevProcessSnapshot, currProcessSnapshot, clkTck, pageSize, 5, processSort);
+    }
+  }
+
   function handleTopOutput(text: string): void {
     if (!topPending) {
       return;
@@ -168,15 +184,22 @@ Singleton {
     const curr = MetricsLogic.parseProcessSnapshot(text);
     if (!curr) {
       prevProcessSnapshot = null;
+      currProcessSnapshot = null;
+      processReady = false;
+      processError = true;
       topProcesses = [];
       warnOnce("top");
       return;
     }
-    if (prevProcessSnapshot && curr.time <= prevProcessSnapshot.time) {
+    if (currProcessSnapshot && curr.time <= currProcessSnapshot.time) {
       prevProcessSnapshot = null;
+    } else {
+      prevProcessSnapshot = currProcessSnapshot;
     }
-    topProcesses = MetricsLogic.rankProcesses(prevProcessSnapshot, curr, clkTck, pageSize, 5, processSort);
-    prevProcessSnapshot = curr;
+    currProcessSnapshot = curr;
+    processReady = true;
+    processError = false;
+    topProcesses = MetricsLogic.rankProcesses(prevProcessSnapshot, currProcessSnapshot, clkTck, pageSize, 5, processSort);
   }
 
   function handleTopError(): void {
@@ -185,6 +208,9 @@ Singleton {
     }
     topPending = false;
     prevProcessSnapshot = null;
+    currProcessSnapshot = null;
+    processReady = false;
+    processError = true;
     topProcesses = [];
     warnOnce("top");
   }
