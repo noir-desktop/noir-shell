@@ -46,7 +46,7 @@ PanelWindow {
       return qsTr("Layout is valid. Applying comes next.");
     }
     if (Displays.validation.reason === "overlap") {
-      return qsTr("Displays overlap. Move them apart.");
+      return qsTr("Displays overlap. Move them apart; nearby edges snap together.");
     }
     return qsTr("Displays are disconnected. Touch their edges together.");
   }
@@ -152,7 +152,7 @@ PanelWindow {
         spacing: 8
 
         Text {
-          width: parent.width - applyButton.width - closeButton.width - 16
+          width: parent.width - applyButton.width - resetButton.width - closeButton.width - 24
           height: parent.height
           verticalAlignment: Text.AlignVCenter
           text: qsTr("Arrange displays")
@@ -194,6 +194,39 @@ PanelWindow {
 
           Keys.onReturnPressed: { if (Displays.canApply) { Displays.applyLayout(); } }
           Keys.onSpacePressed: { if (Displays.canApply) { Displays.applyLayout(); } }
+        }
+
+        Rectangle {
+          id: resetButton
+
+          width: 72
+          height: 32
+          radius: 8
+          color: "transparent"
+          border.color: Theme.border
+          border.width: 1
+          activeFocusOnTab: !Displays.confirming && !Displays.applying
+
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Reset")
+
+          Text {
+            anchors.centerIn: parent
+            text: qsTr("Reset")
+            color: Theme.foreground
+            font.pixelSize: 13
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            enabled: !Displays.confirming && !Displays.applying
+            onClicked: Displays.resetDraft()
+          }
+
+          Keys.onReturnPressed: Displays.resetDraft()
+          Keys.onSpacePressed: Displays.resetDraft()
         }
 
         Rectangle {

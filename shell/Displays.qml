@@ -193,6 +193,18 @@ Singleton {
     runNextApply();
   }
 
+  // Drops every edit and shows the live positions again.
+  function resetDraft(): void {
+    if (root.confirming || root.applying) {
+      return;
+    }
+    root.draft = DisplaysLogic.buildDraft(root.outputs);
+    if (!root.hasEntry(root.selectedName)) {
+      root.selectedName = root.draft.length > 0 ? root.draft[0].name : "";
+    }
+    root.applyError = "";
+  }
+
   function openEditor(outputName: string): void {
     root.editorOutputName = typeof outputName === "string" ? outputName : "";
     root.start();

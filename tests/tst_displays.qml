@@ -207,6 +207,36 @@ TestCase {
     compare(partial[1].x, 1920);
   }
 
+  function test_snap_pulls_edges_together() {
+    const draft = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "B", configName: "b", x: 5000, y: 5000, width: 1920, height: 1080 }
+    ];
+    const left = Displays.snapPos(draft, "B", 1920 + 12, 5000);
+    compare(left.x, 1920);
+    compare(left.y, 5000);
+    const above = Displays.snapPos(draft, "B", 5000, 1080 - 9);
+    compare(above.x, 5000);
+    compare(above.y, 1080);
+    const far = Displays.snapPos(draft, "B", 1920 + 200, 5000);
+    compare(far.x, 2120);
+    const closest = Displays.snapPos(draft, "B", 1920 - 5, 5000);
+    compare(closest.x, 1920);
+  }
+
+  function test_moves_snap_to_nearby_edges() {
+    const draft = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "B", configName: "b", x: 4000, y: 0, width: 1920, height: 1080 }
+    ];
+    const moved = Displays.setEntryPos(draft, "B", 1920 + 12, 4);
+    compare(moved[1].x, 1920);
+    compare(moved[1].y, 0);
+    verify(Displays.validate(moved).ok);
+    const stepped = Displays.moveEntry(draft, "B", -2070, 0);
+    compare(stepped[1].x, 1920);
+  }
+
   function test_confirm_window_lasts_fifteen_seconds() {
     compare(Displays.CONFIRM_SECONDS, 15);
   }

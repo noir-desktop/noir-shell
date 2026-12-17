@@ -176,6 +176,10 @@ function fitScale(bounds, canvasW, canvasH) {
 var POSITION_MIN = -100000;
 var POSITION_MAX = 100000;
 
+// Edges within this many layout pixels pull together, so exact abutment
+// is reachable by pointer: a near miss snaps instead of overlapping.
+var SNAP_PX = 20;
+
 function clampPosition(value) {
   var rounded = Math.round(toFinite(value));
   if (rounded < POSITION_MIN) {
@@ -198,8 +202,73 @@ function copyEntry(entry) {
   };
 }
 
-// New draft with one output shifted by (dx, dy). The input is never
-// mutated; an unknown name returns an unchanged copy.
+// Nearest edge of another entry to value, when within SNAP_PX.
+// Otherwise value comes back unchanged.
+function snapAxis(value, size, edges) {
+  var best = value;
+  var bestDistance = SNAP_PX + 1;
+  for (var i = 0; i < edges.length; i++) {
+    var distance = Math.abs(value - edges[i]);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = edges[i];
+    }
+    var far = edges[i] - size;
+    var farDistance = Math.abs(value - far);
+    if (farDistance < bestDistance) {
+      bestDistance = farDistance;
+      best = far;
+    }
+  }
+  return bestDistance <= SNAP_PX ? best : value;
+}
+
+// Snapped top-left for one output: each axis pulls to the nearest
+// same-axis edge of another entry (own left/top to their left/top, own
+// left/top offset by own size to their right/bottom). Unknown names and
+// empty drafts return the position unchanged.
+function snapPos(draft, name, x, y) {
+  if (!(draft instanceof Array)) {
+    return { x: x, y: y };
+  }
+  var moving = null;
+  for (var i = 0; i < draft.length; i++) {
+    if (isValidEntry(draft[i]) && draft[i].name === name) {
+      moving = draft[i];
+      break;
+    }
+  }
+  if (moving === null) {
+    return { x: x, y: y };
+  }
+  var vertical = [];
+  var horizontal = [];
+  for (var j = 0; j < draft.length; j++) {
+    var other = draft[j];
+    if (!isValidEntry(other) || other.name === name) {
+      continue;
+    }
+    vertical.push(other.x, other.x + other.width);
+    horizontal.push(other.y, other.y + other.height);
+  }
+  if (vertical.length === 0) {
+    return { x: x, y: y };
+  }
+  return {
+    x: snapAxis(x, moving.width, vertical),
+    y: snapAxis(y, moving.height, horizontal)
+  };
+}
+
+function placeEntry(copy, draft, x, y) {
+  var snapped = snapPos(draft, copy.name, x, y);
+  copy.x = clampPosition(snapped.x);
+  copy.y = clampPosition(snapped.y);
+}
+
+// New draft with one output shifted by (dx, dy). Nearby edges snap
+// together. The input is never mutated; an unknown name returns an
+// unchanged copy.
 function moveEntry(draft, name, dx, dy) {
   if (!(draft instanceof Array)) {
     return [];
@@ -212,16 +281,16 @@ function moveEntry(draft, name, dx, dy) {
     }
     var copy = copyEntry(entry);
     if (copy.name === name) {
-      copy.x = clampPosition(copy.x + toFinite(dx));
-      copy.y = clampPosition(copy.y + toFinite(dy));
+      placeEntry(copy, draft, copy.x + toFinite(dx), copy.y + toFinite(dy));
     }
     next.push(copy);
   }
   return next;
 }
 
-// New draft with one output at an absolute position. The input is never
-// mutated; an unknown name returns an unchanged copy.
+// New draft with one output at an absolute position. Nearby edges snap
+// together. The input is never mutated; an unknown name returns an
+// unchanged copy.
 function setEntryPos(draft, name, x, y) {
   if (!(draft instanceof Array)) {
     return [];
@@ -234,8 +303,7 @@ function setEntryPos(draft, name, x, y) {
     }
     var copy = copyEntry(entry);
     if (copy.name === name) {
-      copy.x = clampPosition(x);
-      copy.y = clampPosition(y);
+      placeEntry(copy, draft, x, y);
     }
     next.push(copy);
   }
