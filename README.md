@@ -75,13 +75,21 @@ The bar shows a package icon with the number of pending Arch updates (pacman, AU
 
 The Update button opens the user's terminal with the AUR helper and `-Syu`; the shell never runs the update itself. The next scheduled check or the refresh button picks up the result. Dismiss hides the count until a check finds a different package set.
 
+### Plugins
+
+The Plugins page in Settings lists the built-in Weather and Updates plugins and any personal plugins, each with its own toggle. Turning a built-in off closes its panels, stops its timers and checks, and hides its bar item; the saved bar placement returns when it is turned back on. Toggles save under `plugins.enabled` and apply once the config reloads; a failed save keeps the previous state and reports the error.
+
+Personal plugins live in `$XDG_CONFIG_HOME/noir-shell/plugins` (`~/.config/noir-shell/plugins` by default), one folder per plugin. Each folder holds a `manifest.json` (`apiVersion: 1`, `id`, `name`, `version`, optional `refreshSeconds` from 30 to 3600) and a user-owned executable file named `run`. The folder name, the manifest `id` and the plugin ID `local.<id>` all match, using lowercase letters, digits and dashes. New plugins stay disabled until explicitly enabled: discovery never starts an executable on its own. Rescan in Settings picks up added, changed or removed folders.
+
+Personal plugins are executable code and run with user permissions. Review each adapter before enabling it. The host starts `./run` directly with fixed arguments, in its own folder, with one JSON object on stdin (`{"apiVersion":1,"action":"refresh"}` or a validated action ID) and reads one JSON response from stdout (`title`, optional `detail`, up to four `actions` with `id` and `label`). Standard error is discarded. Each invocation has a five-second deadline and stdout is capped at 32 KiB; timeouts, oversized or invalid responses show a short error while the built-ins and other plugins keep working. Work stops on disable and when the last Plugins panel closes. The bundled `shell/scripts/plugin-host.py` helper (standard library only) performs discovery and invocation; its contract is covered by `tests/test_plugin_runner.py`, which ships a synthetic `counter` fixture with an Increment button.
+
 ### Visualizer
 
 The Media page in Settings enables an opt-in live audio spectrum: six bars inside the media bar item and a 24-band strip along the bottom of the Media panel artwork card. Intensity scales both from 50% to 200% without restarting capture. The shell starts one `cava` process on demand and only while a visible placement exists during MPRIS playback; it captures the PipeWire default output mix, so other apps on the same output can contribute. Capture stops when playback pauses, when the feature or its last placement is turned off, or when motion is reduced for that surface. Without `cava` installed the music icon, artwork and playback controls stay in place, and Settings names what is missing.
 
 ### Settings
 
-The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, and Media. The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above) and the on-screen display position. Click the gear item, right-click or middle-click the bar to open the panel.
+The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, Media, and Plugins. The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above) and the on-screen display position. The Plugins page toggles the built-in and personal plugins (see Plugins above). Click the gear item, right-click or middle-click the bar to open the panel.
 
 ### Screenshots
 
@@ -169,6 +177,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `updates.show_zero` | `false` | Show the item when everything is up to date |
 | `updates.update_command` | Unset | Update command run in the terminal, an array whose first element is a bare command name |
 | `updates.news` | `true` | Fetch the Arch news feed and warn about unread posts |
+| `plugins.enabled` | `{}` | Per-plugin toggles keyed by full plugin ID (`weather`, `updates`, `local.<id>`); an explicit boolean wins, otherwise built-ins default to on and personal plugins to off |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `wifi.settings_command` | `["nm-connection-editor"]` | Wi-Fi settings command, a non-empty array of non-empty strings |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
@@ -378,10 +387,12 @@ The Brightness panel runs `busctl` (logind `SetBrightness`), `ddcutil` and `wlsu
 
 The update check keeps its own database copy: `checkupdates` (from `pacman-contrib`) downloads the pacman sync databases, the configured AUR helper (`paru` or `yay`) answers its own RPC, and `flatpak remote-ls` reads the Flatpak remote metadata. The only other remote host is `archlinux.org`, over HTTPS, for the single news feed request to `https://archlinux.org/feeds/news`. The shell never runs `sudo`, never executes a package name, and renders package names, versions and news titles as plain text (`Text.PlainText`).
 
+Personal plugins are trusted code: each adapter is a user-owned executable that runs with the user's permissions after an explicit enable, and Settings shows that trust boundary before the first enable. The host discovers plugins in `$XDG_CONFIG_HOME/noir-shell/plugins` without starting them, rejects symlinked paths, oversized manifests and invalid entries as unavailable, and never downloads, installs or configures anything. It runs `./run` directly with a fixed argument vector, its own folder as the working directory, one JSON object on stdin, a five-second deadline and stdout capped at 32 KiB; standard error is discarded. It stops the adapter process group (TERM, then KILL after 250 ms) on timeout, disable and last panel close, and ignores late results without replaying interrupted actions. Adapter titles, details and action labels render as plain text.
+
 The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.
 
-Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys, the `battery` keys and the `media.visualizer` keys, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
+Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys, the `battery` keys, the `media.visualizer` keys and the `plugins.enabled` toggles, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 

@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Local plugin discovery and invocation helper for Noir Shell.
+
+Stdlib only. Used by PluginHost.qml; also exercised by
+tests/test_plugin_runner.py.
+
+Discovery layout: each direct child of the plugins directory must hold
+``manifest.json`` and a user-owned executable file named ``run``.
+
+Adapter protocol: the helper starts ``./run`` directly (fixed argv), with
+its working directory set to the plugin directory, writes one JSON object
+to stdin and closes it::
+
+    {"apiVersion": 1, "action": "refresh"}
+
+``action`` is ``refresh`` for display or a validated action ID from the
+adapter's last response. The adapter answers with one JSON object on
+stdout: ``{"title": ..., "detail"?: ..., "actions"?: [{id, label}]}``.
+Stderr is discarded.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import signal
+import stat
+import subprocess
+import sys
+
+API_VERSION = 1
+MAX_MANIFEST_BYTES = 8 * 1024
+MAX_STDOUT_BYTES = 32 * 1024
+MAX_NAME_LENGTH = 80
+MAX_VERSION_LENGTH = 32
+MAX_TITLE_LENGTH = 80
+MAX_DETAIL_LENGTH = 500
+MAX_ACTIONS = 4
+INVOCATION_TIMEOUT = 5.0
+KILL_GRACE_SECONDS = 0.25
+SLUG_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789-")
+
+
+def is_slug(value: object) -> bool:
+    if not isinstance(value, str) or not value:
+        return False
+    if len(value) > 48 or not ("a" <= value[0] <= "z"):
+        return False
+    return all(c in SLUG_CHARS for c in value)
+
+
+def _has_link(path: str) -> bool:
+    """True when any component of path is a symlink (or the path itself)."""
+    current = os.path.abspath(path)
+    while True:
+        if os.path.islink(current):
+            return True
+        parent = os.path.dirname(current)
+        if parent == current:
+            return False
+        current = parent
+
+
+def _is_user_owned(path: str) -> bool:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    if os.path.islink(path):
+        return False
+    try:
+        return st.st_uid == os.getuid()
+    except AttributeError:
+        return True
+
+
+def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
+    if not isinstance(data, dict):
+        return False, "invalid manifest"
+    if data.get("apiVersion") != API_VERSION:
+        return False, "unsupported version"
+    plugin_id = data.get("id")
+    name = data.get("name")
+    version = data.get("version")
+    if not isinstance(plugin_id, str) or not isinstance(name, str) or not isinstance(version, str):
+        return False, "invalid manifest"
+    if not is_slug(plugin_id) or plugin_id != dir_name:
+        return False, "invalid id"
+    if not 1 <= len(name) <= MAX_NAME_LENGTH:
+        return False, "invalid name"
+    if not 1 <= len(version) <= MAX_VERSION_LENGTH:
+        return False, "invalid version"
+    refresh = data.get("refreshSeconds")
+    if refresh is not None:
+        if not isinstance(refresh, int) or isinstance(refresh, bool):
+            return False, "invalid refresh"
+        if refresh < 30 or refresh > 3600:
+            return False, "invalid refresh"
+    return True, ""
+
+
+def discover_plugins(plugins_dir: str) -> list[dict]:
+    """List local plugin entries. Invalid entries carry ok False + error."""
+    entries: list[dict] = []
+    seen: set[str] = set()
+    try:
+        children = sorted(os.listdir(plugins_dir))
+    except OSError:
+        return []
+    for child in children:
+        plugindir = os.path.join(plugins_dir, child)
+        record: dict = {
+            "slug": child,
+            "id": "local." + child,
+            "ok": False,
+            "name": child,
+            "version": "",
+            "refreshSeconds": 0,
+            "error": "",
+        }
+        if not is_slug(child):
+            record["error"] = "invalid id"
+            entries.append(record)
+            continue
+        if _has_link(plugindir) or not os.path.isdir(plugindir):
+            record["error"] = "invalid path"
+            entries.append(record)
+            continue
+        manifest_path = os.path.join(plugindir, "manifest.json")
+        run_path = os.path.join(plugindir, "run")
+        if _has_link(manifest_path) or _has_link(run_path):
+            record["error"] = "invalid path"
+            entries.append(record)
+            continue
+        try:
+            size = os.path.getsize(manifest_path)
+        except OSError:
+            record["error"] = "invalid manifest"
+            entries.append(record)
+            continue
+        if size > MAX_MANIFEST_BYTES:
+            record["error"] = "invalid manifest"
+            entries.append(record)
+            continue
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError, UnicodeDecodeError):
+            record["error"] = "invalid manifest"
+            entries.append(record)
+            continue
+        ok, err = validate_manifest(data, child)
+        if not ok:
+            record["error"] = err
+            entries.append(record)
+            continue
+        if not _is_user_owned(run_path) or not os.access(run_path, os.X_OK):
+            record["error"] = "not executable"
+            entries.append(record)
+            continue
+        if record["id"] in seen:
+            record["error"] = "duplicate id"
+            entries.append(record)
+            continue
+        seen.add(record["id"])
+        record["ok"] = True
+        record["name"] = data["name"]
+        record["version"] = data["version"]
+        record["refreshSeconds"] = int(data.get("refreshSeconds") or 0)
+        entries.append(record)
+    return entries
+
+
+def _has_control_chars(text: str) -> bool:
+    for char in text:
+        code = ord(char)
+        if code < 32 or code == 127:
+            return True
+    return False
+
+
+def validate_response(data: object) -> tuple[bool, str, dict]:
+    """Validate one adapter response object. Returns (ok, error, cleaned)."""
+    if not isinstance(data, dict):
+        return False, "invalid data", {}
+    title = data.get("title")
+    if not isinstance(title, str) or not 1 <= len(title) <= MAX_TITLE_LENGTH:
+        return False, "invalid data", {}
+    if _has_control_chars(title):
+        return False, "invalid data", {}
+    detail = data.get("detail", "")
+    if detail is None:
+        detail = ""
+    if not isinstance(detail, str) or len(detail) > MAX_DETAIL_LENGTH:
+        return False, "invalid data", {}
+    if _has_control_chars(detail):
+        return False, "invalid data", {}
+    actions_raw = data.get("actions", [])
+    if actions_raw is None:
+        actions_raw = []
+    if not isinstance(actions_raw, list) or len(actions_raw) > MAX_ACTIONS:
+        return False, "invalid data", {}
+    seen: set[str] = set()
+    actions: list[dict] = []
+    for item in actions_raw:
+        if not isinstance(item, dict):
+            return False, "invalid data", {}
+        action_id = item.get("id")
+        label = item.get("label")
+        if not isinstance(action_id, str) or not isinstance(label, str):
+            return False, "invalid data", {}
+        if action_id == "refresh" or not is_slug(action_id) or action_id in seen:
+            return False, "invalid data", {}
+        if not 1 <= len(label) <= MAX_TITLE_LENGTH or _has_control_chars(label):
+            return False, "invalid data", {}
+        seen.add(action_id)
+        actions.append({"id": action_id, "label": label})
+    return True, "", {"title": title, "detail": detail, "actions": actions}
+
+
+def _stop_process_group(pid: int) -> None:
+    """Stop one adapter process group: TERM, 250 ms grace, then KILL."""
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError):
+        return
+    import time as _time
+
+    _time.sleep(KILL_GRACE_SECONDS)
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        return
+
+
+def invoke_adapter(plugindir: str, action: str, timeout: float = INVOCATION_TIMEOUT) -> tuple[bool, str, dict]:
+    """Run one adapter and return (ok, error, response). Stderr is discarded.
+
+    Traps TERM so a host-side cancel (disable, last panel close) stops the
+    adapter process group before exit instead of orphaning it.
+    """
+    run_path = os.path.join(plugindir, "run")
+    if _has_link(plugindir) or _has_link(run_path):
+        return False, "invalid path", {}
+    if not _is_user_owned(run_path) or not os.access(run_path, os.X_OK):
+        return False, "not executable", {}
+    if action != "refresh" and not is_slug(action):
+        return False, "invalid action", {}
+    payload = json.dumps({"apiVersion": API_VERSION, "action": action}).encode("utf-8")
+    try:
+        proc = subprocess.Popen(
+            ["./run"],
+            cwd=plugindir,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            text=False,
+        )
+    except OSError:
+        return False, "failed to start", {}
+    cancelled = {"value": False}
+    previous = signal.getsignal(signal.SIGTERM)
+
+    def _on_term(signum, frame):
+        cancelled["value"] = True
+        _stop_process_group(proc.pid)
+
+    signal.signal(signal.SIGTERM, _on_term)
+    try:
+        try:
+            out, _ = proc.communicate(payload, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _stop_process_group(proc.pid)
+            out, _ = proc.communicate()
+            return False, "timed out", {}
+        if cancelled["value"]:
+            return False, "cancelled", {}
+        if proc.returncode != 0:
+            return False, "failed", {}
+        if out is None:
+            return False, "invalid data", {}
+        if len(out) > MAX_STDOUT_BYTES:
+            return False, "response too large", {}
+        try:
+            data = json.loads(out.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return False, "invalid data", {}
+        ok, err, cleaned = validate_response(data)
+        if not ok:
+            return False, err, {}
+        return True, "", cleaned
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+        if proc.poll() is None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            proc.wait()
+
+
+def cmd_discover(argv: list[str]) -> int:
+    if "--dir" not in argv:
+        print("error: --dir is required", file=sys.stderr)
+        return 2
+    plugins_dir = argv[argv.index("--dir") + 1]
+    print(json.dumps(discover_plugins(plugins_dir)))
+    return 0
+
+
+def cmd_invoke(argv: list[str]) -> int:
+    try:
+        plugindir = argv[argv.index("--dir") + 1]
+        action = argv[argv.index("--action") + 1]
+    except (ValueError, IndexError):
+        print("error: --dir and --action are required", file=sys.stderr)
+        return 2
+    ok, err, cleaned = invoke_adapter(plugindir, action)
+    if not ok:
+        print("error: " + err, file=sys.stderr)
+        return 1
+    print(json.dumps(cleaned))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        print("usage: plugin-host.py {discover|invoke} ...", file=sys.stderr)
+        return 2
+    if argv[1] == "discover":
+        return cmd_discover(argv[2:])
+    if argv[1] == "invoke":
+        return cmd_invoke(argv[2:])
+    print("error: unknown command " + argv[1], file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

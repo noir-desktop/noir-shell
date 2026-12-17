@@ -1,0 +1,165 @@
+"""Runner tests for shell/scripts/plugin-host.py (stdlib only)."""
+import json
+import os
+import stat
+import subprocess
+import tempfile
+import unittest
+
+HELPER = os.path.join(os.path.dirname(__file__), "..", "shell", "scripts", "plugin-host.py")
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "plugins")
+
+
+def run_helper(*args, env=None, input_bytes=None, timeout=10):
+    merged = dict(os.environ)
+    if env:
+        merged.update(env)
+    proc = subprocess.run(
+        ["python3", HELPER, *args],
+        input=input_bytes,
+        capture_output=True,
+        timeout=timeout,
+        env=merged,
+    )
+    return proc
+
+
+class DiscoverTest(unittest.TestCase):
+    def test_fixture_discovers(self):
+        proc = run_helper("discover", "--dir", FIXTURES)
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode())
+        entries = json.loads(proc.stdout.decode())
+        by_id = {e["id"]: e for e in entries}
+        self.assertIn("local.counter", by_id)
+        entry = by_id["local.counter"]
+        self.assertTrue(entry["ok"], entry)
+        self.assertEqual(entry["name"], "Counter")
+
+    def test_rejects_bad_manifest_and_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "good"))
+            with open(os.path.join(tmp, "good", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"good","name":"Good","version":"1.0"}')
+            with open(os.path.join(tmp, "good", "run"), "w") as handle:
+                handle.write("#!/bin/sh\necho '{}'\n")
+            os.chmod(os.path.join(tmp, "good", "run"), 0o755)
+            os.mkdir(os.path.join(tmp, "bad"))
+            with open(os.path.join(tmp, "bad", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":2,"id":"bad","name":"Bad","version":"1.0"}')
+            with open(os.path.join(tmp, "bad", "run"), "w") as handle:
+                handle.write("#!/bin/sh\necho '{}'\n")
+            os.chmod(os.path.join(tmp, "bad", "run"), 0o755)
+            os.symlink("good", os.path.join(tmp, "link"))
+            proc = run_helper("discover", "--dir", tmp)
+            self.assertEqual(proc.returncode, 0)
+            entries = json.loads(proc.stdout.decode())
+            by_id = {e["id"]: e for e in entries}
+            self.assertTrue(by_id["local.good"]["ok"])
+            self.assertFalse(by_id["local.bad"]["ok"])
+            self.assertFalse(by_id["local.link"]["ok"])
+
+    def test_manifest_size_bound(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "big"))
+            with open(os.path.join(tmp, "big", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"big","name":"' + "x" * 9000 + '","version":"1.0"}')
+            with open(os.path.join(tmp, "big", "run"), "w") as handle:
+                handle.write("#!/bin/sh\necho '{}'\n")
+            os.chmod(os.path.join(tmp, "big", "run"), 0o755)
+            proc = run_helper("discover", "--dir", tmp)
+            entries = json.loads(proc.stdout.decode())
+            self.assertFalse(entries[0]["ok"])
+
+    def test_run_must_be_user_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "plain"))
+            with open(os.path.join(tmp, "plain", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"plain","name":"Plain","version":"1.0"}')
+            with open(os.path.join(tmp, "plain", "run"), "w") as handle:
+                handle.write("#!/bin/sh\necho '{}'\n")
+            proc = run_helper("discover", "--dir", tmp)
+            entries = json.loads(proc.stdout.decode())
+            self.assertFalse(entries[0]["ok"])
+            self.assertEqual(entries[0]["error"], "not executable")
+
+
+class InvokeTest(unittest.TestCase):
+    def test_counter_increment_persists_in_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = os.path.join(tmp, "count.txt")
+            env = {"NOIR_COUNTER_STATE": state}
+            fixture = os.path.join(FIXTURES, "counter")
+            first = run_helper("invoke", "--dir", fixture, "--action", "refresh", env=env)
+            self.assertEqual(first.returncode, 0, first.stderr.decode())
+            self.assertEqual(json.loads(first.stdout.decode())["title"], "Count 0")
+            inc = run_helper("invoke", "--dir", fixture, "--action", "increment", env=env)
+            self.assertEqual(inc.returncode, 0, inc.stderr.decode())
+            self.assertEqual(json.loads(inc.stdout.decode())["title"], "Count 1")
+            with open(state) as handle:
+                self.assertEqual(handle.read().strip(), "1")
+            second = run_helper("invoke", "--dir", fixture, "--action", "refresh", env=env)
+            self.assertEqual(json.loads(second.stdout.decode())["title"], "Count 1")
+
+    def test_invalid_json_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "broken"))
+            with open(os.path.join(tmp, "broken", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"broken","name":"Broken","version":"1.0"}')
+            with open(os.path.join(tmp, "broken", "run"), "w") as handle:
+                handle.write("#!/bin/sh\necho 'not json'\n")
+            os.chmod(os.path.join(tmp, "broken", "run"), 0o755)
+            proc = run_helper("invoke", "--dir", os.path.join(tmp, "broken"), "--action", "refresh")
+            self.assertNotEqual(proc.returncode, 0)
+
+    def test_timeout_kills_adapter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "slow"))
+            with open(os.path.join(tmp, "slow", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"slow","name":"Slow","version":"1.0"}')
+            with open(os.path.join(tmp, "slow", "run"), "w") as handle:
+                handle.write("#!/bin/sh\nsleep 30\n")
+            os.chmod(os.path.join(tmp, "slow", "run"), 0o755)
+            proc = run_helper("invoke", "--dir", os.path.join(tmp, "slow"), "--action", "refresh", timeout=15)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("timed out", proc.stderr.decode())
+
+    def test_term_cancels_adapter_group(self):
+        import signal as _signal
+        import time as _time
+
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "trap"))
+            with open(os.path.join(tmp, "trap", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"trap","name":"Trap","version":"1.0"}')
+            with open(os.path.join(tmp, "trap", "run"), "w") as handle:
+                handle.write("#!/bin/sh\nsleep 30\n")
+            os.chmod(os.path.join(tmp, "trap", "run"), 0o755)
+            proc = subprocess.Popen(
+                ["python3", HELPER, "invoke", "--dir", os.path.join(tmp, "trap"), "--action", "refresh"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            _time.sleep(1.0)
+            proc.send_signal(_signal.SIGTERM)
+            out, err = proc.communicate(timeout=10)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertEqual(out, b"")
+            leftovers = subprocess.run(
+                ["pgrep", "-f", "trap/run"], capture_output=True
+            )
+            self.assertEqual(leftovers.stdout, b"")
+
+    def test_stdout_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "huge"))
+            with open(os.path.join(tmp, "huge", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"huge","name":"Huge","version":"1.0"}')
+            with open(os.path.join(tmp, "huge", "run"), "w") as handle:
+                handle.write("#!/bin/sh\nhead -c 40000 /dev/zero | tr '\\0' 'x'\n")
+            os.chmod(os.path.join(tmp, "huge", "run"), 0o755)
+            proc = run_helper("invoke", "--dir", os.path.join(tmp, "huge"), "--action", "refresh", timeout=15)
+            self.assertNotEqual(proc.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

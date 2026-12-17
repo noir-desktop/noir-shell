@@ -89,6 +89,7 @@ Item {
     case "weather": return weatherItem;
     case "notifications": return notificationItem;
     case "updates": return updatesItem;
+    case "plugins": return pluginsItem;
     case "settings": return settingsItem;
     case "session": return sessionItem;
     default: return null;
@@ -113,10 +114,11 @@ Item {
     battery: bar.ownsItem("battery") && !bar.isItemHidden("battery") && BatteryState.present,
     bluetooth: bar.ownsItem("bluetooth") && !bar.isItemHidden("bluetooth"),
     audio: bar.ownsItem("audio") && !bar.isItemHidden("audio"),
-    weather: bar.ownsItem("weather") && !bar.isItemHidden("weather") && Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
+    weather: bar.ownsItem("weather") && !bar.isItemHidden("weather") && Config.barWeather && PluginHost.effectiveWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
     clock: bar.ownsItem("clock") && !bar.isItemHidden("clock"),
     notifications: bar.ownsItem("notifications") && !bar.isItemHidden("notifications"),
-    updates: bar.ownsItem("updates") && !bar.isItemHidden("updates") && Config.updatesEnabled,
+    updates: bar.ownsItem("updates") && !bar.isItemHidden("updates") && PluginHost.effectiveUpdates,
+    plugins: bar.ownsItem("plugins") && !bar.isItemHidden("plugins") && PluginHost.showPluginsItem,
     settings: bar.ownsItem("settings") && !bar.isItemHidden("settings"),
     session: bar.ownsItem("session") && !bar.isItemHidden("session")
   })
@@ -126,7 +128,7 @@ Item {
   }
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || batteryPanel.open
-    || updatesPanel.open || sessionMenu.open || systemPanel.open
+    || updatesPanel.open || pluginsPanel.open || sessionMenu.open || systemPanel.open
     || notificationPanel.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
     || (trayMenuLoader.item ? trayMenuLoader.item.visible : false)
@@ -145,6 +147,7 @@ Item {
     { item: clockItem, key: "clock" },
     { item: notificationItem, key: "notifications" },
     { item: updatesItem, key: "updates" },
+    { item: pluginsItem, key: "plugins" },
     { item: settingsItem, key: "settings" },
     { item: sessionItem, key: "session" }
   ]
@@ -160,7 +163,7 @@ Item {
     const panels = [
       clockPanel, mediaPanel, weatherPanel, settingsPanel,
       audioPanel, aiPanel, bluetoothPanel, brightnessPanel,
-      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel
+      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel, pluginsPanel
     ];
     let closedAny = false;
     for (let i = 0; i < panels.length; i++) {
@@ -254,6 +257,7 @@ Item {
     systemPanel.closeNow();
     notificationPanel.closeNow();
     updatesPanel.closeNow();
+    pluginsPanel.closeNow();
     trayPanelLoader.item?.closeNow();
     trayMenuLoader.item?.closeNow();
     Wallpaper.closePicker();
@@ -1119,7 +1123,7 @@ Item {
 
     leftPadding: bar.vertical ? 0 : 8
     rightPadding: bar.vertical ? 0 : 8
-    visible: bar.ownsItem("weather") && Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
+    visible: bar.ownsItem("weather") && Config.barWeather && PluginHost.effectiveWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined
     iconName: Weather.state === "ready" && Weather.data ? WeatherLogic.iconName(Weather.data.current.code, Weather.data.current.isDay) : "cloud"
     text: bar.vertical ? "" : (Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--")
     active: weatherPanel.open
@@ -1450,7 +1454,40 @@ Item {
     UpdatesBarItem {
       id: updatesItem
 
-      visible: bar.ownsItem("updates") && Config.updatesEnabled
+      visible: bar.ownsItem("updates") && PluginHost.effectiveUpdates
+    }
+
+    BarItem {
+      id: pluginsItem
+
+      visible: bar.ownsItem("plugins") && PluginHost.showPluginsItem
+      iconName: "puzzle"
+      active: pluginsPanel.open
+      accessibleName: qsTr("Plugins")
+      Accessible.description: qsTr("Open personal plugins")
+      onClicked: {
+        bar.closeOthers("plugins");
+        pluginsPanel.open = !pluginsPanel.open;
+      }
+    }
+
+    Connections {
+      target: PluginHost
+      function onEffectiveWeatherChanged(): void {
+        if (!PluginHost.effectiveWeather) {
+          weatherPanel.closeNow();
+        }
+      }
+      function onEffectiveUpdatesChanged(): void {
+        if (!PluginHost.effectiveUpdates) {
+          updatesPanel.closeNow();
+        }
+      }
+      function onShowPluginsItemChanged(): void {
+        if (!PluginHost.showPluginsItem) {
+          pluginsPanel.closeNow();
+        }
+      }
     }
 
     BarItem {
@@ -1555,6 +1592,14 @@ Item {
     barWindow: bar
     barEdge: bar.edge
     trigger: updatesItem
+  }
+
+  PluginsPanel {
+    id: pluginsPanel
+
+    barWindow: bar
+    barEdge: bar.edge
+    trigger: pluginsItem
   }
 
   Connections {
