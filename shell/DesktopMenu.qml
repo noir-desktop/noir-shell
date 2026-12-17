@@ -21,7 +21,8 @@ PanelWindow {
 
   readonly property var rows: [
     { id: "settings", label: qsTr("Settings"), icon: "settings" },
-    { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" }
+    { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
+    { id: "displays", label: qsTr("Displays"), icon: "monitor" }
   ]
 
   function openAt(x: real, y: real): void {
@@ -42,6 +43,8 @@ PanelWindow {
       root.outputCoordinator.openSettingsOnOutput("", null);
     } else if (row === "wallpaper") {
       Wallpaper.openPicker();
+    } else if (row === "displays") {
+      Displays.openEditor(root.outputName);
     }
     root.close();
   }

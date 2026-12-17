@@ -163,6 +163,8 @@ ShellRoot {
 
   ScreenshotEditor {}
 
+  DisplayEditor {}
+
   Variants {
     model: Quickshell.screens
 
@@ -271,6 +273,7 @@ ShellRoot {
       }
       Theme.logLoadedTheme();
       Metrics.start();
+      Displays.start();
       Workspaces.start();
       AiUsage.start();
       PluginHost.start();
