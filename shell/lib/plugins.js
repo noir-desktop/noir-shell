@@ -5,6 +5,8 @@ var LOCAL_PREFIX = "local.";
 var SLUG_PATTERN = /^[a-z][a-z0-9-]{0,47}(?![\s\S])/;
 var MAX_NAME_LENGTH = 80;
 var MAX_VERSION_LENGTH = 32;
+var MAX_ICON_LENGTH = 64;
+var ICON_PATTERN = /^[a-z0-9-]+$/;
 var MAX_MANIFEST_BYTES = 8192;
 var MAX_STDOUT_BYTES = 32768;
 var MAX_DETAIL_LENGTH = 500;
@@ -121,6 +123,7 @@ function normalizeEntries(entries) {
             id: e.id,
             name: typeof e.name === "string" && e.name !== "" ? e.name : e.id,
             version: typeof e.version === "string" ? e.version : "",
+            icon: typeof e.icon === "string" ? e.icon : "",
             source: e.source === "local" ? "local" : "builtin",
             enabled: typeof e.enabled === "boolean" ? e.enabled : defaultEnabled(e.id),
             available: e.available === false ? false : true,
@@ -162,6 +165,11 @@ function validateManifest(raw, dirName) {
     }
     if (raw.version.length < 1 || raw.version.length > MAX_VERSION_LENGTH) {
         return { ok: false, error: "invalid version" };
+    }
+    // Shape only: the runner checks the icon against the shipped set.
+    if (typeof raw.icon !== "string" || raw.icon.length < 1
+        || raw.icon.length > MAX_ICON_LENGTH || !ICON_PATTERN.test(raw.icon)) {
+        return { ok: false, error: "invalid icon" };
     }
     if (raw.refreshSeconds !== undefined) {
         if (typeof raw.refreshSeconds !== "number" || !isFinite(raw.refreshSeconds)

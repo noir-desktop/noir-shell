@@ -52,16 +52,31 @@ TestCase {
   }
 
   function test_manifest() {
-    var ok = Plugins.validateManifest({ apiVersion: 1, id: "counter", name: "Counter", version: "1.0" }, "counter");
+    var ok = Plugins.validateManifest({ apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "package" }, "counter");
     verify(ok.ok);
-    var wrongDir = Plugins.validateManifest({ apiVersion: 1, id: "other", name: "Counter", version: "1.0" }, "counter");
+    var wrongDir = Plugins.validateManifest({ apiVersion: 1, id: "other", name: "Counter", version: "1.0", icon: "package" }, "counter");
     verify(!wrongDir.ok);
-    var badVersion = Plugins.validateManifest({ apiVersion: 2, id: "counter", name: "Counter", version: "1.0" }, "counter");
+    var badVersion = Plugins.validateManifest({ apiVersion: 2, id: "counter", name: "Counter", version: "1.0", icon: "package" }, "counter");
     verify(!badVersion.ok);
-    var badRefresh = Plugins.validateManifest({ apiVersion: 1, id: "counter", name: "Counter", version: "1.0", refreshSeconds: 5 }, "counter");
+    var badRefresh = Plugins.validateManifest({ apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "package", refreshSeconds: 5 }, "counter");
     verify(!badRefresh.ok);
-    var goodRefresh = Plugins.validateManifest({ apiVersion: 1, id: "counter", name: "Counter", version: "1.0", refreshSeconds: 30 }, "counter");
+    var goodRefresh = Plugins.validateManifest({ apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "package", refreshSeconds: 30 }, "counter");
     verify(goodRefresh.ok);
+  }
+
+  function test_manifest_icon_required() {
+    var base = { apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "package" };
+    verify(Plugins.validateManifest(base, "counter").ok);
+    var missing = { apiVersion: 1, id: "counter", name: "Counter", version: "1.0" };
+    compare(Plugins.validateManifest(missing, "counter").error, "invalid icon");
+    var empty = { apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "" };
+    compare(Plugins.validateManifest(empty, "counter").error, "invalid icon");
+    var spaced = { apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "my icon" };
+    compare(Plugins.validateManifest(spaced, "counter").error, "invalid icon");
+    var upper = { apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "Package" };
+    compare(Plugins.validateManifest(upper, "counter").error, "invalid icon");
+    var kebab = { apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "cloud-sun" };
+    verify(Plugins.validateManifest(kebab, "counter").ok);
   }
 
   function test_response() {
@@ -91,5 +106,17 @@ TestCase {
     compare(entries[0].id, "weather");
     compare(entries[1].id, "updates");
     compare(entries[1].enabled, false);
+  }
+
+  function test_entries_keep_icon() {
+    var entries = Plugins.normalizeEntries([{ id: "local.counter", name: "Counter", version: "1.0", icon: "package", source: "local", enabled: true }]);
+    var found = null;
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].id === "local.counter") {
+        found = entries[i];
+      }
+    }
+    verify(found !== null);
+    compare(found.icon, "package");
   }
 }

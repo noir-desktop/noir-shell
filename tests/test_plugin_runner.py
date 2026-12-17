@@ -39,7 +39,7 @@ class DiscoverTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "good"))
             with open(os.path.join(tmp, "good", "manifest.json"), "w") as handle:
-                handle.write('{"apiVersion":1,"id":"good","name":"Good","version":"1.0"}')
+                handle.write('{"apiVersion":1,"id":"good","name":"Good","version":"1.0","icon":"package"}')
             with open(os.path.join(tmp, "good", "run"), "w") as handle:
                 handle.write("#!/bin/sh\necho '{}'\n")
             os.chmod(os.path.join(tmp, "good", "run"), 0o755)
@@ -56,12 +56,40 @@ class DiscoverTest(unittest.TestCase):
             self.assertTrue(by_id["local.good"]["ok"])
             self.assertFalse(by_id["local.bad"]["ok"])
 
+    def test_missing_icon_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "noicon"))
+            with open(os.path.join(tmp, "noicon", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"noicon","name":"No Icon","version":"1.0"}')
+            with open(os.path.join(tmp, "noicon", "run"), "w") as handle:
+                handle.write("#!/bin/sh\necho '{}'\n")
+            os.chmod(os.path.join(tmp, "noicon", "run"), 0o755)
+            proc = run_helper("discover", "--dir", tmp)
+            self.assertEqual(proc.returncode, 0)
+            entries = json.loads(proc.stdout.decode())
+            self.assertFalse(entries[0]["ok"])
+            self.assertEqual(entries[0]["error"], "invalid icon")
+
+    def test_unknown_icon_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "weird"))
+            with open(os.path.join(tmp, "weird", "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"weird","name":"Weird","version":"1.0","icon":"nope-not-real"}')
+            with open(os.path.join(tmp, "weird", "run"), "w") as handle:
+                handle.write("#!/bin/sh\necho '{}'\n")
+            os.chmod(os.path.join(tmp, "weird", "run"), 0o755)
+            proc = run_helper("discover", "--dir", tmp)
+            self.assertEqual(proc.returncode, 0)
+            entries = json.loads(proc.stdout.decode())
+            self.assertFalse(entries[0]["ok"])
+            self.assertEqual(entries[0]["error"], "unknown icon")
+
     def test_symlinked_plugin_loads_and_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = os.path.join(tmp, "src")
             os.mkdir(src)
             with open(os.path.join(src, "manifest.json"), "w") as handle:
-                handle.write('{"apiVersion":1,"id":"linked","name":"Linked","version":"1.0"}')
+                handle.write('{"apiVersion":1,"id":"linked","name":"Linked","version":"1.0","icon":"package"}')
             with open(os.path.join(src, "run"), "w") as handle:
                 handle.write('#!/bin/sh\necho \'{"title":"Linked"}\'\n')
             os.chmod(os.path.join(src, "run"), 0o755)
@@ -104,7 +132,7 @@ class DiscoverTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "plain"))
             with open(os.path.join(tmp, "plain", "manifest.json"), "w") as handle:
-                handle.write('{"apiVersion":1,"id":"plain","name":"Plain","version":"1.0"}')
+                handle.write('{"apiVersion":1,"id":"plain","name":"Plain","version":"1.0","icon":"package"}')
             with open(os.path.join(tmp, "plain", "run"), "w") as handle:
                 handle.write("#!/bin/sh\necho '{}'\n")
             proc = run_helper("discover", "--dir", tmp)
@@ -134,7 +162,7 @@ class InvokeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "broken"))
             with open(os.path.join(tmp, "broken", "manifest.json"), "w") as handle:
-                handle.write('{"apiVersion":1,"id":"broken","name":"Broken","version":"1.0"}')
+                handle.write('{"apiVersion":1,"id":"broken","name":"Broken","version":"1.0","icon":"package"}')
             with open(os.path.join(tmp, "broken", "run"), "w") as handle:
                 handle.write("#!/bin/sh\necho 'not json'\n")
             os.chmod(os.path.join(tmp, "broken", "run"), 0o755)
@@ -145,7 +173,7 @@ class InvokeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "slow"))
             with open(os.path.join(tmp, "slow", "manifest.json"), "w") as handle:
-                handle.write('{"apiVersion":1,"id":"slow","name":"Slow","version":"1.0"}')
+                handle.write('{"apiVersion":1,"id":"slow","name":"Slow","version":"1.0","icon":"package"}')
             with open(os.path.join(tmp, "slow", "run"), "w") as handle:
                 handle.write("#!/bin/sh\nsleep 30\n")
             os.chmod(os.path.join(tmp, "slow", "run"), 0o755)
@@ -160,7 +188,7 @@ class InvokeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "trap"))
             with open(os.path.join(tmp, "trap", "manifest.json"), "w") as handle:
-                handle.write('{"apiVersion":1,"id":"trap","name":"Trap","version":"1.0"}')
+                handle.write('{"apiVersion":1,"id":"trap","name":"Trap","version":"1.0","icon":"package"}')
             with open(os.path.join(tmp, "trap", "run"), "w") as handle:
                 handle.write("#!/bin/sh\nsleep 30\n")
             os.chmod(os.path.join(tmp, "trap", "run"), 0o755)
@@ -183,7 +211,7 @@ class InvokeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "huge"))
             with open(os.path.join(tmp, "huge", "manifest.json"), "w") as handle:
-                handle.write('{"apiVersion":1,"id":"huge","name":"Huge","version":"1.0"}')
+                handle.write('{"apiVersion":1,"id":"huge","name":"Huge","version":"1.0","icon":"package"}')
             with open(os.path.join(tmp, "huge", "run"), "w") as handle:
                 handle.write("#!/bin/sh\nhead -c 40000 /dev/zero | tr '\\0' 'x'\n")
             os.chmod(os.path.join(tmp, "huge", "run"), 0o755)

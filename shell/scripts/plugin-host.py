@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import stat
 import subprocess
@@ -41,9 +42,32 @@ MAX_VERSION_LENGTH = 32
 MAX_TITLE_LENGTH = 80
 MAX_DETAIL_LENGTH = 500
 MAX_ACTIONS = 4
+MAX_ICON_LENGTH = 64
+ICON_PATTERN = re.compile(r"^[a-z0-9-]+$")
 INVOCATION_TIMEOUT = 5.0
 KILL_GRACE_SECONDS = 0.25
 SLUG_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789-")
+
+
+def _icon_stems() -> set[str]:
+    """Icon names shipped with the shell (shell/ui/icons/*.svg)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    icons_dir = os.path.join(here, "..", "ui", "icons")
+    try:
+        names = os.listdir(icons_dir)
+    except OSError:
+        return set()
+    return {name[:-4] for name in names if name.endswith(".svg")}
+
+
+_ICON_STEMS: set[str] | None = None
+
+
+def is_known_icon(value: object) -> bool:
+    global _ICON_STEMS
+    if _ICON_STEMS is None:
+        _ICON_STEMS = _icon_stems()
+    return isinstance(value, str) and value in _ICON_STEMS
 
 
 def is_slug(value: object) -> bool:
@@ -99,6 +123,12 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
         return False, "invalid name"
     if not 1 <= len(version) <= MAX_VERSION_LENGTH:
         return False, "invalid version"
+    icon = data.get("icon")
+    if not isinstance(icon, str) or not 1 <= len(icon) <= MAX_ICON_LENGTH \
+            or not ICON_PATTERN.match(icon):
+        return False, "invalid icon"
+    if not is_known_icon(icon):
+        return False, "unknown icon"
     refresh = data.get("refreshSeconds")
     if refresh is not None:
         if not isinstance(refresh, int) or isinstance(refresh, bool):
@@ -171,6 +201,7 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
         record["ok"] = True
         record["name"] = data["name"]
         record["version"] = data["version"]
+        record["icon"] = data["icon"]
         record["refreshSeconds"] = int(data.get("refreshSeconds") or 0)
         entries.append(record)
     return entries

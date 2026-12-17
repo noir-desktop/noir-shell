@@ -101,8 +101,8 @@ TestCase {
     compare(Tooltip.launcherRows().rows[0].label, "Launcher");
     compare(Tooltip.sessionRows().rows[0].label, "Session");
 
-    compare(Tooltip.pluginsRows({ enabled: 0 }).rows[0], { label: "Plugins", value: "No plugins on" });
-    compare(Tooltip.pluginsRows({ enabled: 1 }).rows[0].value, "1 plugin on");
-    compare(Tooltip.pluginsRows({ enabled: 3 }).rows[0].value, "3 plugins on");
+    compare(Tooltip.pluginsRows({ enabled: 0, names: [] }).rows[0], { label: "Plugins", value: "No plugins on" });
+    compare(Tooltip.pluginsRows({ enabled: 1, names: ["Hello World"] }).rows[0], { label: "Plugin", value: "Hello World" });
+    compare(Tooltip.pluginsRows({ enabled: 3, names: ["A", "B", "C"] }).rows[0], { label: "Plugins", value: "3 on" });
   }
 }

@@ -66,6 +66,7 @@ Item {
     case "ai":
     case "battery": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
     case "weather": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
+    case "plugins": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
     case "clock": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
     case "tray": return itemTarget.implicitWidth;
     case "updates": return Math.max(trailingItemWidth, itemTarget.implicitWidth);
@@ -80,6 +81,7 @@ Item {
     case "metrics":
     case "ai": return vertical ? 28 : itemTarget.implicitHeight;
     case "weather": return vertical ? 36 : 28;
+    case "plugins": return vertical ? itemTarget.implicitHeight : 28;
     case "clock": return vertical ? 32 : itemTarget.implicitHeight;
     case "tray": return itemTarget.implicitHeight;
     default: return 28;

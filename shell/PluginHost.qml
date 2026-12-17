@@ -58,6 +58,20 @@ Singleton {
     return null;
   }
 
+  function iconFor(id: string): string {
+    const entry = entryFor(id);
+    return entry && entry.icon ? entry.icon : "";
+  }
+
+  function enabledPluginNames(): var {
+    const names = [];
+    for (let i = 0; i < localEnabledIds.length; i++) {
+      const entry = entryFor(localEnabledIds[i]);
+      names.push(entry && entry.name ? entry.name : localEnabledIds[i]);
+    }
+    return names;
+  }
+
   function start(): void {
     if (started) {
       return;
@@ -73,8 +87,8 @@ Singleton {
 
   function refreshEntries(): void {
     const list = [
-      { id: "weather", name: qsTr("Weather"), version: "1.0", source: "builtin", enabled: root.isEnabled("weather"), available: true, error: "" },
-      { id: "updates", name: qsTr("Updates"), version: "1.0", source: "builtin", enabled: root.isEnabled("updates"), available: true, error: "" }
+      { id: "weather", name: qsTr("Weather"), version: "1.0", icon: "", source: "builtin", enabled: root.isEnabled("weather"), available: true, error: "" },
+      { id: "updates", name: qsTr("Updates"), version: "1.0", icon: "", source: "builtin", enabled: root.isEnabled("updates"), available: true, error: "" }
     ];
     for (let i = 0; i < localPlugins.length; i++) {
       const p = localPlugins[i];
@@ -85,6 +99,7 @@ Singleton {
         id: p.id,
         name: p.name || p.slug,
         version: p.version || "",
+        icon: p.icon || "",
         source: "local",
         enabled: root.isEnabled(p.id),
         available: p.ok,

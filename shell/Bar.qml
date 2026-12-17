@@ -392,7 +392,10 @@ Item {
     case "settings":
       return TooltipLogic.settingsRows();
     case "plugins":
-      return TooltipLogic.pluginsRows({ enabled: PluginHost.localEnabledIds.length });
+      return TooltipLogic.pluginsRows({
+          enabled: PluginHost.localEnabledIds.length,
+          names: PluginHost.enabledPluginNames()
+        });
     default:
       return null;
     }
@@ -1463,13 +1466,40 @@ Item {
       id: pluginsItem
 
       visible: bar.ownsItem("plugins") && PluginHost.showPluginsItem
-      iconName: "package"
+      leftPadding: 0
+      rightPadding: 0
       active: pluginsPanel.open
       accessibleName: qsTr("Plugins")
-      Accessible.description: qsTr("Open plugins")
+      Accessible.description: PluginHost.enabledPluginNames().join(", ")
       onClicked: {
         bar.closeOthers("plugins");
         pluginsPanel.open = !pluginsPanel.open;
+      }
+
+      contentItem: GridLayout {
+        anchors.centerIn: parent
+        columns: bar.vertical ? 1 : Math.max(1, PluginHost.localEnabledIds.length)
+        rowSpacing: 0
+        columnSpacing: 0
+
+        Repeater {
+          model: PluginHost.localEnabledIds
+
+          Item {
+            required property string modelData
+
+            width: 28
+            height: 28
+
+            Ui.Icon {
+              anchors.centerIn: parent
+              width: 16
+              height: 16
+              name: PluginHost.iconFor(modelData)
+              tint: Theme.foreground
+            }
+          }
+        }
       }
     }
 

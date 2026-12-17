@@ -295,8 +295,20 @@ function settingsRows() {
 }
 
 function pluginsRows(p) {
-  var count = p && typeof p.enabled === "number" ? p.enabled : 0;
+  var input = p || {};
+  var count = typeof input.enabled === "number" ? input.enabled : 0;
+  var names = Array.isArray(input.names) ? input.names : [];
+  if (count <= 0 || names.length === 0) {
+    return {
+      rows: [row("Plugins", "No plugins on")]
+    };
+  }
+  if (count === 1 || names.length === 1) {
+    return {
+      rows: [row("Plugin", String(names[0]))]
+    };
+  }
   return {
-    rows: [row("Plugins", count > 0 ? count + (count === 1 ? " plugin on" : " plugins on") : "No plugins on")]
+    rows: [row("Plugins", count + " on")]
   };
 }
