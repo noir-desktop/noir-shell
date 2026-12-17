@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell
 import "lib/audio.js" as AudioLogic
@@ -128,7 +129,7 @@ Item {
   }
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || batteryPanel.open
-    || updatesPanel.open || pluginsPanel.open || sessionMenu.open || systemPanel.open
+    || updatesPanel.open || bar.anyPluginPanelOpen() || sessionMenu.open || systemPanel.open
     || notificationPanel.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
     || (trayMenuLoader.item ? trayMenuLoader.item.visible : false)
@@ -163,7 +164,7 @@ Item {
     const panels = [
       clockPanel, mediaPanel, weatherPanel, settingsPanel,
       audioPanel, aiPanel, bluetoothPanel, brightnessPanel,
-      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel, pluginsPanel
+      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel
     ];
     let closedAny = false;
     for (let i = 0; i < panels.length; i++) {
@@ -172,6 +173,15 @@ Item {
           closedAny = true;
         }
         panels[i].open = false;
+      }
+    }
+    for (let j = 0; j < pluginPanels.count; j++) {
+      const pluginPanel = pluginPanels.itemAt(j);
+      if (pluginPanel && pluginPanel.panelId !== keepId) {
+        if (pluginPanel.open) {
+          closedAny = true;
+        }
+        pluginPanel.open = false;
       }
     }
     if (keepId !== "tray") {
@@ -257,7 +267,7 @@ Item {
     systemPanel.closeNow();
     notificationPanel.closeNow();
     updatesPanel.closeNow();
-    pluginsPanel.closeNow();
+    bar.closeAllPluginPanels();
     trayPanelLoader.item?.closeNow();
     trayMenuLoader.item?.closeNow();
     Wallpaper.closePicker();
@@ -1468,12 +1478,14 @@ Item {
       visible: bar.ownsItem("plugins") && PluginHost.showPluginsItem
       leftPadding: 0
       rightPadding: 0
-      active: pluginsPanel.open
+      active: bar.anyPluginPanelOpen()
       accessibleName: qsTr("Plugins")
       Accessible.description: PluginHost.enabledPluginNames().join(", ")
       onClicked: {
-        bar.closeOthers("plugins");
-        pluginsPanel.open = !pluginsPanel.open;
+        const ids = PluginHost.localEnabledIds;
+        if (ids.length > 0) {
+          bar.openPluginPanel(ids[0]);
+        }
       }
 
       contentItem: GridLayout {
@@ -1483,24 +1495,95 @@ Item {
         columnSpacing: 0
 
         Repeater {
+          id: pluginIconRepeater
+
           model: PluginHost.localEnabledIds
 
-          Item {
+          Controls.AbstractButton {
             required property string modelData
+
+            readonly property string pluginName: {
+              const entry = PluginHost.entryFor(modelData);
+              return entry && entry.name ? entry.name : modelData;
+            }
 
             width: 28
             height: 28
+            focusPolicy: Qt.StrongFocus
+            Accessible.name: pluginName
+            Accessible.description: qsTr("Open plugin panel")
+            Accessible.role: Accessible.Button
+            onClicked: bar.openPluginPanel(modelData)
 
-            Ui.Icon {
-              anchors.centerIn: parent
-              width: 16
-              height: 16
-              name: PluginHost.iconFor(modelData)
-              tint: Theme.foreground
+            HoverHandler {
+              cursorShape: Qt.PointingHandCursor
+            }
+
+            contentItem: Item {
+              Ui.Icon {
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                name: PluginHost.iconFor(modelData)
+                tint: Theme.foreground
+              }
+            }
+
+            background: Rectangle {
+              color: "transparent"
+              radius: 14
+              border.width: visualFocus ? 2 : 0
+              border.color: Theme.primary
             }
           }
         }
       }
+    }
+
+    function pluginPanelFor(pluginId: string): Item {
+      for (let i = 0; i < pluginPanels.count; i++) {
+        const panel = pluginPanels.itemAt(i);
+        if (panel && panel.pluginId === pluginId) {
+          return panel;
+        }
+      }
+      return null;
+    }
+
+    function anyPluginPanelOpen(): bool {
+      for (let i = 0; i < pluginPanels.count; i++) {
+        const panel = pluginPanels.itemAt(i);
+        if (panel && panel.open) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function closeAllPluginPanels(): void {
+      for (let i = 0; i < pluginPanels.count; i++) {
+        const panel = pluginPanels.itemAt(i);
+        if (panel) {
+          panel.closeNow();
+        }
+      }
+    }
+
+    function pluginIconItem(pluginId: string): Item {
+      const ids = PluginHost.localEnabledIds;
+      const cells = pluginIconRepeater.count;
+      const cell = cells > 0 ? pluginIconRepeater.itemAt(ids.indexOf(pluginId)) : null;
+      return cell ? cell : pluginsItem;
+    }
+
+    function openPluginPanel(pluginId: string): void {
+      bar.closeOthers("plugins:" + pluginId);
+      const panel = bar.pluginPanelFor(pluginId);
+      if (!panel) {
+        return;
+      }
+      panel.trigger = bar.pluginIconItem(pluginId);
+      panel.open = true;
     }
 
     Connections {
@@ -1517,7 +1600,15 @@ Item {
       }
       function onShowPluginsItemChanged(): void {
         if (!PluginHost.showPluginsItem) {
-          pluginsPanel.closeNow();
+          bar.closeAllPluginPanels();
+        }
+      }
+      function onLocalEnabledIdsChanged(): void {
+        for (let i = 0; i < pluginPanels.count; i++) {
+          const panel = pluginPanels.itemAt(i);
+          if (panel && PluginHost.localEnabledIds.indexOf(panel.pluginId) === -1) {
+            panel.open = false;
+          }
         }
       }
     }
@@ -1626,12 +1717,19 @@ Item {
     trigger: updatesItem
   }
 
-  PluginsPanel {
-    id: pluginsPanel
+  Repeater {
+    id: pluginPanels
 
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: pluginsItem
+    model: PluginHost.localEnabledIds
+
+    PluginsPanel {
+      required property string modelData
+
+      pluginId: modelData
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: bar.pluginIconItem(modelData)
+    }
   }
 
   Connections {

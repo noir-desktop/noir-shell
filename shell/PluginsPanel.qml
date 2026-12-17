@@ -1,16 +1,23 @@
 import QtQuick
-import QtQuick.Controls as Controls
-import QtQuick.Layouts
-import "ui" as Ui
 
-// Plugins panel: one shell-rendered section per enabled plugin
-// plugin with plain-text title and detail and host-rendered action buttons.
+// One panel per plugin: the response title centered, nothing else. A failed
+// plugin shows a short error instead. The host keeps one open-panel count
+// across outputs; the last close cancels in-flight work.
 Panel {
   id: root
 
-  panelId: "plugins"
+  required property string pluginId
+
+  readonly property var cached: PluginHost.localData[pluginId]
+  readonly property string failure: PluginHost.localErrors[pluginId] || ""
+  readonly property string pluginName: {
+    const entry = PluginHost.entryFor(pluginId);
+    return entry && entry.name ? entry.name : pluginId;
+  }
+
+  panelId: "plugins:" + pluginId
   contentWidth: 380
-  title: PluginHost.localEnabledIds.length === 1 ? PluginHost.enabledPluginNames()[0] : qsTr("Plugins")
+  title: pluginName
 
   onOpenChanged: {
     if (open) {
@@ -24,54 +31,30 @@ Panel {
     }
   }
 
-  Column {
+  Rectangle {
     width: parent.width
-    spacing: 12
-
-    Repeater {
-      model: PluginHost.localEnabledIds
-
-      Rectangle {
-        required property string modelData
-        readonly property string pluginId: modelData
-        readonly property var cached: PluginHost.localData[pluginId]
-        readonly property string failure: PluginHost.localErrors[pluginId] || ""
-
-        width: parent.width
-        implicitHeight: Math.max(64, sectionText.implicitHeight + 24)
-        radius: 12
-        color: Theme.elevated
-        border.width: 1
-        border.color: Theme.border
-
-        Text {
-          id: sectionText
-
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
-          horizontalAlignment: Text.AlignHCenter
-          verticalAlignment: Text.AlignVCenter
-          wrapMode: Text.WordWrap
-          color: failure !== "" ? Theme.destructive : Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 16
-          font.weight: Font.DemiBold
-          text: cached ? cached.title : (failure !== "" ? qsTr("Unavailable") : qsTr("Loading..."))
-        }
-      }
-    }
+    implicitHeight: Math.max(64, sectionText.implicitHeight + 24)
+    radius: 12
+    color: Theme.elevated
+    border.width: 1
+    border.color: Theme.border
 
     Text {
-      visible: PluginHost.localEnabledIds.length === 0
-      width: parent.width
+      id: sectionText
+
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.leftMargin: 12
+      anchors.rightMargin: 12
+      horizontalAlignment: Text.AlignHCenter
+      verticalAlignment: Text.AlignVCenter
       wrapMode: Text.WordWrap
-      color: Theme.mutedForeground
+      color: root.failure !== "" ? Theme.destructive : Theme.foreground
       font.family: "Inter"
-      font.pixelSize: 12
-      text: qsTr("No plugins enabled. Enable one in Settings, Plugins.")
+      font.pixelSize: 16
+      font.weight: Font.DemiBold
+      text: root.cached ? root.cached.title : (root.failure !== "" ? qsTr("Unavailable") : qsTr("Loading..."))
     }
   }
 }
