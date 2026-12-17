@@ -14,6 +14,8 @@ Singleton {
   property bool active: false
   property real shownAt: 0
 
+  signal shown(string showKind)
+
   function show(showKind: string, value: int): void {
     const state = OsdLogic.showState(showKind, value, Date.now());
     if (!state) {
@@ -24,6 +26,7 @@ Singleton {
     shownAt = Date.now();
     active = true;
     hideTimer.restart();
+    shown(state.kind);
     console.log("noir-shell: osd " + kind + " " + percent);
   }
 

@@ -70,6 +70,17 @@ PanelWindow {
     }
   }
 
+  function playSound(showKind: string): void {
+    if (!OsdLogic.soundShouldPlay(showKind, soundProcess.running)) {
+      return;
+    }
+    soundProcess.didStart = false;
+    soundProcess.timedOut = false;
+    soundProcess.command = ["pw-play", "--media-role=Event", "--volume=0.35", Quickshell.shellPath("sounds/volume.wav")];
+    soundProcess.running = true;
+    soundKillTimer.restart();
+  }
+
   Process {
     running: root.monitor === ""
     command: ["umbriel", "subscribe", "workspaces"]
@@ -87,6 +98,7 @@ PanelWindow {
   Connections {
     target: Osd
     function onActiveChanged(): void { root.sync(); }
+    function onShown(showKind: string): void { root.playSound(showKind); }
   }
 
   screen: targetScreens.length > 0 ? targetScreens[0] : null
@@ -232,5 +244,40 @@ PanelWindow {
     id: exitTimer
     interval: root.animationMs
     onTriggered: root.visible = false
+  }
+
+  Timer {
+    id: soundKillTimer
+
+    interval: 2000
+    repeat: false
+    onTriggered: {
+      if (soundProcess.running) {
+        soundProcess.timedOut = true;
+        soundProcess.signal(9);
+        console.warn("noir-shell: volume osd sound failed");
+      }
+    }
+  }
+
+  Process {
+    id: soundProcess
+
+    property bool didStart: false
+    property bool timedOut: false
+
+    onStarted: didStart = true
+    onRunningChanged: {
+      if (!running && !didStart) {
+        soundKillTimer.stop();
+        console.warn("noir-shell: volume osd sound failed");
+      }
+    }
+    onExited: exitCode => {
+      soundKillTimer.stop();
+      if (!timedOut && exitCode !== 0) {
+        console.warn("noir-shell: volume osd sound failed");
+      }
+    }
   }
 }

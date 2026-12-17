@@ -49,3 +49,7 @@ function shouldHide(state, nowMs) {
   }
   return nowMs >= state.hideAt;
 }
+
+function soundShouldPlay(kind, busy) {
+  return kind === "volume" && busy !== true;
+}

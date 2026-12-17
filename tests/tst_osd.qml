@@ -38,4 +38,13 @@ TestCase {
     verify(Osd.shouldHide(st, 9000));
     verify(!Osd.shouldHide(null, 9000));
   }
+
+  function test_sound_should_play() {
+    verify(Osd.soundShouldPlay("volume", false));
+    verify(!Osd.soundShouldPlay("volume", true));
+    verify(!Osd.soundShouldPlay("muted", false));
+    verify(!Osd.soundShouldPlay("brightness", false));
+    verify(!Osd.soundShouldPlay("", false));
+    verify(!Osd.soundShouldPlay(null, false));
+  }
 }
