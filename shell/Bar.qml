@@ -833,7 +833,8 @@ Item {
               bands: 6
               spectrum: CavaSpectrum.frame
               intensity: Config.visualizerIntensity
-              barColor: Theme.foreground
+              colorStyle: Config.visualizerColor
+              shape: Config.visualizerShape
               visible: mediaItem.spectrumVisible
             }
           }

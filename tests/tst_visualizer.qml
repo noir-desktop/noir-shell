@@ -122,6 +122,40 @@ TestCase {
     compare(parsed.bar, false);
     compare(parsed.panel, true);
     compare(parsed.intensity, 150);
+    compare(parsed.color, "accent");
+    compare(parsed.shape, "bars");
+  }
+
+  function test_parse_visualizer_style_valid() {
+    const parsed = Visualizer.parseVisualizer({ color: "foreground", shape: "line" });
+    compare(parsed.color, "foreground");
+    compare(parsed.shape, "line");
+    compare(Visualizer.parseVisualizer({ color: "secondary" }).color, "secondary");
+  }
+
+  function test_parse_visualizer_style_invalid_falls_back() {
+    for (const viz of [{ color: "red" }, { color: "" }, { color: 42 }, { color: null },
+                       { shape: "dots" }, { shape: "" }, { shape: 7 }, { shape: null }]) {
+      const parsed = Visualizer.parseVisualizer(viz);
+      compare(parsed.color, "accent");
+      compare(parsed.shape, "bars");
+    }
+  }
+
+  function test_visualizer_style_validation() {
+    verify(Visualizer.isValidVisualizerColor("accent"));
+    verify(Visualizer.isValidVisualizerColor("secondary"));
+    verify(Visualizer.isValidVisualizerColor("foreground"));
+    verify(!Visualizer.isValidVisualizerColor("red"));
+    verify(!Visualizer.isValidVisualizerColor(""));
+    verify(!Visualizer.isValidVisualizerColor(42));
+    verify(!Visualizer.isValidVisualizerColor(null));
+    verify(Visualizer.isValidVisualizerShape("bars"));
+    verify(Visualizer.isValidVisualizerShape("line"));
+    verify(!Visualizer.isValidVisualizerShape("dots"));
+    verify(!Visualizer.isValidVisualizerShape(""));
+    verify(!Visualizer.isValidVisualizerShape(7));
+    verify(!Visualizer.isValidVisualizerShape(null));
   }
 
   function test_parse_visualizer_invalid_fields_fall_back() {

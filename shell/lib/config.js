@@ -383,6 +383,8 @@ function defaultSettings(valid, themeValid) {
     visualizerBar: true,
     visualizerPanel: true,
     visualizerIntensity: 100,
+    visualizerColor: "accent",
+    visualizerShape: "bars",
     valid: valid,
     themeValid: themeValid
   };
@@ -543,6 +545,12 @@ function parseConfig(text) {
   const visualizerIntensity = visualizerSectionValid
     ? validated(visualizerFields.intensity, 100, VisualizerLogic.isValidIntensity)
     : { value: 100, valid: false };
+  const visualizerColor = visualizerSectionValid
+    ? validated(visualizerFields.color, "accent", VisualizerLogic.isValidVisualizerColor)
+    : { value: "accent", valid: false };
+  const visualizerShape = visualizerSectionValid
+    ? validated(visualizerFields.shape, "bars", VisualizerLogic.isValidVisualizerShape)
+    : { value: "bars", valid: false };
   return {
     height: height.value,
     heightExplicit: heightExplicit,
@@ -611,7 +619,9 @@ function parseConfig(text) {
     visualizerBar: visualizerBar.value,
     visualizerPanel: visualizerPanel.value,
     visualizerIntensity: visualizerIntensity.value,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid,
+    visualizerColor: visualizerColor.value,
+    visualizerShape: visualizerShape.value,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid,
     themeValid: theme.valid
   };
 }

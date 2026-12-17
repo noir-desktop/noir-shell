@@ -14,6 +14,10 @@ var DEFAULT_INTENSITY = 100;
 var MIN_INTENSITY = 50;
 var MAX_INTENSITY = 200;
 var INTENSITY_STEP = 10;
+var VISUALIZER_COLORS = ["accent", "secondary", "foreground"];
+var DEFAULT_COLOR = "accent";
+var VISUALIZER_SHAPES = ["bars", "line"];
+var DEFAULT_SHAPE = "bars";
 
 function isBoolean(value) {
   return typeof value === "boolean";
@@ -93,6 +97,14 @@ function isValidIntensity(value) {
     && value >= MIN_INTENSITY && value <= MAX_INTENSITY && value % INTENSITY_STEP === 0;
 }
 
+function isValidVisualizerColor(value) {
+  return typeof value === "string" && VISUALIZER_COLORS.indexOf(value) !== -1;
+}
+
+function isValidVisualizerShape(value) {
+  return typeof value === "string" && VISUALIZER_SHAPES.indexOf(value) !== -1;
+}
+
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -100,13 +112,16 @@ function isPlainObject(value) {
 // Each field validates independently; invalid fields use the default.
 function parseVisualizer(raw) {
   if (!isPlainObject(raw)) {
-    return { enabled: DEFAULT_ENABLED, bar: DEFAULT_BAR, panel: DEFAULT_PANEL, intensity: DEFAULT_INTENSITY };
+    return { enabled: DEFAULT_ENABLED, bar: DEFAULT_BAR, panel: DEFAULT_PANEL,
+      intensity: DEFAULT_INTENSITY, color: DEFAULT_COLOR, shape: DEFAULT_SHAPE };
   }
   return {
     enabled: isBoolean(raw.enabled) ? raw.enabled : DEFAULT_ENABLED,
     bar: isBoolean(raw.bar) ? raw.bar : DEFAULT_BAR,
     panel: isBoolean(raw.panel) ? raw.panel : DEFAULT_PANEL,
-    intensity: isValidIntensity(raw.intensity) ? raw.intensity : DEFAULT_INTENSITY
+    intensity: isValidIntensity(raw.intensity) ? raw.intensity : DEFAULT_INTENSITY,
+    color: isValidVisualizerColor(raw.color) ? raw.color : DEFAULT_COLOR,
+    shape: isValidVisualizerShape(raw.shape) ? raw.shape : DEFAULT_SHAPE
   };
 }
 

@@ -113,6 +113,8 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `media.visualizer.bar` | `true` | Show six spectrum bars in the media bar item while the feature is on |
 | `media.visualizer.panel` | `true` | Show the 24-band strip on the Media panel artwork card while the feature is on |
 | `media.visualizer.intensity` | `100` | Spectrum gain in percent, an integer from 50 to 200 in steps of 10; invalid values use 100 |
+| `media.visualizer.color` | `"accent"` | Spectrum color in both placements: `"accent"`, `"secondary"` or `"foreground"`; invalid values use `"accent"` |
+| `media.visualizer.shape` | `"bars"` | Spectrum shape in both placements: `"bars"` or `"line"`; invalid values use `"bars"` |
 | `bar.weather` | `true` | Show the temperature and condition icon in the bar when a weather location is set |
 | `bar.workspaces` | `true` | Show workspace dots for the bar output, grouped with the launcher |
 | `bar.tray` | `true` | Show the system tray |

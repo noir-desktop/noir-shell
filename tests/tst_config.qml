@@ -1082,8 +1082,28 @@ TestCase {
       compare(config.visualizerBar, true);
       compare(config.visualizerPanel, true);
       compare(config.visualizerIntensity, 100);
+      compare(config.visualizerColor, "accent");
+      compare(config.visualizerShape, "bars");
     }
     verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_visualizer_style_valid() {
+    const config = ConfigModule.parseConfig('{"media":{"visualizer":{"color":"foreground","shape":"line"}}}');
+    compare(config.visualizerColor, "foreground");
+    compare(config.visualizerShape, "line");
+    verify(config.valid);
+    compare(ConfigModule.parseConfig('{"media":{"visualizer":{"color":"secondary"}}}').visualizerColor, "secondary");
+  }
+
+  function test_visualizer_style_invalid_falls_back() {
+    for (const viz of [{ color: "red" }, { color: 42 }, { shape: "dots" }, { shape: "" }]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ media: { visualizer: viz }, bar: { height: 40 } }));
+      verify(!res.valid);
+      compare(res.visualizerColor, "accent");
+      compare(res.visualizerShape, "bars");
+      compare(res.height, 40);
+    }
   }
 
   function test_visualizer_valid() {
@@ -1131,12 +1151,16 @@ TestCase {
     verify(first.ok);
     const second = ConfigModule.setConfigValue(first.text, ["media", "visualizer", "intensity"], 150);
     verify(second.ok);
-    const parsed = ConfigModule.parseConfig(second.text);
+    const third = ConfigModule.setConfigValue(second.text, ["media", "visualizer", "shape"], "line");
+    verify(third.ok);
+    const parsed = ConfigModule.parseConfig(third.text);
     verify(parsed.valid);
     compare(parsed.visualizerEnabled, true);
     compare(parsed.visualizerIntensity, 150);
     compare(parsed.visualizerBar, true);
     compare(parsed.visualizerPanel, true);
+    compare(parsed.visualizerShape, "line");
+    compare(parsed.visualizerColor, "accent");
     compare(parsed.height, 40);
   }
 

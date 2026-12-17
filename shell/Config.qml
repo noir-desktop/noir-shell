@@ -45,6 +45,8 @@ Singleton {
   readonly property bool visualizerBar: settings.visualizerBar
   readonly property bool visualizerPanel: settings.visualizerPanel
   readonly property int visualizerIntensity: settings.visualizerIntensity
+  readonly property string visualizerColor: settings.visualizerColor
+  readonly property string visualizerShape: settings.visualizerShape
   readonly property bool barWeather: settings.weather
   readonly property bool barWorkspaces: settings.workspaces
   readonly property var weatherLocation: settings.weatherLocation

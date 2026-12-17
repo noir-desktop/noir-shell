@@ -261,7 +261,8 @@ ColumnLayout {
       bands: 24
       spectrum: CavaSpectrum.frame
       intensity: Config.visualizerIntensity
-      barColor: Theme.primary
+      colorStyle: Config.visualizerColor
+      shape: Config.visualizerShape
     }
   }
 }
