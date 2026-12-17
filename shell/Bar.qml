@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
 import "lib/barlayout.js" as BarLayout
 import "lib/bluetooth.js" as BluetoothLogic
@@ -23,14 +22,14 @@ import "lib/usage.js" as UsageLogic
 import "lib/weather.js" as WeatherLogic
 import "ui" as Ui
 
-// Edge bar for one screen. It reserves its thickness through the layer-shell
-// exclusive zone (F1). Every later row adds its item to one group and one
-// child Region to the input mask.
-PanelWindow {
+// Edge bar for one screen, hosted inside ShellSurface.
+Item {
   id: bar
 
   property var modelData: null
   property var screenObj: null
+  property var shellSurface: null
+  readonly property var screen: shellSurface ? shellSurface.screen : null
   property string edgeOverride: ""
   property var outputCoordinator: null
 
@@ -368,78 +367,8 @@ PanelWindow {
     }
   }
 
-  screen: targetScreen
-  anchors {
-    left: !bar.vertical || bar.edge === "left"
-    right: !bar.vertical || bar.edge === "right"
-    top: bar.vertical || bar.edge === "top"
-    bottom: bar.vertical || bar.edge === "bottom"
-  }
-  implicitWidth: vertical ? barThickness : 0
-  implicitHeight: vertical ? 0 : barThickness
-  exclusiveZone: barThickness
-  color: "transparent"
-  WlrLayershell.namespace: Config.barBlur ? "noir-shell-bar" : "noir-shell-bar-noblur"
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-  // Every new interactive item adds one child Region.
-  mask: Region {
-    id: inputMask
-
-    Region {
-      item: strip
-    }
-    Region {
-      item: launcherItem
-    }
-    Region {
-      item: dots
-    }
-    Region {
-      item: mediaItem
-    }
-    Region {
-      item: aiItem
-    }
-    Region {
-      item: metricsItem
-    }
-    Region {
-      item: trayRowLoader
-    }
-    Region {
-      item: wallpaperItem
-    }
-    Region {
-      item: brightnessItem
-    }
-    Region {
-      item: wifiItem
-    }
-    Region {
-      item: bluetoothItem
-    }
-    Region {
-      item: audioItem
-    }
-    Region {
-      item: weatherItem
-    }
-    Region {
-      item: clockItem
-    }
-    Region {
-      item: settingsItem
-    }
-    Region {
-      item: notificationItem
-    }
-    Region {
-      item: updatesItem
-    }
-    Region {
-      item: sessionItem
-    }
-  }
+  implicitWidth: vertical ? barThickness : (targetScreen ? targetScreen.width : 1920)
+  implicitHeight: vertical ? frameGeom.freeHeight : barThickness
 
   readonly property real glassAlpha: 0.5
   readonly property real effectiveAlpha: Config.barOpacity < 1 ? Config.barOpacity : (bar.edgeStyle ? 1 : (Config.barBlur ? glassAlpha : 1))
@@ -451,11 +380,9 @@ PanelWindow {
   }
 
   Component.onCompleted: {
-    const size = vertical ? " width=" + bar.implicitWidth : " height=" + bar.implicitHeight;
+    const size = vertical ? " width=" + bar.width : " height=" + bar.height;
     const outName = targetScreen ? targetScreen.name : "unknown";
-    console.log("noir-shell: bar on " + outName + size + " zone=" + bar.exclusiveZone + " edge=" + edge);
-    console.log("noir-shell: bar surface blur=" + Config.barBlur + " alpha=" + (Config.barBlur ? glassAlpha : 1) + " namespace=noir-shell-bar");
-    console.log("noir-shell: input regions " + inputMask.regions.length);
+    console.log("noir-shell: bar on " + outName + size + " edge=" + edge);
     console.log("noir-shell: clock " + clockItem.text);
     if (bar.outputCoordinator && typeof bar.outputCoordinator.registerBar === "function") {
       bar.outputCoordinator.registerBar(bar.edge, bar);
@@ -496,7 +423,7 @@ PanelWindow {
         if (!item || item.width <= 0 || item.height <= 0) {
           continue;
         }
-        const pt = item.mapToItem(bar.contentItem, 0, 0);
+        const pt = item.mapToItem(bar, 0, 0);
         if (localX >= pt.x && localX <= pt.x + item.width && localY >= pt.y && localY <= pt.y + item.height) {
           return id;
         }
@@ -517,7 +444,7 @@ PanelWindow {
       if (!item || item.width <= 0 || item.height <= 0) {
         continue;
       }
-      const pt = item.mapToItem(bar.contentItem, 0, 0);
+      const pt = item.mapToItem(bar, 0, 0);
       items.push({
         id: id,
         x: origin.x + pt.x,
@@ -565,18 +492,6 @@ PanelWindow {
       if (bar.ownsItem("settings")) {
         bar.openSettings(pageId, returnFocusItem);
       }
-    }
-  }
-
-  Connections {
-    target: Config
-
-    function onBarBlurChanged(): void {
-      bar.closeAllPanels();
-      bar.visible = false;
-      Qt.callLater(() => {
-        bar.visible = true;
-      });
     }
   }
 
