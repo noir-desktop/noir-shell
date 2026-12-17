@@ -248,11 +248,15 @@ Panel {
                   }
                 }
 
+                HoverHandler {
+                  cursorShape: profileCard.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+
                 background: Rectangle {
                   radius: 8
                   color: profileCard.isActive ? Qt.alpha(Theme.primary, 0.15) : Theme.elevated
-                  border.width: 1
-                  border.color: profileCard.isActive ? Theme.primary : Theme.border
+                  border.width: profileCard.visualFocus ? 2 : 1
+                  border.color: profileCard.visualFocus || profileCard.isActive ? Theme.primary : Theme.border
 
                   Behavior on color {
                     Ui.EaseColor {
@@ -344,7 +348,8 @@ Panel {
 
           DetailRow {
             label: qsTr("Cycles")
-            value: BatteryState.cycles < 0 ? qsTr("n/a") : String(BatteryState.cycles)
+            readonly property string cyclesLabel: BatteryLogic.cyclesText(BatteryState.cycles)
+            value: cyclesLabel === "" ? qsTr("n/a") : cyclesLabel
           }
 
           DetailRow {
