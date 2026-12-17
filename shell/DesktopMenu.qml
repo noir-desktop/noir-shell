@@ -12,10 +12,9 @@ PanelWindow {
   id: root
 
   required property var screenObj
-  readonly property var screen: screenObj
   property var outputCoordinator: null
 
-  readonly property string outputName: screen ? screen.name : ""
+  readonly property string outputName: screenObj ? screenObj.name : ""
   property real cursorX: 0
   property real cursorY: 0
   property int currentRow: 0
@@ -57,7 +56,7 @@ PanelWindow {
     }
   }
 
-  screen: root.screenObj
+  screen: screenObj
   visible: false
 
   onVisibleChanged: {
@@ -93,7 +92,7 @@ PanelWindow {
 
     readonly property var position: DesktopLogic.clampMenuPosition(
       root.cursorX, root.cursorY, card.width, card.height,
-      root.screen ? root.screen.width : 0, root.screen ? root.screen.height : 0)
+      root.screenObj ? root.screenObj.width : 0, root.screenObj ? root.screenObj.height : 0)
 
     width: 224
     height: layout.implicitHeight + 16
