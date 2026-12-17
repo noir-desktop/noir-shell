@@ -224,6 +224,7 @@ Panel {
     property string label: ""
     property bool selected: false
     property int textAlignment: Text.AlignHCenter
+    property string iconName: ""
 
     implicitWidth: 52
     implicitHeight: 28
@@ -236,18 +237,31 @@ Panel {
       cursorShape: Qt.PointingHandCursor
     }
 
-    contentItem: Text {
-      anchors.fill: parent
-      anchors.leftMargin: 8
-      anchors.rightMargin: 8
-      horizontalAlignment: pill.textAlignment
-      verticalAlignment: Text.AlignVCenter
-      color: pill.selected ? Theme.background : Theme.mutedForeground
-      font.family: "Inter"
-      font.pixelSize: 12
-      font.weight: Font.Medium
-      elide: Text.ElideRight
-      text: pill.label
+    contentItem: Item {
+      Ui.Icon {
+        visible: pill.iconName !== ""
+        anchors.left: parent.left
+        anchors.leftMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        width: 14
+        height: 14
+        name: pill.iconName
+        tint: pill.selected ? Theme.background : Theme.mutedForeground
+      }
+
+      Text {
+        anchors.fill: parent
+        anchors.leftMargin: pill.iconName !== "" ? 26 : 8
+        anchors.rightMargin: 8
+        horizontalAlignment: pill.textAlignment
+        verticalAlignment: Text.AlignVCenter
+        color: pill.selected ? Theme.background : Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        font.weight: Font.Medium
+        elide: Text.ElideRight
+        text: pill.label
+      }
     }
 
     background: Rectangle {
@@ -546,7 +560,9 @@ Panel {
           PillButton {
             id: cpuSortButton
 
+            implicitWidth: 76
             label: qsTr("CPU")
+            iconName: "cpu"
             selected: Metrics.processSort === "cpu"
             Accessible.role: Accessible.RadioButton
             Accessible.name: qsTr("Sort by CPU")
@@ -557,7 +573,9 @@ Panel {
           PillButton {
             id: rssSortButton
 
+            implicitWidth: 76
             label: qsTr("Mem")
+            iconName: "memory-stick"
             selected: Metrics.processSort === "rss"
             Accessible.role: Accessible.RadioButton
             Accessible.name: qsTr("Sort by memory")
