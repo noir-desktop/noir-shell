@@ -43,6 +43,9 @@ Singleton {
 
   property var prevProcessSnapshot: null
   property var currProcessSnapshot: null
+  property var processConsumers: []
+  property int processSession: 0
+  property int topSession: -1
   property bool processReady: false
   property bool processError: false
   property int clkTck: 0
@@ -110,8 +113,34 @@ Singleton {
     if (tickCount % 15 === 1) {
       runDisk();
     }
-    if (openPanels > 0) {
+    if (processConsumers.length > 0) {
       runTop();
+    }
+  }
+
+  function addProcessConsumer(consumer: var): void {
+    if (processConsumers.indexOf(consumer) !== -1) {
+      return;
+    }
+    processConsumers.push(consumer);
+    openPanels = processConsumers.length;
+    runTop();
+  }
+
+  function removeProcessConsumer(consumer: var): void {
+    const index = processConsumers.indexOf(consumer);
+    if (index === -1) {
+      return;
+    }
+    processConsumers.splice(index, 1);
+    openPanels = processConsumers.length;
+    if (processConsumers.length === 0) {
+      processSession++;
+      if (topPending) {
+        topPending = false;
+        topWatchdog.stop();
+        topProcess.running = false;
+      }
     }
   }
 
@@ -158,7 +187,11 @@ Singleton {
     if (topProcess.running || topPending) {
       return;
     }
+    if (processConsumers.length === 0) {
+      return;
+    }
     topPending = true;
+    topSession = processSession;
     topProcess.running = true;
     topWatchdog.restart();
   }
@@ -177,7 +210,7 @@ Singleton {
   }
 
   function handleTopOutput(text: string): void {
-    if (!topPending) {
+    if (!topPending || topSession !== processSession) {
       return;
     }
     topPending = false;
@@ -203,7 +236,7 @@ Singleton {
   }
 
   function handleTopError(): void {
-    if (!topPending) {
+    if (!topPending || topSession !== processSession) {
       return;
     }
     topPending = false;

@@ -38,10 +38,14 @@ Panel {
 
   onOpenChanged: {
     if (open) {
-      Metrics.openPanels++;
-    } else if (Metrics.openPanels > 0) {
-      Metrics.openPanels--;
+      Metrics.addProcessConsumer(root);
+    } else {
+      Metrics.removeProcessConsumer(root);
     }
+  }
+
+  Component.onDestruction: {
+    Metrics.removeProcessConsumer(root);
   }
 
   component MetricCard: Rectangle {

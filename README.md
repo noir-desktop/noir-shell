@@ -296,7 +296,7 @@ The shell opens no network listeners. It talks to the Wayland compositor through
 
 The shell reads its configuration, themes, the system clock and `~/.face`. It reads system metrics from `/proc/stat`, `/proc/meminfo`, `/proc/net/dev`, `/proc/uptime` and the CPU temperature sensor under `/sys/class/hwmon/`.
 
-For disk use it runs `df -B1 --output=used,size /`. For top processes it runs `ps -eo comm=,pcpu= --sort=-pcpu` while the System panel is open. Both use fixed arguments with no shell.
+For disk use it runs `df -B1 --output=used,size /`. For top processes it runs the bundled `shell/scripts/process-snapshot.bash` helper while at least one System panel is open, one subprocess per snapshot with fixed arguments and no shell. The helper prints the `/proc/uptime` stamp plus one tab-separated row per process (PID, start time, CPU ticks, resident pages, name). CPU percent is the tick delta between the last two snapshots divided by elapsed seconds and `CLK_TCK`, times 100, so it can exceed 100% on multi-core machines and 100% means one logical CPU. RSS is resident pages times `PAGESIZE`, including shared pages. New or reused PIDs show RSS at once and CPU after a second matching sample; exits, counter regressions and malformed rows drop only that CPU delta. Sampling starts immediately with the first open panel on the shared two-second cadence, shares one in-flight snapshot across outputs, and stops with the last closed panel.
 
 The launcher and the Audio and Bluetooth settings buttons run their configured commands through `setsid`, with fixed arguments and no shell. Each session menu row runs its configured `session.commands.*` command only on activation.
 

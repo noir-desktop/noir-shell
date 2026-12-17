@@ -109,6 +109,14 @@ TestCase {
     compare(ranked[2].pid, 30);
   }
 
+  function test_rank_processes_unknown_sort_falls_back_to_cpu() {
+    var prev = { time: 100.0, rows: [{ pid: 1, start: 1, cpu: 0, rssPages: 10, name: "a" }] };
+    var curr = { time: 102.0, rows: [{ pid: 1, start: 1, cpu: 200, rssPages: 10, name: "a" }] };
+    var ranked = MetricsLogic.rankProcesses(prev, curr, 100, 4096, 5, "bogus");
+    compare(ranked.length, 1);
+    compare(ranked[0].cpu, 100);
+  }
+
   function test_rank_processes_caps_five_and_breaks_ties_by_pid() {
     var rows = [];
     for (var i = 0; i < 7; i++) {
