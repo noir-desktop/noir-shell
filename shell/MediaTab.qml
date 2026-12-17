@@ -14,57 +14,11 @@ RowLayout {
   readonly property bool known: Media.available && MediaLogic.lengthKnown(Media.length)
 
   Component.onCompleted: {
-    if (Motion.speed("popover") !== 0) {
-      enterAnim.restart();
-    }
     Media.track();
   }
 
   Component.onDestruction: {
     Media.untrack();
-  }
-
-  SequentialAnimation {
-    id: enterAnim
-    ParallelAnimation {
-      Ui.EaseNumber {
-        target: artCard
-        property: "opacity"
-        from: 0
-        to: 1
-        kind: "enter"
-        surface: "popover"
-      }
-      Ui.EaseNumber {
-        target: artCard
-        property: "y"
-        from: 8
-        to: 0
-        kind: "enter"
-        surface: "popover"
-      }
-    }
-    PauseAnimation {
-      duration: Motion.stagger(0, Motion.cascadeStepMs, "popover")
-    }
-    ParallelAnimation {
-      Ui.EaseNumber {
-        target: infoCard
-        property: "opacity"
-        from: 0
-        to: 1
-        kind: "enter"
-        surface: "popover"
-      }
-      Ui.EaseNumber {
-        target: infoCard
-        property: "y"
-        from: 8
-        to: 0
-        kind: "enter"
-        surface: "popover"
-      }
-    }
   }
 
   // Empty state

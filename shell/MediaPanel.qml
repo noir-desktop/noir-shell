@@ -23,7 +23,7 @@ Panel {
     active: root.visible
     sourceComponent: mediaTabComponent
     width: 696
-    height: item ? item.implicitHeight : 0
+    height: item ? item.implicitHeight : 344
   }
 
   Component {
