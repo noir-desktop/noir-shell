@@ -134,6 +134,9 @@ Singleton {
   property int pushedRadius: -1
 
   function pushFrameRadius(): void {
+    if (!configValid) {
+      return;
+    }
     const pending = FrameLogic.radiusPushValue(pushedRadius, frameRadius);
     if (pending === null || pushProcess.running) {
       return;
@@ -147,7 +150,7 @@ Singleton {
   }
 
   onFrameRadiusChanged: scheduleRadiusPush()
-  Component.onCompleted: pushFrameRadius()
+  Component.onCompleted: scheduleRadiusPush()
 
   Timer {
     id: pushDebounce
