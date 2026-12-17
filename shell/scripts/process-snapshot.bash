@@ -61,9 +61,9 @@ for dir in /proc/[0-9]*; do
   stime="${fields[12]}"
   starttime="${fields[19]}"
   rss="${fields[21]}"
-  case "$utime/$stime/$starttime/$rss" in
-    ''|*[!0-9/]*) continue ;;
-  esac
+  if [[ ! "$utime" =~ ^[0-9]+$ || ! "$stime" =~ ^[0-9]+$ || ! "$starttime" =~ ^[0-9]+$ || ! "$rss" =~ ^[0-9]+$ ]]; then
+    continue
+  fi
   name="${name//$'\t'/ }"
   name="${name//$'\n'/ }"
   [[ -n "$name" ]] || continue
