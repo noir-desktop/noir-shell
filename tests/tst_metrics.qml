@@ -76,6 +76,15 @@ TestCase {
     compare(MetricsLogic.selectableMounts(null), []);
   }
 
+  function test_format_disk_primary() {
+    var disk = { used: 100 * 1024 * 1024, total: 400 * 1024 * 1024, percent: 25 };
+    compare(MetricsLogic.formatDiskPrimary(disk, "percent"), "25%");
+    compare(MetricsLogic.formatDiskPrimary(disk, "used"), "100 MB");
+    compare(MetricsLogic.formatDiskPrimary(disk, "free"), "300 MB");
+    compare(MetricsLogic.formatDiskPrimary(disk, "other"), "25%");
+    compare(MetricsLogic.formatDiskPrimary(null, "percent"), null);
+  }
+
   function test_select_disk() {
     var entries = [{ target: "/", used: 25, total: 100, percent: 25 }, { target: "/home", used: 50, total: 100, percent: 50 }];
     compare(MetricsLogic.selectDisk(entries, "/home").target, "/home");

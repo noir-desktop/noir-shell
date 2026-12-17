@@ -189,6 +189,19 @@ function selectableMounts(entries) {
   return usable;
 }
 
+function formatDiskPrimary(disk, mode) {
+  if (!disk || !isFinite(disk.used) || !isFinite(disk.total) || !isFinite(disk.percent)) {
+    return null;
+  }
+  if (mode === "used") {
+    return formatBytes(disk.used);
+  }
+  if (mode === "free") {
+    return formatBytes(Math.max(0, disk.total - disk.used));
+  }
+  return disk.percent + "%";
+}
+
 function selectDisk(entries, mount) {
   if (!Array.isArray(entries)) {
     return null;

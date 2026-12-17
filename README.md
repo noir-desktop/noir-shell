@@ -26,7 +26,7 @@ cd noir-shell
 qs -p shell
 ```
 
-A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Clock panel, click the media item to open the Media panel, click the weather item to open the Weather panel, click the gear item to open the Settings panel, and right-click or middle-click the bar for the Settings panel. On bars at least 1000 px wide the launcher is followed by the media item with the current track. On bars at least 1400 px wide, the center shows CPU, memory and network values; click that group to open the System panel. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
+A 34 px bar appears on the bottom edge of every output and reserves its height. Click the clock to open the Clock panel, click the media item to open the Media panel, click the weather item to open the Weather panel, click the gear item to open the Settings panel, and right-click or middle-click the bar for the Settings panel. On bars at least 1000 px wide the launcher is followed by the media item with the current track. On bars at least 1400 px wide, the center shows CPU, memory, network and disk values; click that group to open the System panel. Cards hidden in the panel display settings disappear from the bar as well. Press `Ctrl+C` to stop. Saving a file in `shell/` reloads the running shell.
 
 The About page in the Settings panel shows the Noir Shell version, the Quickshell version, the compositor and the config file path, with two actions: Open config folder reveals the configuration folder in the file manager, and Copy diagnostics copies an eight-line summary (versions, compositor, session, config state, theme, bar height and motion reduction) to the clipboard.
 

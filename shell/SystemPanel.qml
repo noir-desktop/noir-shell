@@ -19,16 +19,26 @@ Panel {
   property bool showSettings: false
 
   function diskPrimaryText(): string {
-    if (Metrics.disk === null || Metrics.disk === undefined) {
-      return qsTr("n/a");
+    const text = MetricsLogic.formatDiskPrimary(Metrics.disk, Config.systemDiskMode);
+    return text !== null ? text : qsTr("n/a");
+  }
+
+  function spanFull(card: string): bool {
+    const on = {
+      cpu: Config.systemCardsCpu,
+      memory: Config.systemCardsMemory,
+      network: Config.systemCardsNetwork,
+      disk: Config.systemCardsDisk
+    };
+    let count = 0;
+    let last = "";
+    for (const key of ["cpu", "memory", "network", "disk"]) {
+      if (on[key]) {
+        count++;
+        last = key;
+      }
     }
-    if (Config.systemDiskMode === "used") {
-      return MetricsLogic.formatBytes(Metrics.disk.used);
-    }
-    if (Config.systemDiskMode === "free") {
-      return MetricsLogic.formatBytes(Math.max(0, Metrics.disk.total - Metrics.disk.used));
-    }
-    return Metrics.disk.percent + "%";
+    return count % 2 === 1 && card === last;
   }
 
   function diskBarFraction(): real {
@@ -262,6 +272,7 @@ Panel {
       MetricCard {
         visible: Config.systemCardsCpu
         Layout.fillHeight: true
+        Layout.columnSpan: root.spanFull("cpu") ? 2 : 1
         iconName: "cpu"
         heading: qsTr("CPU")
 
@@ -281,6 +292,7 @@ Panel {
       MetricCard {
         visible: Config.systemCardsMemory
         Layout.fillHeight: true
+        Layout.columnSpan: root.spanFull("memory") ? 2 : 1
         iconName: "memory-stick"
         heading: qsTr("Memory")
 
@@ -300,6 +312,7 @@ Panel {
       MetricCard {
         visible: Config.systemCardsNetwork
         Layout.fillHeight: true
+        Layout.columnSpan: root.spanFull("network") ? 2 : 1
         iconName: "arrow-down-up"
         heading: qsTr("Network")
 
@@ -315,6 +328,7 @@ Panel {
       MetricCard {
         visible: Config.systemCardsDisk
         Layout.fillHeight: true
+        Layout.columnSpan: root.spanFull("disk") ? 2 : 1
         iconName: "hard-drive"
         heading: qsTr("Disk")
 

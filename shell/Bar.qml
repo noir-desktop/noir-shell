@@ -291,13 +291,14 @@ Item {
     }
     case "metrics":
       return TooltipLogic.metricsRows({
-        cpuPercent: Metrics.cpu,
-        tempText: Metrics.temperature !== null ? Metrics.temperature + "°C" : "",
-        memText: Metrics.memory !== null
+        cpuPercent: Config.systemCardsCpu ? Metrics.cpu : null,
+        tempText: Config.systemCardsCpu && Metrics.temperature !== null ? Metrics.temperature + "°C" : "",
+        memText: Config.systemCardsMemory && Metrics.memory !== null
           ? MetricsLogic.formatBytes(Metrics.memory.used) + " (" + Metrics.memory.percent + "%)" : "",
-        diskText: Metrics.disk !== null ? Metrics.disk.percent + "% used" : "",
-        downText: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) : "",
-        upText: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.up) : ""
+        diskText: Config.systemCardsDisk && Metrics.disk !== null
+          ? MetricsLogic.formatDiskPrimary(Metrics.disk, Config.systemDiskMode) ?? "" : "",
+        downText: Config.systemCardsNetwork && Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) : "",
+        upText: Config.systemCardsNetwork && Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.up) : ""
       });
     case "updates": {
       const pkgs = Updates.packages || [];
@@ -876,19 +877,26 @@ Item {
     id: metricsItem
 
     visible: bar.ownsItem("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
-      && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null)
+      && ((Config.systemCardsCpu && Metrics.cpu !== null) || (Config.systemCardsMemory && Metrics.memory !== null)
+        || (Config.systemCardsNetwork && Metrics.network !== null) || (Config.systemCardsDisk && Metrics.disk !== null))
     active: systemPanel.open
     accessibleName: "System"
     Accessible.description: {
       const parts = [];
-      if (Metrics.cpu !== null) {
+      if (Config.systemCardsCpu && Metrics.cpu !== null) {
         parts.push(qsTr("CPU %1 percent").arg(Metrics.cpu));
       }
-      if (Metrics.memory !== null) {
+      if (Config.systemCardsMemory && Metrics.memory !== null) {
         parts.push(qsTr("%1 memory used").arg(MetricsLogic.formatBytes(Metrics.memory.used)));
       }
-      if (Metrics.network !== null) {
+      if (Config.systemCardsNetwork && Metrics.network !== null) {
         parts.push(qsTr("%1 download").arg(MetricsLogic.formatRate(Metrics.network.down)));
+      }
+      if (Config.systemCardsDisk && Metrics.disk !== null) {
+        const diskText = MetricsLogic.formatDiskPrimary(Metrics.disk, Config.systemDiskMode);
+        if (diskText !== null) {
+          parts.push(qsTr("Disk %1").arg(diskText));
+        }
       }
       return parts.join(", ");
     }
@@ -908,7 +916,7 @@ Item {
       }
 
       Row {
-        visible: !bar.vertical && Metrics.cpu !== null
+        visible: !bar.vertical && Config.systemCardsCpu && Metrics.cpu !== null
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
 
@@ -928,7 +936,7 @@ Item {
       }
 
       Row {
-        visible: !bar.vertical && Metrics.memory !== null
+        visible: !bar.vertical && Config.systemCardsMemory && Metrics.memory !== null
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
 
@@ -948,7 +956,7 @@ Item {
       }
 
       Row {
-        visible: !bar.vertical && Metrics.network !== null
+        visible: !bar.vertical && Config.systemCardsNetwork && Metrics.network !== null
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
 
@@ -964,6 +972,26 @@ Item {
           font.family: "JetBrains Mono"
           font.pixelSize: 13
           text: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) : ""
+        }
+      }
+
+      Row {
+        visible: !bar.vertical && Config.systemCardsDisk && Metrics.disk !== null
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+
+        Ui.Icon {
+          anchors.verticalCenter: parent.verticalCenter
+          name: "hard-drive"
+          tint: Theme.foreground
+        }
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          color: Theme.foreground
+          font.family: "JetBrains Mono"
+          font.pixelSize: 13
+          text: MetricsLogic.formatDiskPrimary(Metrics.disk, Config.systemDiskMode) ?? ""
         }
       }
     }
