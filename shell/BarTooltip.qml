@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import "lib/placement.js" as Placement
@@ -180,17 +179,6 @@ PopupWindow {
       if (root.closing && !shown) {
         root.hideNow();
       }
-    }
-
-    RectangularShadow {
-      x: frame.x
-      y: frame.y
-      width: frame.width
-      height: frame.height
-      radius: 12
-      blur: 22
-      offset: Qt.vector2d(0, 6)
-      color: Qt.rgba(0, 0, 0, 0.35)
     }
 
     Rectangle {
