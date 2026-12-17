@@ -97,7 +97,7 @@ To measure transition frame times, set `NOIR_SHELL_FRAME_LOG=1` when starting th
 
 ### Hardware media keys
 
-The shell answers the keyboard media keys through its `media`, `audio` and `brightness` IPC targets, using the same MPRIS player, PipeWire output and brightness backends as the panels. The keys work with another application focused and with all panels closed. Copy this fragment into your last-loaded Umbriel overlay, inside the `[keybinds]` table:
+The shell answers the keyboard media keys through its `media`, `audio` and `brightness` IPC targets, using the same MPRIS player, PipeWire output and brightness backends as the panels. The keys work with another application focused and with all panels closed. Volume, brightness and mute presses also show a centered card above the bar with the new level; it hides by itself after about a second and a half. Copy this fragment into your last-loaded Umbriel overlay, inside the `[keybinds]` table:
 
 ```toml
 "XF86AudioPlay" = { action = "spawn qs -c noir-shell ipc call media playPause", allow_when_locked = true, repeat = false }
