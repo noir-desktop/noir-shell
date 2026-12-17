@@ -263,7 +263,9 @@ Panel {
             }
 
             contentItem: Text {
-              anchors.centerIn: parent
+              anchors.fill: parent
+              horizontalAlignment: Text.AlignHCenter
+              verticalAlignment: Text.AlignVCenter
               color: Metrics.processSort === "cpu" ? Theme.background : Theme.mutedForeground
               font.family: "Inter"
               font.pixelSize: 12
@@ -298,7 +300,9 @@ Panel {
             }
 
             contentItem: Text {
-              anchors.centerIn: parent
+              anchors.fill: parent
+              horizontalAlignment: Text.AlignHCenter
+              verticalAlignment: Text.AlignVCenter
               color: Metrics.processSort === "rss" ? Theme.background : Theme.mutedForeground
               font.family: "Inter"
               font.pixelSize: 12
