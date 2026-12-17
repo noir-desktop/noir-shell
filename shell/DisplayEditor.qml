@@ -154,7 +154,7 @@ PanelWindow {
         spacing: 8
 
         Text {
-          width: parent.width - applyButton.width - resetButton.width - closeButton.implicitWidth - 24
+          width: parent.width - closeButton.implicitWidth - 8
           height: parent.height
           verticalAlignment: Text.AlignVCenter
           text: qsTr("Arrange displays")
@@ -163,72 +163,6 @@ PanelWindow {
           font.pixelSize: 16
           font.bold: true
           textFormat: Text.PlainText
-        }
-
-        Rectangle {
-          id: applyButton
-
-          width: 72
-          height: 32
-          radius: 8
-          color: Theme.primary
-          opacity: Displays.canApply ? 1 : 0.4
-          activeFocusOnTab: Displays.canApply
-
-          Accessible.role: Accessible.Button
-          Accessible.name: qsTr("Apply")
-
-          Text {
-            anchors.centerIn: parent
-            text: Displays.applying ? qsTr("Applying") : qsTr("Apply")
-            color: Theme.background
-            font.pixelSize: 13
-            font.bold: true
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            enabled: Displays.canApply
-            onClicked: Displays.applyLayout()
-          }
-
-          Keys.onReturnPressed: { if (Displays.canApply) { Displays.applyLayout(); } }
-          Keys.onSpacePressed: { if (Displays.canApply) { Displays.applyLayout(); } }
-        }
-
-        Rectangle {
-          id: resetButton
-
-          width: 72
-          height: 32
-          radius: 8
-          color: "transparent"
-          border.color: Theme.border
-          border.width: 1
-          activeFocusOnTab: !Displays.confirming && !Displays.applying
-
-          Accessible.role: Accessible.Button
-          Accessible.name: qsTr("Reset")
-
-          Text {
-            anchors.centerIn: parent
-            text: qsTr("Reset")
-            color: Theme.foreground
-            font.pixelSize: 13
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            enabled: !Displays.confirming && !Displays.applying
-            onClicked: Displays.resetDraft()
-          }
-
-          Keys.onReturnPressed: Displays.resetDraft()
-          Keys.onSpacePressed: Displays.resetDraft()
         }
 
         Ui.PanelPill {
@@ -247,7 +181,7 @@ PanelWindow {
         id: canvas
 
         width: parent.width
-        height: parent.height - 32 - hintText.height - 24
+        height: parent.height - 32 - footerRow.height - 24
 
         Repeater {
           id: canvasRepeater
@@ -370,17 +304,91 @@ PanelWindow {
         textFormat: Text.PlainText
       }
 
-      Text {
-        id: hintText
+      Row {
+        id: footerRow
 
         width: parent.width
-        wrapMode: Text.Wrap
-        text: root.validationText !== "" ? root.validationText
-          : qsTr("Drag a display or focus it and use the arrow keys (Shift for bigger steps).")
-        color: Displays.validation.ok ? Theme.mutedForeground : Theme.destructive
-        font.family: "Inter"
-        font.pixelSize: 12
-        textFormat: Text.PlainText
+        spacing: 8
+
+        Text {
+          id: hintText
+
+          width: parent.width - resetButton.width - applyButton.width - 16
+          wrapMode: Text.Wrap
+          anchors.verticalCenter: parent.verticalCenter
+          text: root.validationText !== "" ? root.validationText
+            : qsTr("Drag a display or focus it and use the arrow keys (Shift for bigger steps).")
+          color: Displays.validation.ok ? Theme.mutedForeground : Theme.destructive
+          font.family: "Inter"
+          font.pixelSize: 12
+          textFormat: Text.PlainText
+        }
+
+        Rectangle {
+          id: resetButton
+
+          width: 72
+          height: 32
+          radius: 8
+          color: "transparent"
+          border.color: Theme.border
+          border.width: 1
+          activeFocusOnTab: !Displays.confirming && !Displays.applying
+
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Reset")
+
+          Text {
+            anchors.centerIn: parent
+            text: qsTr("Reset")
+            color: Theme.foreground
+            font.pixelSize: 13
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            enabled: !Displays.confirming && !Displays.applying
+            onClicked: Displays.resetDraft()
+          }
+
+          Keys.onReturnPressed: Displays.resetDraft()
+          Keys.onSpacePressed: Displays.resetDraft()
+        }
+
+        Rectangle {
+          id: applyButton
+
+          width: 72
+          height: 32
+          radius: 8
+          color: Theme.primary
+          opacity: Displays.canApply ? 1 : 0.4
+          activeFocusOnTab: Displays.canApply
+
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Apply")
+
+          Text {
+            anchors.centerIn: parent
+            text: Displays.applying ? qsTr("Applying") : qsTr("Apply")
+            color: Theme.background
+            font.pixelSize: 13
+            font.bold: true
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            enabled: Displays.canApply
+            onClicked: Displays.applyLayout()
+          }
+
+          Keys.onReturnPressed: { if (Displays.canApply) { Displays.applyLayout(); } }
+          Keys.onSpacePressed: { if (Displays.canApply) { Displays.applyLayout(); } }
+        }
       }
     }
   }
