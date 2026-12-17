@@ -26,6 +26,8 @@ Singleton {
   property var uptime: null
   property var disk: null
   property var topProcesses: []
+  property var diskEntries: []
+  property var diskMounts: []
 
   property string prevStatLine: ""
   property string prevNetText: ""
@@ -160,15 +162,23 @@ Singleton {
     diskWatchdog.restart();
   }
 
+  function reselectDisk(): void {
+    disk = MetricsLogic.selectDisk(diskEntries, Config.systemDiskMount);
+  }
+
   function handleDiskOutput(text: string): void {
     if (!diskPending) {
       return;
     }
     diskPending = false;
-    const parsed = MetricsLogic.parseDisk(text);
+    const parsed = MetricsLogic.parseDisks(text);
     if (parsed) {
-      disk = parsed;
+      diskEntries = parsed;
+      diskMounts = parsed.map(entry => entry.target);
+      reselectDisk();
     } else {
+      diskEntries = [];
+      diskMounts = [];
       disk = null;
       warnOnce("disk");
     }
@@ -179,6 +189,8 @@ Singleton {
       return;
     }
     diskPending = false;
+    diskEntries = [];
+    diskMounts = [];
     disk = null;
     warnOnce("disk");
   }
@@ -214,6 +226,7 @@ Singleton {
       return;
     }
     topPending = false;
+    topWatchdog.stop();
     const curr = MetricsLogic.parseProcessSnapshot(text);
     if (!curr) {
       prevProcessSnapshot = null;
@@ -240,6 +253,8 @@ Singleton {
       return;
     }
     topPending = false;
+    topWatchdog.stop();
+    topProcess.running = false;
     prevProcessSnapshot = null;
     currProcessSnapshot = null;
     processReady = false;
@@ -394,12 +409,22 @@ Singleton {
   Process {
     id: diskProcess
 
-    command: ["df", "-B1", "--output=used,size", "/"]
+    command: ["df", "-B1", "--output=target,fstype,used,size"]
     stdout: diskOut
     onExited: exitCode => {
-      if (exitCode !== 0) {
+      // df exits non-zero when a single mount is unreadable (stale gvfs).
+      // Stdout rows that did arrive are still usable, so only fail when
+      // nothing parseable came back.
+      if (exitCode !== 0 && !MetricsLogic.parseDisks(diskOut.text)) {
         root.handleDiskError();
       }
+    }
+  }
+
+  Connections {
+    target: Config
+    function onSystemDiskMountChanged(): void {
+      root.reselectDisk();
     }
   }
 
