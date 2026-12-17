@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
 import "lib/frame.js" as FrameLogic
+import "lib/osd.js" as OsdLogic
 import "lib/placement.js" as Placement
 import "lib/screens.js" as Screens
 import "ui" as Ui
@@ -31,7 +32,11 @@ PanelWindow {
     frameBorder: Config.frameBorder,
     frameRadius: Config.frameRadius
   })
-  readonly property int cardOffset: Config.frameStyle === "edge"
+  readonly property string place: OsdLogic.normalizePosition(Config.osdPosition)
+  readonly property int offsetTop: Config.frameStyle === "edge"
+    ? frameGeom.insets.top + 16
+    : Config.barHeight + 16
+  readonly property int offsetBottom: Config.frameStyle === "edge"
     ? frameGeom.insets.bottom + 16
     : Config.barHeight + 16
   readonly property int animationMs: Motion.duration(Motion.blendMs, "osd")
@@ -88,10 +93,10 @@ PanelWindow {
   anchors {
     left: true
     right: true
+    top: true
     bottom: true
   }
 
-  implicitHeight: card.height + root.cardOffset
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   WlrLayershell.layer: WlrLayer.Overlay
@@ -112,9 +117,8 @@ PanelWindow {
 
       width: 336
       height: layout.implicitHeight + 32
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.bottom: parent.bottom
-      anchors.bottomMargin: root.cardOffset
+      x: Math.round((parent.width - width) / 2)
+      y: root.place === "top" ? root.offsetTop : root.place === "center" ? Math.round((parent.height - height) / 2) : parent.height - height - root.offsetBottom
       radius: 16
       color: Theme.background
       border.width: 1

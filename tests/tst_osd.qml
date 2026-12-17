@@ -20,6 +20,16 @@ TestCase {
     compare(Osd.showState("volume", "x", 1000).percent, 0);
   }
 
+  function test_normalize_position() {
+    compare(Osd.normalizePosition("bottom"), "bottom");
+    compare(Osd.normalizePosition("top"), "top");
+    compare(Osd.normalizePosition("center"), "center");
+    compare(Osd.normalizePosition("left"), "bottom");
+    compare(Osd.normalizePosition(""), "bottom");
+    compare(Osd.normalizePosition(null), "bottom");
+    compare(Osd.normalizePosition(42), "bottom");
+  }
+
   function test_should_hide() {
     var st = Osd.showState("volume", 68, 1000);
     verify(!Osd.shouldHide(st, 1000));

@@ -1075,6 +1075,31 @@ TestCase {
     verify(ConfigModule.parseConfig('{"system":{"disk":{"mount":"/home"}}}').valid);
   }
 
+  function test_osd_defaults() {
+    for (const input of ["", "invalid", "{}", '{"osd":{}}', '{"osd":false}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.osdPosition, "bottom");
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+    verify(!ConfigModule.parseConfig('{"osd":false}').valid);
+  }
+
+  function test_osd_position_valid() {
+    for (const position of ["top", "center", "bottom"]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({ osd: { position: position } }));
+      compare(config.osdPosition, position);
+      verify(config.valid);
+    }
+  }
+
+  function test_osd_position_invalid_falls_back() {
+    for (const position of ["left", "", 42, null]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({ osd: { position: position } }));
+      compare(config.osdPosition, "bottom");
+      verify(!config.valid);
+    }
+  }
+
   function test_visualizer_defaults() {
     for (const input of ["", "invalid", "{}", '{"media":{}}', '{"media":{"visualizer":{}}}', '{"media":false}']) {
       const config = ConfigModule.parseConfig(input);

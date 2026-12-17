@@ -4,6 +4,15 @@
 // already show their own sliders. Tested without a compositor by tst_osd.
 var HIDE_MS = 1500;
 var KINDS = ["volume", "brightness", "muted"];
+var OSD_POSITIONS = ["top", "center", "bottom"];
+var DEFAULT_OSD_POSITION = "bottom";
+
+function normalizePosition(value) {
+  if (typeof value === "string" && OSD_POSITIONS.indexOf(value) !== -1) {
+    return value;
+  }
+  return DEFAULT_OSD_POSITION;
+}
 
 function isKind(kind) {
   return KINDS.indexOf(kind) !== -1;

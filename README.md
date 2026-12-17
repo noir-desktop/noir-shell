@@ -97,7 +97,7 @@ To measure transition frame times, set `NOIR_SHELL_FRAME_LOG=1` when starting th
 
 ### Hardware media keys
 
-The shell answers the keyboard media keys through its `media`, `audio` and `brightness` IPC targets, using the same MPRIS player, PipeWire output and brightness backends as the panels. The keys work with another application focused and with all panels closed. Volume, brightness and mute presses also show a centered card above the bar with the new level; it hides by itself after about a second and a half. Copy this fragment into your last-loaded Umbriel overlay, inside the `[keybinds]` table:
+The shell answers the keyboard media keys through its `media`, `audio` and `brightness` IPC targets, using the same MPRIS player, PipeWire output and brightness backends as the panels. The keys work with another application focused and with all panels closed. Volume, brightness and mute presses also show a card with the new level; it hides by itself after about a second and a half. The card sits above the bar by default and moves with `osd.position` (`"top"`, `"center"`, or `"bottom"`). Copy this fragment into your last-loaded Umbriel overlay, inside the `[keybinds]` table:
 
 ```toml
 "XF86AudioPlay" = { action = "spawn qs -c noir-shell ipc call media playPause", allow_when_locked = true, repeat = false }
@@ -191,6 +191,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `session.commands.shutdown` | `["systemctl", "poweroff"]` | Shutdown command, run when the Shutdown row is activated |
 | `session.commands.logout` | `["umbriel", "msg", "session-quit", "skip-confirmation"]` | Logout command, run when the Logout row is activated |
 | `notifications.default_timeout` | `5` | Default toast timeout in seconds (1 to 120) when a notification sets no timeout or `0`; critical notifications without a timeout stay until dismissed |
+| `osd.position` | `"bottom"` | OSD card placement on the focused output: `"top"`, `"center"`, or `"bottom"` |
 | `screenshot.save_to_disk` | `true` | Also write every capture to `screenshot.directory` (Save in the editor always writes) |
 | `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
 | `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
