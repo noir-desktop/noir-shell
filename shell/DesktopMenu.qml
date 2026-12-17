@@ -159,6 +159,8 @@ PanelWindow {
 
           width: parent.width
           implicitHeight: 48
+          leftPadding: 16
+          rightPadding: 16
           hoverEnabled: true
           focusPolicy: Qt.NoFocus
           Accessible.role: Accessible.MenuItem
@@ -180,28 +182,28 @@ PanelWindow {
             color: rowButton.selected ? Qt.alpha(Theme.primary, 0.16) : (rowButton.hovered ? Theme.elevated : "transparent")
           }
 
-          contentItem: Row {
-            x: 16
-            width: parent.width - 32
-            height: 20
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
-
-            Ui.Icon {
-              name: rowButton.modelData.icon
-              tint: rowButton.selected ? Theme.primary : Theme.foreground
-              width: 18
-              height: 18
+          contentItem: Item {
+            Row {
+              anchors.left: parent.left
               anchors.verticalCenter: parent.verticalCenter
-            }
+              spacing: 12
 
-            Text {
-              text: rowButton.modelData.label
-              color: rowButton.selected ? Theme.primary : Theme.foreground
-              font.family: "Inter"
-              font.pixelSize: 14
-              textFormat: Text.PlainText
-              anchors.verticalCenter: parent.verticalCenter
+              Ui.Icon {
+                name: rowButton.modelData.icon
+                tint: rowButton.selected ? Theme.primary : Theme.foreground
+                width: 18
+                height: 18
+                anchors.verticalCenter: parent.verticalCenter
+              }
+
+              Text {
+                text: rowButton.modelData.label
+                color: rowButton.selected ? Theme.primary : Theme.foreground
+                font.family: "Inter"
+                font.pixelSize: 14
+                textFormat: Text.PlainText
+                anchors.verticalCenter: parent.verticalCenter
+              }
             }
           }
         }
