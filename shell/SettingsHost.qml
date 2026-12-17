@@ -94,6 +94,43 @@ Item {
       height: 40
     }
 
+    Rectangle {
+      id: activePill
+
+      readonly property Item activeButton: {
+        for (let i = 0; i < topRepeater.count; i++) {
+          const item = topRepeater.itemAt(i);
+          if (item && item.checked) {
+            return item;
+          }
+        }
+        for (let j = 0; j < bottomRepeater.count; j++) {
+          const item = bottomRepeater.itemAt(j);
+          if (item && item.checked) {
+            return item;
+          }
+        }
+        return null;
+      }
+
+      visible: activeButton !== null
+      x: 8
+      y: activeButton ? activeButton.mapToItem(navCard, 0, 0).y : 56
+      width: 180
+      height: 30
+      radius: 15
+      color: Qt.alpha(Theme.primary, 0.15)
+
+      Behavior on y {
+        enabled: Motion.speed("popover") > 0
+        SpringAnimation {
+          spring: Motion.springStiffness
+          damping: Motion.springDamping
+          mass: Motion.springMass
+        }
+      }
+    }
+
     Column {
       id: topColumn
 
@@ -143,7 +180,7 @@ Item {
 
           background: Rectangle {
             radius: 15
-            color: topButton.checked ? Qt.alpha(Theme.primary, 0.15) : (topButton.hovered ? Qt.alpha(Theme.foreground, 0.04) : "transparent")
+            color: !topButton.checked && topButton.hovered ? Qt.alpha(Theme.foreground, 0.04) : "transparent"
 
             Behavior on color {
               Ui.EaseColor {
@@ -245,7 +282,7 @@ Item {
 
           background: Rectangle {
             radius: 15
-            color: bottomButton.checked ? Qt.alpha(Theme.primary, 0.15) : (bottomButton.hovered ? Qt.alpha(Theme.foreground, 0.04) : "transparent")
+            color: !bottomButton.checked && bottomButton.hovered ? Qt.alpha(Theme.foreground, 0.04) : "transparent"
 
             Behavior on color {
               Ui.EaseColor {
