@@ -15,6 +15,9 @@ Scope {
   property string layoutMode: "single"
   property var barEdges: [singleEdge]
   property var outputCoordinator: null
+  // Frame-only outputs (no bar) still draw the edge bands and rounded
+  // corners so windows sit inside the same frame everywhere.
+  property bool frameOnly: false
 
   property var activePanel: null
   readonly property bool hasOpenPanel: activePanel !== null
@@ -48,7 +51,8 @@ Scope {
     barHeight: Config.barHeight,
     barHeightExplicit: Config.barHeightExplicit,
     frameBorder: Config.frameBorder,
-    frameRadius: Config.frameRadius
+    frameRadius: Config.frameRadius,
+    frameOnly: root.frameOnly
   })
 
   function cornerOverlapsActivePanel(cx: real, cy: real, r: real): bool {
@@ -185,7 +189,7 @@ Scope {
       anchors.fill: parent
 
       Repeater {
-        model: root.surfaceRects.barRects
+        model: root.frameOnly ? [] : root.surfaceRects.barRects
 
         Bar {
           required property var modelData

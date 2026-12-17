@@ -11,6 +11,7 @@ ShellRoot {
 
   readonly property string monitor: Config.barMonitor
   readonly property var barScreens: Screens.select(Quickshell.screens, monitor)
+  readonly property var frameScreens: Screens.excluding(Quickshell.screens, monitor)
 
   Variants {
     model: Quickshell.screens
@@ -131,6 +132,25 @@ ShellRoot {
       DesktopMenu {
         screenObj: outputHost.screen
         outputCoordinator: outputHost
+      }
+    }
+  }
+
+  Variants {
+    model: root.frameScreens
+
+    Scope {
+      id: frameHost
+
+      required property var modelData
+      readonly property var screen: modelData
+
+      ShellSurface {
+        screenObj: frameHost.screen
+        singleEdge: "bottom"
+        layoutMode: "single"
+        barEdges: []
+        frameOnly: true
       }
     }
   }
