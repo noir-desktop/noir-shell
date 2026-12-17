@@ -36,14 +36,36 @@ TestCase {
     compare(MetricsLogic.netRates(null, null, 2), null);
   }
 
-  function test_parse_disk() {
-    var result = MetricsLogic.parseDisk("Used 1B-blocks\n 100 400\n");
-    compare(result.used, 100);
-    compare(result.total, 400);
-    compare(result.percent, 25);
-    compare(MetricsLogic.parseDisk(""), null);
-    compare(MetricsLogic.parseDisk(null), null);
-    compare(MetricsLogic.parseDisk("Used 1B-blocks\n"), null);
+  function test_parse_disks() {
+    var text = "Mounted on Type Used 1B-blocks\n/ btrfs 72304623616 285909975040\n/dev devtmpfs 0 4194304\n/run tmpfs 2613248 6663086080\n/snap/core squashfs 100 200\n/home btrfs 413845819392 706006220800\n";
+    var entries = MetricsLogic.parseDisks(text);
+    verify(entries !== null);
+    compare(entries.length, 2);
+    compare(entries[0].target, "/");
+    compare(entries[0].used, 72304623616);
+    compare(entries[0].total, 285909975040);
+    compare(entries[1].target, "/home");
+    compare(MetricsLogic.parseDisks(""), null);
+    compare(MetricsLogic.parseDisks(null), null);
+    compare(MetricsLogic.parseDisks("Mounted on Type Used 1B-blocks\n"), null);
+  }
+
+  function test_parse_disks_handles_spaces_from_right() {
+    var entries = MetricsLogic.parseDisks("Mounted on Type Used 1B-blocks\n/my disk ext4 100 400\n");
+    verify(entries !== null);
+    compare(entries.length, 1);
+    compare(entries[0].target, "/my disk");
+    compare(entries[0].used, 100);
+    compare(entries[0].total, 400);
+    compare(entries[0].percent, 25);
+  }
+
+  function test_select_disk() {
+    var entries = [{ target: "/", used: 25, total: 100, percent: 25 }, { target: "/home", used: 50, total: 100, percent: 50 }];
+    compare(MetricsLogic.selectDisk(entries, "/home").target, "/home");
+    compare(MetricsLogic.selectDisk(entries, "/missing"), null);
+    compare(MetricsLogic.selectDisk([], "/"), null);
+    compare(MetricsLogic.selectDisk(null, "/"), null);
   }
 
   function test_parse_process_snapshot() {

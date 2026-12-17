@@ -8,10 +8,10 @@ import "lib/metrics.js" as MetricsLogic
 // Owns the 2 s sampling timer and exposes CPU, memory, network, temperature,
 // uptime, disk and top-process values to the bar group and the System panel.
 // File sources are read with FileView (reload on every tick, never
-// watchChanges); disk comes from df and process snapshots come from the
-// bundled process-snapshot helper, both with fixed argument lists and no
-// shell. A source that cannot be read leaves only its own value null and
-// logs one warning.
+// watchChanges); disk mounts come from one df scan and process snapshots
+// come from the bundled process-snapshot helper, both with fixed argument
+// lists and no shell. A source that cannot be read leaves only its own
+// value null and logs one warning.
 Singleton {
   id: root
 

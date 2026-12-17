@@ -301,6 +301,18 @@ function isBatteryDefaultProfile(value) {
   return value === "saver" || value === "balanced" || value === "performance";
 }
 
+var DISK_MODES = ["percent", "used", "free"];
+var MAX_DISK_MOUNT_LENGTH = 256;
+
+function isDiskMount(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_DISK_MOUNT_LENGTH
+    && value.charAt(0) === "/" && value.indexOf("\n") === -1 && value.indexOf("\0") === -1;
+}
+
+function isDiskMode(value) {
+  return typeof value === "string" && DISK_MODES.indexOf(value) !== -1;
+}
+
 function defaultSettings(valid, themeValid) {
   return {
     height: DEFAULT_HEIGHT,
@@ -360,6 +372,12 @@ function defaultSettings(valid, themeValid) {
     powerHibernateAfterMinutes: DEFAULT_POWER_HIBERNATE_AFTER_MINUTES,
     batteryLowWarning: DEFAULT_BATTERY_LOW_WARNING,
     batteryDefaultProfile: DEFAULT_BATTERY_DEFAULT_PROFILE,
+    systemDiskMount: "/",
+    systemDiskMode: "percent",
+    systemCardsCpu: true,
+    systemCardsMemory: true,
+    systemCardsNetwork: true,
+    systemCardsDisk: true,
     valid: valid,
     themeValid: themeValid
   };
@@ -488,6 +506,18 @@ function parseConfig(text) {
   const batteryRaw = batteryValid && batterySection ? batterySection : {};
   const batteryLowWarning = validated(batteryRaw.low_warning, DEFAULT_BATTERY_LOW_WARNING, isBatteryLowWarning);
   const batteryDefaultProfile = validated(batteryRaw.default_profile, DEFAULT_BATTERY_DEFAULT_PROFILE, isBatteryDefaultProfile);
+  const systemValid = parsed.system === undefined || isPlainObject(parsed.system);
+  const systemRaw = systemValid && parsed.system ? parsed.system : {};
+  const systemDiskValid = systemRaw.disk === undefined || isPlainObject(systemRaw.disk);
+  const systemDiskRaw = systemDiskValid && systemRaw.disk ? systemRaw.disk : {};
+  const systemCardsValid = systemRaw.cards === undefined || isPlainObject(systemRaw.cards);
+  const systemCardsRaw = systemCardsValid && systemRaw.cards ? systemRaw.cards : {};
+  const systemDiskMount = validated(systemDiskValid ? systemDiskRaw.mount : undefined, "/", isDiskMount);
+  const systemDiskMode = validated(systemDiskValid ? systemDiskRaw.mode : undefined, "percent", isDiskMode);
+  const systemCardsCpu = validated(systemCardsValid ? systemCardsRaw.cpu : undefined, true, isBoolean);
+  const systemCardsMemory = validated(systemCardsValid ? systemCardsRaw.memory : undefined, true, isBoolean);
+  const systemCardsNetwork = validated(systemCardsValid ? systemCardsRaw.network : undefined, true, isBoolean);
+  const systemCardsDisk = validated(systemCardsValid ? systemCardsRaw.disk : undefined, true, isBoolean);
   return {
     height: height.value,
     heightExplicit: heightExplicit,
@@ -546,7 +576,13 @@ function parseConfig(text) {
     powerHibernateAfterMinutes: powerHibernateAfterMinutes.value,
     batteryLowWarning: batteryLowWarning.value,
     batteryDefaultProfile: batteryDefaultProfile.value,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid,
+    systemDiskMount: systemDiskMount.value,
+    systemDiskMode: systemDiskMode.value,
+    systemCardsCpu: systemCardsCpu.value,
+    systemCardsMemory: systemCardsMemory.value,
+    systemCardsNetwork: systemCardsNetwork.value,
+    systemCardsDisk: systemCardsDisk.value,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid,
     themeValid: theme.valid
   };
 }

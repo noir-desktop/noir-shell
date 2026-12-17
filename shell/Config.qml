@@ -71,6 +71,12 @@ Singleton {
   readonly property int powerHibernateAfterMinutes: settings.powerHibernateAfterMinutes
   readonly property int batteryLowWarning: settings.batteryLowWarning
   readonly property string batteryDefaultProfile: settings.batteryDefaultProfile
+  readonly property string systemDiskMount: settings.systemDiskMount
+  readonly property string systemDiskMode: settings.systemDiskMode
+  readonly property bool systemCardsCpu: settings.systemCardsCpu
+  readonly property bool systemCardsMemory: settings.systemCardsMemory
+  readonly property bool systemCardsNetwork: settings.systemCardsNetwork
+  readonly property bool systemCardsDisk: settings.systemCardsDisk
 
   signal saveFailed()
 

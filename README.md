@@ -147,6 +147,12 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `power.hibernate_after_minutes` | `30` | Idle delay in minutes before requesting hibernation, an integer from 1 to 1440 |
 | `battery.low_warning` | `15` | Battery percentage at or below which the bar item shows the low state, an integer from 5 to 50 (`Settings → Power`) |
 | `battery.default_profile` | `"balanced"` | Power profile applied at shell startup: `"saver"`, `"balanced"`, or `"performance"` (`Settings → Power`) |
+| `system.disk.mount` | `"/"` | Disk mount shown in the System panel, an absolute path picked from the scanned mounts |
+| `system.disk.mode` | `"percent"` | Disk card unit: `"percent"`, `"used"` bytes or `"free"` bytes |
+| `system.cards.cpu` | `true` | Show the CPU card in the System panel |
+| `system.cards.memory` | `true` | Show the Memory card in the System panel |
+| `system.cards.network` | `true` | Show the Network card in the System panel |
+| `system.cards.disk` | `true` | Show the Disk card in the System panel |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 | `motion.reduce` | `false` | Boolean: every transition is instant |
 | `motion.speed` | `1` | Number from 0 to 3 (`0` is instant) |
@@ -296,7 +302,7 @@ The shell opens no network listeners. It talks to the Wayland compositor through
 
 The shell reads its configuration, themes, the system clock and `~/.face`. It reads system metrics from `/proc/stat`, `/proc/meminfo`, `/proc/net/dev`, `/proc/uptime` and the CPU temperature sensor under `/sys/class/hwmon/`.
 
-For disk use it runs `df -B1 --output=used,size /`. For top processes it runs the bundled `shell/scripts/process-snapshot.bash` helper while at least one System panel is open, one subprocess per snapshot with fixed arguments and no shell. The helper prints the `/proc/uptime` stamp plus one tab-separated row per process (PID, start time, CPU ticks, resident pages, name). CPU percent is the tick delta between the last two snapshots divided by elapsed seconds and `CLK_TCK`, times 100, so it can exceed 100% on multi-core machines and 100% means one logical CPU. RSS is resident pages times `PAGESIZE`, including shared pages. New or reused PIDs show RSS at once and CPU after a second matching sample; exits, counter regressions and malformed rows drop only that CPU delta. Sampling starts immediately with the first open panel on the shared two-second cadence, shares one in-flight snapshot across outputs, and stops with the last closed panel.
+For disk use it runs `df -B1 --output=target,fstype,used,size` with fixed arguments and no shell. It lists every mount once per scan and drops pseudo filesystems (`tmpfs`, `devtmpfs`, `efivarfs`, `cgroup`, `cgroup2`, `squashfs`). A mount that is unreadable (for example a stale `gvfs` path) makes `df` exit non-zero, but the rows that did arrive are still used; only an empty scan reports the disk as unavailable. The System panel shows the mount chosen in `system.disk.mount` (an absolute path, validated before use) as percent, used bytes or free bytes per `system.disk.mode`. For top processes it runs the bundled `shell/scripts/process-snapshot.bash` helper while at least one System panel is open, one subprocess per snapshot with fixed arguments and no shell. The helper prints the `/proc/uptime` stamp plus one tab-separated row per process (PID, start time, CPU ticks, resident pages, name). CPU percent is the tick delta between the last two snapshots divided by elapsed seconds and `CLK_TCK`, times 100, so it can exceed 100% on multi-core machines and 100% means one logical CPU. RSS is resident pages times `PAGESIZE`, including shared pages. New or reused PIDs show RSS at once and CPU after a second matching sample; exits, counter regressions and malformed rows drop only that CPU delta. Sampling starts immediately with the first open panel on the shared two-second cadence, shares one in-flight snapshot across outputs, and stops with the last closed panel.
 
 The launcher and the Audio and Bluetooth settings buttons run their configured commands through `setsid`, with fixed arguments and no shell. Each session menu row runs its configured `session.commands.*` command only on activation.
 
@@ -319,7 +325,7 @@ The update check keeps its own database copy: `checkupdates` (from `pacman-contr
 The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.
 
-Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys and the `battery` keys, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
+Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys and the `battery` keys, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 

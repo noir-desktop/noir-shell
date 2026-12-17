@@ -136,24 +136,54 @@ function netRates(prev, next, seconds) {
   };
 }
 
-function parseDisk(text) {
+var PSEUDO_FILESYSTEMS = ["tmpfs", "devtmpfs", "efivarfs", "cgroup", "cgroup2", "squashfs"];
+
+function parseDisks(text) {
   if (typeof text !== "string" || text === "") {
     return null;
   }
-  var lines = text.trim().split("\n");
-  if (lines.length < 2) {
+  var entries = [];
+  var lines = text.split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (line === "") {
+      continue;
+    }
+    var parts = line.split(/\s+/);
+    if (parts.length < 4) {
+      continue;
+    }
+    var size = Number(parts[parts.length - 1]);
+    var used = Number(parts[parts.length - 2]);
+    var fstype = parts[parts.length - 3];
+    var target = parts.slice(0, parts.length - 3).join(" ");
+    if (!isFinite(used) || !isFinite(size) || size <= 0 || used < 0) {
+      continue;
+    }
+    if (PSEUDO_FILESYSTEMS.indexOf(fstype) !== -1) {
+      continue;
+    }
+    if (target === "") {
+      continue;
+    }
+    entries.push({ target: target, used: used, total: size, percent: Math.round(used / size * 100) });
+  }
+  if (entries.length === 0) {
     return null;
   }
-  var fields = lines[1].trim().split(/\s+/);
-  if (fields.length < 2) {
+  return entries;
+}
+
+function selectDisk(entries, mount) {
+  if (!Array.isArray(entries)) {
     return null;
   }
-  var used = Number(fields[0]);
-  var total = Number(fields[1]);
-  if (!isFinite(used) || !isFinite(total) || total <= 0) {
-    return null;
+  for (var i = 0; i < entries.length; i++) {
+    if (entries[i].target === mount) {
+      return entries[i];
+    }
   }
-  return { used: used, total: total, percent: Math.round(used / total * 100) };
+  return null;
 }
 
 function parseProcessSnapshot(text) {

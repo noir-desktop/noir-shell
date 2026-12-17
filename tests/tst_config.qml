@@ -1051,6 +1051,30 @@ TestCase {
     }
   }
 
+  function test_system_display_defaults() {
+    for (const input of ["", "invalid", "{}", '{"system":{}}', '{"system":false}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.systemDiskMount, "/");
+      compare(config.systemDiskMode, "percent");
+      compare(config.systemCardsCpu, true);
+      compare(config.systemCardsMemory, true);
+      compare(config.systemCardsNetwork, true);
+      compare(config.systemCardsDisk, true);
+    }
+  }
+
+  function test_system_display_validation() {
+    const config = ConfigModule.parseConfig('{"system":{"disk":{"mount":"/home","mode":"free"},"cards":{"cpu":false,"disk":0}}}');
+    verify(!config.valid);
+    compare(config.systemDiskMount, "/home");
+    compare(config.systemDiskMode, "free");
+    compare(config.systemCardsCpu, false);
+    compare(config.systemCardsDisk, true);
+    compare(ConfigModule.parseConfig('{"system":{"disk":{"mode":"other"}}}').systemDiskMode, "percent");
+    compare(ConfigModule.parseConfig('{"system":{"disk":{"mount":"relative"}}}').systemDiskMount, "/");
+    verify(ConfigModule.parseConfig('{"system":{"disk":{"mount":"/home"}}}').valid);
+  }
+
   function test_set_config_value_power_preserves_other_keys() {
     const start = JSON.stringify({ bar: { height: 40 }, theme: "noir" });
     const first = ConfigModule.setConfigValue(start, ["power", "hibernate_on_idle"], true);
