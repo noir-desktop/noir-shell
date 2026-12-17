@@ -25,9 +25,9 @@ TestCase {
     var out = Weather.parseForecast(JSON.stringify(obj));
     verify(out !== null);
     compare(out.current.temperature, 19);
-    compare(out.hours.length, 6);
+    compare(out.hours.length, 4);
     compare(out.hours[0].time, "16:00");
-    compare(out.hours[5].time, "02:00");
+    compare(out.hours[3].time, "19:00");
     compare(Weather.parseForecast(""), null);
     compare(Weather.parseForecast("not json"), null);
     compare(Weather.parseForecast('{"hourly":{}}'), null);
@@ -61,6 +61,11 @@ TestCase {
     compare(Weather.formatTemperature(18.6), "19°");
     compare(Weather.formatTemperature(-0.4), "0°");
     compare(Weather.formatTemperature(null), "--");
+  }
+  function test_format_degrees() {
+    compare(Weather.formatDegrees(18.6), "19");
+    compare(Weather.formatDegrees(-0.4), "0");
+    compare(Weather.formatDegrees(null), "--");
   }
   function test_location_label() {
     compare(Weather.locationLabel({latitude: -23.55, longitude: -46.63, name: ""}), "-23.55, -46.63");

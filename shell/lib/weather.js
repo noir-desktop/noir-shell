@@ -148,6 +148,17 @@ function formatTemperature(value) {
   return rounded + "°";
 }
 
+function formatDegrees(value) {
+  if (!isFiniteNumber(value)) {
+    return "--";
+  }
+  var rounded = Math.round(value);
+  if (rounded === 0) {
+    rounded = 0;
+  }
+  return String(rounded);
+}
+
 function locationLabel(location) {
   if (location && typeof location.name === "string" && location.name !== "") {
     return location.name;
@@ -227,7 +238,7 @@ function parseForecast(text) {
     start++;
   }
   var hours = [];
-  for (var i = start; i < times.length && hours.length < 6; i += 2) {
+  for (var i = start; i < times.length && hours.length < 4; i += 1) {
     var label = typeof times[i] === "string" && times[i].length >= 16 ? times[i].substring(11, 16) : "--:--";
     hours.push({
       time: label,

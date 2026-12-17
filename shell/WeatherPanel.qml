@@ -8,7 +8,7 @@ Panel {
 
   panelId: "weather"
   title: ""
-  contentWidth: 696
+  contentWidth: 344
   contentPadding: 12
   durationEntry: true
   entryMs: Motion.popoverEnterMs
@@ -21,7 +21,7 @@ Panel {
   Loader {
     active: root.visible
     sourceComponent: weatherTabComponent
-    width: 696
+    width: 344
     height: item ? item.implicitHeight : 0
   }
 
