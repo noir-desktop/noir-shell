@@ -964,4 +964,64 @@ TestCase {
       compare(res.barOpacity, 1);
     }
   }
+
+  function test_power_defaults_and_validation() {
+    const defCfg = ConfigModule.parseConfig("{}");
+    verify(defCfg.valid);
+    compare(defCfg.powerHibernateOnIdle, false);
+    compare(defCfg.powerHibernateAfterMinutes, 30);
+
+    const earlyEmpty = ConfigModule.parseConfig("");
+    verify(!earlyEmpty.valid);
+    compare(earlyEmpty.powerHibernateOnIdle, false);
+    compare(earlyEmpty.powerHibernateAfterMinutes, 30);
+
+    const custom = ConfigModule.parseConfig(JSON.stringify({
+      power: { hibernate_on_idle: true, hibernate_after_minutes: 15 }
+    }));
+    verify(custom.valid);
+    compare(custom.powerHibernateOnIdle, true);
+    compare(custom.powerHibernateAfterMinutes, 15);
+
+    const minBound = ConfigModule.parseConfig('{"power":{"hibernate_after_minutes":1}}');
+    verify(minBound.valid);
+    compare(minBound.powerHibernateAfterMinutes, 1);
+
+    const maxBound = ConfigModule.parseConfig('{"power":{"hibernate_after_minutes":1440}}');
+    verify(maxBound.valid);
+    compare(maxBound.powerHibernateAfterMinutes, 1440);
+
+    const badSection = ConfigModule.parseConfig('{"power":"yes","bar":{"height":40}}');
+    verify(!badSection.valid);
+    compare(badSection.powerHibernateOnIdle, false);
+    compare(badSection.powerHibernateAfterMinutes, 30);
+    compare(badSection.height, 40);
+
+    for (const badBool of ["true", 1, null]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ power: { hibernate_on_idle: badBool } }));
+      verify(!res.valid);
+      compare(res.powerHibernateOnIdle, false);
+      compare(res.powerHibernateAfterMinutes, 30);
+    }
+
+    for (const badMinutes of [0, -5, 1441, 15.5, "30", null]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ power: { hibernate_after_minutes: badMinutes } }));
+      verify(!res.valid);
+      compare(res.powerHibernateAfterMinutes, 30);
+    }
+  }
+
+  function test_set_config_value_power_preserves_other_keys() {
+    const start = JSON.stringify({ bar: { height: 40 }, theme: "noir" });
+    const first = ConfigModule.setConfigValue(start, ["power", "hibernate_on_idle"], true);
+    verify(first.ok);
+    const second = ConfigModule.setConfigValue(first.text, ["power", "hibernate_after_minutes"], 45);
+    verify(second.ok);
+    const parsed = ConfigModule.parseConfig(second.text);
+    verify(parsed.valid);
+    compare(parsed.height, 40);
+    compare(parsed.theme, "noir");
+    compare(parsed.powerHibernateOnIdle, true);
+    compare(parsed.powerHibernateAfterMinutes, 45);
+  }
 }

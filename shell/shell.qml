@@ -169,6 +169,13 @@ ShellRoot {
   }
 
   Component {
+    id: powerPageComponent
+
+    PowerPage {
+    }
+  }
+
+  Component {
     id: aboutPageComponent
 
     AboutPage {
@@ -232,6 +239,7 @@ ShellRoot {
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
       SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top");
       SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top");
+      SettingsPages.register("power", "Power", "power", powerPageComponent, "top");
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
     }
   }
