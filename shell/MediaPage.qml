@@ -42,6 +42,14 @@ Item {
     root.reloadError = !Config.configValid;
   }
 
+  function writeOsdPosition(value: string): void {
+    root.saveError = false;
+    if (value !== Config.osdPosition) {
+      root.pendingSave = true;
+      Config.setKey(["osd", "position"], value);
+    }
+  }
+
   Component.onCompleted: syncFromConfig()
 
   Connections {
@@ -64,6 +72,10 @@ Item {
         intensitySlider.value = Config.visualizerIntensity;
         root.intensityDraft = Config.visualizerIntensity;
       }
+    }
+
+    function onOsdPositionChanged(): void {
+      root.pendingSave = false;
     }
 
     function onSettingsChanged(): void {
@@ -332,6 +344,29 @@ Item {
             font.pixelSize: 12
             text: SettingsLogic.intensityLabel(root.intensityDraft)
           }
+        }
+      }
+    }
+
+    SettingsCard {
+      width: parent.width
+      title: qsTr("On-screen display")
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Position")
+        description: qsTr("Where the volume, brightness and mute indicators appear")
+        errorText: root.activeError
+
+        OptionSegmented {
+          accessibleName: qsTr("On-screen display position")
+          currentValue: Config.osdPosition
+          options: [
+            { value: "top", label: qsTr("Top") },
+            { value: "center", label: qsTr("Center") },
+            { value: "bottom", label: qsTr("Bottom") }
+          ]
+          onPicked: value => root.writeOsdPosition(value)
         }
       }
     }

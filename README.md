@@ -79,7 +79,7 @@ The Media page in Settings enables an opt-in live audio spectrum: six bars insid
 
 ### Settings
 
-The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, and Media. The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above). Click the gear item, right-click or middle-click the bar to open the panel.
+The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, and Media. The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above) and the on-screen display position. Click the gear item, right-click or middle-click the bar to open the panel.
 
 ### Screenshots
 
