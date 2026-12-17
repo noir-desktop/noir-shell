@@ -35,7 +35,7 @@ class DiscoverTest(unittest.TestCase):
         self.assertTrue(entry["ok"], entry)
         self.assertEqual(entry["name"], "Counter")
 
-    def test_rejects_bad_manifest_and_links(self):
+    def test_rejects_bad_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "good"))
             with open(os.path.join(tmp, "good", "manifest.json"), "w") as handle:
@@ -49,14 +49,44 @@ class DiscoverTest(unittest.TestCase):
             with open(os.path.join(tmp, "bad", "run"), "w") as handle:
                 handle.write("#!/bin/sh\necho '{}'\n")
             os.chmod(os.path.join(tmp, "bad", "run"), 0o755)
-            os.symlink("good", os.path.join(tmp, "link"))
             proc = run_helper("discover", "--dir", tmp)
             self.assertEqual(proc.returncode, 0)
             entries = json.loads(proc.stdout.decode())
             by_id = {e["id"]: e for e in entries}
             self.assertTrue(by_id["local.good"]["ok"])
             self.assertFalse(by_id["local.bad"]["ok"])
-            self.assertFalse(by_id["local.link"]["ok"])
+
+    def test_symlinked_plugin_loads_and_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "src")
+            os.mkdir(src)
+            with open(os.path.join(src, "manifest.json"), "w") as handle:
+                handle.write('{"apiVersion":1,"id":"linked","name":"Linked","version":"1.0"}')
+            with open(os.path.join(src, "run"), "w") as handle:
+                handle.write('#!/bin/sh\necho \'{"title":"Linked"}\'\n')
+            os.chmod(os.path.join(src, "run"), 0o755)
+            plugins = os.path.join(tmp, "plugins")
+            os.mkdir(plugins)
+            os.symlink(src, os.path.join(plugins, "linked"))
+            proc = run_helper("discover", "--dir", plugins)
+            self.assertEqual(proc.returncode, 0)
+            entries = json.loads(proc.stdout.decode())
+            self.assertTrue(entries[0]["ok"], entries)
+            self.assertEqual(entries[0]["id"], "local.linked")
+            invoked = run_helper("invoke", "--dir", os.path.join(plugins, "linked"), "--action", "refresh")
+            self.assertEqual(invoked.returncode, 0, invoked.stderr.decode())
+            self.assertEqual(json.loads(invoked.stdout.decode())["title"], "Linked")
+
+    def test_dangling_link_is_unavailable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.symlink(os.path.join(tmp, "gone"), os.path.join(tmp, "ghost"))
+            proc = run_helper("discover", "--dir", tmp)
+            self.assertEqual(proc.returncode, 0)
+            entries = json.loads(proc.stdout.decode())
+            self.assertFalse(entries[0]["ok"])
+            self.assertEqual(entries[0]["error"], "invalid path")
+            invoked = run_helper("invoke", "--dir", os.path.join(tmp, "ghost"), "--action", "refresh")
+            self.assertNotEqual(invoked.returncode, 0)
 
     def test_manifest_size_bound(self):
         with tempfile.TemporaryDirectory() as tmp:

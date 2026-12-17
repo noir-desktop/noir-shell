@@ -17,6 +17,11 @@ to stdin and closes it::
 adapter's last response. The adapter answers with one JSON object on
 stdout: ``{"title": ..., "detail"?: ..., "actions"?: [{id, label}]}``.
 Stderr is discarded.
+
+Symlinked plugin folders are followed so adapters can be developed in
+another checkout and linked in: the link target holds ``manifest.json``
+and ``run``, and ``run`` (after resolving links) must be a user-owned
+executable. Dangling links report as unavailable.
 """
 
 from __future__ import annotations
@@ -49,26 +54,28 @@ def is_slug(value: object) -> bool:
     return all(c in SLUG_CHARS for c in value)
 
 
-def _has_link(path: str) -> bool:
-    """True when any component of path is a symlink (or the path itself)."""
-    current = os.path.abspath(path)
-    while True:
-        if os.path.islink(current):
-            return True
-        parent = os.path.dirname(current)
-        if parent == current:
-            return False
-        current = parent
+def _real_plugin_dir(plugins_dir: str, child: str) -> str | None:
+    """Resolve a direct child to its real directory, following symlinks.
+
+    Returns None for dangling links and non-directories: the entry reports
+    as unavailable instead of failing discovery.
+    """
+    try:
+        real = os.path.realpath(os.path.join(plugins_dir, child))
+    except OSError:
+        return None
+    if not os.path.isdir(real):
+        return None
+    return real
 
 
 def _is_user_owned(path: str) -> bool:
+    """True when path resolves to a regular file owned by this user."""
     try:
         st = os.stat(path)
     except OSError:
         return False
     if not stat.S_ISREG(st.st_mode):
-        return False
-    if os.path.islink(path):
         return False
     try:
         return st.st_uid == os.getuid()
@@ -110,7 +117,6 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
     except OSError:
         return []
     for child in children:
-        plugindir = os.path.join(plugins_dir, child)
         record: dict = {
             "slug": child,
             "id": "local." + child,
@@ -124,16 +130,13 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
             record["error"] = "invalid id"
             entries.append(record)
             continue
-        if _has_link(plugindir) or not os.path.isdir(plugindir):
+        plugindir = _real_plugin_dir(plugins_dir, child)
+        if plugindir is None:
             record["error"] = "invalid path"
             entries.append(record)
             continue
         manifest_path = os.path.join(plugindir, "manifest.json")
         run_path = os.path.join(plugindir, "run")
-        if _has_link(manifest_path) or _has_link(run_path):
-            record["error"] = "invalid path"
-            entries.append(record)
-            continue
         try:
             size = os.path.getsize(manifest_path)
         except OSError:
@@ -239,11 +242,13 @@ def invoke_adapter(plugindir: str, action: str, timeout: float = INVOCATION_TIME
     """Run one adapter and return (ok, error, response). Stderr is discarded.
 
     Traps TERM so a host-side cancel (disable, last panel close) stops the
-    adapter process group before exit instead of orphaning it.
+    adapter process group before exit instead of orphaning it. Symlinked
+    plugin folders are followed; paths are revalidated on every call.
     """
-    run_path = os.path.join(plugindir, "run")
-    if _has_link(plugindir) or _has_link(run_path):
+    realdir = os.path.realpath(plugindir)
+    if not os.path.isdir(realdir):
         return False, "invalid path", {}
+    run_path = os.path.join(realdir, "run")
     if not _is_user_owned(run_path) or not os.access(run_path, os.X_OK):
         return False, "not executable", {}
     if action != "refresh" and not is_slug(action):
@@ -252,7 +257,7 @@ def invoke_adapter(plugindir: str, action: str, timeout: float = INVOCATION_TIME
     try:
         proc = subprocess.Popen(
             ["./run"],
-            cwd=plugindir,
+            cwd=realdir,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
