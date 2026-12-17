@@ -3,6 +3,9 @@
 var MAX_LENGTH_SECONDS = 604800;
 var MIN_BAR_WIDTH = 1000;
 var MAX_ART_URL_LENGTH = 2048;
+var MARQUEE_MAX_WIDTH = 188;
+var MARQUEE_PX_PER_SECOND = 35;
+var MARQUEE_PAUSE_MS = 1200;
 
 function isFiniteNumber(value) {
   return typeof value === "number" && isFinite(value);
@@ -175,6 +178,27 @@ function chipIconName(state) {
     return "pause";
   }
   return "music";
+}
+
+// Bar title ticker: scrolls only the overflowing tail while the track
+// plays. Duration scales with the distance so the speed stays constant.
+function marqueeOverflow(fullWidth, visibleWidth) {
+  if (!isFiniteNumber(fullWidth) || !isFiniteNumber(visibleWidth)) {
+    return 0;
+  }
+  return Math.max(0, fullWidth - visibleWidth);
+}
+
+function marqueeDurationMs(overflow) {
+  if (!isFiniteNumber(overflow) || overflow <= 0) {
+    return 0;
+  }
+  return Math.round(overflow / MARQUEE_PX_PER_SECOND * 1000);
+}
+
+function marqueeScrolling(overflow, playing, motionSpeed) {
+  return isFiniteNumber(overflow) && overflow > 0 && playing === true
+    && typeof motionSpeed === "number" && isFinite(motionSpeed) && motionSpeed > 0;
 }
 
 function barVisible(width, enabled, hasPlayer) {

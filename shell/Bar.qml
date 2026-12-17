@@ -838,15 +838,59 @@ Item {
             }
           }
 
-          Text {
+          Item {
+            id: titleClip
+
             visible: !bar.vertical
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 188)
-            color: Theme.foreground
-            font: mediaItem.font
-            text: mediaItem.shownTitle
-            elide: Text.ElideRight
-            verticalAlignment: Text.AlignVCenter
+            width: Math.min(titleText.implicitWidth, MediaLogic.MARQUEE_MAX_WIDTH)
+            height: titleText.implicitHeight
+            clip: true
+
+            readonly property real overflow: MediaLogic.marqueeOverflow(titleText.implicitWidth, width)
+            readonly property bool scrolling: MediaLogic.marqueeScrolling(overflow, Media.state === "playing", Motion.speed("bar"))
+
+            Text {
+              id: titleText
+
+              width: titleClip.scrolling ? implicitWidth : Math.min(implicitWidth, MediaLogic.MARQUEE_MAX_WIDTH)
+              color: Theme.foreground
+              font: mediaItem.font
+              text: mediaItem.shownTitle
+              elide: Text.ElideRight
+              verticalAlignment: Text.AlignVCenter
+            }
+
+            SequentialAnimation {
+              id: marquee
+
+              loops: Animation.Infinite
+              running: titleClip.scrolling
+              onRunningChanged: {
+                if (!running) {
+                  titleText.x = 0;
+                }
+              }
+
+              PauseAnimation {
+                duration: MediaLogic.MARQUEE_PAUSE_MS
+              }
+              NumberAnimation {
+                target: titleText
+                property: "x"
+                to: -titleClip.overflow
+                duration: MediaLogic.marqueeDurationMs(titleClip.overflow)
+                easing.type: Easing.Linear
+              }
+              PauseAnimation {
+                duration: MediaLogic.MARQUEE_PAUSE_MS
+              }
+              PropertyAction {
+                target: titleText
+                property: "x"
+                value: 0
+              }
+            }
           }
         }
       }

@@ -78,6 +78,35 @@ TestCase {
     compare(Media.chipIconName("paused"), "pause");
     compare(Media.chipIconName("stopped"), "music");
   }
+  function test_marquee_overflow() {
+    compare(Media.marqueeOverflow(300, 188), 112);
+    compare(Media.marqueeOverflow(150, 188), 0);
+    compare(Media.marqueeOverflow(188, 188), 0);
+    compare(Media.marqueeOverflow("x", 188), 0);
+    compare(Media.marqueeOverflow(300, undefined), 0);
+    compare(Media.marqueeOverflow(NaN, 188), 0);
+  }
+
+  function test_marquee_duration_scales_with_distance() {
+    compare(Media.marqueeDurationMs(0), 0);
+    compare(Media.marqueeDurationMs(-5), 0);
+    compare(Media.marqueeDurationMs("x"), 0);
+    const d70 = Media.marqueeDurationMs(70);
+    const d140 = Media.marqueeDurationMs(140);
+    verify(d70 > 0);
+    compare(d140, d70 * 2);
+  }
+
+  function test_marquee_scrolling_needs_overflow_playing_motion() {
+    verify(Media.marqueeScrolling(10, true, 1));
+    verify(!Media.marqueeScrolling(0, true, 1));
+    verify(!Media.marqueeScrolling(10, false, 1));
+    verify(!Media.marqueeScrolling(10, "yes", 1));
+    verify(!Media.marqueeScrolling(10, true, 0));
+    verify(!Media.marqueeScrolling(10, true, "1"));
+    verify(!Media.marqueeScrolling(10, true, NaN));
+  }
+
   function test_bar_visible() {
     verify(Media.barVisible(1200, true, true));
     verify(!Media.barVisible(800, true, true));
