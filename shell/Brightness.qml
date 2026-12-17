@@ -568,6 +568,7 @@ Singleton {
       return;
     }
     setPercent(keyBatch.targetName, level);
+    Osd.show("brightness", level);
     keyBatch.requested = true;
   }
 

@@ -132,6 +132,8 @@ ShellRoot {
 
   NotificationToasts {}
 
+  OsdOverlay {}
+
   IdleHibernate {}
 
   ScreenshotEditor {}

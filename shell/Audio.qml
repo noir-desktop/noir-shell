@@ -83,6 +83,7 @@ Singleton {
     const applied = AudioLogic.keyVolumeStep(keyState, sink.audio.volume, id, steps, Date.now());
     keyState = applied.state;
     sink.audio.volume = applied.volume;
+    Osd.show("volume", AudioLogic.volumePercent(applied.volume));
     console.log("noir-shell: audio volume " + AudioLogic.volumePercent(applied.volume));
   }
 
@@ -96,6 +97,11 @@ Singleton {
 
   function mute(): void {
     toggleMute();
+    if (muted) {
+      Osd.show("muted", 0);
+    } else {
+      Osd.show("volume", volumePercent);
+    }
   }
 
   IpcHandler {
