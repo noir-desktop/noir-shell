@@ -126,4 +126,15 @@ PanelWindow {
       }
     }
   }
+
+  MouseArea {
+    anchors.fill: parent
+    acceptedButtons: Qt.RightButton
+    cursorShape: Qt.ArrowCursor
+    onClicked: mouse => {
+      if (mouse.button === Qt.RightButton && root.modelData) {
+        Desktop.request(root.modelData.name, mouse.x, mouse.y);
+      }
+    }
+  }
 }

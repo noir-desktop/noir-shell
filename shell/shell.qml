@@ -127,6 +127,11 @@ ShellRoot {
         dragScreenY: outputHost.dragScreenY
         dragTarget: outputHost.dragTarget
       }
+
+      DesktopMenu {
+        screenObj: outputHost.screen
+        outputCoordinator: outputHost
+      }
     }
   }
 

@@ -1,0 +1,212 @@
+import QtQuick
+import QtQuick.Controls as Controls
+import Quickshell
+import Quickshell.Wayland
+import "lib/desktop.js" as DesktopLogic
+import "ui" as Ui
+
+// Desktop context menu for one output. Lives in the output scope so the
+// Settings row opens the Settings panel on the same output that was
+// right-clicked. WallpaperLayer forwards right clicks through Desktop.
+PanelWindow {
+  id: root
+
+  required property var screenObj
+  readonly property var screen: screenObj
+  property var outputCoordinator: null
+
+  readonly property string outputName: screen ? screen.name : ""
+  property real cursorX: 0
+  property real cursorY: 0
+  property int currentRow: 0
+
+  readonly property var rows: [
+    { id: "settings", label: qsTr("Settings"), icon: "settings" },
+    { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" }
+  ]
+
+  function openAt(x: real, y: real): void {
+    cursorX = x;
+    cursorY = y;
+    currentRow = 0;
+    visible = true;
+    card.forceActiveFocus();
+  }
+
+  function close(): void {
+    visible = false;
+    Desktop.close();
+  }
+
+  function activate(row: string): void {
+    if (row === "settings" && root.outputCoordinator) {
+      root.outputCoordinator.openSettingsOnOutput("", null);
+    } else if (row === "wallpaper") {
+      Wallpaper.openPicker();
+    }
+    root.close();
+  }
+
+  Connections {
+    target: Desktop
+
+    function onMenuRequested(outputName: string, x: real, y: real): void {
+      if (DesktopLogic.isMenuOutput(outputName, root.outputName)) {
+        root.openAt(x, y);
+      }
+    }
+  }
+
+  screen: root.screenObj
+  visible: false
+
+  onVisibleChanged: {
+    if (visible) {
+      enterAnim.restart();
+    } else {
+      card.opacity = 0;
+    }
+  }
+
+  anchors {
+    left: true
+    right: true
+    top: true
+    bottom: true
+  }
+
+  exclusionMode: ExclusionMode.Ignore
+  color: "transparent"
+  WlrLayershell.layer: WlrLayer.Overlay
+  WlrLayershell.namespace: Config.barBlur ? "noir-shell-desktop-menu" : "noir-shell-desktop-menu-noblur"
+  WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+  MouseArea {
+    anchors.fill: parent
+    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    cursorShape: Qt.ArrowCursor
+    onClicked: root.close()
+  }
+
+  Rectangle {
+    id: card
+
+    readonly property var position: DesktopLogic.clampMenuPosition(
+      root.cursorX, root.cursorY, card.width, card.height,
+      root.screen ? root.screen.width : 0, root.screen ? root.screen.height : 0)
+
+    width: 224
+    height: layout.implicitHeight + 16
+    x: position.x
+    y: position.y
+    radius: 16
+    color: Theme.background
+    border.width: 1
+    border.color: Theme.border
+    opacity: 0
+
+    Accessible.role: Accessible.PopupMenu
+    Accessible.name: qsTr("Desktop menu")
+
+    Keys.onPressed: event => {
+      if (event.key === Qt.Key_Escape) {
+        root.close();
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Up) {
+        root.currentRow = (root.currentRow + root.rows.length - 1) % root.rows.length;
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Down) {
+        root.currentRow = (root.currentRow + 1) % root.rows.length;
+        event.accepted = true;
+      } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+        root.activate(root.rows[root.currentRow].id);
+        event.accepted = true;
+      }
+    }
+
+    ParallelAnimation {
+      id: enterAnim
+
+      NumberAnimation {
+        target: card
+        property: "opacity"
+        to: 1
+        duration: Motion.duration(Motion.blendMs, "panel")
+        easing.type: Easing.OutCubic
+      }
+    }
+
+    Column {
+      id: layout
+
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: parent.top
+      anchors.topMargin: 8
+      anchors.leftMargin: 8
+      anchors.rightMargin: 8
+      spacing: 4
+
+      Repeater {
+        model: root.rows
+
+        Controls.AbstractButton {
+          id: rowButton
+
+          required property var modelData
+          required property int index
+
+          readonly property bool selected: root.currentRow === index
+
+          width: parent.width
+          implicitHeight: 40
+          hoverEnabled: true
+          focusPolicy: Qt.NoFocus
+          Accessible.role: Accessible.MenuItem
+          Accessible.name: modelData.label
+
+          onClicked: root.activate(modelData.id)
+
+          HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+            onHoveredChanged: {
+              if (hovered) {
+                root.currentRow = rowButton.index;
+              }
+            }
+          }
+
+          background: Rectangle {
+            radius: 8
+            color: rowButton.selected ? Qt.alpha(Theme.primary, 0.16) : (rowButton.hovered ? Theme.elevated : "transparent")
+          }
+
+          contentItem: Row {
+            x: 12
+            width: parent.width - 24
+            height: 20
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 12
+
+            Ui.Icon {
+              name: rowButton.modelData.icon
+              tint: rowButton.selected ? Theme.primary : Theme.foreground
+              width: 18
+              height: 18
+              anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+              text: rowButton.modelData.label
+              color: rowButton.selected ? Theme.primary : Theme.foreground
+              font.family: "Inter"
+              font.pixelSize: 14
+              textFormat: Text.PlainText
+              anchors.verticalCenter: parent.verticalCenter
+            }
+          }
+        }
+      }
+    }
+  }
+}
