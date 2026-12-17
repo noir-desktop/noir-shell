@@ -88,6 +88,18 @@ function clearKeyVolume(state) {
   return next;
 }
 
+// Compute the OSD state for a mute toggle from the pre-toggle sink state so
+// the indicator does not depend on asynchronous PipeWire property updates.
+function muteOsd(hasSink, currentlyMuted, volume) {
+  if (!hasSink) {
+    return null;
+  }
+  if (!currentlyMuted) {
+    return {kind: "muted", percent: 0};
+  }
+  return {kind: "volume", percent: volumePercent(volume)};
+}
+
 function iconName(volume, muted) {
   if (muted || volumePercent(volume) === 0) {
     return "volume-x";

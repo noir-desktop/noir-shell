@@ -96,11 +96,13 @@ Singleton {
   }
 
   function mute(): void {
+    if (!sink || !sink.audio) {
+      return;
+    }
+    const osd = AudioLogic.muteOsd(true, sink.audio.muted, sink.audio.volume);
     toggleMute();
-    if (muted) {
-      Osd.show("muted", 0);
-    } else {
-      Osd.show("volume", volumePercent);
+    if (osd) {
+      Osd.show(osd.kind, osd.percent);
     }
   }
 

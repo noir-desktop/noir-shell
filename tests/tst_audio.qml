@@ -86,6 +86,12 @@ TestCase {
     var cleared = AudioLogic.clearKeyVolume(s2.state);
     compare(cleared.pending, null);
   }
+
+  function test_mute_osd() {
+    compare(AudioLogic.muteOsd(false, false, 0.5), null);
+    compare(AudioLogic.muteOsd(true, false, 0.5), {kind: "muted", percent: 0});
+    compare(AudioLogic.muteOsd(true, true, 0.65), {kind: "volume", percent: 65});
+  }
   function test_app_streams() {
     var nodes = [
       { id: 10, description: "AudioStream", isStream: true, hasAudio: true, mediaClass: "Stream/Output/Audio", appName: "Spotify" },
