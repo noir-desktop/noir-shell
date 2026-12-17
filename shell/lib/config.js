@@ -1,5 +1,6 @@
 .pragma library
 .import "barlayout.js" as BarLayout
+.import "plugins.js" as PluginsLogic
 .import "session.js" as SessionLogic
 .import "updates.js" as UpdatesLogic
 .import "visualizer.js" as VisualizerLogic
@@ -393,6 +394,7 @@ function defaultSettings(valid, themeValid) {
     visualizerColor: "accent",
     visualizerShape: "bars",
     osdPosition: DEFAULT_OSD_POSITION,
+    pluginsEnabled: {},
     valid: valid,
     themeValid: themeValid
   };
@@ -565,6 +567,14 @@ function parseConfig(text) {
   const osdPosition = osdValid
     ? validated(osdRaw.position, DEFAULT_OSD_POSITION, isOsdPosition)
     : { value: DEFAULT_OSD_POSITION, valid: false };
+  const pluginsSection = parsed.plugins;
+  const pluginsValid = pluginsSection === undefined || isPlainObject(pluginsSection);
+  const pluginsRaw = pluginsValid && pluginsSection ? pluginsSection : {};
+  const pluginsEnabledRaw = pluginsValid ? pluginsRaw.enabled : undefined;
+  const pluginsParsed = PluginsLogic.parsePluginsEnabled(
+    pluginsEnabledRaw === undefined ? undefined : pluginsEnabledRaw);
+  const pluginsEnabled = pluginsParsed.value;
+  const pluginsEnabledValid = pluginsValid && pluginsParsed.valid;
   return {
     height: height.value,
     heightExplicit: heightExplicit,
@@ -636,7 +646,8 @@ function parseConfig(text) {
     visualizerColor: visualizerColor.value,
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid,
+    pluginsEnabled: pluginsEnabled,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }
@@ -650,6 +661,12 @@ var FORBIDDEN_KEYS = ["__proto__", "constructor", "prototype"];
 
 function isConfigSegment(segment) {
   return typeof segment === "string" && CONFIG_SEGMENT.test(segment) && FORBIDDEN_KEYS.indexOf(segment) === -1;
+}
+
+function isPluginTogglePath(path) {
+  return Array.isArray(path) && path.length === 3
+    && path[0] === "plugins" && path[1] === "enabled"
+    && PluginsLogic.isPluginId(path[2]);
 }
 
 function isStorableValue(value) {
@@ -684,12 +701,20 @@ function setConfigValue(text, path, value) {
   if (!Array.isArray(path) || path.length === 0) {
     return fail();
   }
+  var pluginToggle = isPluginTogglePath(path);
   for (var i = 0; i < path.length; i++) {
+    if (pluginToggle && i === 2) {
+      continue;
+    }
     if (!isConfigSegment(path[i])) {
       return fail();
     }
   }
-  if (!isStorableValue(value)) {
+  if (pluginToggle) {
+    if (typeof value !== "boolean") {
+      return fail();
+    }
+  } else if (!isStorableValue(value)) {
     return fail();
   }
   var root;

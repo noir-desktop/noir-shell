@@ -1202,4 +1202,48 @@ TestCase {
     compare(parsed.powerHibernateOnIdle, true);
     compare(parsed.powerHibernateAfterMinutes, 45);
   }
+
+  function test_plugins_enabled_defaults() {
+    for (const input of ["", "invalid", "{}", '{"plugins":{}}', '{"plugins":{"enabled":{}}}', '{"plugins":false}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(Object.keys(config.pluginsEnabled).length, input === '{"plugins":false}' ? 0 : 0);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+    verify(!ConfigModule.parseConfig('{"plugins":false}').valid);
+  }
+
+  function test_plugins_enabled_round_trip() {
+    const config = ConfigModule.parseConfig('{"plugins":{"enabled":{"weather":false,"local.counter":true}}}');
+    verify(config.valid);
+    compare(config.pluginsEnabled.weather, false);
+    compare(config.pluginsEnabled["local.counter"], true);
+  }
+
+  function test_plugins_unknown_kept_invalid_rejected() {
+    const config = ConfigModule.parseConfig('{"plugins":{"enabled":{"local.gone":true,"../x":true}}}');
+    verify(!config.valid);
+    compare(config.pluginsEnabled["local.gone"], true);
+    verify(!("../x" in config.pluginsEnabled));
+    const badType = ConfigModule.parseConfig('{"plugins":{"enabled":{"weather":"yes"}},"bar":{"height":48}}');
+    verify(!badType.valid);
+    compare(badType.height, 48);
+    verify(!("weather" in badType.pluginsEnabled));
+  }
+
+  function test_set_plugin_toggle_literal_dot_key() {
+    const first = ConfigModule.setConfigValue("{}", ["plugins", "enabled", "weather"], false);
+    verify(first.ok);
+    const second = ConfigModule.setConfigValue(first.text, ["plugins", "enabled", "local.counter"], true);
+    verify(second.ok);
+    const parsed = ConfigModule.parseConfig(second.text);
+    verify(parsed.valid);
+    compare(parsed.pluginsEnabled.weather, false);
+    compare(parsed.pluginsEnabled["local.counter"], true);
+    const badValue = ConfigModule.setConfigValue("{}", ["plugins", "enabled", "weather"], "yes");
+    verify(!badValue.ok);
+    const badKey = ConfigModule.setConfigValue("{}", ["plugins", "enabled", "../x"], true);
+    verify(!badKey.ok);
+    const badPath = ConfigModule.setConfigValue("{}", ["plugins", "enabled", "local.counter", "x"], true);
+    verify(!badPath.ok);
+  }
 }

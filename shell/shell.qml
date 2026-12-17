@@ -212,6 +212,13 @@ ShellRoot {
   }
 
   Component {
+    id: pluginsPageComponent
+
+    PluginsPage {
+    }
+  }
+
+  Component {
     id: aboutPageComponent
 
     AboutPage {
@@ -266,6 +273,7 @@ ShellRoot {
       Metrics.start();
       Workspaces.start();
       AiUsage.start();
+      PluginHost.start();
       Weather.start();
       Updates.start();
       Notifications.start();
@@ -277,6 +285,7 @@ ShellRoot {
       SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top");
       SettingsPages.register("power", "Power", "power", powerPageComponent, "top");
       SettingsPages.register("media", "Media", "music", mediaPageComponent, "top");
+      SettingsPages.register("plugins", "Plugins", "puzzle", pluginsPageComponent, "top");
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
     }
   }

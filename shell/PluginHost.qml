@@ -1,0 +1,468 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "lib/plugins.js" as Plugins
+
+// Registry and lifecycle for built-in and personal plugins. One entry per
+// plugin ID, one service state per plugin across all outputs. Weather and
+// Updates register as built-ins; personal adapters live under
+// $XDG_CONFIG_HOME/noir-shell/plugins as local.<slug>.
+Singleton {
+  id: root
+
+  property bool started: false
+  property string localDir: Config.configDir + "/plugins"
+  property var entries: []
+  property var localPlugins: []
+  property var pending: ({})
+  property bool busy: false
+  property bool saveError: false
+  property string folderError: ""
+  property int generation: 0
+  property int openPanels: 0
+  property bool effectiveWeather: true
+  property bool effectiveUpdates: true
+  property var localData: ({})
+  property var localErrors: ({})
+  property var localBusy: ({})
+  property string invokeError: ""
+
+  readonly property var localEnabledIds: {
+    const ids = [];
+    for (let i = 0; i < localPlugins.length; i++) {
+      const p = localPlugins[i];
+      if (p && p.ok && root.isEnabled(p.id)) {
+        ids.push(p.id);
+      }
+    }
+    return ids;
+  }
+  readonly property bool showPluginsItem: root.localEnabledIds.length > 0
+  readonly property string versionsLabel: "1.0"
+
+  function isEnabled(id: string): bool {
+    if (id === "updates") {
+      return Plugins.updatesEffective(Config.pluginsEnabled, Config.updatesEnabled);
+    }
+    return Plugins.effectiveEnabled(id, Config.pluginsEnabled, undefined);
+  }
+
+  function entryFor(id: string): var {
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i] && entries[i].id === id) {
+        return entries[i];
+      }
+    }
+    return null;
+  }
+
+  function start(): void {
+    if (started) {
+      return;
+    }
+    started = true;
+    console.log("noir-shell: plugins host started");
+    refreshEntries();
+    applyServices();
+    if (Object.keys(Config.pluginsEnabled || {}).some(key => Plugins.isLocalId(key) && Config.pluginsEnabled[key])) {
+      rescan();
+    }
+  }
+
+  function refreshEntries(): void {
+    const list = [
+      { id: "weather", name: qsTr("Weather"), version: "1.0", source: "builtin", enabled: root.isEnabled("weather"), available: true, error: "" },
+      { id: "updates", name: qsTr("Updates"), version: "1.0", source: "builtin", enabled: root.isEnabled("updates"), available: true, error: "" }
+    ];
+    for (let i = 0; i < localPlugins.length; i++) {
+      const p = localPlugins[i];
+      if (!p) {
+        continue;
+      }
+      list.push({
+        id: p.id,
+        name: p.name || p.slug,
+        version: p.version || "",
+        source: "local",
+        enabled: root.isEnabled(p.id),
+        available: p.ok,
+        error: p.ok ? "" : p.error
+      });
+    }
+    entries = Plugins.normalizeEntries(list);
+    root.busy = Object.keys(pending).length > 0;
+  }
+
+  function setEnabled(id: string, value: bool): void {
+    if (!Plugins.isPluginId(id) || typeof value !== "boolean") {
+      return;
+    }
+    saveError = false;
+    if (value && Plugins.isLocalId(id)) {
+      const cleared = Object.assign({}, localErrors);
+      delete cleared[id];
+      localErrors = cleared;
+    }
+    if (!value && Plugins.isLocalId(id)) {
+      cancelLocal(id);
+    }
+    const next = Object.assign({}, pending);
+    next[id] = value;
+    pending = next;
+    root.busy = true;
+    Config.setKey(["plugins", "enabled", id], value);
+    if (value && root.openPanels > 0 && Plugins.isLocalId(id)) {
+      refreshLocal(id, "refresh");
+    }
+  }
+
+  // Stop queued and in-flight work for one local plugin. Late results are
+  // dropped through the generation bump; nothing is replayed.
+  function cancelLocal(id: string): void {
+    const gen = Object.assign({}, localGen);
+    gen[id] = (gen[id] || 0) + 1;
+    localGen = gen;
+    const kept = [];
+    for (let i = 0; i < invokeQueue.length; i++) {
+      if (!invokeQueue[i] || invokeQueue[i].id !== id) {
+        kept.push(invokeQueue[i]);
+      }
+    }
+    invokeQueue = kept;
+    if (invokeRunning && invokePluginId === id) {
+      invokeProcess.running = false;
+    }
+    const busy = Object.assign({}, localBusy);
+    delete busy[id];
+    localBusy = busy;
+  }
+
+  function cancelAllLocal(): void {
+    const kept = [];
+    invokeQueue = kept;
+    if (invokeRunning) {
+      const gen = Object.assign({}, localGen);
+      gen[invokePluginId] = (gen[invokePluginId] || 0) + 1;
+      localGen = gen;
+      invokeProcess.running = false;
+    }
+    localBusy = {};
+  }
+
+  function applyServices(): void {
+    const weather = Plugins.effectiveEnabled("weather", Config.pluginsEnabled, undefined);
+    const updates = Plugins.updatesEffective(Config.pluginsEnabled, Config.updatesEnabled);
+    if (weather !== effectiveWeather) {
+      effectiveWeather = weather;
+    }
+    if (updates !== effectiveUpdates) {
+      effectiveUpdates = updates;
+    }
+    refreshEntries();
+  }
+
+  function syncPending(): void {
+    const enabled = Config.pluginsEnabled || {};
+    const next = {};
+    for (const key in pending) {
+      if (enabled[key] !== pending[key]) {
+        next[key] = pending[key];
+      }
+    }
+    pending = next;
+    root.busy = Object.keys(next).length > 0;
+    if (Object.keys(next).length === 0) {
+      saveError = false;
+    }
+    applyServices();
+  }
+
+  function openFolder(): void {
+    if (folderProcess.running) {
+      return;
+    }
+    folderError = "";
+    folderProcess.command = ["xdg-open", root.localDir];
+    folderProcess.running = true;
+  }
+
+  // --- Personal plugins ---
+
+  function rescan(): void {
+    if (discoverProcess.running) {
+      return;
+    }
+    generation++;
+    discoverProcess.command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py", "discover", "--dir", root.localDir];
+    discoverProcess.running = true;
+  }
+
+  function handleDiscover(text: string): void {
+    let items = null;
+    try {
+      items = JSON.parse(text);
+    } catch (e) {
+      console.warn("noir-shell: plugins discover failed");
+      refreshEntries();
+      return;
+    }
+    const before = {};
+    for (let i = 0; i < localPlugins.length; i++) {
+      if (localPlugins[i]) {
+        before[localPlugins[i].id] = localPlugins[i];
+      }
+    }
+    const next = Array.isArray(items) ? items : [];
+    const data = Object.assign({}, localData);
+    const errors = Object.assign({}, localErrors);
+    const changed = {};
+    for (let j = 0; j < next.length; j++) {
+      const item = next[j];
+      const old = before[item.id];
+      if (!old || old.version !== item.version || old.name !== item.name || old.ok !== item.ok) {
+        delete data[item.id];
+        if (!item.ok) {
+          errors[item.id] = item.error || "unavailable";
+        } else {
+          delete errors[item.id];
+        }
+        changed[item.id] = true;
+        const gen = Object.assign({}, localGen);
+        gen[item.id] = (gen[item.id] || 0) + 1;
+        localGen = gen;
+      }
+    }
+    for (const id in before) {
+      if (!next.some(item => item.id === id)) {
+        delete data[id];
+        delete errors[id];
+        changed[id] = true;
+        const gen2 = Object.assign({}, localGen);
+        gen2[id] = (gen2[id] || 0) + 1;
+        localGen = gen2;
+      }
+    }
+    const kept = [];
+    for (let q = 0; q < invokeQueue.length; q++) {
+      if (!invokeQueue[q] || !changed[invokeQueue[q].id]) {
+        kept.push(invokeQueue[q]);
+      }
+    }
+    invokeQueue = kept;
+    if (invokeRunning && changed[invokePluginId]) {
+      invokeProcess.running = false;
+    }
+    localPlugins = next;
+    localData = data;
+    localErrors = errors;
+    refreshEntries();
+    for (let k = 0; k < next.length; k++) {
+      if (next[k] && next[k].ok && root.isEnabled(next[k].id) && root.openPanels > 0) {
+        refreshLocal(next[k].id, "refresh");
+      }
+    }
+  }
+
+  property var localGen: ({})
+  property var invokeQueue: []
+  property bool invokeRunning: false
+  property string invokePluginId: ""
+  property string invokeAction: "refresh"
+  property int invokeGen: 0
+
+  function refreshLocal(id: string, action: string): void {
+    if (!Plugins.isLocalId(id)) {
+      return;
+    }
+    if (!root.isEnabled(id)) {
+      return;
+    }
+    const entry = localPlugins.find(item => item && item.id === id);
+    if (!entry || !entry.ok) {
+      return;
+    }
+    const want = action === undefined ? "refresh" : action;
+    if (want !== "refresh" && !Plugins.ACTION_ID_PATTERN.test(want)) {
+      return;
+    }
+    for (let i = 0; i < invokeQueue.length; i++) {
+      if (invokeQueue[i] && invokeQueue[i].id === id) {
+        return;
+      }
+    }
+    if (invokeRunning && invokePluginId === id) {
+      return;
+    }
+    const queued = invokeQueue.slice();
+    queued.push({ id: id, action: want, gen: localGen[id] || 0 });
+    invokeQueue = queued;
+    pumpInvoke();
+  }
+
+  function pumpInvoke(): void {
+    if (invokeRunning || invokeQueue.length === 0) {
+      return;
+    }
+    const head = invokeQueue[0];
+    invokeQueue = invokeQueue.slice(1);
+    if (!head || (localGen[head.id] || 0) !== head.gen) {
+      pumpInvoke();
+      return;
+    }
+    invokePluginId = head.id;
+    invokeAction = head.action;
+    invokeGen = localGen[head.id] || 0;
+    const busy = Object.assign({}, localBusy);
+    busy[head.id] = true;
+    localBusy = busy;
+    invokeError = "";
+    const slug = Plugins.slugFromId(head.id);
+    invokeProcess.command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py",
+      "invoke", "--dir", root.localDir + "/" + slug, "--action", head.action];
+    invokeProcess.running = true;
+  }
+
+  function handleInvoke(text: string, exitCode: int): void {
+    const id = invokePluginId;
+    const gen = invokeGen;
+    invokePluginId = "";
+    invokeRunning = false;
+    const busy = Object.assign({}, localBusy);
+    delete busy[id];
+    localBusy = busy;
+    if ((localGen[id] || 0) !== gen) {
+      pumpInvoke();
+      return;
+    }
+    if (exitCode !== 0) {
+      const errors = Object.assign({}, localErrors);
+      errors[id] = "failed";
+      localErrors = errors;
+      pumpInvoke();
+      return;
+    }
+    const parsed = Plugins.validateAdapterResponse(text);
+    if (!parsed.ok) {
+      const errors2 = Object.assign({}, localErrors);
+      errors2[id] = "invalid data";
+      localErrors = errors2;
+      pumpInvoke();
+      return;
+    }
+    const data = Object.assign({}, localData);
+    data[id] = { title: parsed.title, detail: parsed.detail, actions: parsed.actions, ms: Date.now() };
+    localData = data;
+    const errors3 = Object.assign({}, localErrors);
+    delete errors3[id];
+    localErrors = errors3;
+    pumpInvoke();
+  }
+
+  // One refresh per enabled local plugin when a panel opens. Requests
+  // deduplicate while one runs; closing the last panel cancels instead.
+  function notePanelsChanged(): void {
+    if (root.openPanels === 0) {
+      return;
+    }
+    for (let i = 0; i < localEnabledIds.length; i++) {
+      refreshLocal(localEnabledIds[i], "refresh");
+    }
+  }
+
+  function pluginDirExists(): bool {
+    return true;
+  }
+
+  StdioCollector {
+    id: discoverOut
+  }
+
+  Process {
+    id: discoverProcess
+    stdout: discoverOut
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        console.warn("noir-shell: plugins discover failed");
+        root.refreshEntries();
+        return;
+      }
+      root.handleDiscover(discoverOut.text);
+    }
+  }
+
+  StdioCollector {
+    id: invokeOut
+  }
+
+  Process {
+    id: invokeProcess
+    stdout: invokeOut
+    running: false
+    onRunningChanged: {
+      root.invokeRunning = running;
+      if (!running) {
+        return;
+      }
+    }
+    onExited: exitCode => root.handleInvoke(invokeOut.text, exitCode)
+  }
+
+  Timer {
+    id: repeatTimer
+    interval: 5000
+    repeat: true
+    running: root.started && root.openPanels > 0
+    onTriggered: {
+      const now = Date.now();
+      for (let i = 0; i < localPlugins.length; i++) {
+        const p = localPlugins[i];
+        if (!p || !p.ok || !root.isEnabled(p.id)) {
+          continue;
+        }
+        const period = (p.refreshSeconds >= 30 && p.refreshSeconds <= 3600) ? p.refreshSeconds * 1000 : 0;
+        if (period <= 0) {
+          continue;
+        }
+        const cached = localData[p.id];
+        if (localBusy[p.id]) {
+          continue;
+        }
+        if (!cached || (now - cached.ms) >= period) {
+          root.refreshLocal(p.id, "refresh");
+        }
+      }
+    }
+  }
+
+  Process {
+    id: folderProcess
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        root.folderError = "The folder could not be opened";
+      } else {
+        root.folderError = "";
+      }
+    }
+  }
+
+  Connections {
+    target: Config
+    function onSettingsChanged(): void {
+      root.syncPending();
+    }
+    function onSaveFailed(): void {
+      root.pending = {};
+      root.busy = false;
+      root.saveError = true;
+      root.refreshEntries();
+    }
+    function onPluginsEnabledChanged(): void {
+      root.syncPending();
+    }
+    function onUpdatesEnabledChanged(): void {
+      root.applyServices();
+    }
+  }
+}
