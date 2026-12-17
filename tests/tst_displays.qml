@@ -74,13 +74,16 @@ TestCase {
     compare(Displays.fitScale({ x: 0, y: 0, width: 1920, height: 1080 }, 0, 600), 0);
   }
 
-  function test_move_entry_shifts_named_output() {
-    const draft = Displays.buildDraft(Displays.parseOutputs(sampleLine));
-    const moved = Displays.moveEntry(draft, "HDMI-A-1", -320, 45.6);
-    compare(moved[1].x, 1600);
-    compare(moved[1].y, 46);
+  function test_move_entry_shifts_named_output_without_snapping() {
+    const draft = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "B", configName: "b", x: 1930, y: 0, width: 1920, height: 1080 }
+    ];
+    const moved = Displays.moveEntry(draft, "B", -5, 4);
+    compare(moved[1].x, 1925);
+    compare(moved[1].y, 4);
     compare(moved[0].x, 0);
-    compare(draft[1].x, 1920);
+    compare(draft[1].x, 1930);
   }
 
   function test_move_entry_clamps_to_umbriel_limits() {
@@ -167,29 +170,84 @@ TestCase {
     compare(gapResult.reason, "gap");
   }
 
-  function test_position_key_quotes_config_name() {
-    compare(Displays.positionKey("Microstep MSI G272 0x00000216"),
-      'output."Microstep MSI G272 0x00000216".position');
-    compare(Displays.positionKey(""), "");
-    compare(Displays.positionKey(null), "");
-    compare(Displays.positionKey('evil"name'), "");
+  function test_wlr_randr_args_builds_transaction() {
+    const changed = [
+      { name: "HDMI-A-1", configName: "LG", x: 1920, y: 0, width: 2560, height: 1080 },
+      { name: "DP-1", configName: "MSI", x: 0, y: 0, width: 1920, height: 1080 }
+    ];
+    const dry = Displays.wlrRandrArgs(changed, true);
+    compare(dry, ["wlr-randr", "--dryrun", "--output", "DP-1", "--pos", "0,0", "--output", "HDMI-A-1", "--pos", "1920,0"]);
+    const live = Displays.wlrRandrArgs(changed, false);
+    compare(live, ["wlr-randr", "--output", "DP-1", "--pos", "0,0", "--output", "HDMI-A-1", "--pos", "1920,0"]);
+    compare(Displays.wlrRandrArgs([], true), []);
+    compare(Displays.wlrRandrArgs([{ name: "bad name!", x: 0, y: 0 }], false), []);
   }
 
-  function test_apply_commands_orders_by_name() {
+  function test_snapshots_equivalent_ignores_focus_and_detects_topology() {
+    const a = Displays.parseOutputs(JSON.stringify({
+      event: "outputs",
+      data: [
+        { name: "DP-1", config_name: "MSI", serial: "1", scale: 1, transform: "normal", powered: true, enabled: true, focused: true,
+          logical_size: { width: 1920, height: 1080 }, position: { x: 0, y: 0 } }
+      ]
+    }));
+    const b = Displays.parseOutputs(JSON.stringify({
+      event: "outputs",
+      data: [
+        { name: "DP-1", config_name: "MSI", serial: "1", scale: 1, transform: "normal", powered: true, enabled: true, focused: false,
+          logical_size: { width: 1920, height: 1080 }, position: { x: 0, y: 0 } }
+      ]
+    }));
+    const c = Displays.parseOutputs(JSON.stringify({
+      event: "outputs",
+      data: [
+        { name: "DP-1", config_name: "MSI", serial: "1", scale: 1, transform: "normal", powered: true, enabled: true, focused: false,
+          logical_size: { width: 1920, height: 1080 }, position: { x: 100, y: 0 } }
+      ]
+    }));
+    verify(Displays.snapshotsEquivalent(a, b));
+    verify(!Displays.snapshotsEquivalent(a, c));
+  }
+
+  function test_drop_entry_pos_snaps_within_12_canvas_pixels() {
     const draft = [
-      { name: "HDMI-A-1", configName: "LG Electronics LG HDR WFHD 0x0004641A", x: 1920, y: 0, width: 2560, height: 1080 },
-      { name: "DP-1", configName: "Microstep MSI G272 0x00000216", x: 0, y: 0, width: 1920, height: 1080 },
-      { name: "BAD-1", configName: 'bad"name', x: 0, y: 0, width: 100, height: 100 }
+      { name: "DP-1", configName: "a", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "eDP-1", configName: "b", x: 5000, y: 5000, width: 1920, height: 1080 }
     ];
-    const commands = Displays.applyCommands(draft);
-    compare(commands.length, 2);
-    compare(commands[0][0], "umbriel");
-    compare(commands[0][1], "config");
-    compare(commands[0][2], "set");
-    compare(commands[0][3], 'output."Microstep MSI G272 0x00000216".position');
-    compare(commands[0][4], "[0, 0]");
-    compare(commands[1][3], 'output."LG Electronics LG HDR WFHD 0x0004641A".position');
-    compare(commands[1][4], "[1920, 0]");
+    // At scale 0.2, 12 canvas px = 60 layout units.
+    const snapped = Displays.dropEntryPos(draft, "eDP-1", 1920 + 50, 10, 0.2);
+    compare(snapped[1].x, 1920);
+    compare(snapped[1].y, 0);
+    // Beyond 12 canvas px (e.g. 80 layout units at 0.2 = 16 canvas px) does not snap.
+    const unsnapped = Displays.dropEntryPos(draft, "eDP-1", 1920 + 80, 10, 0.2);
+    compare(unsnapped[1].x, 2000);
+    compare(unsnapped[1].y, 10);
+  }
+
+  function test_compute_rollback_skips_unplugged_or_externally_moved() {
+    const preview = [
+      { name: "DP-1", configName: "MSI", serial: "1", width: 1920, height: 1080, scale: 1, transform: "normal", powered: true, enabled: true, x: 0, y: 0 },
+      { name: "eDP-1", configName: "AUO", serial: "", width: 1920, height: 1080, scale: 1, transform: "normal", powered: true, enabled: true, x: 1920, y: 0 }
+    ];
+    const prior = { "DP-1": { x: 0, y: 0 }, "eDP-1": { x: 0, y: 1080 } };
+    const currentOk = [
+      { name: "DP-1", configName: "MSI", serial: "1", width: 1920, height: 1080, scale: 1, transform: "normal", powered: true, enabled: true, x: 0, y: 0 },
+      { name: "eDP-1", configName: "AUO", serial: "", width: 1920, height: 1080, scale: 1, transform: "normal", powered: true, enabled: true, x: 1920, y: 0 }
+    ];
+    const resOk = Displays.computeRollback(preview, currentOk, prior, {});
+    verify(resOk.ok);
+    compare(resOk.entriesToRevert.length, 1);
+    compare(resOk.entriesToRevert[0].name, "eDP-1");
+    compare(resOk.entriesToRevert[0].y, 1080);
+
+    // External move on eDP-1 should skip restoring eDP-1
+    const currentMoved = [
+      currentOk[0],
+      { name: "eDP-1", configName: "AUO", serial: "", width: 1920, height: 1080, scale: 1, transform: "normal", powered: true, enabled: true, x: 2500, y: 0 }
+    ];
+    const resMoved = Displays.computeRollback(preview, currentMoved, prior, {});
+    compare(resMoved.entriesToRevert.length, 0);
+    compare(resMoved.skippedNames, ["eDP-1"]);
   }
 
   function test_snapshot_restores_previous_positions() {
@@ -205,36 +263,6 @@ TestCase {
     const partial = Displays.restorePositions(moved, { "DP-1": { x: 5, y: 6 } });
     compare(partial[0].x, 5);
     compare(partial[1].x, 1920);
-  }
-
-  function test_snap_pulls_edges_together() {
-    const draft = [
-      { name: "A", configName: "a", x: 0, y: 0, width: 1920, height: 1080 },
-      { name: "B", configName: "b", x: 5000, y: 5000, width: 1920, height: 1080 }
-    ];
-    const left = Displays.snapPos(draft, "B", 1920 + 12, 5000);
-    compare(left.x, 1920);
-    compare(left.y, 5000);
-    const above = Displays.snapPos(draft, "B", 5000, 1080 - 9);
-    compare(above.x, 5000);
-    compare(above.y, 1080);
-    const far = Displays.snapPos(draft, "B", 1920 + 200, 5000);
-    compare(far.x, 2120);
-    const closest = Displays.snapPos(draft, "B", 1920 - 5, 5000);
-    compare(closest.x, 1920);
-  }
-
-  function test_moves_snap_to_nearby_edges() {
-    const draft = [
-      { name: "A", configName: "a", x: 0, y: 0, width: 1920, height: 1080 },
-      { name: "B", configName: "b", x: 4000, y: 0, width: 1920, height: 1080 }
-    ];
-    const moved = Displays.setEntryPos(draft, "B", 1920 + 12, 4);
-    compare(moved[1].x, 1920);
-    compare(moved[1].y, 0);
-    verify(Displays.validate(moved).ok);
-    const stepped = Displays.moveEntry(draft, "B", -2070, 0);
-    compare(stepped[1].x, 1920);
   }
 
   function test_confirm_window_lasts_fifteen_seconds() {

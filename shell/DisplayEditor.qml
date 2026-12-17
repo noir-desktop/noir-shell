@@ -5,16 +5,21 @@ import "lib/displays.js" as DisplaysLogic
 import "ui" as Ui
 
 // Floating display-arrangement editor. A centered card covers about 80% of
-// the output it was opened from and shows one proportional rectangle per
-// display at its drafted position.
+// the host output's usable area and shows one proportional rectangle per
+// active display at its drafted position.
 PanelWindow {
   id: root
 
   readonly property var targetScreen: Displays.editorScreen()
+  readonly property var liveHostOutput: targetScreen
+    ? Displays.liveOutputForScreen(targetScreen.name)
+    : null
+  readonly property var cardRect: DisplaysLogic.hostCardRect(targetScreen, liveHostOutput)
   readonly property var bounds: DisplaysLogic.layoutBounds(Displays.draft)
   readonly property real canvasScale: DisplaysLogic.fitScale(bounds, canvas.width, canvas.height)
   readonly property real originX: bounds ? (canvas.width - bounds.width * canvasScale) / 2 : 0
   readonly property real originY: bounds ? (canvas.height - bounds.height * canvasScale) / 2 : 0
+  readonly property bool animate: Motion.speed("panel") !== 0
 
   screen: targetScreen
   visible: Displays.editorOpen && targetScreen !== null
@@ -39,28 +44,93 @@ PanelWindow {
   property real dragGrabCX: 0
   property real dragGrabCY: 0
 
-  readonly property string validationText: {
+  readonly property string statusMessage: {
+    if (Displays.wlrRandrChecked && !Displays.wlrRandrAvailable) {
+      return qsTr("wlr-randr is not installed. Install wlr-randr to apply live display positions.");
+    }
+    if (Displays.draft.length === 1) {
+      return qsTr("Only one active display (%1). Rearranging requires a second display.").arg(Displays.draft[0].name);
+    }
     if (Displays.draft.length === 0) {
       return "";
     }
-    if (Displays.validation.ok) {
-      return qsTr("Layout is valid. Applying comes next.");
+    if (!Displays.validation.ok) {
+      return Displays.validation.reason === "overlap"
+        ? qsTr("Displays overlap. Move them apart so edges touch without overlapping.")
+        : qsTr("Displays are disconnected. Touch their edges together.");
     }
-    if (Displays.validation.reason === "overlap") {
-      return qsTr("Displays overlap. Move them apart; nearby edges snap together.");
+    if (Displays.draftNotice !== "") {
+      return Displays.draftNotice;
     }
-    return qsTr("Displays are disconnected. Touch their edges together.");
+    return qsTr("Drag displays or use arrow keys (Shift moves by 1 px). Live changes last for this session.");
   }
 
-  function close(): void {
+  onVisibleChanged: {
+    if (visible) {
+      if (animate) {
+        card.opacity = 0;
+        card.scale = 0.97;
+        enterAnim.restart();
+      } else {
+        card.opacity = 1;
+        card.scale = 1;
+      }
+      Qt.callLater(refocusSelected);
+    } else {
+      cancelDrag();
+    }
+  }
+
+  Connections {
+    target: Displays
+
+    function onFocusRequestNonceChanged(): void {
+      if (root.visible) {
+        Qt.callLater(root.refocusSelected);
+      }
+    }
+
+    function onDraftChanged(): void {
+      if (root.dragName !== "") {
+        root.cancelDrag();
+      }
+    }
+  }
+
+  ParallelAnimation {
+    id: enterAnim
+
+    NumberAnimation {
+      target: card
+      property: "opacity"
+      to: 1
+      duration: Motion.duration(Motion.fadeMs, "panel")
+      easing.type: Easing.OutCubic
+    }
+
+    NumberAnimation {
+      target: card
+      property: "scale"
+      to: 1
+      duration: Motion.duration(Motion.fadeMs, "panel")
+      easing.type: Easing.OutCubic
+    }
+  }
+
+  function cancelDrag(): void {
     dragName = "";
     dragDX = 0;
     dragDY = 0;
+  }
+
+  function close(): void {
+    if (Displays.busy) {
+      return;
+    }
+    cancelDrag();
     Displays.closeEditor();
   }
 
-  // Dragging only shifts a canvas offset; the draft updates once on
-  // release, so the Repeater never rebuilds mid-gesture.
   function beginDrag(name: string, layoutX: real, layoutY: real, grabCanvasX: real, grabCanvasY: real): void {
     dragName = name;
     dragDX = 0;
@@ -82,17 +152,15 @@ PanelWindow {
 
   function commitDrag(): void {
     if (dragName === "" || !(dragScale > 0)) {
-      dragName = "";
-      dragDX = 0;
-      dragDY = 0;
+      cancelDrag();
       return;
     }
-    Displays.setDraftPos(dragName,
-      dragStartLX + dragDX / dragScale,
-      dragStartLY + dragDY / dragScale);
-    dragName = "";
-    dragDX = 0;
-    dragDY = 0;
+    const targetName = dragName;
+    const nextX = dragStartLX + dragDX / dragScale;
+    const nextY = dragStartLY + dragDY / dragScale;
+    const scale = dragScale;
+    cancelDrag();
+    Displays.dropDraftPos(targetName, nextX, nextY, scale);
     Qt.callLater(refocusSelected);
   }
 
@@ -110,7 +178,7 @@ PanelWindow {
   }
 
   function moveStep(event): real {
-    return (event.modifiers & Qt.ShiftModifier) ? 100 : 10;
+    return (event.modifiers & Qt.ShiftModifier) ? 1 : 10;
   }
 
   Rectangle {
@@ -119,7 +187,7 @@ PanelWindow {
 
     MouseArea {
       anchors.fill: parent
-      enabled: !Displays.confirming
+      enabled: !Displays.confirming && !Displays.busy
       onClicked: root.close()
     }
   }
@@ -127,16 +195,17 @@ PanelWindow {
   Rectangle {
     id: card
 
-    anchors.centerIn: parent
-    width: (root.targetScreen ? root.targetScreen.width : 800) * 0.8
-    height: (root.targetScreen ? root.targetScreen.height : 600) * 0.8
+    x: root.cardRect.x
+    y: root.cardRect.y
+    width: root.cardRect.width
+    height: root.cardRect.height
     radius: 12
     color: Theme.neutral
     border.color: Theme.border
     border.width: 1
 
     Accessible.role: Accessible.Dialog
-    Accessible.name: qsTr("Arrange displays")
+    Accessible.name: qsTr("Rearrange displays")
 
     MouseArea {
       anchors.fill: parent
@@ -157,7 +226,7 @@ PanelWindow {
           width: parent.width - closeButton.implicitWidth - 8
           height: parent.height
           verticalAlignment: Text.AlignVCenter
-          text: qsTr("Arrange displays")
+          text: qsTr("Rearrange displays")
           color: Theme.foreground
           font.family: "Inter"
           font.pixelSize: 16
@@ -172,6 +241,7 @@ PanelWindow {
           implicitHeight: 30
           iconName: "x"
           iconTint: Theme.mutedForeground
+          enabled: !Displays.busy
           Accessible.name: qsTr("Close")
           onClicked: root.close()
         }
@@ -181,7 +251,7 @@ PanelWindow {
         id: canvas
 
         width: parent.width
-        height: parent.height - 32 - footerRow.height - 24
+        height: parent.height - 32 - footerRow.height - (errorText.visible ? errorText.height + 12 : 0) - 24
 
         Repeater {
           id: canvasRepeater
@@ -197,6 +267,9 @@ PanelWindow {
               modelData, root.bounds, root.canvasScale, root.originX, root.originY)
             readonly property bool isSelected: Displays.selectedName === modelData.name
             readonly property bool isDragged: root.dragName === modelData.name && root.dragName !== ""
+            readonly property string displayTitle: modelData.model && modelData.model !== ""
+              ? modelData.model + " (" + modelData.name + ")"
+              : modelData.name
 
             x: rect.x + (isDragged ? root.dragDX : 0)
             y: rect.y + (isDragged ? root.dragDY : 0)
@@ -209,8 +282,9 @@ PanelWindow {
             activeFocusOnTab: true
 
             Accessible.role: Accessible.Button
-            Accessible.name: modelData.name + " " + modelData.width + "x" + modelData.height
+            Accessible.name: displayTitle + " " + modelData.width + "x" + modelData.height
               + (isSelected ? qsTr(", selected") : "")
+            Accessible.description: qsTr("Position %1, %2").arg(modelData.x).arg(modelData.y)
 
             onActiveFocusChanged: {
               if (activeFocus) {
@@ -218,18 +292,36 @@ PanelWindow {
               }
             }
 
-            Text {
+            Column {
               anchors.centerIn: parent
-              width: parent.width - 8
-              horizontalAlignment: Text.AlignHCenter
-              wrapMode: Text.Wrap
-              elide: Text.ElideRight
-              maximumLineCount: 2
-              text: displayRect.modelData.name + "\n" + displayRect.modelData.width + "x" + displayRect.modelData.height
-              color: Theme.foreground
-              font.family: "Inter"
-              font.pixelSize: 12
-              textFormat: Text.PlainText
+              width: parent.width - 12
+              spacing: 2
+
+              Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                text: displayRect.displayTitle
+                color: Theme.foreground
+                font.family: "Inter"
+                font.pixelSize: 12
+                font.bold: true
+                textFormat: Text.PlainText
+              }
+
+              Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                text: displayRect.modelData.width + "x" + displayRect.modelData.height
+                  + " @ " + displayRect.modelData.x + "," + displayRect.modelData.y
+                color: Theme.mutedForeground
+                font.family: "Inter"
+                font.pixelSize: 11
+                textFormat: Text.PlainText
+              }
             }
 
             MouseArea {
@@ -237,7 +329,7 @@ PanelWindow {
               hoverEnabled: true
               cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
               acceptedButtons: Qt.LeftButton
-              enabled: !Displays.confirming && !Displays.applying
+              enabled: !Displays.confirming && !Displays.busy
 
               onPressed: mouse => {
                 Displays.select(displayRect.modelData.name);
@@ -280,20 +372,59 @@ PanelWindow {
           }
         }
 
-        Text {
+        Column {
           anchors.centerIn: parent
+          spacing: 10
           visible: Displays.draft.length === 0
-          text: Displays.available
-            ? qsTr("No displays found")
-            : qsTr("Display information is unavailable")
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 14
-          textFormat: Text.PlainText
+
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Displays.snapshotTimedOut
+              ? qsTr("Timed out waiting for display information from Umbriel.")
+              : (Displays.available ? qsTr("No active displays found") : qsTr("Loading displays…"))
+            color: Theme.mutedForeground
+            font.family: "Inter"
+            font.pixelSize: 14
+            textFormat: Text.PlainText
+          }
+
+          Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: Displays.snapshotTimedOut
+            width: 84
+            height: 32
+            radius: 8
+            color: "transparent"
+            border.color: Theme.border
+            border.width: 1
+            activeFocusOnTab: visible
+
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Retry")
+
+            Text {
+              anchors.centerIn: parent
+              text: qsTr("Retry")
+              color: Theme.foreground
+              font.pixelSize: 13
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: Displays.retrySnapshot()
+            }
+
+            Keys.onReturnPressed: Displays.retrySnapshot()
+            Keys.onSpacePressed: Displays.retrySnapshot()
+          }
         }
       }
 
       Text {
+        id: errorText
+
         visible: Displays.applyError !== ""
         width: parent.width
         wrapMode: Text.Wrap
@@ -313,15 +444,49 @@ PanelWindow {
         Text {
           id: hintText
 
-          width: parent.width - resetButton.width - applyButton.width - 16
+          width: parent.width - cancelButton.width - resetButton.width - applyButton.width - 24
           wrapMode: Text.Wrap
           anchors.verticalCenter: parent.verticalCenter
-          text: root.validationText !== "" ? root.validationText
-            : qsTr("Drag a display or focus it and use the arrow keys (Shift for bigger steps).")
-          color: Displays.validation.ok ? Theme.mutedForeground : Theme.destructive
+          text: root.statusMessage
+          color: (Displays.validation.ok && (!Displays.wlrRandrChecked || Displays.wlrRandrAvailable))
+            ? Theme.mutedForeground
+            : Theme.destructive
           font.family: "Inter"
           font.pixelSize: 12
           textFormat: Text.PlainText
+        }
+
+        Rectangle {
+          id: cancelButton
+
+          width: 72
+          height: 32
+          radius: 8
+          color: "transparent"
+          border.color: Theme.border
+          border.width: 1
+          activeFocusOnTab: !Displays.confirming && !Displays.busy
+
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Cancel")
+
+          Text {
+            anchors.centerIn: parent
+            text: qsTr("Cancel")
+            color: Theme.foreground
+            font.pixelSize: 13
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            enabled: !Displays.confirming && !Displays.busy
+            onClicked: root.close()
+          }
+
+          Keys.onReturnPressed: root.close()
+          Keys.onSpacePressed: root.close()
         }
 
         Rectangle {
@@ -333,7 +498,7 @@ PanelWindow {
           color: "transparent"
           border.color: Theme.border
           border.width: 1
-          activeFocusOnTab: !Displays.confirming && !Displays.applying
+          activeFocusOnTab: !Displays.confirming && !Displays.busy
 
           Accessible.role: Accessible.Button
           Accessible.name: qsTr("Reset")
@@ -349,7 +514,7 @@ PanelWindow {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            enabled: !Displays.confirming && !Displays.applying
+            enabled: !Displays.confirming && !Displays.busy
             onClicked: Displays.resetDraft()
           }
 
@@ -360,7 +525,7 @@ PanelWindow {
         Rectangle {
           id: applyButton
 
-          width: 72
+          width: 80
           height: 32
           radius: 8
           color: Theme.primary
@@ -372,7 +537,7 @@ PanelWindow {
 
           Text {
             anchors.centerIn: parent
-            text: Displays.applying ? qsTr("Applying") : qsTr("Apply")
+            text: Displays.busy ? qsTr("Applying") : qsTr("Apply")
             color: Theme.background
             font.pixelSize: 13
             font.bold: true
@@ -487,11 +652,11 @@ PanelWindow {
             activeFocusOnTab: true
 
             Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Keep")
+            Accessible.name: qsTr("Keep changes")
 
             Text {
               anchors.centerIn: parent
-              text: qsTr("Keep")
+              text: qsTr("Keep changes")
               color: Theme.background
               font.pixelSize: 13
               font.bold: true
@@ -546,7 +711,7 @@ PanelWindow {
 
   Shortcut {
     sequence: "Escape"
-    enabled: root.visible
+    enabled: root.visible && !Displays.busy
     onActivated: root.close()
   }
 }

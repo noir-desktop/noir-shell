@@ -18,6 +18,7 @@ There is no package yet. Run it from a checkout. You need:
 - `curl` and `flock` (from util-linux) for AI usage polling
 - `pacman-contrib` (`checkupdates`) for Arch update checks, an AUR helper (`paru` or `yay`, optional), `flatpak` (optional) and a terminal (optional) for the Arch updates item
 - `cava` 1.0.0 or later with PipeWire support (optional, only for the media visualizer)
+- `wlr-randr` (optional, required to apply live display positions from the display-arrangement editor)
 
 ## Usage
 
@@ -31,7 +32,13 @@ A 34 px bar appears on the bottom edge of every output and reserves its height. 
 
 The About page in the Settings panel shows the Noir Shell version, the Quickshell version, the compositor and the config file path, with two actions: Open config folder reveals the configuration folder in the file manager, and Copy diagnostics copies an eight-line summary (versions, compositor, session, config state, theme, bar height and motion reduction) to the clipboard.
 
-Right-click the wallpaper to open the desktop menu with Settings and Wallpaper. It opens at the cursor on that output; Escape, an outside click, arrows and Enter work as expected.
+Right-click the wallpaper on any output to open the desktop menu with **Rearrange displays…**, **Wallpaper**, and **Settings** (when a bar coordinator is active on that output). It opens at the cursor on that output; Escape, an outside click, arrows and Enter work as expected.
+
+### Display arrangement
+
+Open **Rearrange displays…** from the desktop menu or run `qs -c noir-shell ipc call displays open` to open the floating display-arrangement editor. Drag display rectangles (nearby edges snap within 12 canvas pixels) or select with `Tab` and move with the arrow keys (`10` logical units per press, `1` unit with `Shift`).
+
+Applied positions are sent in one `wlr-randr` transaction with a 15-second **Keep changes** / **Revert** confirmation window (pressing `Escape` or letting the timer expire restores the prior layout). Live positions last for the current session until the session ends or an output tool or compositor policy replaces them.
 
 ### Wi-Fi
 

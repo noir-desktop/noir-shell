@@ -152,6 +152,10 @@ ShellRoot {
         barEdges: []
         frameOnly: true
       }
+
+      DesktopMenu {
+        screenObj: frameHost.screen
+      }
     }
   }
 

@@ -19,11 +19,16 @@ PanelWindow {
   property real cursorY: 0
   property int currentRow: 0
 
-  readonly property var rows: [
-    { id: "displays", label: qsTr("Displays"), icon: "monitor" },
-    { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
-    { id: "settings", label: qsTr("Settings"), icon: "settings" }
-  ]
+  readonly property var rows: root.outputCoordinator
+    ? [
+        { id: "displays", label: qsTr("Rearrange displays…"), icon: "monitor" },
+        { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
+        { id: "settings", label: qsTr("Settings"), icon: "settings" }
+      ]
+    : [
+        { id: "displays", label: qsTr("Rearrange displays…"), icon: "monitor" },
+        { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" }
+      ]
 
   function openAt(x: real, y: real): void {
     cursorX = x;
