@@ -676,58 +676,45 @@ Item {
     onTriggered: bar.sessionError = false
   }
 
-  MouseArea {
+  DragHandler {
     id: dragCatcher
 
     property string activeItemId: ""
 
-    anchors.fill: parent
-    z: 100
+    target: null
     acceptedButtons: Qt.LeftButton
-    propagateComposedEvents: true
-    hoverEnabled: false
+    acceptedModifiers: Qt.MetaModifier
+    grabPermissions: PointerHandler.CanTakeOverFromAnything
+    dragThreshold: 4
 
-    onPressed: mouse => {
-      if (!(mouse.modifiers & Qt.MetaModifier)) {
-        mouse.accepted = false;
-        return;
-      }
-      const hitId = bar.itemIdAt(mouse.x, mouse.y);
-      if (hitId === "") {
-        mouse.accepted = false;
-        return;
-      }
-      activeItemId = hitId;
-      bar.closeAllPanels();
-      barTooltip.hideNow();
-      const pos = bar.toScreenCoords(mouse.x, mouse.y);
-      if (bar.outputCoordinator && typeof bar.outputCoordinator.beginBarDrag === "function") {
-        bar.outputCoordinator.beginBarDrag(hitId, bar.edge, pos.x, pos.y);
-      }
-      mouse.accepted = true;
-    }
-
-    onPositionChanged: mouse => {
-      if (activeItemId === "" || !bar.outputCoordinator) {
-        return;
-      }
-      const pos = bar.toScreenCoords(mouse.x, mouse.y);
-      bar.outputCoordinator.updateBarDrag(pos.x, pos.y);
-    }
-
-    onReleased: {
-      if (activeItemId === "" || !bar.outputCoordinator) {
-        return;
-      }
-      activeItemId = "";
-      bar.outputCoordinator.endBarDrag(true);
-    }
-
-    onCanceled: {
-      if (activeItemId !== "" && bar.outputCoordinator) {
+    onActiveChanged: {
+      if (active) {
+        const p = centroid.position;
+        const hitId = bar.itemIdAt(p.x, p.y);
+        if (hitId === "") {
+          return;
+        }
+        activeItemId = hitId;
+        bar.closeAllPanels();
+        barTooltip.hideNow();
+        const pos = bar.toScreenCoords(p.x, p.y);
+        if (bar.outputCoordinator && typeof bar.outputCoordinator.beginBarDrag === "function") {
+          bar.outputCoordinator.beginBarDrag(hitId, bar.edge, pos.x, pos.y);
+        }
+      } else if (activeItemId !== "") {
         activeItemId = "";
-        bar.outputCoordinator.endBarDrag(false);
+        if (bar.outputCoordinator) {
+          bar.outputCoordinator.endBarDrag(true);
+        }
       }
+    }
+
+    onTranslationChanged: {
+      if (!active || activeItemId === "" || !bar.outputCoordinator) {
+        return;
+      }
+      const pos = bar.toScreenCoords(centroid.position.x, centroid.position.y);
+      bar.outputCoordinator.updateBarDrag(pos.x, pos.y);
     }
   }
 
