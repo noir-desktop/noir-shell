@@ -456,8 +456,8 @@ QtObject {
     PopupWindow {
       id: popup
 
-    anchor.window: root.attached && root.hostWindow ? root.hostWindow : null
-    anchor.item: root.attached && root.hostWindow ? null : root.trigger
+    anchor.window: !root.useSurfaceOverlay && root.attached && root.hostWindow ? root.hostWindow : null
+    anchor.item: !root.useSurfaceOverlay && root.attached && root.hostWindow ? null : root.trigger
     anchor.rect: {
       if (!root.attached || !root.hostWindow) {
         return root.trigger

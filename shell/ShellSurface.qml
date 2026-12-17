@@ -102,24 +102,19 @@ Scope {
 
     mask: Region {
       Region {
-        item: backdrop
-        enabled: root.hasOpenPanel
+        item: root.hasOpenPanel ? backdrop : null
       }
       Region {
         item: root.topBar
-        enabled: root.topBar !== null
       }
       Region {
         item: root.bottomBar
-        enabled: root.bottomBar !== null
       }
       Region {
         item: root.leftBar
-        enabled: root.leftBar !== null
       }
       Region {
         item: root.rightBar
-        enabled: root.rightBar !== null
       }
     }
 
@@ -140,6 +135,7 @@ Scope {
     MouseArea {
       id: backdrop
       anchors.fill: parent
+      visible: root.hasOpenPanel
       enabled: root.hasOpenPanel
       acceptedButtons: Qt.AllButtons
       onClicked: {
