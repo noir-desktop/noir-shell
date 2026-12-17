@@ -14,6 +14,7 @@ var ITEM_IDS = [
   "wallpaper",
   "brightness",
   "wifi",
+  "battery",
   "bluetooth",
   "audio",
   "weather",
@@ -37,7 +38,7 @@ function defaultSingleLayout() {
     center: ["clock"],
     trailing: [
       "ai", "metrics", "tray", "wallpaper",
-      "brightness", "wifi", "bluetooth", "audio",
+      "brightness", "wifi", "battery", "bluetooth", "audio",
       "weather", "notifications", "updates", "settings", "session"
     ]
   };
@@ -48,7 +49,7 @@ function defaultFourLayout() {
     top: {
       leading: ["launcher", "workspaces"],
       center: ["clock"],
-      trailing: ["brightness", "bluetooth", "wifi", "audio", "weather", "notifications"]
+      trailing: ["brightness", "bluetooth", "wifi", "battery", "audio", "weather", "notifications"]
     },
     bottom: {
       leading: ["settings", "wallpaper", "metrics"],
@@ -358,6 +359,7 @@ var ITEM_LABELS = {
   wallpaper: "Wallpaper",
   brightness: "Brightness",
   wifi: "Wi-Fi",
+  battery: "Battery",
   bluetooth: "Bluetooth",
   audio: "Audio",
   weather: "Weather",

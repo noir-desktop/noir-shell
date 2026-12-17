@@ -51,6 +51,10 @@ var DEFAULT_BAR_LAYOUT = "single";
 var BAR_LAYOUTS = ["single", "four"];
 var DEFAULT_POWER_HIBERNATE_ON_IDLE = false;
 var DEFAULT_POWER_HIBERNATE_AFTER_MINUTES = 30;
+var MIN_BATTERY_LOW_WARNING = 5;
+var MAX_BATTERY_LOW_WARNING = 50;
+var DEFAULT_BATTERY_LOW_WARNING = 15;
+var DEFAULT_BATTERY_DEFAULT_PROFILE = "balanced";
 var MIN_POWER_HIBERNATE_AFTER_MINUTES = 1;
 var MAX_POWER_HIBERNATE_AFTER_MINUTES = 1440;
 
@@ -289,6 +293,14 @@ function isPowerHibernateAfterMinutes(value) {
   return Number.isInteger(value) && value >= MIN_POWER_HIBERNATE_AFTER_MINUTES && value <= MAX_POWER_HIBERNATE_AFTER_MINUTES;
 }
 
+function isBatteryLowWarning(value) {
+  return Number.isInteger(value) && value >= MIN_BATTERY_LOW_WARNING && value <= MAX_BATTERY_LOW_WARNING;
+}
+
+function isBatteryDefaultProfile(value) {
+  return value === "saver" || value === "balanced" || value === "performance";
+}
+
 function defaultSettings(valid, themeValid) {
   return {
     height: DEFAULT_HEIGHT,
@@ -346,6 +358,8 @@ function defaultSettings(valid, themeValid) {
     screenshotFormat: DEFAULT_SCREENSHOT_FORMAT,
     powerHibernateOnIdle: DEFAULT_POWER_HIBERNATE_ON_IDLE,
     powerHibernateAfterMinutes: DEFAULT_POWER_HIBERNATE_AFTER_MINUTES,
+    batteryLowWarning: DEFAULT_BATTERY_LOW_WARNING,
+    batteryDefaultProfile: DEFAULT_BATTERY_DEFAULT_PROFILE,
     valid: valid,
     themeValid: themeValid
   };
@@ -469,6 +483,11 @@ function parseConfig(text) {
   const powerRaw = powerValid && powerSection ? powerSection : {};
   const powerHibernateOnIdle = validated(powerRaw.hibernate_on_idle, DEFAULT_POWER_HIBERNATE_ON_IDLE, isBoolean);
   const powerHibernateAfterMinutes = validated(powerRaw.hibernate_after_minutes, DEFAULT_POWER_HIBERNATE_AFTER_MINUTES, isPowerHibernateAfterMinutes);
+  const batterySection = parsed.battery;
+  const batteryValid = batterySection === undefined || isPlainObject(batterySection);
+  const batteryRaw = batteryValid && batterySection ? batterySection : {};
+  const batteryLowWarning = validated(batteryRaw.low_warning, DEFAULT_BATTERY_LOW_WARNING, isBatteryLowWarning);
+  const batteryDefaultProfile = validated(batteryRaw.default_profile, DEFAULT_BATTERY_DEFAULT_PROFILE, isBatteryDefaultProfile);
   return {
     height: height.value,
     heightExplicit: heightExplicit,
@@ -525,7 +544,9 @@ function parseConfig(text) {
     screenshotFormat: screenshotFormat.value,
     powerHibernateOnIdle: powerHibernateOnIdle.value,
     powerHibernateAfterMinutes: powerHibernateAfterMinutes.value,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid,
+    batteryLowWarning: batteryLowWarning.value,
+    batteryDefaultProfile: batteryDefaultProfile.value,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid,
     themeValid: theme.valid
   };
 }

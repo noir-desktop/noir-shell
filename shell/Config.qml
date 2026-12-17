@@ -69,6 +69,8 @@ Singleton {
   readonly property int wallpaperIntervalMinutes: settings.wallpaperIntervalMinutes
   readonly property bool powerHibernateOnIdle: settings.powerHibernateOnIdle
   readonly property int powerHibernateAfterMinutes: settings.powerHibernateAfterMinutes
+  readonly property int batteryLowWarning: settings.batteryLowWarning
+  readonly property string batteryDefaultProfile: settings.batteryDefaultProfile
 
   signal saveFailed()
 

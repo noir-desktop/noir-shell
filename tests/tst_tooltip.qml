@@ -90,6 +90,12 @@ TestCase {
     compare(notif.rows[0], { label: "Unread", value: "3" });
     compare(notif.rows[1], { label: "Do Not Disturb", value: "Off" });
 
+    const battery = Tooltip.batteryRows({ state: "discharging", percent: 87, remaining: "4 h 12 min remaining" });
+    compare(battery.rows[0], { label: "Battery", value: "87% · Discharging" });
+    compare(battery.rows[1], { label: "Remaining", value: "4 h 12 min remaining" });
+    const batteryOff = Tooltip.batteryRows({ state: "unavailable" });
+    compare(batteryOff.rows[0], { label: "Battery", value: "Unavailable" });
+
     const clock = Tooltip.clockRows({ dateText: "Mon, Dec 14", timeText: "8:30 PM", weatherText: "24°C Clear" });
     compare(clock.rows.length, 3);
     compare(Tooltip.launcherRows().rows[0].label, "Launcher");

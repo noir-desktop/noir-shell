@@ -1011,6 +1011,46 @@ TestCase {
     }
   }
 
+  function test_battery_defaults() {
+    for (const input of ["", "invalid", "{}", '{"battery":{}}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.batteryLowWarning, 15);
+      compare(config.batteryDefaultProfile, "balanced");
+    }
+    const def = ConfigModule.parseConfig('{"battery":{"low_warning":30,"default_profile":"saver"}}');
+    compare(def.batteryLowWarning, 30);
+    compare(def.batteryDefaultProfile, "saver");
+    verify(def.valid);
+  }
+
+  function test_battery_low_warning_validation() {
+    for (const bad of [4, 51, 15.5, "30", null]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ battery: { low_warning: bad, default_profile: "saver" } }));
+      verify(!res.valid);
+      compare(res.batteryLowWarning, 15);
+      compare(res.batteryDefaultProfile, "saver");
+    }
+  }
+
+  function test_battery_default_profile_validation() {
+    for (const bad of ["turbo", 42, null]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ battery: { low_warning: 30, default_profile: bad } }));
+      verify(!res.valid);
+      compare(res.batteryLowWarning, 30);
+      compare(res.batteryDefaultProfile, "balanced");
+    }
+  }
+
+  function test_battery_section_not_object() {
+    for (const bad of [false, "yes", []]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ battery: bad, bar: { height: 40 } }));
+      verify(!res.valid);
+      compare(res.batteryLowWarning, 15);
+      compare(res.batteryDefaultProfile, "balanced");
+      compare(res.height, 40);
+    }
+  }
+
   function test_set_config_value_power_preserves_other_keys() {
     const start = JSON.stringify({ bar: { height: 40 }, theme: "noir" });
     const first = ConfigModule.setConfigValue(start, ["power", "hibernate_on_idle"], true);

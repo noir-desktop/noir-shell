@@ -10,7 +10,15 @@ Controls.AbstractButton {
 
   property string iconName: ""
   property color iconTint: Theme.foreground
+  property color textTint: Theme.foreground
   property bool active: false
+
+  Behavior on iconTint {
+    Ui.EaseColor {
+      kind: "hover"
+      surface: "bar"
+    }
+  }
   property bool badge: false
   property bool accent: false
   property bool error: false
@@ -80,10 +88,17 @@ Controls.AbstractButton {
     Text {
       anchors.verticalCenter: parent.verticalCenter
       visible: root.text !== ""
-      color: Theme.foreground
+      color: root.textTint
       font: root.font
       text: root.text
       verticalAlignment: Text.AlignVCenter
+
+      Behavior on color {
+        Ui.EaseColor {
+          kind: "hover"
+          surface: "bar"
+        }
+      }
     }
   }
 

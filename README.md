@@ -145,6 +145,8 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
 | `power.hibernate_on_idle` | `false` | Opt-in switch to request hibernation after idle (`Settings → Power`) |
 | `power.hibernate_after_minutes` | `30` | Idle delay in minutes before requesting hibernation, an integer from 1 to 1440 |
+| `battery.low_warning` | `15` | Battery percentage at or below which the bar item shows the low state, an integer from 5 to 50 (`Settings → Power`) |
+| `battery.default_profile` | `"balanced"` | Power profile applied at shell startup: `"saver"`, `"balanced"`, or `"performance"` (`Settings → Power`) |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 | `motion.reduce` | `false` | Boolean: every transition is instant |
 | `motion.speed` | `1` | Number from 0 to 3 (`0` is instant) |
@@ -317,7 +319,7 @@ The update check keeps its own database copy: `checkupdates` (from `pacman-contr
 The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.
 
-Settings pages write `config.json`. They write only the keys `theme` and `bar.height`, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
+Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys and the `battery` keys, and they never overwrite a file that holds invalid JSON. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 
@@ -331,6 +333,8 @@ The shell runs `umbriel subscribe workspaces` with fixed arguments and no shell 
 Screenshots copy to `wl-copy -t image/png` by default and never touch the disk unless saving to disk is enabled or Save is pressed in the editor. The only shell in the capture path is a fixed `sh -c` pipeline whose script never changes: every path travels as a positional parameter, never interpolated into shell code (Quickshell process stdin is text-only, so piping grim into wl-copy needs that shell). `umbriel focused-window` runs only for window capture, and the window title never reaches a command line: only the parsed `x,y WxH` geometry does. Disk writes go through `mkdir -p` and `cp` with fixed arguments into the validated screenshot directory.
 
 Idle hibernation runs `id -u` and `busctl --system --timeout=5s --json=short call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager` (`CanHibernate`, `ListInhibitors`, `Hibernate`) with fixed argument arrays and no shell, only when `power.hibernate_on_idle` is enabled and an idle interval expires.
+
+The shell reads the battery charge and health through the Quickshell UPower module and sets the power profile through its `PowerProfiles` singleton. It reads the cycle count from `cycle_count` under `/sys/class/power_supply/` (the device name is validated before it builds the path) and runs `powerprofilesctl get` once at startup through `setsid` with fixed arguments and no shell to detect an unavailable `power-profiles-daemon`. It never runs `powerprofilesctl set`.
 
 ## Contributing
 

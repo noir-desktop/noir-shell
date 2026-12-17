@@ -63,7 +63,8 @@ Item {
     case "settings":
     case "wallpaper": return vertical ? iconBtnWidth : 28;
     case "metrics":
-    case "ai": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
+    case "ai":
+    case "battery": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
     case "weather": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
     case "clock": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
     case "tray": return itemTarget.implicitWidth;

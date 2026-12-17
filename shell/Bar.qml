@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import "lib/audio.js" as AudioLogic
 import "lib/barlayout.js" as BarLayout
+import "lib/battery.js" as BatteryLogic
 import "lib/bluetooth.js" as BluetoothLogic
 import "lib/metrics.js" as MetricsLogic
 import "lib/calendar.js" as CalendarLogic
@@ -81,6 +82,7 @@ Item {
     case "wallpaper": return wallpaperItem;
     case "brightness": return brightnessItem;
     case "wifi": return wifiItem;
+    case "battery": return batteryItem;
     case "bluetooth": return bluetoothItem;
     case "audio": return audioItem;
     case "weather": return weatherItem;
@@ -107,6 +109,7 @@ Item {
     wallpaper: bar.ownsItem("wallpaper") && !bar.isItemHidden("wallpaper"),
     brightness: bar.ownsItem("brightness") && !bar.isItemHidden("brightness"),
     wifi: bar.ownsItem("wifi") && !bar.isItemHidden("wifi"),
+    battery: bar.ownsItem("battery") && !bar.isItemHidden("battery") && BatteryState.present,
     bluetooth: bar.ownsItem("bluetooth") && !bar.isItemHidden("bluetooth"),
     audio: bar.ownsItem("audio") && !bar.isItemHidden("audio"),
     weather: bar.ownsItem("weather") && !bar.isItemHidden("weather") && Config.barWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
@@ -121,7 +124,7 @@ Item {
     return Boolean(bar.itemVisibilityMap[itemId]);
   }
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
-    || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open
+    || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || batteryPanel.open
     || updatesPanel.open || sessionMenu.open || systemPanel.open
     || notificationPanel.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
@@ -134,6 +137,7 @@ Item {
     { item: wallpaperItem, key: "wallpaper" },
     { item: brightnessItem, key: "brightness" },
     { item: wifiItem, key: "wifi" },
+    { item: batteryItem, key: "battery" },
     { item: bluetoothItem, key: "bluetooth" },
     { item: audioItem, key: "audio" },
     { item: clockItem, key: "clock" },
@@ -153,7 +157,7 @@ Item {
     const panels = [
       clockPanel, mediaPanel, weatherPanel, settingsPanel,
       audioPanel, aiPanel, bluetoothPanel, brightnessPanel,
-      wifiPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel
+      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel
     ];
     let closedAny = false;
     for (let i = 0; i < panels.length; i++) {
@@ -238,6 +242,7 @@ Item {
     bluetoothPanel.closeNow();
     brightnessPanel.closeNow();
     wifiPanel.closeNow();
+    batteryPanel.closeNow();
     sessionMenu.closeNow();
     systemPanel.closeNow();
     notificationPanel.closeNow();
@@ -335,6 +340,12 @@ Item {
         connectedNames: connected
       });
     }
+    case "battery":
+      return TooltipLogic.batteryRows({
+        state: BatteryState.state,
+        percent: BatteryState.percent,
+        remaining: BatteryState.remaining
+      });
     case "audio":
       return TooltipLogic.audioRows({
         volumePercent: Audio.volumePercent,
@@ -546,6 +557,11 @@ Item {
     if (!settingsPanel.open) {
       openPanel("settings", null);
     }
+  }
+
+  function openPowerSettings(): void {
+    batteryPanel.closeNow();
+    bar.openSettings("power", settingsItem);
   }
 
   function sessionLabel(action: string): string {
@@ -1169,6 +1185,36 @@ Item {
     }
 
     BarItem {
+      id: batteryItem
+
+      readonly property bool isLow: BatteryState.state === "low"
+
+      visible: bar.ownsItem("battery") && BatteryState.present
+      iconName: BatteryLogic.barIcon(BatteryState.state, BatteryState.percent)
+      iconTint: batteryItem.isLow ? Theme.destructive : Theme.foreground
+      textTint: batteryItem.isLow ? Theme.destructive : Theme.foreground
+      text: bar.vertical ? "" : BatteryState.percent + "%" + (batteryItem.isLow ? " Low" : "")
+      font.family: "JetBrains Mono"
+      font.pixelSize: 13
+      active: batteryPanel.open
+      accessibleName: "Battery"
+      Accessible.description: {
+        const detail = BatteryState.percent + "%";
+        if (BatteryState.state === "unavailable") {
+          return qsTr("Battery is not available");
+        }
+        if (BatteryState.remaining !== "") {
+          return detail + ", " + BatteryState.badge + ", " + BatteryState.remaining;
+        }
+        return detail + ", " + BatteryState.badge;
+      }
+      onClicked: {
+        bar.closeOthers("battery");
+        batteryPanel.open = !batteryPanel.open;
+      }
+    }
+
+    BarItem {
       id: bluetoothItem
 
       visible: bar.ownsItem("bluetooth")
@@ -1351,6 +1397,14 @@ Item {
     barWindow: bar
     barEdge: bar.edge
     trigger: wifiItem
+  }
+
+  BatteryPanel {
+    id: batteryPanel
+    barWindow: bar
+    barEdge: bar.edge
+    trigger: batteryItem
+    onSettingsRequested: bar.openPowerSettings()
   }
 
   Loader {

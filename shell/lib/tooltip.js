@@ -197,6 +197,27 @@ function bluetoothRows(bt) {
   return { rows: rows };
 }
 
+function batteryRows(b) {
+  if (!b || b.state === "unavailable") {
+    return { rows: [row("Battery", "Unavailable")] };
+  }
+  var label = "Discharging";
+  if (b.state === "charging") {
+    label = "Charging";
+  } else if (b.state === "full") {
+    label = "Fully charged";
+  } else if (b.state === "pending") {
+    label = "Not charging";
+  } else if (b.state === "low") {
+    label = "Low";
+  }
+  var rows = [row("Battery", String(Math.round(b.percent)) + "% · " + label)];
+  if (b.remaining) {
+    rows.push(row("Remaining", b.remaining));
+  }
+  return { rows: rows };
+}
+
 function audioRows(a) {
   if (!a) {
     return { rows: [row("Audio", "Unavailable")] };

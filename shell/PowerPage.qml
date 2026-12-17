@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Layouts
+import "lib/battery.js" as BatteryLogic
 import "ui" as Ui
 
 // Power settings page: opt-in idle hibernation switch and delay spin box.
@@ -9,6 +11,7 @@ Item {
 
   property bool saveError: false
   property bool reloadError: !Config.configValid
+  property bool batterySaveError: false
 
   readonly property string activeError: root.saveError
     ? qsTr("Could not save the setting")
@@ -20,7 +23,19 @@ Item {
   function syncFromConfig(): void {
     hibernateToggle.checked = Config.powerHibernateOnIdle;
     delaySpin.value = Config.powerHibernateAfterMinutes;
+    if (!batteryWriteTimer.running) {
+      lowSlider.value = Config.batteryLowWarning;
+    }
     root.reloadError = !Config.configValid;
+  }
+
+  function writeLowWarning(): void {
+    const rounded = Math.round(lowSlider.value);
+    if (rounded === Config.batteryLowWarning) {
+      return;
+    }
+    root.batterySaveError = false;
+    Config.setKey(["battery", "low_warning"], rounded);
   }
 
   function writeDelay(): void {
@@ -50,13 +65,26 @@ Item {
       }
     }
 
+    function onBatteryLowWarningChanged(): void {
+      if (!batteryWriteTimer.running) {
+        lowSlider.value = Config.batteryLowWarning;
+      }
+    }
+
     function onSettingsChanged(): void {
       root.reloadError = !Config.configValid;
     }
 
     function onSaveFailed(): void {
+      const batteryPending = batteryWriteTimer.running
+        || Math.round(lowSlider.value) !== Config.batteryLowWarning;
       writeTimer.stop();
+      batteryWriteTimer.stop();
       root.saveError = true;
+      if (batteryPending) {
+        root.batterySaveError = true;
+        batteryErrorTimer.restart();
+      }
       root.syncFromConfig();
     }
   }
@@ -66,6 +94,21 @@ Item {
 
     interval: 400
     onTriggered: root.writeDelay()
+  }
+
+  Timer {
+    id: batteryWriteTimer
+
+    interval: 400
+    onTriggered: root.writeLowWarning()
+  }
+
+  Timer {
+    id: batteryErrorTimer
+
+    interval: 3000
+    repeat: false
+    onTriggered: root.batterySaveError = false
   }
 
   Column {
@@ -199,6 +242,146 @@ Item {
             color: Theme.neutral
             border.width: 1
             border.color: delaySpin.activeFocus ? Theme.primary : Theme.border
+          }
+        }
+      }
+    }
+
+    SettingsCard {
+      width: parent.width
+      title: qsTr("Battery")
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Low warning")
+        description: qsTr("5 to 50 %")
+
+        RowLayout {
+          spacing: 8
+
+          Text {
+            Layout.alignment: Qt.AlignVCenter
+            color: Theme.foreground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 13
+            text: Math.round(lowSlider.value) + " %"
+          }
+
+          Ui.Slider {
+            id: lowSlider
+
+            Layout.alignment: Qt.AlignVCenter
+            from: 5
+            to: 50
+            keyStep: 1
+            value: Config.batteryLowWarning
+            accessibleName: qsTr("Low warning")
+            accessibleDescription: qsTr("Battery low warning, %1 percent").arg(Math.round(value))
+            onMoved: {
+              if (!pressed) {
+                batteryWriteTimer.restart();
+              }
+            }
+            onPressedChanged: {
+              if (!pressed) {
+                batteryWriteTimer.stop();
+                root.writeLowWarning();
+              }
+            }
+          }
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Default power profile")
+        description: qsTr("Applied at startup")
+
+        RowLayout {
+          spacing: 6
+
+          Repeater {
+            model: BatteryLogic.PROFILES
+
+            Controls.AbstractButton {
+              id: profileChip
+
+              required property var modelData
+
+              readonly property bool isActive: Config.batteryDefaultProfile === modelData.id
+
+              implicitHeight: 28
+              leftPadding: 14
+              rightPadding: 14
+              topPadding: 0
+              bottomPadding: 0
+              focusPolicy: Qt.StrongFocus
+              hoverEnabled: true
+              Accessible.role: Accessible.Button
+              Accessible.name: modelData.label
+              Accessible.description: qsTr("Default power profile, %1").arg(modelData.label)
+
+              onClicked: {
+                root.batterySaveError = false;
+                Config.setKey(["battery", "default_profile"], modelData.id);
+              }
+              Keys.onPressed: event => {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                  profileChip.clicked();
+                  event.accepted = true;
+                }
+              }
+
+              contentItem: Text {
+                color: profileChip.isActive ? Theme.primary : Theme.foreground
+                font.family: "Inter"
+                font.pixelSize: 12
+                font.weight: profileChip.isActive ? Font.DemiBold : Font.Normal
+                text: profileChip.modelData.label
+                verticalAlignment: Text.AlignVCenter
+
+                Behavior on color {
+                  Ui.EaseColor {
+                    kind: "hover"
+                    surface: "popover"
+                  }
+                }
+              }
+
+              background: Rectangle {
+                radius: height / 2
+                color: profileChip.isActive ? Qt.alpha(Theme.primary, 0.15) : Theme.border
+
+                Behavior on color {
+                  Ui.EaseColor {
+                    kind: "hover"
+                    surface: "popover"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    Item {
+      width: parent.width
+      height: 16
+
+      Text {
+        anchors.centerIn: parent
+        color: Theme.destructive
+        font.family: "Inter"
+        font.pixelSize: 12
+        text: qsTr("Could not save the setting")
+        opacity: root.batterySaveError ? 1 : 0
+        visible: opacity > 0
+
+        Behavior on opacity {
+          Ui.EaseNumber {
+            kind: "hover"
+            surface: "popover"
           }
         }
       }
