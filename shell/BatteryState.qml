@@ -76,7 +76,7 @@ Singleton {
   property bool profilesAvailable: false
 
   function logState(): void {
-    if (root.logged) {
+    if (!root.present || root.logged) {
       return;
     }
     root.logged = true;
@@ -89,7 +89,7 @@ Singleton {
       return;
     }
     root.unavailableLogged = true;
-    console.log("noir-shell: battery unavailable");
+    console.warn("noir-shell: battery unavailable");
   }
 
   function applyDefaultProfile(): void {
