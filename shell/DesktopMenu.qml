@@ -20,9 +20,9 @@ PanelWindow {
   property int currentRow: 0
 
   readonly property var rows: [
-    { id: "settings", label: qsTr("Settings"), icon: "settings" },
+    { id: "displays", label: qsTr("Displays"), icon: "monitor" },
     { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
-    { id: "displays", label: qsTr("Displays"), icon: "monitor" }
+    { id: "settings", label: qsTr("Settings"), icon: "settings" }
   ]
 
   function openAt(x: real, y: real): void {

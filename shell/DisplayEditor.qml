@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "lib/displays.js" as DisplaysLogic
+import "ui" as Ui
 
 // Floating display-arrangement editor. A centered card covers about 80% of
 // the output it was opened from and shows one proportional rectangle per
@@ -153,7 +154,7 @@ PanelWindow {
         spacing: 8
 
         Text {
-          width: parent.width - applyButton.width - resetButton.width - closeButton.width - 24
+          width: parent.width - applyButton.width - resetButton.width - closeButton.implicitWidth - 24
           height: parent.height
           verticalAlignment: Text.AlignVCenter
           text: qsTr("Arrange displays")
@@ -230,38 +231,15 @@ PanelWindow {
           Keys.onSpacePressed: Displays.resetDraft()
         }
 
-        Rectangle {
+        Ui.PanelPill {
           id: closeButton
 
-          width: 64
-          height: 32
-          radius: 8
-          color: closeArea.containsMouse ? Theme.elevated : "transparent"
-          border.color: Theme.border
-          border.width: 1
-          activeFocusOnTab: true
-
-          Accessible.role: Accessible.Button
+          implicitWidth: 30
+          implicitHeight: 30
+          iconName: "x"
+          iconTint: Theme.mutedForeground
           Accessible.name: qsTr("Close")
-
-          Text {
-            anchors.centerIn: parent
-            text: qsTr("Close")
-            color: Theme.foreground
-            font.pixelSize: 13
-          }
-
-          MouseArea {
-            id: closeArea
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.close()
-          }
-
-          Keys.onReturnPressed: root.close()
-          Keys.onSpacePressed: root.close()
+          onClicked: root.close()
         }
       }
 
