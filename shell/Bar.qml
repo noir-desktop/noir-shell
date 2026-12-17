@@ -176,7 +176,7 @@ Item {
       }
     }
     for (let j = 0; j < pluginPanels.count; j++) {
-      const pluginPanel = pluginPanels.itemAt(j);
+      const pluginPanel = pluginPanels.objectAt(j);
       if (pluginPanel && pluginPanel.panelId !== keepId) {
         if (pluginPanel.open) {
           closedAny = true;
@@ -1478,6 +1478,7 @@ Item {
       visible: bar.ownsItem("plugins") && PluginHost.showPluginsItem
       leftPadding: 0
       rightPadding: 0
+      implicitHeight: bar.vertical ? Math.max(28, 28 * PluginHost.localEnabledIds.length) : 28
       active: bar.anyPluginPanelOpen()
       accessibleName: qsTr("Plugins")
       Accessible.description: PluginHost.enabledPluginNames().join(", ")
@@ -1507,8 +1508,10 @@ Item {
               return entry && entry.name ? entry.name : modelData;
             }
 
-            width: 28
-            height: 28
+            implicitWidth: 28
+            implicitHeight: 28
+            Layout.preferredWidth: 28
+            Layout.preferredHeight: 28
             focusPolicy: Qt.StrongFocus
             Accessible.name: pluginName
             Accessible.description: qsTr("Open plugin panel")
@@ -1540,9 +1543,9 @@ Item {
       }
     }
 
-    function pluginPanelFor(pluginId: string): Item {
+    function pluginPanelFor(pluginId: string): var {
       for (let i = 0; i < pluginPanels.count; i++) {
-        const panel = pluginPanels.itemAt(i);
+        const panel = pluginPanels.objectAt(i);
         if (panel && panel.pluginId === pluginId) {
           return panel;
         }
@@ -1552,7 +1555,7 @@ Item {
 
     function anyPluginPanelOpen(): bool {
       for (let i = 0; i < pluginPanels.count; i++) {
-        const panel = pluginPanels.itemAt(i);
+        const panel = pluginPanels.objectAt(i);
         if (panel && panel.open) {
           return true;
         }
@@ -1562,7 +1565,7 @@ Item {
 
     function closeAllPluginPanels(): void {
       for (let i = 0; i < pluginPanels.count; i++) {
-        const panel = pluginPanels.itemAt(i);
+        const panel = pluginPanels.objectAt(i);
         if (panel) {
           panel.closeNow();
         }
@@ -1577,13 +1580,16 @@ Item {
     }
 
     function openPluginPanel(pluginId: string): void {
-      bar.closeOthers("plugins:" + pluginId);
       const panel = bar.pluginPanelFor(pluginId);
       if (!panel) {
         return;
       }
-      panel.trigger = bar.pluginIconItem(pluginId);
-      panel.open = true;
+      const next = !panel.open;
+      bar.closeOthers("plugins:" + pluginId);
+      if (next) {
+        panel.trigger = bar.pluginIconItem(pluginId);
+      }
+      panel.open = next;
     }
 
     Connections {
@@ -1605,7 +1611,7 @@ Item {
       }
       function onLocalEnabledIdsChanged(): void {
         for (let i = 0; i < pluginPanels.count; i++) {
-          const panel = pluginPanels.itemAt(i);
+          const panel = pluginPanels.objectAt(i);
           if (panel && PluginHost.localEnabledIds.indexOf(panel.pluginId) === -1) {
             panel.open = false;
           }
@@ -1717,12 +1723,12 @@ Item {
     trigger: updatesItem
   }
 
-  Repeater {
+  Instantiator {
     id: pluginPanels
 
     model: PluginHost.localEnabledIds
 
-    PluginsPanel {
+    delegate: PluginsPanel {
       required property string modelData
 
       pluginId: modelData
