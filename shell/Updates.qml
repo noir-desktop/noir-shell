@@ -23,6 +23,9 @@ Singleton {
   property bool flatpakFailed: false
   property bool newsFailed: false
   property bool started: false
+  property int generation: 0
+  property int checkGen: 0
+  readonly property bool pluginEnabled: PluginHost.effectiveUpdates
   property bool cacheWriteWarned: false
   property var helperNames: []
   property var foundTerminal: null
@@ -64,7 +67,7 @@ Singleton {
 
     interval: root.intervalMs
     repeat: true
-    running: root.started && Config.updatesEnabled
+    running: root.started && root.pluginEnabled
     onTriggered: root.check()
   }
 
@@ -72,7 +75,19 @@ Singleton {
     target: Config
 
     function onUpdatesEnabledChanged() {
-      if (Config.updatesEnabled) {
+      if (root.pluginEnabled) {
+        root.maybeCheck();
+      }
+    }
+  }
+
+  Connections {
+    target: PluginHost
+
+    function onEffectiveUpdatesChanged() {
+      if (!PluginHost.effectiveUpdates) {
+        root.shutdownForDisable();
+      } else {
         root.maybeCheck();
       }
     }
@@ -175,8 +190,20 @@ Singleton {
     whichProcess.running = true;
   }
 
+  function shutdownForDisable(): void {
+    generation++;
+    if (root.status === "checking") {
+      root.status = "idle";
+    }
+    pacmanProcess.running = false;
+    aurProcess.running = false;
+    flatpakProcess.running = false;
+    sizeProcess.running = false;
+    newsProcess.running = false;
+  }
+
   function maybeCheck(): void {
-    if (!Config.updatesEnabled) {
+    if (!root.pluginEnabled) {
       return;
     }
     if (root.checkedMs === 0 || Date.now() - root.checkedMs >= root.intervalMs) {
@@ -185,13 +212,14 @@ Singleton {
   }
 
   function check(): void {
-    if (!root.started || root.status === "checking" || !Config.updatesEnabled) {
+    if (!root.started || root.status === "checking" || !root.pluginEnabled) {
       return;
     }
     root.flatpakFailed = false;
     root.newsFailed = false;
     root.aurMissing = false;
     root.status = "checking";
+    checkGen = generation;
     console.log("noir-shell: updates check start");
     pacmanProcess.command = ["env", "CHECKUPDATES_DB=" + root.dbPath, "checkupdates", "--nocolor"];
     pacmanProcess.running = true;
@@ -213,7 +241,14 @@ Singleton {
     root.maybeCheck();
   }
 
+  function checkAlive(): bool {
+    return root.pluginEnabled && root.checkGen === root.generation && root.status === "checking";
+  }
+
   function handlePacmanOutput(exitCode: int, stdout: string, stderr: string): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     const result = UpdatesLogic.classifyCheckupdates(exitCode, stderr);
     if (result.status === "offline") {
       console.log("noir-shell: updates offline");
@@ -232,6 +267,9 @@ Singleton {
   }
 
   function startAur(): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     if (root.activeHelper === "") {
       root.aurMissing = true;
       root.aurRows = [];
@@ -243,6 +281,9 @@ Singleton {
   }
 
   function handleAurOutput(exitCode: int, stdout: string): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     const result = UpdatesLogic.classifyAur(exitCode, stdout);
     if (result.status === "missing") {
       root.aurMissing = true;
@@ -258,6 +299,9 @@ Singleton {
   }
 
   function startFlatpak(): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     if (!Config.updatesFlatpak) {
       root.flatpakRows = [];
       root.startSize();
@@ -273,6 +317,9 @@ Singleton {
   }
 
   function handleFlatpakOutput(exitCode: int, stdout: string): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     if (exitCode !== 0) {
       console.log("noir-shell: updates check failed flatpak");
       root.flatpakFailed = true;
@@ -285,6 +332,9 @@ Singleton {
   }
 
   function startSize(): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     if (root.pacmanRows.length === 0) {
       root.sizeBytes = null;
       root.startNews();
@@ -295,6 +345,9 @@ Singleton {
   }
 
   function handleSizeOutput(exitCode: int, stdout: string): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     if (exitCode !== 0) {
       console.log("noir-shell: updates check failed size");
       root.sizeBytes = null;
@@ -305,6 +358,9 @@ Singleton {
   }
 
   function startNews(): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     if (!Config.updatesNews) {
       root.finishCheck();
       return;
@@ -315,6 +371,9 @@ Singleton {
   }
 
   function handleNewsOutput(exitCode: int, stdout: string): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     if (exitCode !== 0) {
       console.log("noir-shell: updates check failed news");
       root.newsFailed = true;
@@ -330,6 +389,9 @@ Singleton {
   }
 
   function finishCheck(): void {
+    if (!root.checkAlive()) {
+      return;
+    }
     root.packages = root.pacmanRows.concat(root.aurRows, root.flatpakRows);
     root.checkedMs = Date.now();
     root.history = UpdatesLogic.pushHistory(root.history,
