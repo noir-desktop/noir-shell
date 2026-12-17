@@ -8,9 +8,10 @@ import "lib/metrics.js" as MetricsLogic
 // Owns the 2 s sampling timer and exposes CPU, memory, network, temperature,
 // uptime, disk and top-process values to the bar group and the System panel.
 // File sources are read with FileView (reload on every tick, never
-// watchChanges); disk and top processes come from df and ps with fixed
-// argument lists and no shell. A source that cannot be read leaves only its
-// own value null and logs one warning.
+// watchChanges); disk comes from df and process snapshots come from the
+// bundled process-snapshot helper, both with fixed argument lists and no
+// shell. A source that cannot be read leaves only its own value null and
+// logs one warning.
 Singleton {
   id: root
 
@@ -40,11 +41,18 @@ Singleton {
   property bool diskPending: false
   property bool topPending: false
 
+  property var prevProcessSnapshot: null
+  property int clkTck: 0
+  property int pageSize: 0
+  property string processSort: "cpu"
+
   function start(): void {
     if (started) {
       return;
     }
     started = true;
+    clkTckProcess.running = true;
+    pageSizeProcess.running = true;
     tick();
     sampleTimer.start();
   }
@@ -157,13 +165,18 @@ Singleton {
       return;
     }
     topPending = false;
-    const parsed = MetricsLogic.parseTop(text, 3);
-    if (parsed) {
-      topProcesses = parsed;
-    } else {
+    const curr = MetricsLogic.parseProcessSnapshot(text);
+    if (!curr) {
+      prevProcessSnapshot = null;
       topProcesses = [];
       warnOnce("top");
+      return;
     }
+    if (prevProcessSnapshot && curr.time <= prevProcessSnapshot.time) {
+      prevProcessSnapshot = null;
+    }
+    topProcesses = MetricsLogic.rankProcesses(prevProcessSnapshot, curr, clkTck, pageSize, 5, processSort);
+    prevProcessSnapshot = curr;
   }
 
   function handleTopError(): void {
@@ -171,6 +184,7 @@ Singleton {
       return;
     }
     topPending = false;
+    prevProcessSnapshot = null;
     topProcesses = [];
     warnOnce("top");
   }
@@ -339,11 +353,61 @@ Singleton {
   Process {
     id: topProcess
 
-    command: ["ps", "-eo", "comm=,pcpu=", "--sort=-pcpu"]
+    command: [Quickshell.shellPath("scripts/process-snapshot.bash")]
     stdout: topOut
     onExited: exitCode => {
       if (exitCode !== 0) {
         root.handleTopError();
+      }
+    }
+  }
+
+  StdioCollector {
+    id: clkTckOut
+
+    onStreamFinished: {
+      const value = Number(clkTckOut.text.trim());
+      if (isFinite(value) && value > 0) {
+        root.clkTck = Math.floor(value);
+      } else {
+        root.warnOnce("clktck");
+      }
+    }
+  }
+
+  Process {
+    id: clkTckProcess
+
+    command: ["getconf", "CLK_TCK"]
+    stdout: clkTckOut
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        root.warnOnce("clktck");
+      }
+    }
+  }
+
+  StdioCollector {
+    id: pageSizeOut
+
+    onStreamFinished: {
+      const value = Number(pageSizeOut.text.trim());
+      if (isFinite(value) && value > 0) {
+        root.pageSize = Math.floor(value);
+      } else {
+        root.warnOnce("pagesize");
+      }
+    }
+  }
+
+  Process {
+    id: pageSizeProcess
+
+    command: ["getconf", "PAGESIZE"]
+    stdout: pageSizeOut
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        root.warnOnce("pagesize");
       }
     }
   }

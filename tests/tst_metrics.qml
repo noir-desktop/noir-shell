@@ -46,15 +46,66 @@ TestCase {
     compare(MetricsLogic.parseDisk("Used 1B-blocks\n"), null);
   }
 
-  function test_parse_top() {
-    var entries = MetricsLogic.parseTop("ghostty 8.4\nquickshell 3.1\n\nniri 1.2\nfoot 0.5\n", 3);
-    compare(entries.length, 3);
-    compare(entries[0].name, "ghostty");
-    compare(entries[0].cpu, 8.4);
-    compare(entries[1].name, "quickshell");
-    compare(entries[2].name, "niri");
-    compare(MetricsLogic.parseTop("", 3), null);
-    compare(MetricsLogic.parseTop(null, 3), null);
+  function test_parse_process_snapshot() {
+    var snap = MetricsLogic.parseProcessSnapshot("100.0\n123\t456\t789\t10\tghostty\n");
+    verify(snap !== null);
+    compare(snap.time, 100.0);
+    compare(snap.rows.length, 1);
+    compare(snap.rows[0].pid, 123);
+    compare(snap.rows[0].start, 456);
+    compare(snap.rows[0].cpu, 789);
+    compare(snap.rows[0].rssPages, 10);
+    compare(snap.rows[0].name, "ghostty");
+    compare(MetricsLogic.parseProcessSnapshot(""), null);
+    compare(MetricsLogic.parseProcessSnapshot(null), null);
+    compare(MetricsLogic.parseProcessSnapshot("nope\n"), null);
+  }
+
+  function test_parse_process_snapshot_skips_bad_rows() {
+    var snap = MetricsLogic.parseProcessSnapshot("100.0\n1\t2\t3\t4\tok\nbadrow\n5\t6\t7\t8\tfine\n");
+    verify(snap !== null);
+    compare(snap.rows.length, 2);
+    compare(snap.rows[0].name, "ok");
+    compare(snap.rows[1].name, "fine");
+  }
+
+  function test_rank_processes_cpu_interval() {
+    var prev = { time: 100.0, rows: [{ pid: 10, start: 5, cpu: 100, rssPages: 100, name: "a" }] };
+    var curr = { time: 102.0, rows: [{ pid: 10, start: 5, cpu: 300, rssPages: 100, name: "a" }] };
+    var ranked = MetricsLogic.rankProcesses(prev, curr, 100, 4096, 5, "cpu");
+    compare(ranked.length, 1);
+    compare(ranked[0].pid, 10);
+    compare(ranked[0].cpu, 100);
+    compare(ranked[0].rssBytes, 100 * 4096);
+  }
+
+  function test_rank_processes_new_pid_has_null_cpu() {
+    var prev = { time: 100.0, rows: [] };
+    var curr = { time: 102.0, rows: [{ pid: 11, start: 9, cpu: 50, rssPages: 20, name: "b" }] };
+    var ranked = MetricsLogic.rankProcesses(prev, curr, 100, 4096, 5, "cpu");
+    compare(ranked.length, 1);
+    compare(ranked[0].cpu, null);
+    compare(ranked[0].rssBytes, 20 * 4096);
+  }
+
+  function test_rank_processes_regressed_time_yields_null_cpu() {
+    var prev = { time: 102.0, rows: [{ pid: 10, start: 5, cpu: 300, rssPages: 10, name: "a" }] };
+    var curr = { time: 102.0, rows: [{ pid: 10, start: 5, cpu: 400, rssPages: 10, name: "a" }] };
+    var ranked = MetricsLogic.rankProcesses(prev, curr, 100, 4096, 5, "cpu");
+    compare(ranked[0].cpu, null);
+  }
+
+  function test_rank_processes_caps_five_and_breaks_ties_by_pid() {
+    var rows = [];
+    for (var i = 0; i < 7; i++) {
+      rows.push({ pid: 100 + i, start: 1, cpu: 10 + i, rssPages: 10, name: "p" + i });
+    }
+    var prev = { time: 100.0, rows: rows.map(function (r) { return { pid: r.pid, start: 1, cpu: 0, rssPages: 10, name: r.name }; }) };
+    var curr = { time: 110.0, rows: rows };
+    var ranked = MetricsLogic.rankProcesses(prev, curr, 100, 4096, 5, "cpu");
+    compare(ranked.length, 5);
+    compare(ranked[0].pid, 106);
+    compare(ranked[4].pid, 102);
   }
 
   function test_format_bytes() {

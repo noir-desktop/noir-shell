@@ -156,32 +156,104 @@ function parseDisk(text) {
   return { used: used, total: total, percent: Math.round(used / total * 100) };
 }
 
-function parseTop(text, count) {
+function parseProcessSnapshot(text) {
   if (typeof text !== "string" || text === "") {
     return null;
   }
-  var max = typeof count === "number" && isFinite(count) && count > 0 ? Math.floor(count) : 3;
-  var entries = [];
   var lines = text.split("\n");
-  for (var i = 0; i < lines.length && entries.length < max; i++) {
-    var line = lines[i].trim();
-    if (line === "") {
-      continue;
-    }
-    var parts = line.split(/\s+/);
-    if (parts.length < 2) {
-      continue;
-    }
-    var cpu = Number(parts[parts.length - 1]);
-    if (!isFinite(cpu)) {
-      continue;
-    }
-    entries.push({ name: parts.slice(0, parts.length - 1).join(" "), cpu: cpu });
-  }
-  if (entries.length === 0) {
+  var stamp = Number(lines[0].trim());
+  if (!isFinite(stamp) || stamp < 0) {
     return null;
   }
-  return entries;
+  var rows = [];
+  for (var i = 1; i < lines.length; i++) {
+    if (lines[i] === "") {
+      continue;
+    }
+    var parts = lines[i].split("\t");
+    if (parts.length < 5) {
+      continue;
+    }
+    var pid = Number(parts[0]);
+    var start = Number(parts[1]);
+    var ticks = Number(parts[2]);
+    var rssPages = Number(parts[3]);
+    var name = parts.slice(4).join("\t").trim();
+    if (!isFinite(pid) || Math.floor(pid) !== pid || pid <= 0) {
+      continue;
+    }
+    if (!isFinite(start) || start < 0 || !isFinite(ticks) || ticks < 0) {
+      continue;
+    }
+    if (!isFinite(rssPages) || rssPages < 0) {
+      continue;
+    }
+    if (name === "") {
+      continue;
+    }
+    rows.push({ pid: pid, start: start, cpu: ticks, rssPages: Math.floor(rssPages), name: name });
+  }
+  return { time: stamp, rows: rows };
+}
+
+function rankProcesses(prev, curr, clkTck, pageSize, limit, sortKey) {
+  if (!curr || !Array.isArray(curr.rows)) {
+    return [];
+  }
+  var max = typeof limit === "number" && isFinite(limit) && limit > 0 ? Math.floor(limit) : 5;
+  var sort = sortKey === "rss" ? "rss" : "cpu";
+  var tickOk = typeof clkTck === "number" && isFinite(clkTck) && clkTck > 0;
+  var pageOk = typeof pageSize === "number" && isFinite(pageSize) && pageSize > 0;
+  var elapsed = 0;
+  if (prev && isFinite(prev.time) && isFinite(curr.time)) {
+    elapsed = curr.time - prev.time;
+  }
+  var byPid = {};
+  if (prev && Array.isArray(prev.rows)) {
+    for (var p = 0; p < prev.rows.length; p++) {
+      byPid[prev.rows[p].pid] = prev.rows[p];
+    }
+  }
+  var out = [];
+  for (var i = 0; i < curr.rows.length; i++) {
+    var row = curr.rows[i];
+    var cpu = null;
+    if (tickOk && elapsed > 0) {
+      var old = byPid[row.pid];
+      if (old && old.start === row.start) {
+        var delta = row.cpu - old.cpu;
+        if (isFinite(delta) && delta >= 0) {
+          cpu = Math.round(delta / elapsed / clkTck * 1000) / 10;
+        }
+      }
+    }
+    out.push({
+      pid: row.pid,
+      name: row.name,
+      cpu: cpu,
+      rssBytes: pageOk ? row.rssPages * pageSize : null
+    });
+  }
+  out.sort(function (a, b) {
+    if (sort === "rss") {
+      var ar = a.rssBytes === null ? -1 : a.rssBytes;
+      var br = b.rssBytes === null ? -1 : b.rssBytes;
+      if (br !== ar) {
+        return br - ar;
+      }
+      return a.pid - b.pid;
+    }
+    var aMiss = a.cpu === null ? 1 : 0;
+    var bMiss = b.cpu === null ? 1 : 0;
+    if (aMiss !== bMiss) {
+      return aMiss - bMiss;
+    }
+    if (a.cpu !== b.cpu) {
+      return b.cpu - a.cpu;
+    }
+    return a.pid - b.pid;
+  });
+  return out.slice(0, max);
 }
 
 function formatBytes(bytes) {

@@ -253,7 +253,14 @@ Panel {
               color: Theme.mutedForeground
               font.family: "JetBrains Mono"
               font.pixelSize: 12
-              text: modelData.cpu + "%"
+              text: modelData.cpu !== null && modelData.cpu !== undefined ? (Math.round(modelData.cpu * 10) / 10) + "%" : "—"
+            }
+
+            Text {
+              color: Theme.mutedForeground
+              font.family: "JetBrains Mono"
+              font.pixelSize: 12
+              text: modelData.rssBytes !== null && modelData.rssBytes !== undefined ? MetricsLogic.formatBytes(modelData.rssBytes) : qsTr("n/a")
             }
           }
         }
