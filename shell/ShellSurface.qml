@@ -1,8 +1,8 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "lib/frame.js" as FrameLogic
+import "ui" as Ui
 
 // Hosts the unified fullscreen layer surface (bars, frame bands, concave corners,
 // and attached panels) for one output, plus 1px invisible exclusion strips.
@@ -51,37 +51,14 @@ Scope {
     frameRadius: Config.frameRadius
   })
 
-  component ConcaveCorner: Shape {
-    id: cornerShape
-
-    required property string corner
-    property int radius: 0
-    property color fillColor: "transparent"
-
-    width: radius
-    height: radius
-
-    ShapePath {
-      strokeWidth: -1
-      fillColor: cornerShape.fillColor
-      startX: (cornerShape.corner === "tr" || cornerShape.corner === "br") ? cornerShape.width : 0
-      startY: (cornerShape.corner === "br" || cornerShape.corner === "bl") ? cornerShape.height : 0
-      PathLine {
-        x: (cornerShape.corner === "tl" || cornerShape.corner === "tr") ? cornerShape.width : 0
-        y: (cornerShape.corner === "tr" || cornerShape.corner === "br") ? cornerShape.height : 0
-      }
-      PathArc {
-        x: (cornerShape.corner === "tl" || cornerShape.corner === "tr") ? 0 : cornerShape.width
-        y: (cornerShape.corner === "tl" || cornerShape.corner === "bl") ? cornerShape.height : 0
-        radiusX: cornerShape.width
-        radiusY: cornerShape.height
-        direction: PathArc.Counterclockwise
-      }
-      PathLine {
-        x: (cornerShape.corner === "tr" || cornerShape.corner === "br") ? cornerShape.width : 0
-        y: (cornerShape.corner === "br" || cornerShape.corner === "bl") ? cornerShape.height : 0
-      }
+  function cornerOverlapsActivePanel(cx: real, cy: real, r: real): bool {
+    if (!root.hasOpenPanel || !root.activePanel || !root.activePanel.attachedScreenRect) {
+      return false;
     }
+    const p = root.activePanel.attachedScreenRect;
+    const gx = root.surfaceRects.insets.left + cx;
+    const gy = root.surfaceRects.insets.top + cy;
+    return gx < p.x + p.width && gx + r > p.x && gy < p.y + p.height && gy + r > p.y;
   }
 
   PanelWindow {
@@ -169,33 +146,37 @@ Scope {
       width: root.surfaceRects.freeWidth
       height: root.surfaceRects.freeHeight
 
-      ConcaveCorner {
-        corner: "tl"
+      ConcaveFlare {
+        arcCenter: "br"
         x: 0
         y: 0
         radius: root.surfaceRects.radius
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
+        visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }
-      ConcaveCorner {
-        corner: "tr"
+      ConcaveFlare {
+        arcCenter: "bl"
         x: cornersContainer.width - root.surfaceRects.radius
         y: 0
         radius: root.surfaceRects.radius
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
+        visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }
-      ConcaveCorner {
-        corner: "br"
+      ConcaveFlare {
+        arcCenter: "tl"
         x: cornersContainer.width - root.surfaceRects.radius
         y: cornersContainer.height - root.surfaceRects.radius
         radius: root.surfaceRects.radius
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
+        visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }
-      ConcaveCorner {
-        corner: "bl"
+      ConcaveFlare {
+        arcCenter: "tr"
         x: 0
         y: cornersContainer.height - root.surfaceRects.radius
         radius: root.surfaceRects.radius
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
+        visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }
     }
 

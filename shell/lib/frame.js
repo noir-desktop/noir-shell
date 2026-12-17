@@ -192,6 +192,14 @@ function attachedPanelPadding(barEdge) {
   }
 }
 
+function snap(value, scale) {
+  var s = Number(scale);
+  if (!isFinite(s) || s <= 0) {
+    s = 1;
+  }
+  return Math.round(value * s) / s;
+}
+
 function computeAttachedPanelGeometry(params) {
   var barEdge = EDGES.indexOf(params && params.barEdge) !== -1 ? params.barEdge : "bottom";
   var vertical = isVertical(barEdge);
@@ -200,6 +208,10 @@ function computeAttachedPanelGeometry(params) {
   var radius = Math.max(0, Number(params && params.radius) || 0);
   var reqW = Math.max(1, Number(params && params.panelWidth) || 1);
   var reqH = Math.max(1, Number(params && params.panelHeight) || 1);
+  var scale = Number(params && params.scale);
+  if (!isFinite(scale) || scale <= 0) {
+    scale = 1;
+  }
 
   var panelWidth = Math.min(reqW, freeWidth);
   var panelHeight = Math.min(reqH, freeHeight);
@@ -212,7 +224,7 @@ function computeAttachedPanelGeometry(params) {
     triggerCenter = freeSpan / 2;
   }
 
-  var rawStart = triggerCenter - panelSpan / 2;
+  var rawStart = snap(triggerCenter - panelSpan / 2, scale);
   var clampedStart = Math.max(0, Math.min(freeSpan - panelSpan, rawStart));
   var touchesLeadingBand = clampedStart <= 0;
   var touchesTrailingBand = clampedStart + panelSpan >= freeSpan;

@@ -365,4 +365,30 @@ TestCase {
       height: agRight.popupHeight
     });
   }
+
+  function test_attached_panel_snaps_fractional_trigger_to_pixel_grid() {
+    var g = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "top",
+      freeWidth: 1920,
+      freeHeight: 1000,
+      radius: 16,
+      panelWidth: 301,
+      panelHeight: 200,
+      triggerCenter: 500.25,
+      scale: 1
+    });
+    compare(g.clampedStart, Math.round(g.clampedStart));
+
+    var gHiDpi = FrameLogic.computeAttachedPanelGeometry({
+      barEdge: "top",
+      freeWidth: 1280,
+      freeHeight: 720,
+      radius: 16,
+      panelWidth: 301,
+      panelHeight: 200,
+      triggerCenter: 500.1,
+      scale: 1.5
+    });
+    compare(Math.round(gHiDpi.clampedStart * 1.5), gHiDpi.clampedStart * 1.5);
+  }
 }
