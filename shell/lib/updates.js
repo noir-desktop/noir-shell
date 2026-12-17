@@ -188,22 +188,28 @@ function validAurHelper(name) {
   return name === "paru" || name === "yay";
 }
 
-function terminalCommand(terminal, helper) {
+function terminalCommand(terminal, command) {
   if (DASH_TERMINALS.indexOf(terminal) !== -1) {
-    return [terminal, "-e", helper].concat(UPDATE_TAIL);
+    return [terminal, "-e"].concat(command);
   }
-  return [terminal, helper].concat(UPDATE_TAIL);
+  return [terminal].concat(command);
 }
 
-function resolveUpdateCommand(configured, found, helper) {
+function resolveUpdateCommand(configured, found, helper, includeFlatpak) {
   if (validUpdateCommand(configured)) {
     return configured.slice();
   }
   var terminal = found && typeof found.terminal === "string" ? found.terminal : null;
-  if (terminal === null || typeof helper !== "string" || helper === "") {
+  if (terminal === null) {
     return [];
   }
-  return terminalCommand(terminal, helper);
+  if (!validAurHelper(helper)) {
+    return includeFlatpak ? terminalCommand(terminal, ["flatpak", "update"]) : [];
+  }
+  if (!includeFlatpak) {
+    return terminalCommand(terminal, [helper].concat(UPDATE_TAIL));
+  }
+  return terminalCommand(terminal, ["sh", "-c", '"$1" -Syu && exec flatpak update', "noir-updates", helper]);
 }
 
 function firstTerminal(whichStdout) {

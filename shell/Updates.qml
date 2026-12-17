@@ -39,7 +39,8 @@ Singleton {
     ? Config.updatesAurHelper : ""
   readonly property bool flatpakAvailable: root.helperNames.indexOf("flatpak") !== -1
   readonly property var updateCommand: UpdatesLogic.resolveUpdateCommand(
-    Config.updatesUpdateCommand, { terminal: root.foundTerminal }, root.activeHelper)
+    Config.updatesUpdateCommand, { terminal: root.foundTerminal }, root.activeHelper,
+    Config.updatesFlatpak && root.flatpakAvailable)
   readonly property string dbPath: Quickshell.cachePath("updates-checkup-db") + "/"
   readonly property int intervalMs: Config.updatesIntervalMinutes * 60000
 

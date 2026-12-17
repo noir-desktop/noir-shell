@@ -144,6 +144,19 @@ TestCase {
     compare(Updates.resolveUpdateCommand(["a", 1], { terminal: "kitty" }, "yay"), ["kitty", "yay", "-Syu"]);
   }
 
+  function test_resolve_update_command_with_flatpak() {
+    const ghostty = { terminal: "ghostty" };
+    compare(Updates.resolveUpdateCommand(null, ghostty, "paru", true),
+      ["ghostty", "-e", "sh", "-c", '"$1" -Syu && exec flatpak update', "noir-updates", "paru"]);
+    compare(Updates.resolveUpdateCommand(null, ghostty, "paru", false),
+      ["ghostty", "-e", "paru", "-Syu"]);
+    compare(Updates.resolveUpdateCommand(null, { terminal: "xdg-terminal-exec" }, "", true),
+      ["xdg-terminal-exec", "flatpak", "update"]);
+    compare(Updates.resolveUpdateCommand(null, { terminal: null }, "paru", true), []);
+    compare(Updates.resolveUpdateCommand(["foot", "topgrade"], ghostty, "paru", true),
+      ["foot", "topgrade"]);
+  }
+
   function test_panel_spinner_policy() {
     // The checking glyph spins only while the panel is open, its card is
     // visible, a check runs and panel motion is enabled.
