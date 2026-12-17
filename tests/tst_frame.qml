@@ -392,6 +392,19 @@ TestCase {
     compare(Math.round(gHiDpi.clampedStart * 1.5), gHiDpi.clampedStart * 1.5);
   }
 
+  function test_frame_only_covers_every_edge_without_bars() {
+    const geom = FrameLogic.computeInsets({screenWidth: 1920, screenHeight: 1080, style: "edge", layout: "single", singleEdge: "bottom", barHeight: 28, frameBorder: 8, frameRadius: 20, frameOnly: true});
+    compare(geom.insets.top, 8);
+    compare(geom.insets.bottom, 8);
+    compare(geom.insets.left, 8);
+    compare(geom.insets.right, 8);
+    compare(geom.barEdges.length, 0);
+    compare(geom.radius, 20);
+    const rects = FrameLogic.computeSurfaceRects({screenWidth: 1920, screenHeight: 1080, style: "edge", layout: "single", singleEdge: "bottom", barHeight: 28, frameBorder: 8, frameRadius: 20, frameOnly: true});
+    compare(rects.barRects.length, 0);
+    compare(rects.bandRects.length, 4);
+  }
+
   function test_radius_push_value() {
     compare(FrameLogic.radiusPushValue(20, 20), null);
     compare(FrameLogic.radiusPushValue(-1, 20), 20);

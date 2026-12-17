@@ -20,6 +20,14 @@ TestCase {
     compare(Screens.select([], "DP-1"), []);
   }
 
+  function test_excluding_keeps_frameless_outputs() {
+    const names = list => list.map(screen => screen.name).join(",");
+    compare(names(Screens.excluding(outputs, "")), "");
+    compare(names(Screens.excluding(outputs, "DP-1")), "eDP-1,DP-10");
+    compare(names(Screens.excluding(outputs, "HDMI-A-1")), "eDP-1,DP-1,DP-10");
+    compare(names(Screens.excluding([], "DP-1")), "");
+  }
+
   function test_focused_output_comes_from_focused_workspace() {
     const line = JSON.stringify({ event: "workspaces", data: [
       { output: "eDP-1", focused: false },

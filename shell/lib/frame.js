@@ -53,8 +53,17 @@ function computeInsets(params) {
   var insets = { top: 0, bottom: 0, left: 0, right: 0 };
   var bandEdges = [];
   var barEdges = [];
+  var frameOnly = !!(params && params.frameOnly);
 
-  if (style === "floating") {
+  if (frameOnly) {
+    for (var f = 0; f < EDGES.length; f++) {
+      var frameEdge = EDGES[f];
+      insets[frameEdge] = style === "edge" ? frameBorder : 0;
+      if (insets[frameEdge] > 0) {
+        bandEdges.push(frameEdge);
+      }
+    }
+  } else if (style === "floating") {
     insets[singleEdge] = barThickness(singleEdge, "floating", barHeight, barHeightExplicit);
     barEdges = [singleEdge];
   } else if (layout === "four") {

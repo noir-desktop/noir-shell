@@ -4,6 +4,13 @@ function select(screens, monitor) {
   return monitor ? screens.filter(screen => screen.name === monitor) : screens;
 }
 
+function excluding(screens, monitor) {
+  if (!monitor || !Array.isArray(screens)) {
+    return [];
+  }
+  return screens.filter(screen => screen && screen.name !== monitor);
+}
+
 function focusedOutput(line) {
   try {
     const snapshot = JSON.parse(line);
