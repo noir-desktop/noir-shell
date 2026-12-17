@@ -1125,6 +1125,21 @@ TestCase {
     }
   }
 
+  function test_set_config_value_visualizer_round_trip() {
+    const start = JSON.stringify({ bar: { height: 40 } });
+    const first = ConfigModule.setConfigValue(start, ["media", "visualizer", "enabled"], true);
+    verify(first.ok);
+    const second = ConfigModule.setConfigValue(first.text, ["media", "visualizer", "intensity"], 150);
+    verify(second.ok);
+    const parsed = ConfigModule.parseConfig(second.text);
+    verify(parsed.valid);
+    compare(parsed.visualizerEnabled, true);
+    compare(parsed.visualizerIntensity, 150);
+    compare(parsed.visualizerBar, true);
+    compare(parsed.visualizerPanel, true);
+    compare(parsed.height, 40);
+  }
+
   function test_set_config_value_power_preserves_other_keys() {
     const start = JSON.stringify({ bar: { height: 40 }, theme: "noir" });
     const first = ConfigModule.setConfigValue(start, ["power", "hibernate_on_idle"], true);

@@ -165,4 +165,25 @@ TestCase {
     compare(Settings.heightLabel(34), "34 px");
     compare(Settings.heightLabel(null), "--");
   }
+
+  function test_clamp_visualizer_intensity_rounds_and_clamps() {
+    compare(Settings.clampVisualizerIntensity(150), 150);
+    compare(Settings.clampVisualizerIntensity(153), 150);
+    compare(Settings.clampVisualizerIntensity(155), 160);
+    compare(Settings.clampVisualizerIntensity(10), 50);
+    compare(Settings.clampVisualizerIntensity(250), 200);
+    compare(Settings.clampVisualizerIntensity("150"), 150);
+    compare(Settings.clampVisualizerIntensity(" 160 "), 160);
+  }
+
+  function test_clamp_visualizer_intensity_rejects_non_numbers() {
+    for (const value of [NaN, "x", "", Infinity, true, false, null, undefined]) {
+      compare(Settings.clampVisualizerIntensity(value), null);
+    }
+  }
+
+  function test_visualizer_intensity_label_formats_value() {
+    compare(Settings.intensityLabel(150), "150%");
+    compare(Settings.intensityLabel(null), "--");
+  }
 }

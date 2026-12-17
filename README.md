@@ -17,6 +17,7 @@ There is no package yet. Run it from a checkout. You need:
 - The Inter font, which the bar uses for the clock
 - `curl` and `flock` (from util-linux) for AI usage polling
 - `pacman-contrib` (`checkupdates`) for Arch update checks, an AUR helper (`paru` or `yay`, optional), `flatpak` (optional) and a terminal (optional) for the Arch updates item
+- `cava` 1.0.0 or later with PipeWire support (optional, only for the media visualizer)
 
 ## Usage
 
@@ -72,9 +73,13 @@ The bar shows a package icon with the number of pending Arch updates (pacman, AU
 
 The Update button opens the user's terminal with the AUR helper and `-Syu`; the shell never runs the update itself. The next scheduled check or the refresh button picks up the result. Dismiss hides the count until a check finds a different package set.
 
+### Visualizer
+
+The Media page in Settings enables an opt-in live audio spectrum: six bars inside the media bar item and a 24-band strip along the bottom of the Media panel artwork card. Intensity scales both from 50% to 200% without restarting capture. The shell starts one `cava` process on demand and only while a visible placement exists during MPRIS playback; it captures the PipeWire default output mix, so other apps on the same output can contribute. Capture stops when playback pauses, when the feature or its last placement is turned off, or when motion is reduced for that surface. Without `cava` installed the music icon, artwork and playback controls stay in place, and Settings names what is missing.
+
 ### Settings
 
-The Settings panel shows a navigation on the left and the selected page on the right. It has two pages today: Theme and Colors, and Bar. The Theme and Colors page picks the theme file. The Bar page sets the bar height. Click the gear item, right-click or middle-click the bar to open the panel.
+The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, and Media. The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above). Click the gear item, right-click or middle-click the bar to open the panel.
 
 ### Screenshots
 
@@ -104,6 +109,10 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
+| `media.visualizer.enabled` | `false` | Opt-in master switch for the live audio spectrum (`Settings → Media`) |
+| `media.visualizer.bar` | `true` | Show six spectrum bars in the media bar item while the feature is on |
+| `media.visualizer.panel` | `true` | Show the 24-band strip on the Media panel artwork card while the feature is on |
+| `media.visualizer.intensity` | `100` | Spectrum gain in percent, an integer from 50 to 200 in steps of 10; invalid values use 100 |
 | `bar.weather` | `true` | Show the temperature and condition icon in the bar when a weather location is set |
 | `bar.workspaces` | `true` | Show workspace dots for the bar output, grouped with the launcher |
 | `bar.tray` | `true` | Show the system tray |
@@ -318,6 +327,8 @@ The Wi-Fi panel talks to the local NetworkManager service through the Quickshell
 
 The shell talks to MPRIS players over the D-Bus session bus through the Quickshell module. It can play, pause, skip, seek and set the volume of any player. It shows player-supplied text as plain text. It loads a cover-art image from a `file:` or `https:` URL that the player reports, and rejects other schemes.
 
+The opt-in media visualizer runs `cava -p <shell dir>/cava.conf` with fixed arguments and no shell while a visible placement exists during MPRIS playback. Cava reads the PipeWire default output mix; the shell parses its raw 24-band ASCII frames from standard output, drains standard error, and never logs the stream. Capture stops on pause, on disable, or when the last eligible surface disappears; the shell sends SIGTERM on stop and SIGKILL if the same process still runs one second later. Spectrum frames never touch the disk.
+
 The Brightness panel runs `busctl` (logind `SetBrightness`), `ddcutil` and `wlsunset` through `setsid` with fixed arguments and no shell. It reads the backlight from `/sys/class/backlight/` and never writes the `brightness` sysfs file. The user types no value that reaches an argument list.
 
 The update check keeps its own database copy: `checkupdates` (from `pacman-contrib`) downloads the pacman sync databases, the configured AUR helper (`paru` or `yay`) answers its own RPC, and `flatpak remote-ls` reads the Flatpak remote metadata. The only other remote host is `archlinux.org`, over HTTPS, for the single news feed request to `https://archlinux.org/feeds/news`. The shell never runs `sudo`, never executes a package name, and renders package names, versions and news titles as plain text (`Text.PlainText`).
@@ -325,7 +336,7 @@ The update check keeps its own database copy: `checkupdates` (from `pacman-contr
 The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.
 
-Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys and the `battery` keys, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
+Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys, the `battery` keys and the `media.visualizer` keys, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 

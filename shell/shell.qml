@@ -178,6 +178,13 @@ ShellRoot {
   }
 
   Component {
+    id: mediaPageComponent
+
+    MediaPage {
+    }
+  }
+
+  Component {
     id: aboutPageComponent
 
     AboutPage {
@@ -242,6 +249,7 @@ ShellRoot {
       SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top");
       SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top");
       SettingsPages.register("power", "Power", "power", powerPageComponent, "top");
+      SettingsPages.register("media", "Media", "music", mediaPageComponent, "top");
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
     }
   }

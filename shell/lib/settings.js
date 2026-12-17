@@ -178,3 +178,35 @@ function heightLabel(value) {
   }
   return Math.round(value) + " px";
 }
+
+var VISUALIZER_MIN_INTENSITY = 50;
+var VISUALIZER_MAX_INTENSITY = 200;
+var VISUALIZER_INTENSITY_STEP = 10;
+
+function clampVisualizerIntensity(value) {
+  var num = value;
+  if (typeof num === "string") {
+    if (num.trim() === "") {
+      return null;
+    }
+    num = Number(num);
+  }
+  if (typeof num !== "number" || !isFinite(num)) {
+    return null;
+  }
+  var stepped = Math.round(num / VISUALIZER_INTENSITY_STEP) * VISUALIZER_INTENSITY_STEP;
+  if (stepped < VISUALIZER_MIN_INTENSITY) {
+    return VISUALIZER_MIN_INTENSITY;
+  }
+  if (stepped > VISUALIZER_MAX_INTENSITY) {
+    return VISUALIZER_MAX_INTENSITY;
+  }
+  return stepped;
+}
+
+function intensityLabel(value) {
+  if (typeof value !== "number" || !isFinite(value)) {
+    return "--";
+  }
+  return Math.round(value) + "%";
+}
