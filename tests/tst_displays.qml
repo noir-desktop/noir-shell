@@ -167,6 +167,50 @@ TestCase {
     compare(gapResult.reason, "gap");
   }
 
+  function test_position_key_quotes_config_name() {
+    compare(Displays.positionKey("Microstep MSI G272 0x00000216"),
+      'output."Microstep MSI G272 0x00000216".position');
+    compare(Displays.positionKey(""), "");
+    compare(Displays.positionKey(null), "");
+    compare(Displays.positionKey('evil"name'), "");
+  }
+
+  function test_apply_commands_orders_by_name() {
+    const draft = [
+      { name: "HDMI-A-1", configName: "LG Electronics LG HDR WFHD 0x0004641A", x: 1920, y: 0, width: 2560, height: 1080 },
+      { name: "DP-1", configName: "Microstep MSI G272 0x00000216", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "BAD-1", configName: 'bad"name', x: 0, y: 0, width: 100, height: 100 }
+    ];
+    const commands = Displays.applyCommands(draft);
+    compare(commands.length, 2);
+    compare(commands[0][0], "umbriel");
+    compare(commands[0][1], "config");
+    compare(commands[0][2], "set");
+    compare(commands[0][3], 'output."Microstep MSI G272 0x00000216".position');
+    compare(commands[0][4], "[0, 0]");
+    compare(commands[1][3], 'output."LG Electronics LG HDR WFHD 0x0004641A".position');
+    compare(commands[1][4], "[1920, 0]");
+  }
+
+  function test_snapshot_restores_previous_positions() {
+    const draft = Displays.buildDraft(Displays.parseOutputs(sampleLine));
+    const snapshot = Displays.snapshotPositions(draft);
+    const moved = Displays.setEntryPos(draft, "DP-1", 100, 200);
+    compare(moved[0].x, 100);
+    const restored = Displays.restorePositions(moved, snapshot);
+    compare(restored[0].x, 0);
+    compare(restored[0].y, 0);
+    compare(restored[1].x, 1920);
+    compare(moved[0].x, 100);
+    const partial = Displays.restorePositions(moved, { "DP-1": { x: 5, y: 6 } });
+    compare(partial[0].x, 5);
+    compare(partial[1].x, 1920);
+  }
+
+  function test_confirm_window_lasts_fifteen_seconds() {
+    compare(Displays.CONFIRM_SECONDS, 15);
+  }
+
   function test_entry_rect_maps_to_canvas() {
     const rect = Displays.entryRect(
       { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 },

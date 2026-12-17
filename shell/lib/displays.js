@@ -332,6 +332,77 @@ function validate(draft) {
   return { ok: true, reason: "" };
 }
 
+// Seconds the applied layout stays on screen before the editor reverts
+// it without an explicit keep.
+var CONFIRM_SECONDS = 15;
+
+// Config key holding one output position: output."<config name>".position.
+// "" when the config name is missing or would break the key quoting.
+function positionKey(configName) {
+  if (typeof configName !== "string" || configName === "") {
+    return "";
+  }
+  if (configName.indexOf('"') !== -1 || configName.indexOf("\\") !== -1) {
+    return "";
+  }
+  return 'output."' + configName + '".position';
+}
+
+// umbriel config set commands applying every drafted position, ordered by
+// output name so repeated applies run in the same order. Entries without
+// a usable config name are skipped.
+function applyCommands(draft) {
+  var entries = usableEntries(draft).slice();
+  entries.sort(function (a, b) {
+    return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+  });
+  var commands = [];
+  for (var i = 0; i < entries.length; i++) {
+    var key = positionKey(entries[i].configName);
+    if (key === "") {
+      continue;
+    }
+    commands.push(["umbriel", "config", "set", key,
+      "[" + entries[i].x + ", " + entries[i].y + "]"]);
+  }
+  return commands;
+}
+
+// Plain { name: { x, y } } copy of drafted positions, for the revert path.
+function snapshotPositions(draft) {
+  var snapshot = {};
+  var entries = usableEntries(draft);
+  for (var i = 0; i < entries.length; i++) {
+    snapshot[entries[i].name] = { x: entries[i].x, y: entries[i].y };
+  }
+  return snapshot;
+}
+
+// New draft with positions taken from a snapshot where names match.
+// Unknown names keep their drafted position; the input is never mutated.
+function restorePositions(draft, snapshot) {
+  if (!(draft instanceof Array)) {
+    return [];
+  }
+  var next = [];
+  for (var i = 0; i < draft.length; i++) {
+    var entry = draft[i];
+    if (!isValidEntry(entry)) {
+      continue;
+    }
+    var copy = copyEntry(entry);
+    if (snapshot !== null && typeof snapshot === "object" && !(snapshot instanceof Array)) {
+      var saved = snapshot[copy.name];
+      if (saved !== null && typeof saved === "object" && !(saved instanceof Array)) {
+        copy.x = clampPosition(saved.x);
+        copy.y = clampPosition(saved.y);
+      }
+    }
+    next.push(copy);
+  }
+  return next;
+}
+
 // Canvas pixels of one draft entry. originX/originY is the canvas point
 // where the layout bounds origin lands (used to center the layout).
 // Geometry only: the config name is irrelevant on the canvas.

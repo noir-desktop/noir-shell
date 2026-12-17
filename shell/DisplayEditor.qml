@@ -149,9 +149,10 @@ PanelWindow {
       Row {
         width: parent.width
         height: 32
+        spacing: 8
 
         Text {
-          width: parent.width - closeButton.width
+          width: parent.width - applyButton.width - closeButton.width - 16
           height: parent.height
           verticalAlignment: Text.AlignVCenter
           text: qsTr("Arrange displays")
@@ -160,6 +161,39 @@ PanelWindow {
           font.pixelSize: 16
           font.bold: true
           textFormat: Text.PlainText
+        }
+
+        Rectangle {
+          id: applyButton
+
+          width: 72
+          height: 32
+          radius: 8
+          color: Theme.primary
+          opacity: Displays.canApply ? 1 : 0.4
+          activeFocusOnTab: Displays.canApply
+
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Apply")
+
+          Text {
+            anchors.centerIn: parent
+            text: Displays.applying ? qsTr("Applying") : qsTr("Apply")
+            color: Theme.background
+            font.pixelSize: 13
+            font.bold: true
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            enabled: Displays.canApply
+            onClicked: Displays.applyLayout()
+          }
+
+          Keys.onReturnPressed: { if (Displays.canApply) { Displays.applyLayout(); } }
+          Keys.onSpacePressed: { if (Displays.canApply) { Displays.applyLayout(); } }
         }
 
         Rectangle {
@@ -257,6 +291,7 @@ PanelWindow {
               hoverEnabled: true
               cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
               acceptedButtons: Qt.LeftButton
+              enabled: !Displays.confirming && !Displays.applying
 
               onPressed: mouse => {
                 Displays.select(displayRect.modelData.name);
@@ -310,6 +345,108 @@ PanelWindow {
           font.pixelSize: 14
           textFormat: Text.PlainText
         }
+      }
+
+      Row {
+        width: parent.width
+        height: Displays.confirming ? 40 : 0
+        visible: Displays.confirming
+        spacing: 8
+
+        Rectangle {
+          width: parent.width - keepButton.width - revertButton.width - 16
+          height: parent.height
+          radius: 8
+          color: Qt.alpha(Theme.primary, 0.16)
+
+          Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 24
+            elide: Text.ElideRight
+            text: qsTr("Keep this layout? Reverting in %1s.").arg(Displays.confirmLeft)
+            color: Theme.primary
+            font.family: "Inter"
+            font.pixelSize: 13
+            font.bold: true
+            textFormat: Text.PlainText
+          }
+        }
+
+        Rectangle {
+          id: keepButton
+
+          width: 64
+          height: parent.height
+          radius: 8
+          color: Theme.primary
+          activeFocusOnTab: true
+
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Keep")
+
+          Text {
+            anchors.centerIn: parent
+            text: qsTr("Keep")
+            color: Theme.background
+            font.pixelSize: 13
+            font.bold: true
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Displays.keepLayout()
+          }
+
+          Keys.onReturnPressed: Displays.keepLayout()
+          Keys.onSpacePressed: Displays.keepLayout()
+        }
+
+        Rectangle {
+          id: revertButton
+
+          width: 72
+          height: parent.height
+          radius: 8
+          color: "transparent"
+          border.color: Theme.border
+          border.width: 1
+          activeFocusOnTab: true
+
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Revert")
+
+          Text {
+            anchors.centerIn: parent
+            text: qsTr("Revert")
+            color: Theme.foreground
+            font.pixelSize: 13
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Displays.revertLayout()
+          }
+
+          Keys.onReturnPressed: Displays.revertLayout()
+          Keys.onSpacePressed: Displays.revertLayout()
+        }
+      }
+
+      Text {
+        visible: Displays.applyError !== ""
+        width: parent.width
+        wrapMode: Text.Wrap
+        text: Displays.applyError
+        color: Theme.destructive
+        font.family: "Inter"
+        font.pixelSize: 12
+        textFormat: Text.PlainText
       }
 
       Text {

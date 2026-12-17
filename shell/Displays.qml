@@ -30,6 +30,15 @@ Singleton {
     proc.running = true;
   }
 
+  property bool confirming: false
+  property int confirmLeft: 0
+  property bool applying: false
+  property var previousPositions: ({})
+  property string applyError: ""
+  property var applyQueue: []
+  property bool applyIsRevert: false
+  property bool pendingSync: false
+
   function handleLine(line: string): void {
     const parsed = DisplaysLogic.parseOutputs(line);
     if (parsed.length === 0) {
@@ -39,7 +48,15 @@ Singleton {
     root.snapshotSinceStart = true;
     root.outputs = parsed;
     if (root.editorOpen) {
-      refreshDraft();
+      if (root.pendingSync) {
+        root.pendingSync = false;
+        root.draft = DisplaysLogic.buildDraft(root.outputs);
+        if (!root.hasEntry(root.selectedName)) {
+          root.selectedName = root.draft.length > 0 ? root.draft[0].name : "";
+        }
+      } else {
+        refreshDraft();
+      }
     }
   }
 
@@ -83,14 +100,97 @@ Singleton {
   }
 
   function moveSelected(dx: real, dy: real): void {
-    if (root.selectedName === "") {
+    if (root.selectedName === "" || root.confirming) {
       return;
     }
     root.draft = DisplaysLogic.moveEntry(root.draft, root.selectedName, dx, dy);
   }
 
   function setDraftPos(name: string, x: real, y: real): void {
+    if (root.confirming) {
+      return;
+    }
     root.draft = DisplaysLogic.setEntryPos(root.draft, name, x, y);
+  }
+
+  readonly property bool canApply: !root.applying && !root.confirming
+    && root.draft.length > 0 && root.validation.ok
+
+  // Applies every drafted position with `umbriel config set`, then waits
+  // CONFIRM_SECONDS for an explicit keep before reverting.
+  function applyLayout(): void {
+    if (!root.canApply) {
+      return;
+    }
+    const commands = DisplaysLogic.applyCommands(root.draft);
+    if (commands.length === 0) {
+      root.applyError = qsTr("No display position to apply.");
+      return;
+    }
+    root.previousPositions = DisplaysLogic.snapshotPositions(
+      DisplaysLogic.buildDraft(root.outputs));
+    root.applyError = "";
+    root.applyQueue = commands;
+    root.applyIsRevert = false;
+    root.applying = true;
+    root.pendingSync = true;
+    runNextApply();
+  }
+
+  function keepLayout(): void {
+    root.confirming = false;
+  }
+
+  // Restores the positions from before the apply and shows them again.
+  function revertLayout(): void {
+    if (root.applying || !root.confirming) {
+      return;
+    }
+    const restored = DisplaysLogic.restorePositions(root.draft, root.previousPositions);
+    const commands = DisplaysLogic.applyCommands(restored);
+    root.draft = restored;
+    if (commands.length === 0) {
+      root.confirming = false;
+      return;
+    }
+    root.applyError = "";
+    root.applyQueue = commands;
+    root.applyIsRevert = true;
+    root.applying = true;
+    root.pendingSync = true;
+    runNextApply();
+  }
+
+  function runNextApply(): void {
+    if (root.applyQueue.length === 0) {
+      root.applying = false;
+      if (root.applyIsRevert) {
+        root.applyIsRevert = false;
+        root.confirming = false;
+      } else {
+        root.confirmLeft = DisplaysLogic.CONFIRM_SECONDS;
+        root.confirming = true;
+      }
+      return;
+    }
+    const next = root.applyQueue[0];
+    root.applyQueue = root.applyQueue.slice(1);
+    const child = applyComponent.createObject(root, { command: next });
+    child.done = code => root.handleApplyExit(code);
+    child.running = true;
+  }
+
+  function handleApplyExit(code: int): void {
+    if (code !== 0) {
+      console.warn("noir-shell: display position apply failed");
+      root.applyQueue = [];
+      root.applying = false;
+      root.confirming = false;
+      root.applyIsRevert = false;
+      root.applyError = qsTr("Umbriel rejected the new layout.");
+      return;
+    }
+    runNextApply();
   }
 
   function openEditor(outputName: string): void {
@@ -98,10 +198,17 @@ Singleton {
     root.start();
     root.draft = DisplaysLogic.buildDraft(root.outputs);
     root.selectedName = root.draft.length > 0 ? root.draft[0].name : "";
+    root.pendingSync = false;
+    root.applyError = "";
+    root.confirming = false;
     root.editorOpen = true;
   }
 
+  // Closing during the preview reverts: an unconfirmed layout never stays.
   function closeEditor(): void {
+    if (root.confirming) {
+      root.revertLayout();
+    }
     root.editorOpen = false;
   }
 
@@ -143,5 +250,40 @@ Singleton {
     repeat: true
     running: !proc.running
     onTriggered: proc.running = true
+  }
+
+  Timer {
+    id: confirmTimer
+
+    interval: 1000
+    repeat: true
+    running: root.confirming
+    onTriggered: {
+      if (root.confirmLeft <= 1) {
+        root.revertLayout();
+      } else {
+        root.confirmLeft = root.confirmLeft - 1;
+      }
+    }
+  }
+
+  Component {
+    id: applyComponent
+
+    Process {
+      property var done: null
+
+      stdout: StdioCollector {
+      }
+
+      onExited: exitCode => {
+        const callback = done;
+        done = null;
+        if (callback) {
+          callback(exitCode);
+        }
+        destroy();
+      }
+    }
   }
 }
