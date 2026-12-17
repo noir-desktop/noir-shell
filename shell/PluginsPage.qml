@@ -6,7 +6,7 @@ import "ui" as Ui
 
 // Plugins settings page: every installed plugin with its icon chip, version
 // and toggle, followed by the local folder row with Rescan and Open folder
-// pills and the trust notice.
+// pills.
 Item {
   id: root
 
@@ -231,15 +231,6 @@ Item {
           font.pixelSize: 12
           text: root.folderOrSaveError
         }
-      }
-
-      Text {
-        width: parent.width
-        wrapMode: Text.WordWrap
-        color: Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 12
-        text: qsTr("Plugins are executable code. They run with your permissions after you enable them. Review each adapter before turning it on.")
       }
     }
   }
