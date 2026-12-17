@@ -94,8 +94,8 @@ PanelWindow {
       root.cursorX, root.cursorY, card.width, card.height,
       root.screenObj ? root.screenObj.width : 0, root.screenObj ? root.screenObj.height : 0)
 
-    width: 224
-    height: layout.implicitHeight + 16
+    width: 240
+    height: layout.implicitHeight + 24
     x: position.x
     y: position.y
     radius: 16
@@ -141,10 +141,10 @@ PanelWindow {
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.top: parent.top
-      anchors.topMargin: 8
-      anchors.leftMargin: 8
-      anchors.rightMargin: 8
-      spacing: 4
+      anchors.topMargin: 12
+      anchors.leftMargin: 12
+      anchors.rightMargin: 12
+      spacing: 6
 
       Repeater {
         model: root.rows
@@ -158,7 +158,7 @@ PanelWindow {
           readonly property bool selected: root.currentRow === index
 
           width: parent.width
-          implicitHeight: 40
+          implicitHeight: 48
           hoverEnabled: true
           focusPolicy: Qt.NoFocus
           Accessible.role: Accessible.MenuItem
