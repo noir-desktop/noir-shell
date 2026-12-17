@@ -773,8 +773,31 @@ Item {
       id: mediaItem
 
       property string shownTitle: Media.title
+      readonly property bool spectrumVisible: CavaSpectrum.barEligible && CavaSpectrum.hasFrame
+
+      function syncVisualizerDemand(): void {
+        const holder = parent;
+        const owned = holder !== null && holder !== bar && holder !== bar.itemPool
+          && holder.itemId === "media" && holder.itemShown === true;
+        if (owned) {
+          CavaSpectrum.addBarConsumer(bar);
+        } else {
+          CavaSpectrum.removeBarConsumer(bar);
+        }
+      }
 
       visible: bar.ownsItem("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available
+      onVisibleChanged: syncVisualizerDemand()
+      onParentChanged: syncVisualizerDemand()
+      Component.onCompleted: syncVisualizerDemand()
+      Component.onDestruction: CavaSpectrum.removeBarConsumer(bar)
+
+      Connections {
+        target: bar
+        function onItemVisibilityMapChanged(): void {
+          mediaItem.syncVisualizerDemand();
+        }
+      }
       leftPadding: bar.vertical ? 0 : 12
       rightPadding: bar.vertical ? 0 : 16
       iconName: "music"
@@ -792,12 +815,26 @@ Item {
           anchors.centerIn: parent
           spacing: bar.vertical ? 0 : 8
 
-          Ui.Icon {
+          Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 16
             height: 16
-            name: "music"
-            tint: Theme.foreground
+
+            Ui.Icon {
+              anchors.fill: parent
+              name: "music"
+              tint: Theme.foreground
+              visible: !mediaItem.spectrumVisible
+            }
+
+            MediaVisualizer {
+              anchors.fill: parent
+              bands: 6
+              spectrum: CavaSpectrum.frame
+              intensity: Config.visualizerIntensity
+              barColor: Theme.foreground
+              visible: mediaItem.spectrumVisible
+            }
           }
 
           Text {

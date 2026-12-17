@@ -1075,6 +1075,56 @@ TestCase {
     verify(ConfigModule.parseConfig('{"system":{"disk":{"mount":"/home"}}}').valid);
   }
 
+  function test_visualizer_defaults() {
+    for (const input of ["", "invalid", "{}", '{"media":{}}', '{"media":{"visualizer":{}}}', '{"media":false}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.visualizerEnabled, false);
+      compare(config.visualizerBar, true);
+      compare(config.visualizerPanel, true);
+      compare(config.visualizerIntensity, 100);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_visualizer_valid() {
+    const config = ConfigModule.parseConfig('{"media":{"visualizer":{"enabled":true,"bar":false,"panel":true,"intensity":150}}}');
+    compare(config.visualizerEnabled, true);
+    compare(config.visualizerBar, false);
+    compare(config.visualizerPanel, true);
+    compare(config.visualizerIntensity, 150);
+    verify(config.valid);
+  }
+
+  function test_visualizer_invalid_fields_fall_back() {
+    for (const viz of [{enabled: "yes"}, {bar: 1}, {panel: null}, {intensity: 55},
+                       {intensity: 49}, {intensity: 201}, {intensity: "100"}, {intensity: 100.5}]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ media: { visualizer: viz }, bar: { height: 40 } }));
+      verify(!res.valid);
+      compare(res.visualizerEnabled, false);
+      compare(res.visualizerBar, true);
+      compare(res.visualizerPanel, true);
+      compare(res.visualizerIntensity, 100);
+      compare(res.height, 40);
+    }
+    const good = ConfigModule.parseConfig('{"media":{"visualizer":{"enabled":true,"bar":false,"panel":false,"intensity":200}}}');
+    verify(good.valid);
+    compare(good.visualizerBar, false);
+    compare(good.visualizerPanel, false);
+    compare(good.visualizerIntensity, 200);
+  }
+
+  function test_visualizer_section_not_object() {
+    for (const bad of [false, "yes", []]) {
+      const res = ConfigModule.parseConfig(JSON.stringify({ media: { visualizer: bad }, bar: { height: 40 } }));
+      verify(!res.valid);
+      compare(res.visualizerEnabled, false);
+      compare(res.visualizerBar, true);
+      compare(res.visualizerPanel, true);
+      compare(res.visualizerIntensity, 100);
+      compare(res.height, 40);
+    }
+  }
+
   function test_set_config_value_power_preserves_other_keys() {
     const start = JSON.stringify({ bar: { height: 40 }, theme: "noir" });
     const first = ConfigModule.setConfigValue(start, ["power", "hibernate_on_idle"], true);
