@@ -10,7 +10,7 @@ Panel {
 
   panelId: "plugins"
   contentWidth: 380
-  title: qsTr("Plugins")
+  title: PluginHost.localEnabledIds.length === 1 ? PluginHost.enabledPluginNames()[0] : qsTr("Plugins")
 
   onOpenChanged: {
     if (open) {
