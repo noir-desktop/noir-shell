@@ -53,6 +53,18 @@ PanelWindow {
   }
 
   Connections {
+    target: Config
+    function onBarBlurChanged(): void {
+      if (root.visible) {
+        root.visible = false;
+        Qt.callLater(() => {
+          root.visible = toastModel.count > 0;
+        });
+      }
+    }
+  }
+
+  Connections {
     target: Notifications
     function onOpenPanelChanged(): void { Qt.callLater(root.syncToasts); }
     function onSoundSyncRequested(): void { Qt.callLater(root.syncToasts); }
@@ -121,7 +133,7 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.namespace: "noir-shell-notifications"
+  WlrLayershell.namespace: Config.barBlur ? "noir-shell-notifications" : "noir-shell-notifications-noblur"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
   mask: Region {

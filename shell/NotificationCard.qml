@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import "lib/notifications.js" as Logic
@@ -27,12 +26,15 @@ Item {
   property real slideOffset: startOffset
   property real remainingMs: 0
   property real timerStartedMs: 0
+  property real progress: 1.0
+  readonly property real totalMs: Math.round(timeoutSeconds * 1000)
   readonly property real receivedMs: entry ? entry.receivedMs : 0
 
   onReceivedMsChanged: Qt.callLater(restartCountdown)
   onToastActiveChanged: {
     if (!toastActive) {
       hideTimer.stop();
+      progressAnim.stop();
     }
   }
 
@@ -40,12 +42,19 @@ Item {
     if (toastActive && remainingMs > 0) {
       timerStartedMs = Date.now();
       hideTimer.restart();
+      if (totalMs > 0) {
+        progress = Math.max(0, Math.min(1, remainingMs / totalMs));
+        progressAnim.duration = remainingMs;
+        progressAnim.restart();
+      }
     }
   }
 
   function restartCountdown(): void {
     hideTimer.stop();
-    remainingMs = Math.round(timeoutSeconds * 1000);
+    progressAnim.stop();
+    remainingMs = totalMs;
+    progress = totalMs > 0 ? 1.0 : 0.0;
     if (!cardHover.hovered) {
       resumeCountdown();
     }
@@ -105,11 +114,24 @@ Item {
     onHoveredChanged: {
       if (hovered && hideTimer.running) {
         hideTimer.stop();
+        progressAnim.stop();
         root.remainingMs = Math.max(1, root.remainingMs - (Date.now() - root.timerStartedMs));
+        if (root.totalMs > 0) {
+          root.progress = Math.max(0, Math.min(1, root.remainingMs / root.totalMs));
+        }
       } else if (!hovered) {
         root.resumeCountdown();
       }
     }
+  }
+
+  NumberAnimation {
+    id: progressAnim
+
+    target: root
+    property: "progress"
+    to: 0
+    easing.type: Easing.Linear
   }
 
   Timer {
@@ -119,22 +141,14 @@ Item {
     repeat: false
     onTriggered: {
       root.remainingMs = 0;
+      root.progress = 0;
       if (root.entry && root.toastActive) {
         Notifications.hideToast(root.entry.id);
       }
     }
   }
 
-  RectangularShadow {
-    x: cardRect.x
-    y: cardRect.y
-    width: cardRect.width
-    height: cardRect.height
-    radius: cardRect.radius
-    blur: 26
-    offset: Qt.vector2d(0, 8)
-    color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.4)
-  }
+  readonly property real effectiveAlpha: Config.barOpacity < 1 ? Config.barOpacity : (Config.frameStyle === "edge" ? 1 : (Config.barBlur ? 0.5 : 1))
 
   Rectangle {
     id: cardRect
@@ -142,9 +156,34 @@ Item {
     width: 400
     implicitHeight: layout.implicitHeight + 32
     radius: 16
-    color: Theme.neutral
+    clip: true
+    color: Qt.alpha(Theme.background, cardHover.hovered ? 1 : root.effectiveAlpha)
     border.width: 1
     border.color: Theme.border
+
+    Behavior on color {
+      Ui.EaseColor {
+        kind: "hover"
+        surface: "notification"
+      }
+    }
+
+    Item {
+      id: progressTrack
+
+      visible: root.totalMs > 0 && root.toastActive
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 2
+
+      Rectangle {
+        width: parent.width * root.progress
+        height: parent.height
+        color: root.isCritical ? Theme.error : Theme.primary
+        opacity: 0.85
+      }
+    }
 
     ColumnLayout {
       id: layout
