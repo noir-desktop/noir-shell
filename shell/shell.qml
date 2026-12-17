@@ -132,6 +132,8 @@ ShellRoot {
 
   NotificationToasts {}
 
+  IdleHibernate {}
+
   ScreenshotEditor {}
 
   Variants {
