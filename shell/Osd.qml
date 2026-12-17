@@ -1,6 +1,7 @@
 pragma Singleton
 
 import QtQuick
+import Quickshell
 import "lib/osd.js" as OsdLogic
 
 // OSD indicator state for hardware key presses. The overlay card in

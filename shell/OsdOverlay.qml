@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
 import "lib/frame.js" as FrameLogic
