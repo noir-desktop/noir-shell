@@ -174,7 +174,7 @@ Singleton {
     const parsed = MetricsLogic.parseDisks(text);
     if (parsed) {
       diskEntries = parsed;
-      diskMounts = parsed.map(entry => entry.target);
+      diskMounts = MetricsLogic.selectableMounts(parsed).map(entry => entry.target);
       reselectDisk();
     } else {
       diskEntries = [];

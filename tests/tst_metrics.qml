@@ -60,6 +60,22 @@ TestCase {
     compare(entries[0].percent, 25);
   }
 
+  function test_selectable_mounts_keeps_only_root_and_home() {
+    var entries = [
+      { target: "/", used: 1, total: 2, percent: 50 },
+      { target: "/root", used: 1, total: 2, percent: 50 },
+      { target: "/srv", used: 1, total: 2, percent: 50 },
+      { target: "/boot", used: 1, total: 2, percent: 50 },
+      { target: "/home", used: 1, total: 2, percent: 50 },
+      { target: "/var/cache", used: 1, total: 2, percent: 50 }
+    ];
+    var usable = MetricsLogic.selectableMounts(entries);
+    compare(usable.length, 2);
+    compare(usable[0].target, "/");
+    compare(usable[1].target, "/home");
+    compare(MetricsLogic.selectableMounts(null), []);
+  }
+
   function test_select_disk() {
     var entries = [{ target: "/", used: 25, total: 100, percent: 25 }, { target: "/home", used: 50, total: 100, percent: 50 }];
     compare(MetricsLogic.selectDisk(entries, "/home").target, "/home");

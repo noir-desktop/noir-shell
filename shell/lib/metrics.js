@@ -174,6 +174,21 @@ function parseDisks(text) {
   return entries;
 }
 
+var DISPLAY_MOUNTS = ["/", "/home"];
+
+function selectableMounts(entries) {
+  if (!Array.isArray(entries)) {
+    return [];
+  }
+  var usable = [];
+  for (var i = 0; i < entries.length; i++) {
+    if (DISPLAY_MOUNTS.indexOf(entries[i].target) !== -1) {
+      usable.push(entries[i]);
+    }
+  }
+  return usable;
+}
+
 function selectDisk(entries, mount) {
   if (!Array.isArray(entries)) {
     return null;
