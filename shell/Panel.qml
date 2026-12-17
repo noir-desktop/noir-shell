@@ -383,17 +383,8 @@ QtObject {
         easing.bezierCurve: Motion.curveOut
       }
 
-      SpringAnimation {
-        target: root.attached && !root.durationEntry ? contentBox : null
-        property: "reveal"
-        to: 1
-        spring: Motion.springStiffness
-        damping: Motion.springDamping
-        mass: Motion.springMass
-      }
-
       NumberAnimation {
-        target: root.attached && root.durationEntry ? contentBox : null
+        target: root.attached ? contentBox : null
         property: "reveal"
         to: 1
         duration: priv.enterDuration
