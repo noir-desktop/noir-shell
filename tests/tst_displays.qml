@@ -74,6 +74,99 @@ TestCase {
     compare(Displays.fitScale({ x: 0, y: 0, width: 1920, height: 1080 }, 0, 600), 0);
   }
 
+  function test_move_entry_shifts_named_output() {
+    const draft = Displays.buildDraft(Displays.parseOutputs(sampleLine));
+    const moved = Displays.moveEntry(draft, "HDMI-A-1", -320, 45.6);
+    compare(moved[1].x, 1600);
+    compare(moved[1].y, 46);
+    compare(moved[0].x, 0);
+    compare(draft[1].x, 1920);
+  }
+
+  function test_move_entry_clamps_to_umbriel_limits() {
+    const draft = Displays.buildDraft(Displays.parseOutputs(sampleLine));
+    const moved = Displays.moveEntry(draft, "DP-1", -200000, 300000);
+    compare(moved[0].x, -100000);
+    compare(moved[0].y, 100000);
+    const kept = Displays.moveEntry(draft, "unknown", 10, 10);
+    compare(kept.length, 2);
+    compare(kept[0].x, 0);
+  }
+
+  function test_set_entry_pos_moves_output() {
+    const draft = Displays.buildDraft(Displays.parseOutputs(sampleLine));
+    const moved = Displays.setEntryPos(draft, "DP-1", 2560, 1080);
+    compare(moved[0].x, 2560);
+    compare(moved[0].y, 1080);
+    compare(draft[0].x, 0);
+  }
+
+  function test_overlap_detects_shared_area_only() {
+    const overlapping = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 50, y: 50, width: 100, height: 100 }
+    ];
+    verify(Displays.hasOverlap(overlapping));
+    const touching = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 100, y: 0, width: 100, height: 100 }
+    ];
+    verify(!Displays.hasOverlap(touching));
+    const single = [{ name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 }];
+    verify(!Displays.hasOverlap(single));
+    verify(!Displays.hasOverlap([]));
+  }
+
+  function test_connected_requires_shared_edges() {
+    const sideBySide = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "B", configName: "b", x: 1920, y: 0, width: 2560, height: 1080 }
+    ];
+    verify(Displays.isConnected(sideBySide));
+    const stacked = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 0, y: 100, width: 100, height: 100 }
+    ];
+    verify(Displays.isConnected(stacked));
+    const detached = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 200, y: 0, width: 100, height: 100 }
+    ];
+    verify(!Displays.isConnected(detached));
+    const cornerOnly = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 100, y: 100, width: 100, height: 100 }
+    ];
+    verify(!Displays.isConnected(cornerOnly));
+    const single = [{ name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 }];
+    verify(Displays.isConnected(single));
+    verify(Displays.isConnected([]));
+  }
+
+  function test_validate_names_the_blocker() {
+    const good = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 100, y: 0, width: 100, height: 100 }
+    ];
+    const okResult = Displays.validate(good);
+    verify(okResult.ok);
+    compare(okResult.reason, "");
+    const badOverlap = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 50, y: 50, width: 100, height: 100 }
+    ];
+    const overlapResult = Displays.validate(badOverlap);
+    verify(!overlapResult.ok);
+    compare(overlapResult.reason, "overlap");
+    const gapped = [
+      { name: "A", configName: "a", x: 0, y: 0, width: 100, height: 100 },
+      { name: "B", configName: "b", x: 500, y: 0, width: 100, height: 100 }
+    ];
+    const gapResult = Displays.validate(gapped);
+    verify(!gapResult.ok);
+    compare(gapResult.reason, "gap");
+  }
+
   function test_entry_rect_maps_to_canvas() {
     const rect = Displays.entryRect(
       { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 },

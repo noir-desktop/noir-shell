@@ -29,8 +29,87 @@ PanelWindow {
   WlrLayershell.namespace: "noir-shell-displays"
   WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+  property string dragName: ""
+  property real dragDX: 0
+  property real dragDY: 0
+  property real dragScale: 0
+  property real dragStartLX: 0
+  property real dragStartLY: 0
+  property real dragGrabCX: 0
+  property real dragGrabCY: 0
+
+  readonly property string validationText: {
+    if (Displays.draft.length === 0) {
+      return "";
+    }
+    if (Displays.validation.ok) {
+      return qsTr("Layout is valid. Applying comes next.");
+    }
+    if (Displays.validation.reason === "overlap") {
+      return qsTr("Displays overlap. Move them apart.");
+    }
+    return qsTr("Displays are disconnected. Touch their edges together.");
+  }
+
   function close(): void {
+    dragName = "";
+    dragDX = 0;
+    dragDY = 0;
     Displays.closeEditor();
+  }
+
+  // Dragging only shifts a canvas offset; the draft updates once on
+  // release, so the Repeater never rebuilds mid-gesture.
+  function beginDrag(name: string, layoutX: real, layoutY: real, grabCanvasX: real, grabCanvasY: real): void {
+    dragName = name;
+    dragDX = 0;
+    dragDY = 0;
+    dragScale = root.canvasScale;
+    dragStartLX = layoutX;
+    dragStartLY = layoutY;
+    dragGrabCX = grabCanvasX;
+    dragGrabCY = grabCanvasY;
+  }
+
+  function updateDrag(canvasX: real, canvasY: real): void {
+    if (dragName === "") {
+      return;
+    }
+    dragDX = canvasX - dragGrabCX;
+    dragDY = canvasY - dragGrabCY;
+  }
+
+  function commitDrag(): void {
+    if (dragName === "" || !(dragScale > 0)) {
+      dragName = "";
+      dragDX = 0;
+      dragDY = 0;
+      return;
+    }
+    Displays.setDraftPos(dragName,
+      dragStartLX + dragDX / dragScale,
+      dragStartLY + dragDY / dragScale);
+    dragName = "";
+    dragDX = 0;
+    dragDY = 0;
+    Qt.callLater(refocusSelected);
+  }
+
+  function refocusSelected(): void {
+    if (Displays.selectedName === "") {
+      return;
+    }
+    for (let i = 0; i < canvasRepeater.count; i++) {
+      const item = canvasRepeater.itemAt(i);
+      if (item && item.modelData && item.modelData.name === Displays.selectedName) {
+        item.forceActiveFocus();
+        return;
+      }
+    }
+  }
+
+  function moveStep(event): real {
+    return (event.modifiers & Qt.ShiftModifier) ? 100 : 10;
   }
 
   Rectangle {
@@ -125,6 +204,8 @@ PanelWindow {
         height: parent.height - 32 - hintText.height - 24
 
         Repeater {
+          id: canvasRepeater
+
           model: Displays.draft
 
           Rectangle {
@@ -134,20 +215,28 @@ PanelWindow {
 
             readonly property var rect: DisplaysLogic.entryRect(
               modelData, root.bounds, root.canvasScale, root.originX, root.originY)
+            readonly property bool isSelected: Displays.selectedName === modelData.name
+            readonly property bool isDragged: root.dragName === modelData.name && root.dragName !== ""
 
-            x: rect.x
-            y: rect.y
+            x: rect.x + (isDragged ? root.dragDX : 0)
+            y: rect.y + (isDragged ? root.dragDY : 0)
             width: rect.width
             height: rect.height
             radius: 6
-            color: Displays.selectedName === modelData.name
-              ? Qt.alpha(Theme.primary, 0.25) : Theme.elevated
-            border.color: Displays.selectedName === modelData.name
-              ? Theme.primary : Theme.border
-            border.width: Displays.selectedName === modelData.name ? 2 : 1
+            color: isSelected ? Qt.alpha(Theme.primary, 0.25) : Theme.elevated
+            border.color: activeFocus ? Theme.foreground : (isSelected ? Theme.primary : Theme.border)
+            border.width: isSelected ? 2 : 1
+            activeFocusOnTab: true
 
-            Accessible.role: Accessible.StaticText
+            Accessible.role: Accessible.Button
             Accessible.name: modelData.name + " " + modelData.width + "x" + modelData.height
+              + (isSelected ? qsTr(", selected") : "")
+
+            onActiveFocusChanged: {
+              if (activeFocus) {
+                Displays.select(modelData.name);
+              }
+            }
 
             Text {
               anchors.centerIn: parent
@@ -161,6 +250,51 @@ PanelWindow {
               font.family: "Inter"
               font.pixelSize: 12
               textFormat: Text.PlainText
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+              acceptedButtons: Qt.LeftButton
+
+              onPressed: mouse => {
+                Displays.select(displayRect.modelData.name);
+                displayRect.forceActiveFocus();
+                root.beginDrag(displayRect.modelData.name,
+                  displayRect.modelData.x, displayRect.modelData.y,
+                  displayRect.x + mouse.x, displayRect.y + mouse.y);
+              }
+              onPositionChanged: mouse => {
+                if (pressed && root.dragName === displayRect.modelData.name) {
+                  root.updateDrag(displayRect.x + mouse.x, displayRect.y + mouse.y);
+                }
+              }
+              onReleased: {
+                if (root.dragName === displayRect.modelData.name) {
+                  root.commitDrag();
+                }
+              }
+            }
+
+            Keys.onPressed: event => {
+              const step = root.moveStep(event);
+              if (event.key === Qt.Key_Left) {
+                Displays.moveSelected(-step, 0);
+                event.accepted = true;
+              } else if (event.key === Qt.Key_Right) {
+                Displays.moveSelected(step, 0);
+                event.accepted = true;
+              } else if (event.key === Qt.Key_Up) {
+                Displays.moveSelected(0, -step);
+                event.accepted = true;
+              } else if (event.key === Qt.Key_Down) {
+                Displays.moveSelected(0, step);
+                event.accepted = true;
+              } else {
+                return;
+              }
+              Qt.callLater(root.refocusSelected);
             }
           }
         }
@@ -183,8 +317,9 @@ PanelWindow {
 
         width: parent.width
         wrapMode: Text.Wrap
-        text: qsTr("Inspect the current layout before rearranging it.")
-        color: Theme.mutedForeground
+        text: root.validationText !== "" ? root.validationText
+          : qsTr("Drag a display or focus it and use the arrow keys (Shift for bigger steps).")
+        color: Displays.validation.ok ? Theme.mutedForeground : Theme.destructive
         font.family: "Inter"
         font.pixelSize: 12
         textFormat: Text.PlainText

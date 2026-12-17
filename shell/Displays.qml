@@ -74,6 +74,25 @@ Singleton {
     }
   }
 
+  readonly property var validation: DisplaysLogic.validate(root.draft)
+
+  function select(name: string): void {
+    if (typeof name === "string" && name !== "" && root.hasEntry(name)) {
+      root.selectedName = name;
+    }
+  }
+
+  function moveSelected(dx: real, dy: real): void {
+    if (root.selectedName === "") {
+      return;
+    }
+    root.draft = DisplaysLogic.moveEntry(root.draft, root.selectedName, dx, dy);
+  }
+
+  function setDraftPos(name: string, x: real, y: real): void {
+    root.draft = DisplaysLogic.setEntryPos(root.draft, name, x, y);
+  }
+
   function openEditor(outputName: string): void {
     root.editorOutputName = typeof outputName === "string" ? outputName : "";
     root.start();

@@ -171,6 +171,167 @@ function fitScale(bounds, canvasW, canvasH) {
   return isFinite(scale) && scale > 0 ? scale : 0;
 }
 
+// Umbriel clamps output positions to this range (output.<name>.position
+// is an int_array with min -100000 and max 100000).
+var POSITION_MIN = -100000;
+var POSITION_MAX = 100000;
+
+function clampPosition(value) {
+  var rounded = Math.round(toFinite(value));
+  if (rounded < POSITION_MIN) {
+    return POSITION_MIN;
+  }
+  if (rounded > POSITION_MAX) {
+    return POSITION_MAX;
+  }
+  return rounded;
+}
+
+function copyEntry(entry) {
+  return {
+    name: entry.name,
+    configName: entry.configName,
+    width: entry.width,
+    height: entry.height,
+    x: entry.x,
+    y: entry.y
+  };
+}
+
+// New draft with one output shifted by (dx, dy). The input is never
+// mutated; an unknown name returns an unchanged copy.
+function moveEntry(draft, name, dx, dy) {
+  if (!(draft instanceof Array)) {
+    return [];
+  }
+  var next = [];
+  for (var i = 0; i < draft.length; i++) {
+    var entry = draft[i];
+    if (!isValidEntry(entry)) {
+      continue;
+    }
+    var copy = copyEntry(entry);
+    if (copy.name === name) {
+      copy.x = clampPosition(copy.x + toFinite(dx));
+      copy.y = clampPosition(copy.y + toFinite(dy));
+    }
+    next.push(copy);
+  }
+  return next;
+}
+
+// New draft with one output at an absolute position. The input is never
+// mutated; an unknown name returns an unchanged copy.
+function setEntryPos(draft, name, x, y) {
+  if (!(draft instanceof Array)) {
+    return [];
+  }
+  var next = [];
+  for (var i = 0; i < draft.length; i++) {
+    var entry = draft[i];
+    if (!isValidEntry(entry)) {
+      continue;
+    }
+    var copy = copyEntry(entry);
+    if (copy.name === name) {
+      copy.x = clampPosition(x);
+      copy.y = clampPosition(y);
+    }
+    next.push(copy);
+  }
+  return next;
+}
+
+function usableEntries(draft) {
+  var entries = [];
+  if (!(draft instanceof Array)) {
+    return entries;
+  }
+  for (var i = 0; i < draft.length; i++) {
+    if (isValidEntry(draft[i])) {
+      entries.push(draft[i]);
+    }
+  }
+  return entries;
+}
+
+// True when two outputs share a display area (edge-touching does not
+// count: abutting outputs are the normal case).
+function entriesOverlap(a, b) {
+  var xOverlap = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  var yOverlap = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return xOverlap > 0 && yOverlap > 0;
+}
+
+// True when two outputs share an edge segment of positive length.
+// Corner-only contact does not connect: the pointer cannot cross there.
+function entriesTouch(a, b) {
+  var vertical = (a.x + a.width === b.x || b.x + b.width === a.x)
+    && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0;
+  var horizontal = (a.y + a.height === b.y || b.y + b.height === a.y)
+    && Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0;
+  return vertical || horizontal;
+}
+
+// True when any two outputs share a display area.
+function hasOverlap(draft) {
+  var entries = usableEntries(draft);
+  for (var i = 0; i < entries.length; i++) {
+    for (var j = i + 1; j < entries.length; j++) {
+      if (entriesOverlap(entries[i], entries[j])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// True when every output reaches every other through shared edges.
+// A single output (or none) is trivially connected.
+function isConnected(draft) {
+  var entries = usableEntries(draft);
+  if (entries.length < 2) {
+    return true;
+  }
+  var reached = [entries[0]];
+  var expanded = true;
+  while (expanded) {
+    expanded = false;
+    for (var i = 0; i < entries.length; i++) {
+      var known = false;
+      for (var k = 0; k < reached.length; k++) {
+        if (reached[k] === entries[i]) {
+          known = true;
+          break;
+        }
+      }
+      if (known) {
+        continue;
+      }
+      for (var m = 0; m < reached.length; m++) {
+        if (entriesTouch(entries[i], reached[m])) {
+          reached.push(entries[i]);
+          expanded = true;
+          break;
+        }
+      }
+    }
+  }
+  return reached.length === entries.length;
+}
+
+// Layout verdict: overlap wins over gap, so the editor names the more
+// destructive problem first.
+function validate(draft) {
+  if (hasOverlap(draft)) {
+    return { ok: false, reason: "overlap" };
+  }
+  if (!isConnected(draft)) {
+    return { ok: false, reason: "gap" };
+  }
+  return { ok: true, reason: "" };
+}
+
 // Canvas pixels of one draft entry. originX/originY is the canvas point
 // where the layout bounds origin lands (used to center the layout).
 // Geometry only: the config name is irrelevant on the canvas.
