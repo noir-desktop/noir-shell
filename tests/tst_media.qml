@@ -27,6 +27,19 @@ TestCase {
     compare(Media.progress(-5, 200), 0);
     compare(Media.progress(10, 0), 0);
   }
+  function test_seek_fraction_at_pointer() {
+    compare(Media.seekFractionAt(10, 100), 0.1);
+    compare(Media.seekFractionAt(0, 100), 0);
+    compare(Media.seekFractionAt(100, 100), 1);
+    compare(Media.seekFractionAt(-5, 100), 0);
+    compare(Media.seekFractionAt(150, 100), 1);
+    compare(Media.seekFractionAt(10, 0), 0);
+    compare(Media.seekFractionAt(10, -4), 0);
+    compare(Media.seekFractionAt("x", 100), 0);
+    compare(Media.seekFractionAt(10, "x"), 0);
+    compare(Media.seekFractionAt(NaN, 100), 0);
+  }
+
   function test_seek() {
     compare(Media.seekTarget(0.5, 200), 100);
     compare(Media.seekTarget(2, 200), 200);

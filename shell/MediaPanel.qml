@@ -7,7 +7,7 @@ Panel {
 
   panelId: "media"
   title: ""
-  contentWidth: 696
+  contentWidth: 340
   contentPadding: 12
   durationEntry: true
   entryMs: Motion.popoverEnterMs
@@ -22,8 +22,8 @@ Panel {
   Loader {
     active: root.visible
     sourceComponent: mediaTabComponent
-    width: 696
-    height: item ? item.implicitHeight : 344
+    width: 340
+    height: item ? item.implicitHeight : 240
   }
 
   Component {

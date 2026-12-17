@@ -61,6 +61,20 @@ function seekTarget(fraction, length) {
   return Math.round(clamped * length);
 }
 
+// Pointer position on a flat seek bar as a 0..1 fraction, clamped.
+function seekFractionAt(x, width) {
+  if (!isFiniteNumber(x) || !isFiniteNumber(width) || width <= 0) {
+    return 0;
+  }
+  if (x <= 0) {
+    return 0;
+  }
+  if (x >= width) {
+    return 1;
+  }
+  return x / width;
+}
+
 function seekByTarget(position, delta, length) {
   if (!lengthKnown(length) || !isFiniteNumber(position) || !isFiniteNumber(delta)) {
     return null;

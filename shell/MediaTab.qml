@@ -1,17 +1,18 @@
 import QtQuick
 import QtQuick.Layouts
 import "lib/media.js" as MediaLogic
-import "lib/audio.js" as AudioLogic
 import "lib/panels.js" as PanelsLogic
 import "lib/visualizer.js" as VisualizerLogic
 import "ui" as Ui
 
-// Media tab: cover art beside title, artist, seek, controls and volume.
-RowLayout {
+// Compact now-playing card from the Paper media panel: 72 px artwork
+// beside title and artist, a flat seek bar with times, centered
+// transport controls, and a full-width visualizer strip underneath.
+ColumnLayout {
   id: root
 
-  width: 696
-  spacing: 12
+  width: 340
+  spacing: 8
 
   property bool panelOpen: false
   property var panelToken: null
@@ -20,7 +21,7 @@ RowLayout {
   readonly property bool stripVisible: VisualizerLogic.surfaceVisible(CavaSpectrum.panelEligible, CavaSpectrum.hasFrame)
 
   function syncPanelDemand(): void {
-    if (PanelsLogic.mediaPanelDemand(root.panelOpen, artCard.visible)) {
+    if (PanelsLogic.mediaPanelDemand(root.panelOpen, artSlot.visible)) {
       CavaSpectrum.addPanelConsumer(root.panelToken);
     } else if (root.panelToken !== null && root.panelToken !== undefined) {
       CavaSpectrum.removePanelConsumer(root.panelToken);
@@ -45,7 +46,7 @@ RowLayout {
   Rectangle {
     visible: !Media.available
     Layout.fillWidth: true
-    height: 344
+    Layout.preferredHeight: 240
     radius: Ui.Tokens.radiusCard
     color: Theme.elevated
     border.width: 1
@@ -73,150 +74,72 @@ RowLayout {
     }
   }
 
-  // Art card
+  // Now playing card
   Rectangle {
-    id: artCard
-    visible: Media.available
-    width: 300
-    height: 344
-    radius: Ui.Tokens.radiusCard
-    color: Theme.elevated
-    border.width: 1
-    border.color: Theme.border
-    onVisibleChanged: root.syncPanelDemand()
-
-    MediaArt {
-      anchors.centerIn: parent
-      artUrl: Media.artUrl
-      artSize: 260
-    }
-
-    Rectangle {
-      visible: root.stripVisible
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      anchors.leftMargin: 12
-      anchors.rightMargin: 12
-      anchors.bottomMargin: 12
-      height: 40
-      radius: 8
-      color: Theme.surface
-      clip: true
-
-      MediaVisualizer {
-        anchors.fill: parent
-        anchors.margins: 6
-        bands: 24
-        spectrum: CavaSpectrum.frame
-        intensity: Config.visualizerIntensity
-        barColor: Theme.primary
-      }
-    }
-  }
-
-  // Info card
-  Rectangle {
-    id: infoCard
     visible: Media.available
     Layout.fillWidth: true
-    height: 344
+    implicitHeight: cardColumn.implicitHeight + 32
     radius: Ui.Tokens.radiusCard
     color: Theme.elevated
     border.width: 1
     border.color: Theme.border
 
     ColumnLayout {
+      id: cardColumn
+
       anchors.fill: parent
-      anchors.margins: 20
-      spacing: 10
+      anchors.margins: 16
+      spacing: 14
 
-      Rectangle {
-        Layout.alignment: Qt.AlignLeft
-        implicitWidth: chipRow.implicitWidth + 20
-        implicitHeight: 24
-        radius: 12
-        color: Theme.border
+      Row {
+        Layout.fillWidth: true
+        spacing: 14
 
-        Row {
-          id: chipRow
-          anchors.centerIn: parent
-          spacing: 6
+        Rectangle {
+          id: artSlot
 
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 12
-            height: 12
-            name: MediaLogic.chipIconName(Media.state)
-            tint: Theme.foreground
+          width: 72
+          height: 72
+          radius: 12
+          color: Theme.surface
+          clip: true
+          visible: Media.available
+          onVisibleChanged: root.syncPanelDemand()
+
+          MediaArt {
+            anchors.centerIn: parent
+            artUrl: Media.artUrl
+            artSize: 72
+            iconSize: 24
+            cornerRadius: 12
+          }
+        }
+
+        Column {
+          width: parent.width - 72 - 14
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 2
+
+          Text {
+            width: parent.width
+            color: Theme.foreground
+            font.family: "Inter"
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            text: MediaLogic.displayTitle(Media.title)
+            textFormat: Text.PlainText
           }
 
           Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.foreground
+            visible: Media.artist !== ""
+            width: parent.width
+            color: Theme.mutedForeground
             font.family: "Inter"
-            font.pixelSize: 12
-            text: Media.identity
+            font.pixelSize: 13
+            elide: Text.ElideRight
+            text: Media.artist
             textFormat: Text.PlainText
-          }
-        }
-      }
-
-      Text {
-        Layout.fillWidth: true
-        color: Theme.foreground
-        font.family: "Inter"
-        font.pixelSize: 24
-        font.weight: Font.DemiBold
-        elide: Text.ElideRight
-        text: MediaLogic.displayTitle(Media.title)
-        textFormat: Text.PlainText
-
-        Behavior on opacity {
-          Ui.EaseNumber {
-            kind: "hover"
-            surface: "popover"
-          }
-        }
-      }
-
-      Text {
-        visible: Media.artist !== ""
-        Layout.fillWidth: true
-        color: Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 16
-        elide: Text.ElideRight
-        text: Media.artist
-        textFormat: Text.PlainText
-      }
-
-      Ui.Slider {
-        id: seekSlider
-        Layout.preferredWidth: 342
-        enabled: Media.canSeek && root.known
-        value: root.known ? MediaLogic.progress(Media.position, Media.length) : 0
-        keyStep: root.known && Media.length > 0 ? 5 / Media.length : 0.05
-        accessibleName: qsTr("Seek")
-        Accessible.description: root.known ? MediaLogic.formatTime(Media.position) + " of " + MediaLogic.formatTime(Media.length) : ""
-        onMoved: {
-          // Seek once on release; position updates do not move it while pressed.
-        }
-        onPressedChanged: {
-          if (!pressed && Media.canSeek && root.known) {
-            Media.seek(value);
-          }
-        }
-        Keys.onLeftPressed: event => {
-          if (enabled && root.known) {
-            Media.seekBy(-5);
-            event.accepted = true;
-          }
-        }
-        Keys.onRightPressed: event => {
-          if (enabled && root.known) {
-            Media.seekBy(5);
-            event.accepted = true;
           }
         }
       }
@@ -228,57 +151,79 @@ RowLayout {
         Text {
           color: Theme.mutedForeground
           font.family: "JetBrains Mono"
-          font.pixelSize: 11
+          font.pixelSize: 12
           text: root.known ? MediaLogic.formatTime(Media.position) : "--:--"
         }
 
         Item {
+          id: seekHit
+
           Layout.fillWidth: true
-        }
+          implicitHeight: 20
+          enabled: Media.canSeek && root.known
+          activeFocusOnTab: enabled
 
-        Text {
-          color: Theme.mutedForeground
-          font.family: "JetBrains Mono"
-          font.pixelSize: 11
-          text: root.known ? MediaLogic.formatTime(Media.length) : "--:--"
-        }
-      }
+          Accessible.role: Accessible.Slider
+          Accessible.name: qsTr("Seek")
+          Accessible.description: root.known ? MediaLogic.formatTime(Media.position) + " of " + MediaLogic.formatTime(Media.length) : ""
 
-      MediaControls {
-        Layout.alignment: Qt.AlignHCenter
-        buttonSize: 56
-        showFocus: true
-      }
-
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: 10
-        enabled: Media.volumeSupported
-
-        Ui.Icon {
-          width: 16
-          height: 16
-          name: AudioLogic.iconName(Media.volume, false)
-          tint: Theme.foreground
-        }
-
-        Ui.Slider {
-          id: volumeSlider
-          Layout.preferredWidth: 282
-          accessibleName: qsTr("Player volume")
-          Accessible.description: AudioLogic.volumePercent(Media.volume) + "%"
-          Binding {
-            target: volumeSlider
-            property: "value"
-            value: Media.volume
-            when: !volumeSlider.pressed
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            height: 4
+            radius: 2
+            color: Theme.surface
+            opacity: seekHit.enabled ? 1 : 0.4
           }
-          onMoved: {
-            Media.setVolume(value);
+
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.round(parent.width * MediaLogic.progress(Media.position, Media.length))
+            height: 4
+            radius: 2
+            color: Theme.primary
+            opacity: seekHit.enabled ? 1 : 0.4
+
+            Behavior on width {
+              Ui.EaseNumber {
+                kind: "hover"
+                surface: "popover"
+              }
+            }
           }
-          onPressedChanged: {
-            if (!pressed) {
-              console.log("noir-shell: media volume " + AudioLogic.volumePercent(Media.volume));
+
+          Rectangle {
+            anchors.fill: parent
+            anchors.margins: -2
+            radius: 6
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.primary
+            visible: seekHit.activeFocus
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            enabled: seekHit.enabled
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onReleased: mouse => {
+              if (Media.canSeek && root.known) {
+                Media.seek(MediaLogic.seekFractionAt(mouse.x, width));
+              }
+            }
+          }
+
+          Keys.onLeftPressed: event => {
+            if (seekHit.enabled) {
+              Media.seekBy(-5);
+              event.accepted = true;
+            }
+          }
+          Keys.onRightPressed: event => {
+            if (seekHit.enabled) {
+              Media.seekBy(5);
+              event.accepted = true;
             }
           }
         }
@@ -286,10 +231,37 @@ RowLayout {
         Text {
           color: Theme.mutedForeground
           font.family: "JetBrains Mono"
-          font.pixelSize: 11
-          text: Media.volumeSupported ? AudioLogic.volumePercent(Media.volume) + "%" : "--"
+          font.pixelSize: 12
+          text: root.known ? MediaLogic.formatTime(Media.length) : "--:--"
         }
       }
+
+      MediaControls {
+        Layout.alignment: Qt.AlignHCenter
+        buttonSize: 40
+        glyphSize: 18
+        spacing: 16
+        showFocus: true
+      }
+    }
+  }
+
+  // Full-width visualizer strip along the bottom of the player.
+  Rectangle {
+    visible: root.stripVisible
+    Layout.fillWidth: true
+    Layout.preferredHeight: 40
+    radius: 8
+    color: Theme.surface
+    clip: true
+
+    MediaVisualizer {
+      anchors.fill: parent
+      anchors.margins: 6
+      bands: 24
+      spectrum: CavaSpectrum.frame
+      intensity: Config.visualizerIntensity
+      barColor: Theme.primary
     }
   }
 }

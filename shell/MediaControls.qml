@@ -10,6 +10,7 @@ RowLayout {
   id: root
 
   property real buttonSize: 56
+  property real glyphSize: 22
   property bool showFocus: false
 
   spacing: 12
@@ -40,8 +41,8 @@ RowLayout {
     contentItem: Item {
       Ui.Icon {
         anchors.centerIn: parent
-        width: 22
-        height: 22
+        width: root.glyphSize
+        height: root.glyphSize
         name: "skip-back"
         tint: Theme.foreground
       }
@@ -91,8 +92,8 @@ RowLayout {
     contentItem: Item {
       Ui.Icon {
         anchors.centerIn: parent
-        width: 22
-        height: 22
+        width: root.glyphSize
+        height: root.glyphSize
         name: MediaLogic.playIconName(Media.state)
         tint: Theme.background
       }
@@ -143,8 +144,8 @@ RowLayout {
     contentItem: Item {
       Ui.Icon {
         anchors.centerIn: parent
-        width: 22
-        height: 22
+        width: root.glyphSize
+        height: root.glyphSize
         name: "skip-forward"
         tint: Theme.foreground
       }

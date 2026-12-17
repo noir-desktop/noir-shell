@@ -7,11 +7,13 @@ Rectangle {
 
   property string artUrl: ""
   property int artSize: 300
+  property int iconSize: 48
+  property int cornerRadius: 8
   property string lastFailedUrl: ""
 
   width: artSize
   height: artSize
-  radius: 8
+  radius: cornerRadius
   color: "transparent"
   clip: true
 
@@ -22,8 +24,8 @@ Rectangle {
 
     Ui.Icon {
       anchors.horizontalCenter: parent.horizontalCenter
-      width: 48
-      height: 48
+      width: iconSize
+      height: iconSize
       name: "music"
       tint: Theme.mutedForeground
     }
