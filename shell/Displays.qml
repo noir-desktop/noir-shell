@@ -373,7 +373,7 @@ Singleton {
     id: depProc
 
     running: false
-    command: ["wlr-randr", "--version"]
+    command: ["wlr-randr", "--help"]
 
     onExited: exitCode => {
       root.wlrRandrChecked = true;

@@ -16,9 +16,6 @@ function isValidEntry(entry) {
   if (typeof entry.name !== "string" || entry.name === "") {
     return false;
   }
-  if (typeof entry.configName !== "string" || entry.configName === "") {
-    return false;
-  }
   if (!isFinite(entry.width) || entry.width <= 0) {
     return false;
   }
@@ -78,7 +75,7 @@ function parseOutputs(line) {
     }
     var entry = {
       name: raw.name,
-      configName: raw.config_name,
+      configName: typeof raw.config_name === "string" ? raw.config_name : "",
       model: typeof raw.model === "string" ? raw.model : "",
       serial: typeof raw.serial === "string" ? raw.serial : "",
       scale: (isFinite(Number(raw.scale)) && Number(raw.scale) > 0) ? Number(raw.scale) : 1,
@@ -93,9 +90,6 @@ function parseOutputs(line) {
       y: toFinite(position.y)
     };
     if (typeof raw.name !== "string" || raw.name === "") {
-      return [];
-    }
-    if (typeof raw.config_name !== "string" || raw.config_name === "") {
       return [];
     }
     if (!(entry.width > 0) || !(entry.height > 0)) {
