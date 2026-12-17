@@ -140,9 +140,11 @@ Item {
     { item: batteryItem, key: "battery" },
     { item: bluetoothItem, key: "bluetooth" },
     { item: audioItem, key: "audio" },
+    { item: weatherItem, key: "weather" },
     { item: clockItem, key: "clock" },
     { item: notificationItem, key: "notifications" },
     { item: updatesItem, key: "updates" },
+    { item: settingsItem, key: "settings" },
     { item: sessionItem, key: "session" }
   ]
 
@@ -168,8 +170,12 @@ Item {
         panels[i].open = false;
       }
     }
-    trayPanelLoader.item?.closeNow();
-    trayMenuLoader.item?.closeNow();
+    if (keepId !== "tray") {
+      trayPanelLoader.item?.closeNow();
+    }
+    if (keepId !== "tray-menu") {
+      trayMenuLoader.item?.closeNow();
+    }
     if (keepId !== "" && bar.outputCoordinator) {
       bar.outputCoordinator.closeOthersOnOutput(bar.edge);
     }
@@ -374,6 +380,12 @@ Item {
         current: Wallpaper.currentFile,
         autoChange: Config.wallpaperAutoChange
       });
+    case "weather":
+      return TooltipLogic.weatherRows({
+        text: TooltipLogic.weatherText(Weather.state === "ready", Weather.data ? Weather.data.current : null, Config.weatherUnits)
+      });
+    case "settings":
+      return TooltipLogic.settingsRows();
     default:
       return null;
     }
@@ -515,11 +527,22 @@ Item {
 
     MouseArea {
       anchors.fill: parent
-      acceptedButtons: Qt.LeftButton
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       onPressed: mouse => {
-        if (bar.anyPanelOpen) {
+        if (mouse.button === Qt.LeftButton && bar.anyPanelOpen) {
           bar.closeAllPanels();
           mouse.accepted = true;
+        }
+      }
+      onClicked: mouse => {
+        if (mouse.button === Qt.LeftButton) {
+          return;
+        }
+        panelClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - panelClickAnchor.width, mouse.x - panelClickAnchor.width / 2));
+        panelClickAnchor.y = bar.vertical ? Math.max(0, Math.min(bar.height - panelClickAnchor.height, mouse.y - panelClickAnchor.height / 2)) : 0;
+        const panelId = PanelsLogic.clickPanelId(mouse.button);
+        if (panelId !== "") {
+          bar.openPanel(panelId, panelClickAnchor);
         }
       }
     }
@@ -1151,6 +1174,8 @@ Item {
     active: Config.barTray && bar.ownsItem("tray") && !bar.isItemHidden("tray")
     sourceComponent: TrayRow {
       vertical: bar.vertical
+      barEdge: bar.edge
+      suppressTooltips: bar.anyPanelOpen
       panelOpen: trayPanelLoader.item ? trayPanelLoader.item.open : false
       menu: trayMenuLoader.item
     }
@@ -1557,26 +1582,6 @@ Item {
         function onClicked() {
           barTooltip.hideNow();
         }
-      }
-    }
-  }
-
-  TapHandler {
-    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-    onTapped: (eventPoint, button) => {
-      if (button === Qt.LeftButton) {
-        if (bar.anyPanelOpen) {
-          bar.closeAllPanels();
-        }
-        return;
-      }
-      const mx = eventPoint.position.x;
-      const my = eventPoint.position.y;
-      panelClickAnchor.x = bar.vertical ? 0 : Math.max(0, Math.min(bar.width - panelClickAnchor.width, mx - panelClickAnchor.width / 2));
-      panelClickAnchor.y = bar.vertical ? Math.max(0, Math.min(bar.height - panelClickAnchor.height, my - panelClickAnchor.height / 2)) : 0;
-      const panelId = PanelsLogic.clickPanelId(button);
-      if (panelId !== "") {
-        bar.openPanel(panelId, panelClickAnchor);
       }
     }
   }

@@ -280,3 +280,16 @@ function wallpaperRows(w) {
   rows.push(row("Auto-change", w && w.autoChange ? "On" : "Off"));
   return { rows: rows };
 }
+
+function weatherRows(w) {
+  var text = w && w.text ? clean(w.text, 32) : "";
+  return {
+    rows: [row("Weather", text !== "" ? text : "Open weather")]
+  };
+}
+
+function settingsRows() {
+  return {
+    rows: [row("Settings", "Open settings")]
+  };
+}

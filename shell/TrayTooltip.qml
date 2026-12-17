@@ -22,6 +22,9 @@ PopupWindow {
   anchor.item: root.currentTarget
   anchor.edges: root.outwardEdge
   anchor.gravity: root.outwardEdge
+  anchor.adjustment: PopupAdjustment.Slide
+  implicitWidth: tipBox.implicitWidth
+  implicitHeight: tipBox.implicitHeight
   color: "transparent"
   visible: false
   grabFocus: false
@@ -63,6 +66,8 @@ PopupWindow {
   }
 
   Rectangle {
+    id: tipBox
+
     implicitWidth: tipText.implicitWidth + 16
     implicitHeight: 24
     radius: 6

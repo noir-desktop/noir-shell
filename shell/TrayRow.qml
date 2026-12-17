@@ -10,8 +10,16 @@ Item {
   id: root
 
   property bool vertical: false
+  property string barEdge: "bottom"
+  property bool suppressTooltips: false
   property bool panelOpen: false
   property var menu: null
+
+  onSuppressTooltipsChanged: {
+    if (suppressTooltips) {
+      trayTip.hideNow();
+    }
+  }
 
   readonly property Item chevron: root.vertical ? columnChevron : rowChevron
   signal chevronClicked()
@@ -69,6 +77,12 @@ Item {
     onTriggered: root.logNow()
   }
 
+  TrayTooltip {
+    id: trayTip
+
+    barEdge: root.barEdge
+  }
+
   Row {
     id: row
 
@@ -90,6 +104,7 @@ Item {
         accessibleName: TrayLogic.tooltipText(modelData)
         Accessible.description: TrayLogic.tooltipText(modelData)
         onClicked: {
+          trayTip.hideNow();
           if (modelData.onlyMenu) {
             root.openIconMenu(index, barIcon);
           } else {
@@ -98,11 +113,32 @@ Item {
           }
         }
         onSecondaryClicked: {
+          trayTip.hideNow();
           modelData.ref.secondaryActivate();
           console.log("noir-shell: tray secondary");
         }
-        onMenuRequested: root.openIconMenu(index, barIcon)
-        onMenuKeyPressed: root.openIconMenu(index, barIcon)
+        onMenuRequested: {
+          trayTip.hideNow();
+          root.openIconMenu(index, barIcon);
+        }
+        onMenuKeyPressed: {
+          trayTip.hideNow();
+          root.openIconMenu(index, barIcon);
+        }
+        onHoveredChanged: {
+          if (hovered && !root.suppressTooltips) {
+            trayTip.requestShow(barIcon, TrayLogic.tooltipText(modelData));
+          } else {
+            trayTip.hideNow();
+          }
+        }
+        onVisualFocusChanged: {
+          if (visualFocus && !root.suppressTooltips) {
+            trayTip.showNow(barIcon, TrayLogic.tooltipText(modelData));
+          } else {
+            trayTip.hideNow();
+          }
+        }
       }
     }
 
@@ -116,7 +152,24 @@ Item {
       open: root.panelOpen
       accessibleName: "Hidden tray icons"
       Accessible.description: qsTr("Show hidden tray icons")
-      onClicked: root.chevronClicked()
+      onClicked: {
+        trayTip.hideNow();
+        root.chevronClicked();
+      }
+      onHoveredChanged: {
+        if (hovered && !root.suppressTooltips) {
+          trayTip.requestShow(rowChevron, root.panelOpen ? qsTr("Hide tray icons") : qsTr("Hidden tray icons"));
+        } else {
+          trayTip.hideNow();
+        }
+      }
+      onVisualFocusChanged: {
+        if (visualFocus && !root.suppressTooltips) {
+          trayTip.showNow(rowChevron, root.panelOpen ? qsTr("Hide tray icons") : qsTr("Hidden tray icons"));
+        } else {
+          trayTip.hideNow();
+        }
+      }
     }
   }
 
@@ -141,6 +194,7 @@ Item {
         accessibleName: TrayLogic.tooltipText(modelData)
         Accessible.description: TrayLogic.tooltipText(modelData)
         onClicked: {
+          trayTip.hideNow();
           if (modelData.onlyMenu) {
             root.openIconMenu(index, columnIcon);
           } else {
@@ -149,11 +203,32 @@ Item {
           }
         }
         onSecondaryClicked: {
+          trayTip.hideNow();
           modelData.ref.secondaryActivate();
           console.log("noir-shell: tray secondary");
         }
-        onMenuRequested: root.openIconMenu(index, columnIcon)
-        onMenuKeyPressed: root.openIconMenu(index, columnIcon)
+        onMenuRequested: {
+          trayTip.hideNow();
+          root.openIconMenu(index, columnIcon);
+        }
+        onMenuKeyPressed: {
+          trayTip.hideNow();
+          root.openIconMenu(index, columnIcon);
+        }
+        onHoveredChanged: {
+          if (hovered && !root.suppressTooltips) {
+            trayTip.requestShow(columnIcon, TrayLogic.tooltipText(modelData));
+          } else {
+            trayTip.hideNow();
+          }
+        }
+        onVisualFocusChanged: {
+          if (visualFocus && !root.suppressTooltips) {
+            trayTip.showNow(columnIcon, TrayLogic.tooltipText(modelData));
+          } else {
+            trayTip.hideNow();
+          }
+        }
       }
     }
 
@@ -167,7 +242,24 @@ Item {
       open: root.panelOpen
       accessibleName: "Hidden tray icons"
       Accessible.description: qsTr("Show hidden tray icons")
-      onClicked: root.chevronClicked()
+      onClicked: {
+        trayTip.hideNow();
+        root.chevronClicked();
+      }
+      onHoveredChanged: {
+        if (hovered && !root.suppressTooltips) {
+          trayTip.requestShow(columnChevron, root.panelOpen ? qsTr("Hide tray icons") : qsTr("Hidden tray icons"));
+        } else {
+          trayTip.hideNow();
+        }
+      }
+      onVisualFocusChanged: {
+        if (visualFocus && !root.suppressTooltips) {
+          trayTip.showNow(columnChevron, root.panelOpen ? qsTr("Hide tray icons") : qsTr("Hidden tray icons"));
+        } else {
+          trayTip.hideNow();
+        }
+      }
     }
   }
 }
