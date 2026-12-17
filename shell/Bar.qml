@@ -730,7 +730,7 @@ Item {
     anchors.topMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
     columns: bar.vertical ? 1 : 32
-    rowSpacing: 5
+    rowSpacing: 6
     columnSpacing: 5
 
     Repeater {
@@ -1226,7 +1226,7 @@ Item {
     anchors.bottomMargin: 8
     height: bar.vertical ? implicitHeight : parent.height
     columns: bar.vertical ? 1 : 32
-    rowSpacing: 8
+    rowSpacing: 6
     columnSpacing: 4
 
     Repeater {

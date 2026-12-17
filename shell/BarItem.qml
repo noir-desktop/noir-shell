@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Controls as Controls
 import "ui" as Ui
 
-// One bar item with the Paper states: neutral tint on hover, border fill
-// while pressed, amber tint while its panel is open, a 2 px focus ring and
-// an optional unread dot.
+// One bar item with the Paper states: neutral tint pill on hover and while
+// pressed, amber tint while its panel is open, a 2 px focus ring and an
+// optional unread dot.
 Controls.AbstractButton {
   id: root
 
@@ -103,12 +103,10 @@ Controls.AbstractButton {
   }
 
   background: Rectangle {
-    radius: root.accent ? root.height / 2 : 6
-    color: root.down
+    radius: root.height / 2
+    color: (root.active || root.accent || root.hovered || root.down)
       ? Theme.border
-      : (root.active || root.accent || root.hovered)
-        ? Theme.elevated
-        : "transparent"
+      : "transparent"
     border.width: root.visualFocus && !root.error ? 2 : 0
     border.color: Theme.primary
 
@@ -122,7 +120,7 @@ Controls.AbstractButton {
 
   Rectangle {
     anchors.fill: parent
-    radius: root.accent ? root.height / 2 : 6
+    radius: root.height / 2
     color: "transparent"
     border.width: root.error ? 2 : 0
     border.color: Theme.destructive
