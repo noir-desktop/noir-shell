@@ -12,6 +12,8 @@ Item {
   property bool saveError: false
   property bool reloadError: !Config.configValid
   property bool batterySaveError: false
+  property bool pendingPowerSave: false
+  property bool pendingBatterySave: false
 
   readonly property string activeError: root.saveError
     ? qsTr("Could not save the setting")
@@ -35,6 +37,7 @@ Item {
       return;
     }
     root.batterySaveError = false;
+    root.pendingBatterySave = true;
     Config.setKey(["battery", "low_warning"], rounded);
   }
 
@@ -47,6 +50,7 @@ Item {
       return;
     }
     root.saveError = false;
+    root.pendingPowerSave = true;
     Config.setKey(["power", "hibernate_after_minutes"], clamped);
   }
 
@@ -73,14 +77,22 @@ Item {
 
     function onSettingsChanged(): void {
       root.reloadError = !Config.configValid;
+      root.pendingPowerSave = false;
+      root.pendingBatterySave = false;
     }
 
     function onSaveFailed(): void {
-      const batteryPending = batteryWriteTimer.running
+      const batteryPending = root.pendingBatterySave
+        || batteryWriteTimer.running
         || Math.round(lowSlider.value) !== Config.batteryLowWarning;
+      const powerPending = root.pendingPowerSave || writeTimer.running || !batteryPending;
       writeTimer.stop();
       batteryWriteTimer.stop();
-      root.saveError = true;
+      root.pendingPowerSave = false;
+      root.pendingBatterySave = false;
+      if (powerPending) {
+        root.saveError = true;
+      }
       if (batteryPending) {
         root.batterySaveError = true;
         batteryErrorTimer.restart();
@@ -134,6 +146,7 @@ Item {
           Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
           onToggled: {
             root.saveError = false;
+            root.pendingPowerSave = true;
             Config.setKey(["power", "hibernate_on_idle"], checked);
           }
         }
@@ -323,6 +336,7 @@ Item {
 
               onClicked: {
                 root.batterySaveError = false;
+                root.pendingBatterySave = true;
                 Config.setKey(["battery", "default_profile"], modelData.id);
               }
               Keys.onPressed: event => {
@@ -330,6 +344,10 @@ Item {
                   profileChip.clicked();
                   event.accepted = true;
                 }
+              }
+
+              HoverHandler {
+                cursorShape: Qt.PointingHandCursor
               }
 
               contentItem: Text {
@@ -351,6 +369,8 @@ Item {
               background: Rectangle {
                 radius: height / 2
                 color: profileChip.isActive ? Qt.alpha(Theme.primary, 0.15) : Theme.border
+                border.width: profileChip.visualFocus ? 2 : 0
+                border.color: Theme.primary
 
                 Behavior on color {
                   Ui.EaseColor {
