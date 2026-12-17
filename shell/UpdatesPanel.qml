@@ -92,6 +92,8 @@ Panel {
     }
 
   Rectangle {
+    id: checkingCard
+
     visible: root.showChecking
     width: parent.width
     implicitHeight: 48
@@ -118,13 +120,22 @@ Panel {
         tint: Theme.mutedForeground
       }
 
+      // The glyph only spins while the panel is open, this card is visible
+      // and a check runs: a closed panel must submit no animation frames.
+      // checkingCard carries the glyph's effective visibility, since the
+      // glyph's own visible flag stays true inside a hidden card.
       RotationAnimator {
         target: checkingGlyph
         from: 0
         to: 360
         loops: Animation.Infinite
         duration: Motion.duration(1000, "panel")
-        running: Motion.speed("panel") !== 0
+        running: UpdatesLogic.spinnerRunning(root.open, checkingCard.visible, root.isBusy, Motion.speed("panel"))
+        onRunningChanged: {
+          if (!running) {
+            checkingGlyph.rotation = 0;
+          }
+        }
       }
 
       Column {

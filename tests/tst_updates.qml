@@ -144,6 +144,18 @@ TestCase {
     compare(Updates.resolveUpdateCommand(["a", 1], { terminal: "kitty" }, "yay"), ["kitty", "yay", "-Syu"]);
   }
 
+  function test_panel_spinner_policy() {
+    // The checking glyph spins only while the panel is open, its card is
+    // visible, a check runs and panel motion is enabled.
+    verify(Updates.spinnerRunning(true, true, true, 1));
+    verify(!Updates.spinnerRunning(false, true, true, 1));
+    verify(!Updates.spinnerRunning(true, false, true, 1));
+    verify(!Updates.spinnerRunning(true, true, false, 1));
+    verify(!Updates.spinnerRunning(true, true, true, 0));
+    verify(!Updates.spinnerRunning(true, true, true, -1));
+    verify(!Updates.spinnerRunning(false, false, false, 0));
+  }
+
   function test_bar_label() {
     compare(Updates.barLabel({ pending: 52, status: "ok", unread: false, showZero: false }),
       { text: "52", visible: true, dot: false, icon: "package" });

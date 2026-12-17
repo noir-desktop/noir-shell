@@ -260,6 +260,10 @@ function barLabel(model) {
   return { text: String(pending), visible: visible, dot: unread && visible, icon: icon };
 }
 
+function spinnerRunning(open, cardVisible, busy, speed) {
+  return open === true && cardVisible === true && busy === true && speed > 0;
+}
+
 function headline(count) {
   return count === 1 ? "1 package to upgrade" : count + " packages to upgrade";
 }
