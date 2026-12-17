@@ -143,6 +143,8 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `screenshot.save_to_disk` | `true` | Also write every capture to `screenshot.directory` (Save in the editor always writes) |
 | `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
 | `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
+| `power.hibernate_on_idle` | `false` | Opt-in switch to request hibernation after idle (`Settings → Power`) |
+| `power.hibernate_after_minutes` | `30` | Idle delay in minutes before requesting hibernation, an integer from 1 to 1440 |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 | `motion.reduce` | `false` | Boolean: every transition is instant |
 | `motion.speed` | `1` | Number from 0 to 3 (`0` is instant) |
@@ -150,6 +152,13 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `motion.animators` | `true` | Boolean: panel motion on the render thread |
 
 Two themes ship today: `noir` (dark) and `noir-light`. Settings rewrites `config.json` with two-space indent and keeps key order.
+
+### Power
+
+Idle hibernation is opt-in (`power.hibernate_on_idle: false` by default, `power.hibernate_after_minutes: 30`). When enabled, the shell arms a Wayland `IdleMonitor` with `respectInhibitors: true` and checks `logind` before requesting sleep:
+
+- **Requirements:** compositor support for `ext_idle_notifier_v1`, `logind` `CanHibernate` returning `yes`, and an active `noir-lock` sleep delay inhibitor (`noir-lock.service`).
+- **Failure behavior:** if `CanHibernate` is not `yes`, the `noir-lock` delay inhibitor is missing, or `Hibernate` is rejected (for example by a blocking `systemd-inhibit` lock), the shell logs the failure once and waits for the next idle interval before retrying.
 
 ### Blur
 
@@ -320,6 +329,8 @@ The user runs the `ln -s` step once to link the checkout into the Quickshell con
 The shell runs `umbriel subscribe workspaces` with fixed arguments and no shell to list workspaces, and it runs `umbriel msg workspace-switch` through `setsid` when a workspace dot is activated. Both commands take only values read from the compositor snapshot, validated before use, and the switch command runs only on activation.
 
 Screenshots copy to `wl-copy -t image/png` by default and never touch the disk unless saving to disk is enabled or Save is pressed in the editor. The only shell in the capture path is a fixed `sh -c` pipeline whose script never changes: every path travels as a positional parameter, never interpolated into shell code (Quickshell process stdin is text-only, so piping grim into wl-copy needs that shell). `umbriel focused-window` runs only for window capture, and the window title never reaches a command line: only the parsed `x,y WxH` geometry does. Disk writes go through `mkdir -p` and `cp` with fixed arguments into the validated screenshot directory.
+
+Idle hibernation runs `id -u` and `busctl --system --timeout=5s --json=short call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager` (`CanHibernate`, `ListInhibitors`, `Hibernate`) with fixed argument arrays and no shell, only when `power.hibernate_on_idle` is enabled and an idle interval expires.
 
 ## Contributing
 
