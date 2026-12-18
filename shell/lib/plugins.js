@@ -261,7 +261,25 @@ function validateAdapterResponse(raw) {
     if (deadline !== undefined && (typeof deadline !== "number" || !Number.isSafeInteger(deadline) || deadline <= 0)) {
         return { ok: false, error: "invalid data", title: "", detail: "", actions: [] };
     }
-    return { ok: true, error: "", title: data.title, detail: detail, actions: actions, deadlineMs: deadline || 0 };
+    var duration = data.durationMs;
+    var remaining = data.remainingMs;
+    if (duration !== undefined || remaining !== undefined) {
+        if (!Number.isSafeInteger(duration) || duration <= 0
+            || !Number.isSafeInteger(remaining) || remaining < 0 || remaining > duration) {
+            return { ok: false, error: "invalid data", title: "", detail: "", actions: [] };
+        }
+    }
+    return { ok: true, error: "", title: data.title, detail: detail, actions: actions,
+        deadlineMs: deadline || 0, durationMs: duration || 0, remainingMs: remaining || 0 };
+}
+
+function countdownRemaining(data, nowMs) {
+    var remaining = data.deadlineMs > 0 ? data.deadlineMs - nowMs : data.remainingMs;
+    return Math.max(0, Math.min(data.durationMs, remaining));
+}
+
+function countdownProgress(data, nowMs) {
+    return data.durationMs > 0 ? countdownRemaining(data, nowMs) / data.durationMs : 0;
 }
 
 function countdownText(deadlineMs, nowMs) {

@@ -102,6 +102,22 @@ TestCase {
     verify(!Plugins.validateAdapterResponse({ title: "Focus", deadlineMs: "61000" }).ok);
   }
 
+  function test_countdown_progress() {
+    const running = Plugins.validateAdapterResponse({ title: "Countdown", deadlineMs: 61000, durationMs: 60000, remainingMs: 60000 });
+    verify(running.ok);
+    compare(running.durationMs, 60000);
+    compare(Plugins.countdownProgress(running, 31000), 0.5);
+    compare(Plugins.countdownProgress(running, 0), 1);
+    compare(Plugins.countdownProgress(running, 62000), 0);
+    const paused = Plugins.validateAdapterResponse({ title: "Countdown", durationMs: 60000, remainingMs: 15000 });
+    compare(Plugins.countdownProgress(paused, 100000), 0.25);
+    compare(Plugins.countdownRemaining(paused, 100000), 15000);
+    verify(!Plugins.validateAdapterResponse({ title: "Countdown", durationMs: 0, remainingMs: 0 }).ok);
+    verify(!Plugins.validateAdapterResponse({ title: "Countdown", durationMs: 60000, remainingMs: 60001 }).ok);
+    verify(!Plugins.validateAdapterResponse({ title: "Countdown", durationMs: 60000 }).ok);
+    verify(!Plugins.validateAdapterResponse({ title: "Countdown", remainingMs: 30000 }).ok);
+  }
+
   function test_placement() {
     var single = { leading: ["launcher"], center: ["clock"], trailing: ["settings", "session"] };
     var at = Plugins.pluginsBarPlacement(single, null, "single");

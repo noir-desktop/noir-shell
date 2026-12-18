@@ -230,12 +230,15 @@ class InvokeTest(unittest.TestCase):
                            "background": True}, handle)
             run = os.path.join(plugin, "run")
             with open(run, "w") as handle:
-                handle.write("#!/bin/sh\necho '{\"title\": \"Focus\", \"deadlineMs\": 61000}'\n")
+                handle.write("#!/bin/sh\necho '{\"title\": \"Focus\", \"deadlineMs\": 61000, \"durationMs\": 60000, \"remainingMs\": 30000}'\n")
             os.chmod(run, 0o755)
             discovered = json.loads(run_helper("discover", "--dir", tmp).stdout)
             self.assertTrue(discovered[0]["background"])
             result = run_helper("invoke", "--dir", plugin, "--action", "refresh")
-            self.assertEqual(json.loads(result.stdout)["deadlineMs"], 61000)
+            data = json.loads(result.stdout)
+            self.assertEqual(data["deadlineMs"], 61000)
+            self.assertEqual(data["durationMs"], 60000)
+            self.assertEqual(data["remainingMs"], 30000)
 
     def test_counter_increment_persists_in_profile(self):
         with tempfile.TemporaryDirectory() as tmp:

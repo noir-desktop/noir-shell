@@ -262,6 +262,15 @@ def validate_response(data: object) -> tuple[bool, str, dict]:
         if type(deadline) is not int or not 0 < deadline <= 9007199254740991:
             return False, "invalid data", {}
         cleaned["deadlineMs"] = deadline
+    if "durationMs" in data or "remainingMs" in data:
+        duration = data.get("durationMs")
+        remaining = data.get("remainingMs")
+        if type(duration) is not int or not 0 < duration <= 9007199254740991:
+            return False, "invalid data", {}
+        if type(remaining) is not int or not 0 <= remaining <= duration:
+            return False, "invalid data", {}
+        cleaned["durationMs"] = duration
+        cleaned["remainingMs"] = remaining
     return True, "", cleaned
 
 

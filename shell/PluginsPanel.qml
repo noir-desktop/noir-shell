@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "ui" as Ui
+import "lib/plugins.js" as Plugins
 
 Panel {
   id: root
@@ -9,7 +10,11 @@ Panel {
 
   readonly property var cached: PluginHost.localData[pluginId]
   readonly property string failure: PluginHost.localErrors[pluginId] || ""
-  readonly property string countdown: PluginHost.countdown(pluginId)
+  readonly property bool hasProgress: !!cached && cached.durationMs > 0
+  readonly property real countdownProgress: hasProgress ? Plugins.countdownProgress(cached, PluginHost.nowMs) : 0
+  readonly property string countdown: hasProgress
+    ? Plugins.countdownText(Plugins.countdownRemaining(cached, PluginHost.nowMs), 0)
+    : PluginHost.countdown(pluginId)
   readonly property string pluginName: {
     const entry = PluginHost.entryFor(pluginId);
     return entry && entry.name ? entry.name : pluginId;
@@ -63,16 +68,55 @@ Panel {
           text: root.failure !== "" ? qsTr("Unavailable") : root.cached ? root.cached.title : qsTr("Loading...")
         }
 
-        Text {
-          Layout.fillWidth: true
+        Item {
+          Layout.alignment: Qt.AlignHCenter
+          Layout.preferredWidth: root.hasProgress ? 190 : content.width
+          Layout.preferredHeight: root.hasProgress ? 190 : countdownDigits.implicitHeight
           visible: root.failure === "" && root.countdown !== ""
-          text: root.countdown
-          textFormat: Text.PlainText
-          horizontalAlignment: Text.AlignHCenter
-          font.family: "JetBrains Mono"
-          font.pixelSize: 40
-          color: Theme.primary
-          Accessible.name: qsTr("Time remaining: %1").arg(text)
+
+          Canvas {
+            id: ring
+            anchors.fill: parent
+            visible: root.hasProgress
+            antialiasing: true
+            readonly property real progress: root.countdownProgress
+            readonly property color accent: Theme.primary
+            onProgressChanged: requestPaint()
+            onAccentChanged: requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+
+            onPaint: {
+              const ctx = getContext("2d");
+              ctx.reset();
+              const stroke = 8;
+              const radius = (Math.min(width, height) - stroke) / 2;
+              const start = -Math.PI / 2;
+              ctx.lineWidth = stroke;
+              ctx.lineCap = "round";
+              ctx.strokeStyle = Qt.alpha(accent, 0.2);
+              ctx.beginPath();
+              ctx.arc(width / 2, height / 2, radius, start, start + 2 * Math.PI);
+              ctx.stroke();
+
+              if (progress > 0) {
+                ctx.strokeStyle = accent;
+                ctx.beginPath();
+                ctx.arc(width / 2, height / 2, radius, start, start + 2 * Math.PI * progress);
+                ctx.stroke();
+              }
+            }
+          }
+
+          Text {
+            id: countdownDigits
+            anchors.centerIn: parent
+            text: root.countdown
+            textFormat: Text.PlainText
+            font.family: "JetBrains Mono"
+            font.pixelSize: 40
+            color: Theme.primary
+            Accessible.name: qsTr("Time remaining: %1").arg(text)
+          }
         }
 
         Text {

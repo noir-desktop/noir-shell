@@ -385,7 +385,7 @@ Singleton {
     }
     nowMs = Date.now();
     const data = Object.assign({}, localData);
-    data[id] = { title: parsed.title, detail: parsed.detail, actions: parsed.actions, deadlineMs: parsed.deadlineMs, ms: Date.now() };
+    data[id] = { title: parsed.title, detail: parsed.detail, actions: parsed.actions, deadlineMs: parsed.deadlineMs, durationMs: parsed.durationMs, remainingMs: parsed.remainingMs, ms: Date.now() };
     localData = data;
     const errors3 = Object.assign({}, localErrors);
     delete errors3[id];
