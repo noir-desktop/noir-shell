@@ -91,6 +91,17 @@ TestCase {
     verify(!Plugins.validateAdapterResponse({ title: "ok\nhack" }).ok);
   }
 
+  function test_countdown() {
+    var parsed = Plugins.validateAdapterResponse({ title: "Focus", deadlineMs: 61000 });
+    verify(parsed.ok);
+    compare(parsed.deadlineMs, 61000);
+    compare(Plugins.countdownText(61000, 0), "01:01");
+    compare(Plugins.countdownText(61000, 60999), "00:01");
+    compare(Plugins.countdownText(61000, 62000), "00:00");
+    verify(!Plugins.validateAdapterResponse({ title: "Focus", deadlineMs: -1 }).ok);
+    verify(!Plugins.validateAdapterResponse({ title: "Focus", deadlineMs: "61000" }).ok);
+  }
+
   function test_placement() {
     var single = { leading: ["launcher"], center: ["clock"], trailing: ["settings", "session"] };
     var at = Plugins.pluginsBarPlacement(single, null, "single");

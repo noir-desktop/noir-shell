@@ -1535,13 +1535,14 @@ Item {
               return entry && entry.name ? entry.name : modelData;
             }
 
-            implicitWidth: 28
+            readonly property string countdown: PluginHost.countdown(modelData)
+            implicitWidth: bar.vertical || countdown === "" ? 28 : countdownRow.implicitWidth + 12
             implicitHeight: 28
-            Layout.preferredWidth: 28
+            Layout.preferredWidth: implicitWidth
             Layout.preferredHeight: 28
             focusPolicy: Qt.StrongFocus
             Accessible.name: pluginName
-            Accessible.description: qsTr("Open plugin panel")
+            Accessible.description: countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
             Accessible.role: Accessible.Button
             onClicked: bar.openPluginPanel(modelData)
 
@@ -1550,12 +1551,28 @@ Item {
             }
 
             contentItem: Item {
-              Ui.Icon {
+              Row {
+                id: countdownRow
                 anchors.centerIn: parent
-                width: 16
-                height: 16
-                name: PluginHost.iconFor(modelData)
-                tint: Theme.foreground
+                spacing: 6
+
+                Ui.Icon {
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: 16
+                  height: 16
+                  name: PluginHost.iconFor(modelData)
+                  tint: countdown === "" ? Theme.foreground : Theme.primary
+                }
+
+                Text {
+                  visible: !bar.vertical && countdown !== ""
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: countdown
+                  textFormat: Text.PlainText
+                  color: Theme.primary
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                }
               }
             }
 

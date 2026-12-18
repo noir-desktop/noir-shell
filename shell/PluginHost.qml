@@ -28,6 +28,18 @@ Singleton {
   property var localErrors: ({})
   property var localBusy: ({})
   property string invokeError: ""
+  property double nowMs: Date.now()
+  property var lastAttemptMs: ({})
+  readonly property bool backgroundEnabled: localPlugins.some(p => p && p.ok && p.background && root.isEnabled(p.id))
+
+  function countdown(id: string): string {
+    const data = localData[id];
+    return data && data.deadlineMs && !localErrors[id] ? Plugins.countdownText(data.deadlineMs, nowMs) : "";
+  }
+
+  function runsInBackground(id: string): bool {
+    return localPlugins.some(p => p && p.id === id && p.ok && p.background && root.isEnabled(id));
+  }
 
   readonly property var localEnabledIds: {
     const ids = [];
@@ -136,6 +148,9 @@ Singleton {
   // Stop queued and in-flight work for one local plugin. Late results are
   // dropped through the generation bump; nothing is replayed.
   function cancelLocal(id: string): void {
+    const attempts = Object.assign({}, lastAttemptMs);
+    delete attempts[id];
+    lastAttemptMs = attempts;
     const gen = Object.assign({}, localGen);
     gen[id] = (gen[id] || 0) + 1;
     localGen = gen;
@@ -155,15 +170,10 @@ Singleton {
   }
 
   function cancelAllLocal(): void {
-    const kept = [];
-    invokeQueue = kept;
-    if (invokeRunning) {
-      const gen = Object.assign({}, localGen);
-      gen[invokePluginId] = (gen[invokePluginId] || 0) + 1;
-      localGen = gen;
-      invokeProcess.running = false;
+    invokeQueue = invokeQueue.filter(item => item && root.runsInBackground(item.id));
+    if (invokeRunning && !root.runsInBackground(invokePluginId)) {
+      cancelLocal(invokePluginId);
     }
-    localBusy = {};
   }
 
   function applyServices(): void {
@@ -274,7 +284,7 @@ Singleton {
     localErrors = errors;
     refreshEntries();
     for (let k = 0; k < next.length; k++) {
-      if (next[k] && next[k].ok && root.isEnabled(next[k].id) && root.openPanels > 0) {
+      if (next[k] && next[k].ok && root.isEnabled(next[k].id) && (root.openPanels > 0 || next[k].background)) {
         refreshLocal(next[k].id, "refresh");
       }
     }
@@ -333,6 +343,9 @@ Singleton {
     busy[head.id] = true;
     localBusy = busy;
     invokeError = "";
+    const attempts = Object.assign({}, lastAttemptMs);
+    attempts[head.id] = Date.now();
+    lastAttemptMs = attempts;
     const slug = Plugins.slugFromId(head.id);
     invokeProcess.command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py",
       "invoke", "--dir", root.localDir + "/" + slug, "--action", head.action];
@@ -366,8 +379,9 @@ Singleton {
       pumpInvoke();
       return;
     }
+    nowMs = Date.now();
     const data = Object.assign({}, localData);
-    data[id] = { title: parsed.title, detail: parsed.detail, actions: parsed.actions, ms: Date.now() };
+    data[id] = { title: parsed.title, detail: parsed.detail, actions: parsed.actions, deadlineMs: parsed.deadlineMs, ms: Date.now() };
     localData = data;
     const errors3 = Object.assign({}, localErrors);
     delete errors3[id];
@@ -376,7 +390,7 @@ Singleton {
   }
 
   // One refresh per enabled local plugin when a panel opens. Requests
-  // deduplicate while one runs; closing the last panel cancels instead.
+  // deduplicate while one runs; closing the last panel keeps background work.
   function notePanelsChanged(): void {
     if (root.openPanels === 0) {
       return;
@@ -426,25 +440,25 @@ Singleton {
 
   Timer {
     id: repeatTimer
-    interval: 5000
+    interval: 1000
     repeat: true
-    running: root.started && root.openPanels > 0
+    running: root.started && (root.openPanels > 0 || root.backgroundEnabled)
     onTriggered: {
       const now = Date.now();
+      root.nowMs = now;
       for (let i = 0; i < localPlugins.length; i++) {
         const p = localPlugins[i];
-        if (!p || !p.ok || !root.isEnabled(p.id)) {
+        if (!p || !p.ok || !root.isEnabled(p.id) || (!p.background && root.openPanels === 0)) {
           continue;
         }
         const period = (p.refreshSeconds >= 30 && p.refreshSeconds <= 3600) ? p.refreshSeconds * 1000 : 0;
-        if (period <= 0) {
-          continue;
-        }
         const cached = localData[p.id];
         if (localBusy[p.id]) {
           continue;
         }
-        if (!cached || (now - cached.ms) >= period) {
+        const expired = cached && cached.deadlineMs > 0 && cached.deadlineMs <= now && !root.localErrors[p.id];
+        const lastAttempt = lastAttemptMs[p.id] || 0;
+        if (expired || (period > 0 && now - lastAttempt >= period)) {
           root.refreshLocal(p.id, "refresh");
         }
       }

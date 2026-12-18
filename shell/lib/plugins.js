@@ -178,6 +178,12 @@ function validateManifest(raw, dirName) {
             return { ok: false, error: "invalid refresh" };
         }
     }
+    if (raw.background !== undefined && typeof raw.background !== "boolean") {
+        return { ok: false, error: "invalid background" };
+    }
+    if (raw.background === true && raw.refreshSeconds === undefined) {
+        return { ok: false, error: "background requires refresh" };
+    }
     return { ok: true, error: "" };
 }
 
@@ -251,7 +257,17 @@ function validateAdapterResponse(raw) {
             actions.push({ id: data.actions[i].id, label: data.actions[i].label });
         }
     }
-    return { ok: true, error: "", title: data.title, detail: detail, actions: actions };
+    var deadline = data.deadlineMs;
+    if (deadline !== undefined && (typeof deadline !== "number" || !Number.isSafeInteger(deadline) || deadline <= 0)) {
+        return { ok: false, error: "invalid data", title: "", detail: "", actions: [] };
+    }
+    return { ok: true, error: "", title: data.title, detail: detail, actions: actions, deadlineMs: deadline || 0 };
+}
+
+function countdownText(deadlineMs, nowMs) {
+    var seconds = Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000));
+    var minutes = Math.floor(seconds / 60);
+    return String(minutes).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
 }
 
 function pluginsBarPlacement(singleLayout, fourLayout, layoutMode) {

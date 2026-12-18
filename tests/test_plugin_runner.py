@@ -142,6 +142,23 @@ class DiscoverTest(unittest.TestCase):
 
 
 class InvokeTest(unittest.TestCase):
+    def test_countdown_response(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = os.path.join(tmp, "counter")
+            os.mkdir(plugin)
+            with open(os.path.join(plugin, "manifest.json"), "w") as handle:
+                json.dump({"apiVersion": 1, "id": "counter", "name": "Counter",
+                           "version": "1", "icon": "package", "refreshSeconds": 30,
+                           "background": True}, handle)
+            run = os.path.join(plugin, "run")
+            with open(run, "w") as handle:
+                handle.write("#!/bin/sh\necho '{\"title\": \"Focus\", \"deadlineMs\": 61000}'\n")
+            os.chmod(run, 0o755)
+            discovered = json.loads(run_helper("discover", "--dir", tmp).stdout)
+            self.assertTrue(discovered[0]["background"])
+            result = run_helper("invoke", "--dir", plugin, "--action", "refresh")
+            self.assertEqual(json.loads(result.stdout)["deadlineMs"], 61000)
+
     def test_counter_increment_persists_in_profile(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = os.path.join(tmp, "count.txt")

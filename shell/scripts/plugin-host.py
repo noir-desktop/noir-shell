@@ -135,6 +135,10 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
             return False, "invalid refresh"
         if refresh < 30 or refresh > 3600:
             return False, "invalid refresh"
+    if not isinstance(data.get("background", False), bool):
+        return False, "invalid background"
+    if data.get("background") and refresh is None:
+        return False, "background requires refresh"
     return True, ""
 
 
@@ -203,6 +207,7 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
         record["version"] = data["version"]
         record["icon"] = data["icon"]
         record["refreshSeconds"] = int(data.get("refreshSeconds") or 0)
+        record["background"] = data.get("background", False)
         entries.append(record)
     return entries
 
@@ -251,7 +256,13 @@ def validate_response(data: object) -> tuple[bool, str, dict]:
             return False, "invalid data", {}
         seen.add(action_id)
         actions.append({"id": action_id, "label": label})
-    return True, "", {"title": title, "detail": detail, "actions": actions}
+    cleaned = {"title": title, "detail": detail, "actions": actions}
+    if "deadlineMs" in data:
+        deadline = data["deadlineMs"]
+        if type(deadline) is not int or not 0 < deadline <= 9007199254740991:
+            return False, "invalid data", {}
+        cleaned["deadlineMs"] = deadline
+    return True, "", cleaned
 
 
 def _stop_process_group(pid: int) -> None:
