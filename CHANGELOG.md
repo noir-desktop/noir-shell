@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.6.1](https://github.com/noir-desktop/noir-shell/compare/v0.6.0...v0.6.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **plugins:** match bar hover and active states ([7e898e8](https://github.com/noir-desktop/noir-shell/commit/7e898e801a5da812b8bf96efa2ba385a22f1905e))
+
 ## [0.6.0](https://github.com/noir-desktop/noir-shell/compare/v0.5.1...v0.6.0) (2026-12-18)
 
 
