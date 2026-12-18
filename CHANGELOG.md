@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.6.2](https://github.com/noir-desktop/noir-shell/compare/v0.6.1...v0.6.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ui:** use Noir UI v0.8.2 icon rendering ([baa0746](https://github.com/noir-desktop/noir-shell/commit/baa07469133479f3e7738ee66f3e28a64bab9671))
+
 ## [0.6.1](https://github.com/noir-desktop/noir-shell/compare/v0.6.0...v0.6.1) (2026-12-18)
 
 
