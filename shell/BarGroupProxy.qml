@@ -13,7 +13,11 @@ Item {
   property bool itemShown: false
   readonly property bool vertical: barWindow ? barWindow.vertical : false
   readonly property int iconBtnWidth: barWindow ? barWindow.iconButtonWidth : 28
-  readonly property int trailingItemWidth: vertical ? iconBtnWidth : 28
+  // Shared narrow cell: 28, shrinking with the bar below that, in both
+  // orientations. Horizontal end margins derive from the same 28, so the
+  // corner items stay on one line at any bar height.
+  readonly property int narrowCell: Math.min(28, iconBtnWidth)
+  readonly property int trailingItemWidth: narrowCell
 
   function syncVisible(): void {
     itemShown = itemTarget !== null && barWindow !== null && barWindow.itemVisible(itemId);
@@ -46,8 +50,6 @@ Item {
   visible: itemShown
   Layout.alignment: Qt.AlignCenter
 
-  Layout.fillHeight: (itemId === "clock" || itemId === "weather") && !vertical
-
   Layout.leftMargin: itemId === "workspaces"
     ? (vertical ? 0 : 5.5)
     : (itemId === "media" || itemId === "clock" ? (vertical ? 0 : 8) : 0)
@@ -57,11 +59,11 @@ Item {
   Layout.preferredWidth: {
     if (!itemTarget) return 0;
     switch (itemId) {
-    case "launcher": return Math.min(iconBtnWidth, 28);
+    case "launcher": return narrowCell;
     case "workspaces": return itemTarget.implicitWidth;
     case "media": return vertical ? iconBtnWidth : Math.min(itemTarget.implicitWidth, 240);
     case "settings":
-    case "wallpaper": return vertical ? iconBtnWidth : 28;
+    case "wallpaper": return narrowCell;
     case "metrics":
     case "ai":
     case "battery": return vertical ? iconBtnWidth : itemTarget.implicitWidth;
