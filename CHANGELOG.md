@@ -1,0 +1,75 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- Add `ShellSurface` fullscreen overlay host with SDF concave panel fillets and edge frames on bar-less outputs.
+- Add Battery bar item, Battery panel, power profiles and opt-in idle hibernation settings.
+- Add System activity monitor process ranking and sorting by CPU and memory (RSS).
+- Add Cava audio spectrum visualizer in the Media bar item and panel with Settings controls.
+- Add hardware media/brightness key IPC bindings, centered OSD indicators and volume chime.
+- Add built-in and personal Plugin Host (`Weather`, `Updates` and local user plugins) and desktop right-click context menu.
+- Add floating Display Arrangement editor (`wlr-randr`) with edge snapping and 15-second keep-or-revert confirmation.
+
+### Changed
+
+- Update `noir-ui` dependency to `v0.8.1` and include Flatpak in the default Updates command.
+
+---
+
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- Split Clock, Media, Weather and Settings into dedicated anchored panels and add the Settings About page with diagnostics.
+- Add notification toast chime with suppress-sound hint support.
+- Add Paper frame ring, optional four-bar layout, `RectangularShadow` panels and `FrameProbe` motion tooling.
+- Add `Super+Click` bar item drag-and-drop, per-bar monitor selection, opacity/blur toggles and hidden items editor.
+
+---
+
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- Add Wallpaper manager with cross-fading background layer, floating `WallpaperPicker` and instant-apply Settings page.
+- Add Umbriel workspace indicator and switcher dots in the bar, plus Umbriel startup integration.
+- Add native screenshot capture overlay and annotation editor with export, format selection and Settings page.
+
+### Fixed
+
+- Polish bar tooltips, workspace dot animations and Updates dismiss/middle-click behavior.
+
+---
+
+## [0.2.0] - 2026-12-14
+
+### Added
+
+- Add Settings host with page registry, Theme selector page and Bar height settings page.
+- Add System Tray bar row with pinned icons, hidden-icons popover and DBusMenu context menus with keyboard navigation.
+- Add Arch Updates bar item and panel with grouped updates, history and cache.
+
+---
+
+## [0.1.0] - 2026-12-14
+
+### Added
+
+- Add the Quickshell/QML bottom bar with configurable `bar.height`, exclusive zone, glass backdrop and click-through input regions.
+- Add localized clock and six-week monthly calendar popover with keyboard and pointer month navigation.
+- Add Overview popover, Session menu, Launcher button, Audio (PipeWire) panel, Bluetooth panel, Wi-Fi/Network panel, Brightness & Night Light panel, Weather panel and MPRIS Media panel.
+- Add AI Usage bar item and panel with Claude, Codex, Antigravity and Muse quota tracking.
+- Add JSON theme loader with Noir dark and light palettes, and integrate shared tokens, icons and motion from the `noir-ui` submodule (`v0.4.0`).
+
+---
+
