@@ -38,9 +38,15 @@ BarItem {
     }
   }
 
-  contentItem: Row {
-    anchors.centerIn: parent
-    spacing: 6
+  contentItem: Item {
+    implicitWidth: updatesRow.implicitWidth
+    implicitHeight: updatesRow.implicitHeight
+
+    Row {
+      id: updatesRow
+
+      anchors.centerIn: parent
+      spacing: 6
 
     Item {
       anchors.verticalCenter: parent.verticalCenter
@@ -89,6 +95,7 @@ BarItem {
       font.weight: Font.Medium
       text: root.label.text
       textFormat: Text.PlainText
+    }
     }
   }
 }

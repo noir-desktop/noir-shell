@@ -55,7 +55,14 @@ Item {
     frameRadius: Config.frameRadius
   })
   readonly property int barThickness: FrameLogic.barThickness(edge, Config.frameStyle, Config.barHeight, Config.barHeightExplicit)
-  readonly property int iconButtonWidth: vertical ? Math.min(barThickness, 32) : 32
+  // Single narrow reference for every bar: icon-only cells are 28 wide and
+  // shrink with the bar below that, so corner items share the same center
+  // line (thickness / 2) at any height. Glyph centers never move.
+  readonly property int iconButtonWidth: Math.min(barThickness, 28)
+  // Optical nudge: trailing glyphs read slightly outward next to the side
+  // bars (unread dots and asymmetric icon ink sit on the right side), so the
+  // horizontal end groups sit 2 px further in, at every height.
+  readonly property int trailingInset: 2
 
   readonly property var activeLayoutGroups: {
     if (bar.layoutMode === "four") {
@@ -1014,9 +1021,15 @@ Item {
       systemPanel.open = !systemPanel.open;
     }
 
-    contentItem: Row {
-      anchors.centerIn: parent
-      spacing: 12
+    contentItem: Item {
+      implicitWidth: metricsRow.implicitWidth
+      implicitHeight: metricsRow.implicitHeight
+
+      Row {
+        id: metricsRow
+
+        anchors.centerIn: parent
+        spacing: 12
 
       Ui.Icon {
         visible: bar.vertical
@@ -1103,6 +1116,7 @@ Item {
           text: MetricsLogic.formatDiskPrimary(Metrics.disk, Config.systemDiskMode) ?? ""
         }
       }
+      }
     }
   }
 
@@ -1148,26 +1162,33 @@ Item {
       : qsTr("Open the weather")
     onClicked: bar.openPanel("weather", null)
 
-    contentItem: GridLayout {
-      anchors.centerIn: parent
-      columns: bar.vertical ? 1 : 2
-      rowSpacing: 2
-      columnSpacing: 6
+    contentItem: Item {
+      implicitWidth: weatherGrid.implicitWidth
+      implicitHeight: weatherGrid.implicitHeight
 
-      Ui.Icon {
-        Layout.alignment: Qt.AlignCenter
-        width: 16
-        height: 16
-        name: weatherItem.iconName
-        tint: Theme.foreground
-      }
+      GridLayout {
+        id: weatherGrid
 
-      Text {
-        Layout.alignment: Qt.AlignCenter
-        color: Theme.foreground
-        font.family: "Inter"
-        font.pixelSize: bar.vertical ? 11 : 13
-        text: Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--"
+        anchors.centerIn: parent
+        columns: bar.vertical ? 1 : 2
+        rowSpacing: 2
+        columnSpacing: 6
+
+        Ui.Icon {
+          Layout.alignment: Qt.AlignCenter
+          width: 16
+          height: 16
+          name: weatherItem.iconName
+          tint: Theme.foreground
+        }
+
+        Text {
+          Layout.alignment: Qt.AlignCenter
+          color: Theme.foreground
+          font.family: "Inter"
+          font.pixelSize: bar.vertical ? 11 : 13
+          text: Weather.state === "ready" && Weather.data ? WeatherLogic.formatTemperature(Weather.data.current.temperature) : "--"
+        }
       }
     }
   }
@@ -1235,7 +1256,7 @@ Item {
     readonly property int itemWidth: bar.vertical ? bar.iconButtonWidth : 28
 
     anchors.right: bar.vertical ? undefined : parent.right
-    anchors.rightMargin: bar.fourBar && !bar.vertical ? Math.max(0, Math.round((bar.frameGeom.insets.right - rightGroup.itemWidth) / 2)) : 12
+    anchors.rightMargin: (bar.fourBar && !bar.vertical ? Math.max(0, Math.round((bar.frameGeom.insets.right - rightGroup.itemWidth) / 2)) : 12) + bar.trailingInset
     anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
     anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
     anchors.bottom: bar.vertical ? parent.bottom : undefined
@@ -1489,11 +1510,17 @@ Item {
         }
       }
 
-      contentItem: GridLayout {
-        anchors.centerIn: parent
-        columns: bar.vertical ? 1 : Math.max(1, PluginHost.localEnabledIds.length)
-        rowSpacing: 0
-        columnSpacing: 0
+      contentItem: Item {
+        implicitWidth: pluginsGrid.implicitWidth
+        implicitHeight: pluginsGrid.implicitHeight
+
+        GridLayout {
+          id: pluginsGrid
+
+          anchors.centerIn: parent
+          columns: bar.vertical ? 1 : Math.max(1, PluginHost.localEnabledIds.length)
+          rowSpacing: 0
+          columnSpacing: 0
 
         Repeater {
           id: pluginIconRepeater
@@ -1539,6 +1566,7 @@ Item {
               border.color: Theme.primary
             }
           }
+        }
         }
       }
     }

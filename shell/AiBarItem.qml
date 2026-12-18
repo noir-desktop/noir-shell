@@ -81,9 +81,15 @@ BarItem {
     }
   }
 
-  contentItem: Row {
-    anchors.centerIn: parent
-    spacing: 6
+  contentItem: Item {
+    implicitWidth: aiRow.implicitWidth
+    implicitHeight: aiRow.implicitHeight
+
+    Row {
+      id: aiRow
+
+      anchors.centerIn: parent
+      spacing: 6
 
     Ui.Icon {
       id: providerGlyph
@@ -158,6 +164,7 @@ BarItem {
           }
         }
       }
+    }
     }
   }
 }

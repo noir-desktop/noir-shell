@@ -56,47 +56,54 @@ Controls.AbstractButton {
     }
   }
 
-  contentItem: Row {
-    anchors.centerIn: parent
-    spacing: 6
+  contentItem: Item {
+    implicitWidth: contentRow.implicitWidth
+    implicitHeight: contentRow.implicitHeight
 
-    Item {
-      anchors.verticalCenter: parent.verticalCenter
-      visible: root.iconName !== ""
-      width: 16
-      height: 16
+    Row {
+      id: contentRow
 
-      Ui.Icon {
-        id: glyph
+      anchors.centerIn: parent
+      spacing: 6
 
-        anchors.fill: parent
-        name: root.iconName
-        tint: root.iconTint
+      Item {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.iconName !== ""
+        width: 16
+        height: 16
+
+        Ui.Icon {
+          id: glyph
+
+          anchors.fill: parent
+          name: root.iconName
+          tint: root.iconTint
+        }
+
+        Rectangle {
+          visible: root.badge
+          width: 6
+          height: 6
+          radius: 3
+          color: Theme.primary
+          anchors.top: parent.top
+          anchors.right: parent.right
+        }
       }
 
-      Rectangle {
-        visible: root.badge
-        width: 6
-        height: 6
-        radius: 3
-        color: Theme.primary
-        anchors.top: parent.top
-        anchors.right: parent.right
-      }
-    }
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.text !== ""
+        color: root.textTint
+        font: root.font
+        text: root.text
+        verticalAlignment: Text.AlignVCenter
 
-    Text {
-      anchors.verticalCenter: parent.verticalCenter
-      visible: root.text !== ""
-      color: root.textTint
-      font: root.font
-      text: root.text
-      verticalAlignment: Text.AlignVCenter
-
-      Behavior on color {
-        Ui.EaseColor {
-          kind: "hover"
-          surface: "bar"
+        Behavior on color {
+          Ui.EaseColor {
+            kind: "hover"
+            surface: "bar"
+          }
         }
       }
     }
