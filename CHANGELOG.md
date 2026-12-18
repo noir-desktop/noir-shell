@@ -6,6 +6,20 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.6.0](https://github.com/noir-desktop/noir-shell/compare/v0.5.1...v0.6.0) (2026-12-18)
+
+
+### Features
+
+* **plugins:** render circular countdown progress ([06c1e40](https://github.com/noir-desktop/noir-shell/commit/06c1e40c09c6257e449aa49dccb0861d0c62c7a6))
+* **plugins:** support actions and live countdowns ([75efcab](https://github.com/noir-desktop/noir-shell/commit/75efcab57ffb1577efe890be8791bf65d5941542))
+* **plugins:** support native QML and extract AI usage ([99780d9](https://github.com/noir-desktop/noir-shell/commit/99780d9928b126f559aab2f3c99d93f7adb98579))
+
+
+### Bug Fixes
+
+* **plugins:** isolate responses and bar item placement ([5ac9d83](https://github.com/noir-desktop/noir-shell/commit/5ac9d838f40f0e1a38b96b538cd667d5959c4799))
+
 ## [0.5.1](https://github.com/noir-desktop/noir-shell/compare/v0.5.0...v0.5.1) (2026-12-18)
 
 
