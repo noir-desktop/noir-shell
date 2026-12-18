@@ -6,6 +6,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.5.1](https://github.com/noir-desktop/noir-shell/compare/v0.5.0...v0.5.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **bar:** center icon-only content inside BarItem ([425410f](https://github.com/noir-desktop/noir-shell/commit/425410f7cc518887b03b8d26e3517834da34a947))
+* **bar:** unify narrow icon-only cell width in BarGroupProxy ([2e22dd2](https://github.com/noir-desktop/noir-shell/commit/2e22dd2b0b4fd23c8611c7be8e6df55b674ffd40))
+
 ## [Unreleased]
 
 ## [0.5.0] - 2026-12-17
@@ -72,4 +80,3 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Add JSON theme loader with Noir dark and light palettes, and integrate shared tokens, icons and motion from the `noir-ui` submodule (`v0.4.0`).
 
 ---
-
