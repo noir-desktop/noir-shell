@@ -53,6 +53,22 @@ TestCase {
     return null;
   }
 
+  function test_hover_and_active_share_background() {
+    mouseMove(testWin.contentItem, 90, 90);
+    tryCompare(iconOnlyItem, "hovered", false);
+    tryCompare(iconOnlyItem.background, "color", Qt.rgba(0, 0, 0, 0));
+    mouseMove(iconOnlyItem, 14, 14);
+    tryCompare(iconOnlyItem, "hovered", true);
+    tryVerify(() => iconOnlyItem.background.color.a > 0);
+    const hoverColor = iconOnlyItem.background.color;
+    iconOnlyItem.active = true;
+    mouseMove(testWin.contentItem, 90, 90);
+    tryCompare(iconOnlyItem, "hovered", false);
+    tryCompare(iconOnlyItem.background, "color", hoverColor);
+    iconOnlyItem.active = false;
+    tryCompare(iconOnlyItem.background, "color", Qt.rgba(0, 0, 0, 0));
+  }
+
   function test_icon_only_item_centers_icon_in_square_cell() {
     waitForRendering(iconOnlyItem);
     const glyph = findIconWrapper(iconOnlyItem);

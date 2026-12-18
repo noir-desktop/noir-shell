@@ -1478,11 +1478,12 @@ Item {
         readonly property var nativeService: PluginHost.nativeFor(modelData)
         iconName: nativeService && nativeService.barIcon ? nativeService.barIcon : PluginHost.iconFor(modelData)
         readonly property string countdown: PluginHost.countdown(modelData)
+        active: bar.pluginPanelFor(modelData)?.open ?? false
         iconTint: nativeService && nativeService.barColor !== undefined ? nativeService.barColor : countdown === "" ? Theme.foreground : Theme.primary
         textTint: nativeService ? Theme.foreground : Theme.primary
         text: bar.vertical ? "" : nativeService ? nativeService.barText || "" : countdown
         progress: !bar.vertical && nativeService && typeof nativeService.barProgress === "number" ? nativeService.barProgress : -1
-        opacity: nativeService && typeof nativeService.barOpacity === "number" ? nativeService.barOpacity : 1
+        contentItem.opacity: nativeService && typeof nativeService.barOpacity === "number" ? nativeService.barOpacity : 1
         font.family: "JetBrains Mono"
         font.pixelSize: 12
         focusPolicy: Qt.StrongFocus
@@ -1493,12 +1494,10 @@ Item {
         Accessible.description: nativeService && nativeService.barDescription ? nativeService.barDescription : countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
         Keys.onLeftPressed: if (nativeService && typeof nativeService.cycle === "function") nativeService.cycle(-1)
         Keys.onRightPressed: if (nativeService && typeof nativeService.cycle === "function") nativeService.cycle(1)
-        MouseArea {
-          anchors.fill: parent
+        TapHandler {
           enabled: !!nativeService && typeof nativeService.cycle === "function"
           acceptedButtons: Qt.MiddleButton
-          cursorShape: Qt.PointingHandCursor
-          onClicked: nativeService.cycle(1)
+          onTapped: nativeService.cycle(1)
         }
         onClicked: bar.openPluginPanel(modelData)
       }
