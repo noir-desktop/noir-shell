@@ -26,6 +26,44 @@ Singleton {
   property bool effectiveWeather: true
   property bool effectiveUpdates: true
   property var localData: ({})
+  property var nativeServices: ({})
+
+  function nativeFor(id: string): var {
+    return nativeServices[id] || null;
+  }
+
+  function syncNativePlugins(): void {
+    const desired = localPlugins.filter(p => p && p.ok && p.kind === "qml" && root.isEnabled(p.id));
+    const next = Object.assign({}, nativeServices);
+    const errors = Object.assign({}, localErrors);
+    for (const id in next) {
+      if (!desired.some(p => p.id === id && p.version === next[id].pluginVersion)) {
+        next[id].destroy();
+        delete next[id];
+      }
+    }
+    for (const p of desired) {
+      if (next[p.id]) continue;
+      const path = root.localDir + "/" + p.slug + "/Plugin.qml";
+      const component = Qt.createComponent("file://" + path.split("/").map(encodeURIComponent).join("/"), Component.PreferSynchronous);
+      if (component.status !== Component.Ready) {
+        errors[p.id] = "native plugin load failed";
+        console.warn("noir-shell: native plugin load failed", p.id, component.errorString());
+        continue;
+      }
+      const service = component.createObject(root, {
+        pluginVersion: p.version, theme: Theme, configDir: Config.configDir
+      });
+      if (!service) {
+        errors[p.id] = "native plugin load failed";
+        continue;
+      }
+      next[p.id] = service;
+      delete errors[p.id];
+    }
+    nativeServices = next;
+    localErrors = errors;
+  }
   property var localErrors: ({})
   property var localBusy: ({})
   property string invokeError: ""
@@ -188,6 +226,7 @@ Singleton {
     if (updates !== effectiveUpdates) {
       effectiveUpdates = updates;
     }
+    syncNativePlugins();
     refreshEntries();
   }
 
@@ -285,6 +324,7 @@ Singleton {
     localPlugins = next;
     localData = data;
     localErrors = errors;
+    syncNativePlugins();
     refreshEntries();
     for (let k = 0; k < next.length; k++) {
       if (next[k] && next[k].ok && root.isEnabled(next[k].id) && (root.openPanels > 0 || next[k].background)) {
@@ -308,7 +348,7 @@ Singleton {
       return;
     }
     const entry = localPlugins.find(item => item && item.id === id);
-    if (!entry || !entry.ok) {
+    if (!entry || !entry.ok || entry.kind === "qml") {
       return;
     }
     const want = action === undefined ? "refresh" : action;
@@ -454,7 +494,7 @@ Singleton {
       root.nowMs = now;
       for (let i = 0; i < localPlugins.length; i++) {
         const p = localPlugins[i];
-        if (!p || !p.ok || !root.isEnabled(p.id) || (!p.background && root.openPanels === 0)) {
+        if (!p || !p.ok || p.kind === "qml" || !root.isEnabled(p.id) || (!p.background && root.openPanels === 0)) {
           continue;
         }
         const period = (p.refreshSeconds >= 30 && p.refreshSeconds <= 3600) ? p.refreshSeconds * 1000 : 0;

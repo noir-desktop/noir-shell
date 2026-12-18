@@ -58,27 +58,6 @@ function mediaRows(media) {
   return { rows: rows };
 }
 
-function aiRows(ai) {
-  if (!ai) {
-    return { rows: [row("AI Usage", "Unavailable")] };
-  }
-  var rows = [];
-  var provider = clean(ai.provider || "Claude", 20);
-  var plan = clean(ai.plan, 20);
-  if (plan !== "") {
-    rows.push(row(provider, plan));
-  } else {
-    rows.push(row("Provider", provider));
-  }
-  if (ai.sessionText) {
-    rows.push(row("Session", clean(ai.sessionText, 32)));
-  }
-  if (ai.weeklyText) {
-    rows.push(row("Weekly", clean(ai.weeklyText, 32)));
-  }
-  return { rows: rows };
-}
-
 function metricsRows(m) {
   if (!m) {
     return { rows: [row("Metrics", "Collecting...")] };

@@ -171,6 +171,9 @@ function validateManifest(raw, dirName) {
         || raw.icon.length > MAX_ICON_LENGTH || !ICON_PATTERN.test(raw.icon)) {
         return { ok: false, error: "invalid icon" };
     }
+    if (raw.kind !== undefined && raw.kind !== "adapter" && raw.kind !== "qml") {
+        return { ok: false, error: "invalid kind" };
+    }
     if (raw.refreshSeconds !== undefined) {
         if (typeof raw.refreshSeconds !== "number" || !isFinite(raw.refreshSeconds)
             || Math.floor(raw.refreshSeconds) !== raw.refreshSeconds

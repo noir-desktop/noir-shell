@@ -17,12 +17,6 @@ var DEFAULT_LAUNCHER_COMMAND = ["noir-launcher-toggle"];
 var DEFAULT_AUDIO_SETTINGS_COMMAND = ["pavucontrol"];
 var DEFAULT_BLUETOOTH_SETTINGS_COMMAND = ["blueman-manager"];
 var DEFAULT_WIFI_SETTINGS_COMMAND = ["nm-connection-editor"];
-var DEFAULT_AI_USAGE_POLL_MINUTES = 5;
-var MIN_AI_USAGE_POLL_MINUTES = 2;
-var MAX_AI_USAGE_POLL_MINUTES = 60;
-var AI_PROVIDERS = ["claude", "codex", "agy", "muse"];
-var DEFAULT_CLAUDE_USER_AGENT = "claude-cli/2.1.281 (external, cli)";
-var MAX_USER_AGENT_LENGTH = 200;
 var DEFAULT_WEATHER_UNITS = "metric";
 var DEFAULT_WEATHER_REFRESH_MINUTES = 30;
 var MIN_WEATHER_REFRESH_MINUTES = 10;
@@ -133,10 +127,6 @@ function isBoolean(value) {
   return typeof value === "boolean";
 }
 
-function isPollMinutes(value) {
-  return Number.isInteger(value) && value >= MIN_AI_USAGE_POLL_MINUTES && value <= MAX_AI_USAGE_POLL_MINUTES;
-}
-
 function isLatitude(value) {
   return typeof value === "number" && isFinite(value) && value >= -90 && value <= 90;
 }
@@ -201,22 +191,6 @@ function isClockTime(value) {
     return false;
   }
   return h >= 0 && h <= 23 && m >= 0 && m <= 59;
-}
-
-function isUserAgent(value) {
-  if (typeof value !== "string" || value === "" || value.length > MAX_USER_AGENT_LENGTH) {
-    return false;
-  }
-  if (value.indexOf('"') !== -1 || value.indexOf("\\") !== -1) {
-    return false;
-  }
-  for (var i = 0; i < value.length; i++) {
-    var code = value.charCodeAt(i);
-    if (code < 32 || code > 126) {
-      return false;
-    }
-  }
-  return true;
 }
 
 function isMotionSpeed(value) {
@@ -347,12 +321,6 @@ function defaultSettings(valid, themeValid) {
     bluetoothSettingsCommand: DEFAULT_BLUETOOTH_SETTINGS_COMMAND.slice(),
     wifiSettingsCommand: DEFAULT_WIFI_SETTINGS_COMMAND.slice(),
     sessionCommands: SessionLogic.defaultCommands(),
-    aiUsageShowCodex: true,
-    aiUsageShowAgy: true,
-    aiUsageShowMuse: true,
-    aiUsageBarProvider: "claude",
-    aiUsagePollMinutes: DEFAULT_AI_USAGE_POLL_MINUTES,
-    aiUsageClaudeUserAgent: DEFAULT_CLAUDE_USER_AGENT,
     weatherLocation: null,
     weatherUnits: DEFAULT_WEATHER_UNITS,
     weatherRefreshMinutes: DEFAULT_WEATHER_REFRESH_MINUTES,
@@ -460,14 +428,6 @@ function parseConfig(text) {
   const wifiValid = parsed.wifi === undefined || isPlainObject(parsed.wifi);
   const wifiSettingsCommand = validated(wifiValid ? parsed.wifi?.settings_command : undefined, DEFAULT_WIFI_SETTINGS_COMMAND.slice(), isCommand);
   const sessionResult = SessionLogic.parseSessionCommands(parsed.session);
-  const aiUsageValid = parsed.ai_usage === undefined || isPlainObject(parsed.ai_usage);
-  const aiUsage = aiUsageValid ? parsed.ai_usage : undefined;
-  const showCodex = validated(aiUsage?.show_codex, true, isBoolean);
-  const showAgy = validated(aiUsage?.show_agy, true, isBoolean);
-  const showMuse = validated(aiUsage?.show_muse, true, isBoolean);
-  const barProvider = validated(aiUsage?.bar_provider, "claude", value => AI_PROVIDERS.includes(value));
-  const pollMinutes = validated(aiUsageValid ? parsed.ai_usage?.poll_minutes : undefined, DEFAULT_AI_USAGE_POLL_MINUTES, isPollMinutes);
-  const claudeUserAgent = validated(aiUsageValid ? parsed.ai_usage?.claude_user_agent : undefined, DEFAULT_CLAUDE_USER_AGENT, isUserAgent);
   const weatherValid = parsed.weather === undefined || isPlainObject(parsed.weather);
   const weatherRaw = weatherValid ? parsed.weather : undefined;
   const lat = validated(weatherRaw?.latitude, null, isLatitude);
@@ -599,12 +559,6 @@ function parseConfig(text) {
     bluetoothSettingsCommand: bluetoothSettingsCommand.value,
     wifiSettingsCommand: wifiSettingsCommand.value,
     sessionCommands: sessionResult.value,
-    aiUsageShowCodex: showCodex.value,
-    aiUsageShowAgy: showAgy.value,
-    aiUsageShowMuse: showMuse.value,
-    aiUsageBarProvider: barProvider.value,
-    aiUsagePollMinutes: pollMinutes.value,
-    aiUsageClaudeUserAgent: claudeUserAgent.value,
     weatherLocation: (lat.valid && lon.valid && lat.value !== null && lon.value !== null) ? {latitude: lat.value, longitude: lon.value, name: nameResult.value} : null,
     weatherUnits: units.value,
     weatherRefreshMinutes: refresh.value,
@@ -647,7 +601,7 @@ function parseConfig(text) {
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
     pluginsEnabled: pluginsEnabled,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && aiUsageValid && showCodex.valid && showAgy.valid && showMuse.valid && barProvider.valid && pollMinutes.valid && claudeUserAgent.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }

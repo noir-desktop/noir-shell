@@ -129,6 +129,8 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
         return False, "invalid icon"
     if not is_known_icon(icon):
         return False, "unknown icon"
+    if data.get("kind", "adapter") not in ("adapter", "qml"):
+        return False, "invalid kind"
     refresh = data.get("refreshSeconds")
     if refresh is not None:
         if not isinstance(refresh, int) or isinstance(refresh, bool):
@@ -193,8 +195,11 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
             record["error"] = err
             entries.append(record)
             continue
-        if not _is_user_owned(run_path) or not os.access(run_path, os.X_OK):
-            record["error"] = "not executable"
+        kind = data.get("kind", "adapter")
+        entry_path = os.path.join(plugindir, "Plugin.qml") if kind == "qml" else run_path
+        required_access = os.R_OK if kind == "qml" else os.X_OK
+        if not _is_user_owned(entry_path) or not os.access(entry_path, required_access):
+            record["error"] = "invalid native entry" if kind == "qml" else "not executable"
             entries.append(record)
             continue
         if record["id"] in seen:
@@ -206,6 +211,7 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
         record["name"] = data["name"]
         record["version"] = data["version"]
         record["icon"] = data["icon"]
+        record["kind"] = kind
         record["refreshSeconds"] = int(data.get("refreshSeconds") or 0)
         record["background"] = data.get("background", False)
         entries.append(record)

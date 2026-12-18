@@ -8,6 +8,7 @@ Panel {
 
   required property string pluginId
 
+  readonly property var nativeService: PluginHost.nativeFor(pluginId)
   readonly property var cached: PluginHost.localData[pluginId]
   readonly property string failure: PluginHost.localErrors[pluginId] || ""
   readonly property bool hasProgress: !!cached && cached.durationMs > 0
@@ -21,7 +22,7 @@ Panel {
   }
 
   panelId: "plugins:" + pluginId
-  contentWidth: 380
+  contentWidth: nativeService && nativeService.panelWidth > 0 ? nativeService.panelWidth : 380
   title: pluginName
 
   onOpenChanged: {
@@ -40,7 +41,19 @@ Panel {
     width: parent.width
     spacing: 12
 
+    Loader {
+      width: parent.width
+      active: !!root.nativeService
+      sourceComponent: root.nativeService ? root.nativeService.panelComponent || null : null
+      onLoaded: {
+        if (item && item.panelOpen !== undefined) {
+          item.panelOpen = Qt.binding(() => root.open);
+        }
+      }
+    }
+
     Rectangle {
+      visible: !root.nativeService
       width: parent.width
       implicitHeight: Math.max(64, content.implicitHeight + 24)
       radius: 12
@@ -139,7 +152,7 @@ Panel {
       uniformCellWidths: true
       columnSpacing: 8
       rowSpacing: 8
-      visible: root.failure === "" && !!root.cached && root.cached.actions.length > 0
+      visible: !root.nativeService && root.failure === "" && !!root.cached && root.cached.actions.length > 0
 
       Repeater {
         model: root.cached ? root.cached.actions : []

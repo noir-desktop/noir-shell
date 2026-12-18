@@ -69,11 +69,7 @@ TestCase {
     compare(Tooltip.clockRows({}).rows[0].value, "Open calendar");
   }
 
-  function test_ai_media_brightness_bt_notif_clock_session() {
-    const ai = Tooltip.aiRows({ provider: "Claude", plan: "Max", sessionText: "6% · resets in 2h", weeklyText: "45% · resets in 4d" });
-    compare(ai.rows[0], { label: "Claude", value: "Max" });
-    compare(ai.rows[1], { label: "Session", value: "6% · resets in 2h" });
-
+  function test_media_brightness_bt_notif_clock_session() {
     const media = Tooltip.mediaRows({ available: true, title: "Song", artist: "Artist", state: "playing" });
     compare(media.rows[0], { label: "Title", value: "Song" });
     compare(media.rows[1], { label: "Artist", value: "Artist" });

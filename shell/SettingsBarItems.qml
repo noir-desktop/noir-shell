@@ -292,7 +292,7 @@ Item {
         id: groupSection
 
         required property var modelData
-        readonly property var itemsList: root.activeGroups[modelData.key] || []
+        readonly property var itemsList: (root.activeGroups[modelData.key] || []).filter(id => !id.startsWith("local.") || !!PluginHost.entryFor(id))
 
         width: parent.width
         spacing: 4

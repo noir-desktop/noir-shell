@@ -279,7 +279,6 @@ ShellRoot {
       Metrics.start();
       Displays.start();
       Workspaces.start();
-      AiUsage.start();
       PluginHost.start();
       Weather.start();
       Updates.start();

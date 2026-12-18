@@ -9,7 +9,6 @@ var ITEM_IDS = [
   "workspaces",
   "media",
   "clock",
-  "ai",
   "metrics",
   "tray",
   "wallpaper",
@@ -39,7 +38,7 @@ function defaultSingleLayout() {
     leading: ["launcher", "workspaces", "media"],
     center: ["clock"],
     trailing: [
-      "ai", "metrics", "tray", "wallpaper",
+      "metrics", "tray", "wallpaper",
       "brightness", "wifi", "battery", "bluetooth", "audio",
       "weather", "notifications", "updates", "plugins", "settings", "session"
     ]
@@ -55,7 +54,7 @@ function defaultFourLayout() {
     },
     bottom: {
       leading: ["settings", "wallpaper", "metrics"],
-      center: ["ai"],
+      center: [],
       trailing: ["plugins", "updates", "session"]
     },
     left: {
@@ -72,7 +71,7 @@ function defaultFourLayout() {
 }
 
 function isKnownItem(itemId) {
-  return typeof itemId === "string" && (ITEM_IDS.indexOf(itemId) !== -1 || Plugins.isLocalId(itemId));
+  return typeof itemId === "string" && (ITEM_IDS.indexOf(itemId) !== -1 || itemId === "ai" || Plugins.isLocalId(itemId));
 }
 
 function collectGroupItems(rawGroup, seen) {
@@ -81,7 +80,7 @@ function collectGroupItems(rawGroup, seen) {
     return result;
   }
   for (var i = 0; i < rawGroup.length; i++) {
-    var id = rawGroup[i];
+    var id = rawGroup[i] === "ai" ? "local.ai-usage" : rawGroup[i];
     if (isKnownItem(id) && !seen[id]) {
       seen[id] = true;
       result.push(id);
@@ -385,7 +384,6 @@ var ITEM_LABELS = {
   workspaces: "Workspaces",
   media: "Media",
   clock: "Clock",
-  ai: "AI usage",
   metrics: "System metrics",
   tray: "System tray",
   wallpaper: "Wallpaper",
@@ -473,7 +471,7 @@ function normalizeHiddenItems(raw) {
   var seen = {};
   var out = [];
   for (var i = 0; i < raw.length; i++) {
-    var id = raw[i];
+    var id = raw[i] === "ai" ? "local.ai-usage" : raw[i];
     if (isKnownItem(id) && !seen[id]) {
       seen[id] = true;
       out.push(id);

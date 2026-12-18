@@ -58,6 +58,21 @@ class DiscoverTest(unittest.TestCase):
             self.assertTrue(by_id["local.good"]["ok"])
             self.assertFalse(by_id["local.bad"]["ok"])
 
+    def test_native_qml_plugin_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "native"
+            plugin.mkdir()
+            (plugin / "manifest.json").write_text(json.dumps({
+                "apiVersion": 1, "id": "native", "name": "Native",
+                "version": "1", "icon": "package", "kind": "qml",
+            }))
+            (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
+            records = json.loads(run_helper("discover", "--dir", tmp).stdout)
+            self.assertTrue(records[0]["ok"], records)
+            self.assertEqual(records[0]["kind"], "qml")
+            (plugin / "Plugin.qml").unlink()
+            self.assertFalse(json.loads(run_helper("discover", "--dir", tmp).stdout)[0]["ok"])
+
     def test_missing_icon_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "noicon"))
@@ -217,6 +232,76 @@ ShellRoot {
             self.assertEqual(set(data), {"local.alpha", "local.beta"})
             self.assertEqual(data["local.alpha"]["title"], "alpha")
             self.assertEqual(data["local.beta"]["title"], "beta")
+
+    def test_native_service_lifecycle(self):
+        shell = Path(__file__).resolve().parents[1] / "shell"
+        with tempfile.TemporaryDirectory() as tmp:
+            profile = Path(tmp)
+            for directory in ("runtime", "config/noir-shell/plugins/native", "cache", "state"):
+                (profile / directory).mkdir(parents=True, mode=0o700)
+            plugin = profile / "config/noir-shell/plugins/native"
+            (plugin / "manifest.json").write_text(json.dumps({
+                "apiVersion": 1, "id": "native", "name": "Native", "version": "1",
+                "icon": "package", "kind": "qml",
+            }))
+            (plugin / "Plugin.qml").write_text("""
+import QtQuick
+import Quickshell
+Scope {
+  required property string pluginVersion
+  required property var theme
+  required property string configDir
+  Component.onCompleted: console.log("NATIVE_STARTED")
+  Component.onDestruction: console.log("NATIVE_STOPPED")
+}
+""")
+            shutil.copytree(shell, profile / "shell", symlinks=True)
+            (profile / "vendor").symlink_to(shell.parent / "vendor", target_is_directory=True)
+            (profile / "shell/shell.qml").write_text("""
+import QtQuick
+import Quickshell
+ShellRoot {
+  property int step: 0
+  Component.onCompleted: { PluginHost.start(); PluginHost.rescan(); }
+  Timer {
+    interval: 100
+    repeat: true
+    running: true
+    onTriggered: {
+      if (step === 0 && PluginHost.localPlugins.length === 1) {
+        if (PluginHost.nativeFor("local.native")) throw Error("Started while disabled");
+        step = 1;
+        PluginHost.setEnabled("local.native", true);
+      } else if (step === 1 && PluginHost.nativeFor("local.native")) {
+        step = 2;
+        PluginHost.setEnabled("local.native", false);
+      } else if (step === 2 && !PluginHost.nativeFor("local.native")) {
+        stop();
+        console.log("NATIVE_TEST_OK");
+        Qt.callLater(Qt.quit);
+      }
+    }
+  }
+}
+""")
+            env = dict(os.environ, QT_QPA_PLATFORM="offscreen",
+                       XDG_RUNTIME_DIR=str(profile / "runtime"),
+                       XDG_CONFIG_HOME=str(profile / "config"),
+                       XDG_CACHE_HOME=str(profile / "cache"),
+                       XDG_STATE_HOME=str(profile / "state"),
+                       PATH="/usr/bin:/bin:" + os.environ["PATH"])
+            env.pop("WAYLAND_DISPLAY", None)
+            env.pop("DISPLAY", None)
+            env.pop("UMBRIEL_SOCKET", None)
+            result = subprocess.run(
+                ["qs", "-p", str(profile / "shell")], env=env,
+                capture_output=True, text=True, timeout=10, check=False,
+            )
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 0, output)
+            self.assertIn("NATIVE_TEST_OK", output)
+            self.assertEqual(output.count("NATIVE_STARTED"), 1, output)
+            self.assertEqual(output.count("NATIVE_STOPPED"), 1, output)
 
 
 class InvokeTest(unittest.TestCase):

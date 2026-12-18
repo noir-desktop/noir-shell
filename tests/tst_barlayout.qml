@@ -52,6 +52,13 @@ TestCase {
     compare(total, BarLayout.ITEM_IDS.length);
   }
 
+  function test_legacy_usage_placement_migrates() {
+    const layout = BarLayout.normalizeFourLayout({ right: { leading: ["ai"] } }, ["local.ai-usage"]);
+    compare(layout.right.leading[0], "local.ai-usage");
+    verify(!layout.bottom.center.includes("local.ai-usage"));
+    compare(BarLayout.normalizeHiddenItems(["ai"]), ["local.ai-usage"]);
+  }
+
   function test_independent_local_plugins() {
     const ids = ["local.counter", "local.timer"];
     const legacy = BarLayout.normalizeFourLayout({ bottom: { leading: ["settings", "plugins"], center: [], trailing: [] } });
@@ -176,7 +183,7 @@ TestCase {
 
   function test_item_labels_and_step_in_group() {
     compare(BarLayout.itemLabel("launcher"), "Launcher");
-    compare(BarLayout.itemLabel("ai"), "AI usage");
+    compare(BarLayout.itemLabel("local.ai-usage"), "local.ai-usage");
     compare(BarLayout.itemLabel("wifi"), "Wi-Fi");
 
     var single = BarLayout.defaultSingleLayout();

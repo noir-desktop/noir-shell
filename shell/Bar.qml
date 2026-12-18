@@ -20,7 +20,6 @@ import "lib/panels.js" as PanelsLogic
 import "lib/placement.js" as Placement
 import "lib/tooltip.js" as TooltipLogic
 import "lib/updates.js" as UpdatesLogic
-import "lib/usage.js" as UsageLogic
 import "lib/visualizer.js" as VisualizerLogic
 import "lib/weather.js" as WeatherLogic
 import "ui" as Ui
@@ -87,7 +86,6 @@ Item {
     case "workspaces": return dots;
     case "media": return mediaItem;
     case "clock": return clockItem;
-    case "ai": return aiItem;
     case "metrics": return metricsItem;
     case "tray": return trayRowLoader;
     case "wallpaper": return wallpaperItem;
@@ -114,7 +112,6 @@ Item {
       launcher: bar.ownsItem("launcher") && !bar.isItemHidden("launcher"),
       workspaces: bar.ownsItem("workspaces") && !bar.isItemHidden("workspaces") && dots.shown,
       media: bar.ownsItem("media") && !bar.isItemHidden("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available,
-      ai: bar.ownsItem("ai") && !bar.isItemHidden("ai"),
       metrics: bar.ownsItem("metrics") && !bar.isItemHidden("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
         && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null),
       tray: Config.barTray && bar.ownsItem("tray") && !bar.isItemHidden("tray") && trayRowLoader.active,
@@ -140,7 +137,7 @@ Item {
   function itemVisible(itemId: string): bool {
     return Boolean(bar.itemVisibilityMap[itemId]);
   }
-  readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open || aiPanel.open
+  readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || batteryPanel.open
     || updatesPanel.open || bar.anyPluginPanelOpen() || sessionMenu.open || systemPanel.open
     || notificationPanel.open
@@ -149,7 +146,6 @@ Item {
   readonly property var tooltipTargets: [
     { item: launcherItem, key: "launcher" },
     { item: mediaItem, key: "media" },
-    { item: aiItem, key: "ai" },
     { item: metricsItem, key: "metrics" },
     { item: wallpaperItem, key: "wallpaper" },
     { item: brightnessItem, key: "brightness" },
@@ -175,7 +171,7 @@ Item {
   function closeOthers(keepId: string): bool {
     const panels = [
       clockPanel, mediaPanel, weatherPanel, settingsPanel,
-      audioPanel, aiPanel, bluetoothPanel, brightnessPanel,
+      audioPanel, bluetoothPanel, brightnessPanel,
       wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel
     ];
     let closedAny = false;
@@ -270,7 +266,6 @@ Item {
   function closeAllPanels(): void {
     closeContentPanels();
     audioPanel.closeNow();
-    aiPanel.closeNow();
     bluetoothPanel.closeNow();
     brightnessPanel.closeNow();
     wifiPanel.closeNow();
@@ -297,31 +292,6 @@ Item {
         identity: Media.identity,
         state: Media.state
       });
-    case "ai": {
-      const p = aiItem.primary;
-      let sessionText = "";
-      if (p) {
-        sessionText = Math.round(p.percent) + "%";
-        if (p.endMs !== null && p.endMs !== undefined) {
-          sessionText += " · resets in " + UsageLogic.spokenCountdown(p.endMs - AiUsage.nowMs);
-        }
-      }
-      const w = aiItem.projected && aiItem.projected.windows && aiItem.projected.windows.length > 1
-        ? aiItem.projected.windows[1] : null;
-      let weeklyText = "";
-      if (w) {
-        weeklyText = Math.round(w.percent) + "%";
-        if (w.endMs !== null && w.endMs !== undefined) {
-          weeklyText += " · resets in " + UsageLogic.spokenCountdown(w.endMs - AiUsage.nowMs);
-        }
-      }
-      return TooltipLogic.aiRows({
-        provider: aiItem.shortName,
-        plan: aiItem.provider ? aiItem.provider.plan : "",
-        sessionText: sessionText,
-        weeklyText: weeklyText
-      });
-    }
     case "metrics":
       return TooltipLogic.metricsRows({
         cpuPercent: Config.systemCardsCpu ? Metrics.cpu : null,
@@ -416,7 +386,8 @@ Item {
     default: {
       const entry = PluginHost.entryFor(key);
       if (entry && entry.source === "local") {
-        return { rows: [{ label: entry.name, value: PluginHost.countdown(key) || qsTr("Open plugin panel") }] };
+        const nativeService = PluginHost.nativeFor(key);
+        return { rows: nativeService && nativeService.tooltipRows ? nativeService.tooltipRows : [{ label: entry.name, value: nativeService && nativeService.barDescription ? nativeService.barDescription : PluginHost.countdown(key) || qsTr("Open plugin panel") }] };
       }
       return null;
     }
@@ -990,11 +961,6 @@ Item {
     }
   }
 
-  AiBarItem {
-    id: aiItem
-    visible: bar.ownsItem("ai")
-  }
-
   BarItem {
     id: metricsItem
 
@@ -1509,11 +1475,14 @@ Item {
         leftPadding: 6
         rightPadding: 6
         implicitHeight: 28
-        iconName: PluginHost.iconFor(modelData)
+        readonly property var nativeService: PluginHost.nativeFor(modelData)
+        iconName: nativeService && nativeService.barIcon ? nativeService.barIcon : PluginHost.iconFor(modelData)
         readonly property string countdown: PluginHost.countdown(modelData)
-        iconTint: countdown === "" ? Theme.foreground : Theme.primary
-        textTint: Theme.primary
-        text: bar.vertical ? "" : countdown
+        iconTint: nativeService && nativeService.barColor !== undefined ? nativeService.barColor : countdown === "" ? Theme.foreground : Theme.primary
+        textTint: nativeService ? Theme.foreground : Theme.primary
+        text: bar.vertical ? "" : nativeService ? nativeService.barText || "" : countdown
+        progress: !bar.vertical && nativeService && typeof nativeService.barProgress === "number" ? nativeService.barProgress : -1
+        opacity: nativeService && typeof nativeService.barOpacity === "number" ? nativeService.barOpacity : 1
         font.family: "JetBrains Mono"
         font.pixelSize: 12
         focusPolicy: Qt.StrongFocus
@@ -1521,7 +1490,16 @@ Item {
           const entry = PluginHost.entryFor(modelData);
           return entry ? entry.name : modelData;
         }
-        Accessible.description: countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
+        Accessible.description: nativeService && nativeService.barDescription ? nativeService.barDescription : countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
+        Keys.onLeftPressed: if (nativeService && typeof nativeService.cycle === "function") nativeService.cycle(-1)
+        Keys.onRightPressed: if (nativeService && typeof nativeService.cycle === "function") nativeService.cycle(1)
+        MouseArea {
+          anchors.fill: parent
+          enabled: !!nativeService && typeof nativeService.cycle === "function"
+          acceptedButtons: Qt.MiddleButton
+          cursorShape: Qt.PointingHandCursor
+          onClicked: nativeService.cycle(1)
+        }
         onClicked: bar.openPluginPanel(modelData)
       }
 
@@ -1634,14 +1612,6 @@ Item {
     accessibleName: qsTr("Settings")
     Accessible.description: qsTr("Open the settings")
     onClicked: bar.openPanel("settings", null)
-  }
-
-  AiUsagePanel {
-    id: aiPanel
-
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: aiItem
   }
 
   AudioPanel {

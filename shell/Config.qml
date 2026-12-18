@@ -35,12 +35,6 @@ Singleton {
   readonly property list<string> bluetoothSettingsCommand: settings.bluetoothSettingsCommand
   readonly property list<string> wifiSettingsCommand: settings.wifiSettingsCommand
   readonly property var sessionCommands: settings.sessionCommands
-  readonly property bool aiUsageShowCodex: settings.aiUsageShowCodex
-  readonly property bool aiUsageShowAgy: settings.aiUsageShowAgy
-  readonly property bool aiUsageShowMuse: settings.aiUsageShowMuse
-  readonly property string aiUsageBarProvider: settings.aiUsageBarProvider
-  readonly property int aiUsagePollMinutes: settings.aiUsagePollMinutes
-  readonly property string aiUsageClaudeUserAgent: settings.aiUsageClaudeUserAgent
   readonly property bool barMedia: settings.media
   readonly property bool visualizerEnabled: settings.visualizerEnabled
   readonly property bool visualizerBar: settings.visualizerBar

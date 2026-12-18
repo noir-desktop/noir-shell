@@ -12,6 +12,7 @@ Controls.AbstractButton {
   property color iconTint: Theme.foreground
   property color textTint: Theme.foreground
   property bool active: false
+  property real progress: -1
 
   Behavior on iconTint {
     Ui.EaseColor {
@@ -104,6 +105,21 @@ Controls.AbstractButton {
             kind: "hover"
             surface: "bar"
           }
+        }
+      }
+
+      Rectangle {
+        visible: root.progress >= 0
+        anchors.verticalCenter: parent.verticalCenter
+        width: 36
+        height: 4
+        radius: 2
+        color: Theme.border
+        Rectangle {
+          width: parent.width * Math.min(1, Math.max(0, root.progress))
+          height: parent.height
+          radius: parent.radius
+          color: root.iconTint
         }
       }
     }

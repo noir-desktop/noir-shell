@@ -6,7 +6,7 @@ noir-shell is a small Wayland desktop shell for Umbriel, built with Quickshell.
 
 Umbriel users need to check network, audio and system state without leaving their workspace. The maintainer wanted a smaller set of controls after the Noctalia interface changed.
 
-> Early development. The bar includes the Clock, Media, Weather and Settings panels, System, Wi-Fi, Bluetooth, Audio, session controls and AI usage.
+> Early development. The bar includes the Clock, Media, Weather and Settings panels, System, Wi-Fi, Bluetooth, Audio, session controls and independently enabled local plugins.
 
 ## Install
 
@@ -15,7 +15,6 @@ There is no package yet. Run it from a checkout. You need:
 - [Quickshell](https://quickshell.org) 0.3.2 or later
 - A Wayland compositor with the layer-shell protocol (the maintainer tests on Umbriel and Niri)
 - The Inter font, which the bar uses for the clock
-- `curl` and `flock` (from util-linux) for AI usage polling
 - `pacman-contrib` (`checkupdates`) for Arch update checks, an AUR helper (`paru` or `yay`, optional), `flatpak` (optional) and a terminal (optional) for the Arch updates item
 - `cava` 1.0.0 or later with PipeWire support (optional, only for the media visualizer)
 - `wlr-randr` (optional, required to apply live display positions from the display-arrangement editor)
@@ -50,13 +49,7 @@ The bar shows a brightness item at the left of the right group. Open it to chang
 
 ### AI usage
 
-The bar shows how much quota the selected AI provider has used and when it resets. Open the item to see usage windows for Claude Code, Codex, Antigravity or Muse. Click a tab to change the bar source. Middle-click the bar item to cycle through the enabled providers.
-
-Each provider uses its own login. Open Claude Code or Codex to renew an expired session. Antigravity and Muse need their CLIs (`agy` and `muse`) on Quickshell's `PATH`. After an Antigravity failure, the shell waits five minutes before it runs `agy` again.
-
-The bar loads the last reading from disk when it starts. It checks for updates according to `ai_usage.poll_minutes`. Opening the panel leaves the schedule in place. The refresh button only updates providers whose interval has elapsed. After an HTTP 429, the bar also waits for the server's `Retry-After` time or one poll interval if the response omits it. Reading the header requires curl 7.84 or later.
-
-Muse can return no subscription allowance. In that case, the bar shows the last reported usage if available. It does not run a model turn to obtain missing data.
+AI Usage is available as the `local.ai-usage` plugin in [noir-plugins](https://github.com/noir-desktop/noir-plugins). Enable it in Settings → Plugins. Existing bar layouts retain the AI Usage position.
 
 ### Notifications
 
@@ -88,9 +81,9 @@ The next scheduled check or the refresh button picks up the result. Dismiss hide
 
 The Plugins page in Settings lists every installed plugin with its own toggle. Toggles save under `plugins.enabled` and apply once the config reloads; a failed save keeps the previous state and reports the error. Weather and Updates keep their own settings (`bar.weather` and `updates.enabled`) and stay out of this list.
 
-Plugins live in `$XDG_CONFIG_HOME/noir-shell/plugins` (`~/.config/noir-shell/plugins` by default), one folder per plugin. Each folder holds a `manifest.json` (`apiVersion: 1`, `id`, `name`, `version`, mandatory `icon`, optional `refreshSeconds` from 30 to 3600, optional `background` boolean requiring `refreshSeconds`) and a user-owned executable file named `run`. The folder may be a symlink into another checkout, so you can develop the adapter elsewhere and link it in. The `icon` names a shipped icon and is mandatory: every enabled plugin shows its own independently positionable item in the bar, so a missing or unknown icon leaves the plugin unavailable instead of rendering a blank slot. The folder name, the manifest `id` and the plugin ID `local.<id>` all match, using lowercase letters, digits and dashes. New plugins stay disabled until explicitly enabled: discovery never starts an executable on its own. Rescan in Settings picks up added, changed or removed folders. Each local plugin uses its full ID (for example, `local.counter`) in Bar Items settings. Existing layouts with a shared `plugins` slot place new plugins at that position. Move, hide, or reorder each plugin using the same controls as the built-in bar items.
+Plugins live in `$XDG_CONFIG_HOME/noir-shell/plugins` (`~/.config/noir-shell/plugins` by default), one folder per plugin. Each folder holds a `manifest.json` (`apiVersion: 1`, `id`, `name`, `version`, mandatory `icon`, optional `refreshSeconds` from 30 to 3600, optional `background` boolean requiring `refreshSeconds`) and a user-owned executable file named `run` for JSON adapters. A native plugin declares `"kind": "qml"` and provides a user-owned `Plugin.qml` instead. The folder may be a symlink into another checkout, so you can develop the adapter elsewhere and link it in. The `icon` names a shipped icon and is mandatory: every enabled plugin shows its own independently positionable item in the bar, so a missing or unknown icon leaves the plugin unavailable instead of rendering a blank slot. The folder name, the manifest `id` and the plugin ID `local.<id>` all match, using lowercase letters, digits and dashes. New plugins stay disabled until explicitly enabled: discovery never starts an executable on its own. Rescan in Settings picks up added, changed or removed folders. Each local plugin uses its full ID (for example, `local.counter`) in Bar Items settings. Existing layouts with a shared `plugins` slot place new plugins at that position. Move, hide, or reorder each plugin using the same controls as the built-in bar items.
 
-Plugins are executable code and run with user permissions. Review each adapter before enabling it. The host starts `./run` directly with fixed arguments, in its own folder, with one JSON object on stdin (`{"apiVersion":1,"action":"refresh"}`) and reads one JSON response from stdout. The panel displays the response `title`, optional `detail`, and up to four `actions` with an `id` and `label`. An optional positive integer `deadlineMs` (Unix milliseconds) displays a live countdown in the panel and horizontal bar. The optional pair `durationMs` and `remainingMs` displays a circular progress indicator in the panel, including paused and ready countdowns. Both values are integer milliseconds, with a positive duration and remaining time between zero and the duration. Clicking an action sends its ID as the request action. A failed plugin shows a short error. Standard error is discarded. Each invocation has a five-second deadline and stdout is capped at 32 KiB; timeouts, oversized or invalid responses show a short error while the other plugins keep working. Work stops on disable. Closing the last Plugins panel stops foreground plugins. Enabled adapters with `background: true` refresh even with the panel closed and immediately at countdown expiry. The bundled `shell/scripts/plugin-host.py` helper (standard library only) performs discovery and invocation; its contract is covered by `tests/test_plugin_runner.py`, which ships a synthetic `counter` fixture.
+Plugins are trusted code and run with user permissions. Native QML plugins execute in the shell process after explicit enablement, share one service across outputs, and can provide a custom panel. Review each adapter before enabling it. The host starts `./run` directly with fixed arguments, in its own folder, with one JSON object on stdin (`{"apiVersion":1,"action":"refresh"}`) and reads one JSON response from stdout. The panel displays the response `title`, optional `detail`, and up to four `actions` with an `id` and `label`. An optional positive integer `deadlineMs` (Unix milliseconds) displays a live countdown in the panel and horizontal bar. The optional pair `durationMs` and `remainingMs` displays a circular progress indicator in the panel, including paused and ready countdowns. Both values are integer milliseconds, with a positive duration and remaining time between zero and the duration. Clicking an action sends its ID as the request action. A failed plugin shows a short error. Standard error is discarded. Each invocation has a five-second deadline and stdout is capped at 32 KiB; timeouts, oversized or invalid responses show a short error while the other plugins keep working. Work stops on disable. Closing the last Plugins panel stops foreground plugins. Enabled adapters with `background: true` refresh even with the panel closed and immediately at countdown expiry. The bundled `shell/scripts/plugin-host.py` helper (standard library only) performs discovery and invocation; its contract is covered by `tests/test_plugin_runner.py`, which ships a synthetic `counter` fixture.
 
 ### Visualizer
 
@@ -198,12 +191,6 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `weather.location_name` | `""` | Place label, 1 to 64 characters; look it up in a map app, the shell never detects it |
 | `weather.units` | `"metric"` | `"metric"` (°C, km/h) or `"imperial"` (°F, mph) |
 | `weather.refresh_minutes` | `30` | Forecast refresh in minutes at shell start and while `bar.weather` is true and a location is set, and while the Weather panel is open, an integer from 10 to 180 |
-| `ai_usage.show_codex` | `true` | Show and poll Codex, a boolean |
-| `ai_usage.show_agy` | `true` | Show and poll Antigravity, a boolean |
-| `ai_usage.show_muse` | `true` | Show and poll Muse, a boolean |
-| `ai_usage.bar_provider` | `"claude"` | Initial bar source: `claude`, `codex`, `agy` or `muse`. Falls back to Claude if the configured provider is off |
-| `ai_usage.poll_minutes` | `5` | Poll interval in minutes, an integer from 2 to 60 |
-| `ai_usage.claude_user_agent` | `"claude-cli/2.1.281 (external, cli)"` | Claude usage User-Agent, 1 to 200 printable ASCII characters without quotes or backslashes |
 | `launcher.command` | `["noir-launcher-toggle"]` | Launcher command, a non-empty array of strings, run when the launcher button is activated |
 | `session.commands.lock` | `["noir-lock"]` | Lock command, run when the Lock row is activated (each value is a non-empty array of strings) |
 | `session.commands.sleep` | `["systemctl", "suspend"]` | Sleep command, run when the Sleep row is activated |
@@ -378,13 +365,7 @@ For disk use it runs `df -B1 --output=target,fstype,used,size` with fixed argume
 
 The launcher and the Audio and Bluetooth settings buttons run their configured commands through `setsid`, with fixed arguments and no shell. Each session menu row runs its configured `session.commands.*` command only on activation.
 
-The AI usage service calls `api.anthropic.com` over HTTPS when Claude's poll interval and any cooldown have elapsed. It reads `~/.claude/.credentials.json` without writing the file, copying it, or refreshing the token. The token goes to `curl` through standard input and stays out of the process arguments. The shell logs the usage state and percentage. It keeps tokens, headers and response bodies out of the logs. The gear opens the shell configuration with `xdg-open`. The About page also runs `xdg-open` on the configuration folder and `wl-copy` for the diagnostics, both with fixed arguments and no shell, only when the chips are activated. The diagnostics text holds eight lines: the Noir Shell and Quickshell versions, the compositor, the session type, the config file path with its state, the theme, the bar height and the motion reduction flag.
-
-The shell stores usage readings and retry timestamps in its Quickshell cache directory under `$XDG_CACHE_HOME` (default `~/.cache`). The cache contains no credentials or raw responses. It uses `flock` to coordinate polling between instances.
-
-Codex polls `chatgpt.com` over HTTPS and reads `~/.codex/auth.json` without writing to it. The shell passes the access token and account ID to `curl` through standard input. It keeps both out of process arguments and logs.
-
-The shell runs `agy -p "/quota" --output-format json` and `muse usage --json` using fixed arguments, without a shell. Each CLI handles its own authentication. The shell reads neither CLI's tokens and logs neither CLI's output. A provider turned off in the configuration is never polled.
+The About page runs `xdg-open` on the configuration folder and `wl-copy` for diagnostics, both with fixed arguments and without a shell.
 
 The Wi-Fi panel talks to the local NetworkManager service through the Quickshell Networking module. The shell does not log network names. The Wi-Fi settings button runs `wifi.settings_command` through `setsid` with fixed arguments and no shell.
 
@@ -398,7 +379,7 @@ The update check keeps its own database copy: `checkupdates` (from `pacman-contr
 
 The default Update command connects to the repositories and remotes configured in the package managers. When both update steps are enabled, the terminal runs a fixed shell command with the validated AUR helper passed as an argument.
 
-Plugins are trusted code: each adapter is a user-owned executable that runs with the user's permissions after an explicit enable, and Settings shows that trust boundary before the first enable. The host discovers plugins in `$XDG_CONFIG_HOME/noir-shell/plugins` without starting them. Symlinked folders are followed so adapters can live in another checkout, but the link target must hold `manifest.json` and a user-owned executable `run`; oversized manifests, other invalid entries and dangling links stay unavailable, and the host never downloads, installs or configures anything. It runs `./run` directly with a fixed argument vector, its own folder as the working directory, one JSON object on stdin, a five-second deadline and stdout capped at 32 KiB; standard error is discarded. It stops the adapter process group (TERM, then KILL after 250 ms) on timeout, disable and last panel close for foreground adapters, and ignores late results without replaying interrupted actions. Adapter titles, details and action labels render as plain text.
+Plugins are trusted code: each adapter is a user-owned executable that runs with the user's permissions after an explicit enable. Native QML plugins run in the Quickshell process after explicit enablement and share a service across bar instances. Settings shows the trust boundary before enablement. The host discovers plugins in `$XDG_CONFIG_HOME/noir-shell/plugins` without starting them. Symlinked folders are followed so adapters can live in another checkout, but the link target must hold `manifest.json` and a user-owned executable `run` or readable native `Plugin.qml`; oversized manifests, other invalid entries and dangling links stay unavailable, and the host never downloads, installs or configures anything. It runs `./run` directly with a fixed argument vector, its own folder as the working directory, one JSON object on stdin, a five-second deadline and stdout capped at 32 KiB; standard error is discarded. It stops the adapter process group (TERM, then KILL after 250 ms) on timeout, disable and last panel close for foreground adapters, and ignores late results without replaying interrupted actions. Adapter titles, details and action labels render as plain text.
 
 The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.

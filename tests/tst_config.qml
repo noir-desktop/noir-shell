@@ -25,28 +25,6 @@ TestCase {
     }
   }
 
-  function test_usage_provider_defaults() {
-    for (const input of ["", "invalid", "{}", '{"ai_usage":{}}', '{"ai_usage":false}']) {
-      const config = ConfigModule.parseConfig(input);
-      compare(config.aiUsageShowCodex, true);
-      compare(config.aiUsageShowAgy, true);
-      compare(config.aiUsageShowMuse, true);
-      compare(config.aiUsageBarProvider, "claude");
-    }
-  }
-
-  function test_usage_provider_validation() {
-    const config = ConfigModule.parseConfig('{"ai_usage":{"show_codex":false,"show_agy":1,"show_muse":false,"bar_provider":"muse","poll_minutes":9}}');
-    compare(config.valid, false);
-    compare(config.aiUsageShowCodex, false);
-    compare(config.aiUsageShowAgy, true);
-    compare(config.aiUsageShowMuse, false);
-    compare(config.aiUsageBarProvider, "muse");
-    compare(config.aiUsagePollMinutes, 9);
-    compare(ConfigModule.parseConfig('{"ai_usage":{"bar_provider":"other"}}').aiUsageBarProvider, "claude");
-    compare(ConfigModule.parseConfig('{"ai_usage":{"bar_provider":"other"}}').valid, false);
-  }
-
   function test_tray_defaults() {
     for (const input of ["", "invalid", "{}", '{"bar":{}}']) {
       const config = ConfigModule.parseConfig(input);
@@ -463,72 +441,6 @@ TestCase {
     verify(!ConfigModule.parseConfig("{").themeValid);
   }
 
-  function test_ai_usage_defaults() {
-    for (const input of [undefined, "", "{}", '{"ai_usage":{}}']) {
-      const result = ConfigModule.parseConfig(input);
-      compare(result.aiUsagePollMinutes, 5);
-      compare(result.aiUsageClaudeUserAgent, "claude-cli/2.1.281 (external, cli)");
-    }
-    verify(ConfigModule.parseConfig("{}").valid);
-  }
-
-  function test_ai_usage_early_returns_carry_defaults() {
-    for (const input of ["not json", "[]", "null"]) {
-      const result = ConfigModule.parseConfig(input);
-      compare(result.aiUsagePollMinutes, 5);
-      compare(result.aiUsageClaudeUserAgent, "claude-cli/2.1.281 (external, cli)");
-    }
-  }
-
-  function test_ai_usage_poll_minutes_validation() {
-    const good = ConfigModule.parseConfig('{"ai_usage":{"poll_minutes":10}}');
-    compare(good.aiUsagePollMinutes, 10);
-    verify(good.valid);
-    const badMinutes = ["5", 1, 61, 2.5, null, true];
-    for (const minutes of badMinutes) {
-      const result = ConfigModule.parseConfig(JSON.stringify({ ai_usage: { poll_minutes: minutes }, bar: { height: 48 } }));
-      compare(result.aiUsagePollMinutes, 5);
-      compare(result.height, 48);
-      verify(!result.valid);
-    }
-    compare(ConfigModule.parseConfig('{"ai_usage":{"poll_minutes":2}}').aiUsagePollMinutes, 2);
-    compare(ConfigModule.parseConfig('{"ai_usage":{"poll_minutes":60}}').aiUsagePollMinutes, 60);
-  }
-
-  function test_ai_usage_user_agent_validation() {
-    const custom = ConfigModule.parseConfig('{"ai_usage":{"claude_user_agent":"my-agent/1.0"}}');
-    compare(custom.aiUsageClaudeUserAgent, "my-agent/1.0");
-    verify(custom.valid);
-    const badAgents = ["", "x".repeat(201), "has\\nnewline", "tab\\there", 42, null];
-    for (const agent of badAgents) {
-      const result = ConfigModule.parseConfig(JSON.stringify({ ai_usage: { claude_user_agent: agent }, bar: { height: 48 } }));
-      compare(result.aiUsageClaudeUserAgent, "claude-cli/2.1.281 (external, cli)");
-      compare(result.height, 48);
-      verify(!result.valid);
-    }
-    const quoted = ConfigModule.parseConfig('{"ai_usage":{"claude_user_agent":"quote\\"here"},"bar":{"height":48}}');
-    compare(quoted.aiUsageClaudeUserAgent, "claude-cli/2.1.281 (external, cli)");
-    verify(!quoted.valid);
-    const slashed = ConfigModule.parseConfig('{"ai_usage":{"claude_user_agent":"back\\\\slash"},"bar":{"height":48}}');
-    compare(slashed.aiUsageClaudeUserAgent, "claude-cli/2.1.281 (external, cli)");
-    verify(!slashed.valid);
-  }
-
-  function test_ai_usage_non_object_is_invalid() {
-    const result = ConfigModule.parseConfig('{"ai_usage":"x","bar":{"height":48}}');
-    compare(result.aiUsagePollMinutes, 5);
-    compare(result.aiUsageClaudeUserAgent, "claude-cli/2.1.281 (external, cli)");
-    compare(result.height, 48);
-    verify(!result.valid);
-  }
-
-  function test_ai_usage_keys_validated_independently() {
-    const result = ConfigModule.parseConfig('{"ai_usage":{"poll_minutes":99,"claude_user_agent":"my-agent/1.0"}}');
-    compare(result.aiUsagePollMinutes, 5);
-    compare(result.aiUsageClaudeUserAgent, "my-agent/1.0");
-    verify(!result.valid);
-  }
-
   function test_weather_defaults() {
     for (const input of ["{}", '{"weather":{}}']) {
       const c = ConfigModule.parseConfig(input);
@@ -924,7 +836,7 @@ TestCase {
     verify(custom.valid);
     compare(custom.barHiddenItems.length, 2);
     compare(custom.barHiddenItems[0], "weather");
-    compare(custom.barHiddenItems[1], "ai");
+    compare(custom.barHiddenItems[1], "local.ai-usage");
 
     const invalidType = ConfigModule.parseConfig('{"bar":{"hidden_items":"weather"}}');
     verify(!invalidType.valid);
