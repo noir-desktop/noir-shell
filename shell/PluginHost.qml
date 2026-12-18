@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/plugins.js" as Plugins
+import "lib/barlayout.js" as BarLayout
 
 // Registry and lifecycle for plugins. One entry per plugin ID, one service
 // state per plugin across all outputs. Weather and Updates register as
@@ -52,6 +53,8 @@ Singleton {
     return ids;
   }
   readonly property bool showPluginsItem: root.localEnabledIds.length > 0
+  readonly property var barItemsSingle: BarLayout.normalizeSingleLayout(Config.barItemsSingle, localEnabledIds)
+  readonly property var barItemsFour: BarLayout.normalizeFourLayout(Config.barItemsFour, localEnabledIds)
   readonly property string versionsLabel: "1.0"
 
   function isEnabled(id: string): bool {
@@ -349,6 +352,8 @@ Singleton {
     const slug = Plugins.slugFromId(head.id);
     invokeProcess.command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py",
       "invoke", "--dir", root.localDir + "/" + slug, "--action", head.action];
+    // Reserve the queue slot synchronously, before Process emits runningChanged.
+    invokeRunning = true;
     invokeProcess.running = true;
   }
 
@@ -356,19 +361,18 @@ Singleton {
     const id = invokePluginId;
     const gen = invokeGen;
     invokePluginId = "";
-    invokeRunning = false;
     const busy = Object.assign({}, localBusy);
     delete busy[id];
     localBusy = busy;
     if ((localGen[id] || 0) !== gen) {
-      pumpInvoke();
+      finishInvoke();
       return;
     }
     if (exitCode !== 0) {
       const errors = Object.assign({}, localErrors);
       errors[id] = "failed";
       localErrors = errors;
-      pumpInvoke();
+      finishInvoke();
       return;
     }
     const parsed = Plugins.validateAdapterResponse(text);
@@ -376,7 +380,7 @@ Singleton {
       const errors2 = Object.assign({}, localErrors);
       errors2[id] = "invalid data";
       localErrors = errors2;
-      pumpInvoke();
+      finishInvoke();
       return;
     }
     nowMs = Date.now();
@@ -386,7 +390,15 @@ Singleton {
     const errors3 = Object.assign({}, localErrors);
     delete errors3[id];
     localErrors = errors3;
-    pumpInvoke();
+    finishInvoke();
+  }
+
+  function finishInvoke(): void {
+    // Let the Process and collector finish their exit callbacks before reuse.
+    Qt.callLater(() => {
+      root.invokeRunning = false;
+      root.pumpInvoke();
+    });
   }
 
   // One refresh per enabled local plugin when a panel opens. Requests
@@ -429,12 +441,6 @@ Singleton {
     id: invokeProcess
     stdout: invokeOut
     running: false
-    onRunningChanged: {
-      root.invokeRunning = running;
-      if (!running) {
-        return;
-      }
-    }
     onExited: exitCode => root.handleInvoke(invokeOut.text, exitCode)
   }
 

@@ -52,6 +52,32 @@ TestCase {
     compare(total, BarLayout.ITEM_IDS.length);
   }
 
+  function test_independent_local_plugins() {
+    const ids = ["local.counter", "local.timer"];
+    const legacy = BarLayout.normalizeFourLayout({ bottom: { leading: ["settings", "plugins"], center: [], trailing: [] } });
+    const expanded = BarLayout.normalizeFourLayout(legacy, ids);
+    compare(expanded.bottom.leading.slice(0, 3), ["settings", "local.counter", "local.timer"]);
+    const moved = BarLayout.moveItemFour(expanded, "local.timer", "top", "center", 0);
+    compare(moved.top.center[0], "local.timer");
+    verify(moved.bottom.leading.indexOf("local.counter") >= 0);
+    verify(moved.bottom.leading.indexOf("local.timer") < 0);
+    const restored = BarLayout.normalizeFourLayout(moved, ids);
+    compare(restored.top.center[0], "local.timer");
+    verify(BarLayout.toggleHiddenItem([], "local.timer").includes("local.timer"));
+    verify(!BarLayout.isKnownItem("local../bad"));
+  }
+
+  function test_local_plugin_layout_round_trip() {
+    const raw = { leading: ["local.counter", "plugins"], center: ["local.timer"], trailing: [] };
+    const layout = BarLayout.normalizeSingleLayout(raw, ["local.counter", "local.timer", "local.new"]);
+    compare(layout.leading.slice(0, 2), ["local.counter", "local.new"]);
+    compare(layout.center[0], "local.timer");
+    verify(!layout.leading.includes("plugins"));
+    const entries = BarLayout.configEntriesForSingle(layout);
+    compare(entries[0].value.slice(0, 2), ["local.counter", "local.new"]);
+    verify(BarLayout.normalizeSingleLayout(layout, []).center.includes("local.timer"));
+  }
+
   function test_move_item_single_within_and_across_groups() {
     var layout = BarLayout.defaultSingleLayout();
     // Move "launcher" (leading[0]) to index 2 in leading (after "workspaces")
@@ -72,6 +98,16 @@ TestCase {
     var moved = BarLayout.moveItemFour(layout, "media", "right", "trailing", 0);
     compare(moved.left.leading.indexOf("media"), -1);
     compare(moved.right.trailing[0], "media");
+  }
+
+  function test_drop_index_accounts_for_hidden_items() {
+    const bar = { edge: "bottom", x: 0, y: 0, width: 1000, height: 36, vertical: false,
+      groups: { leading: { x: 0, y: 0, width: 100, height: 36, items: [
+        { id: "local.counter", index: 2, x: 10, y: 2, width: 28, height: 28 },
+        { id: "local.timer", index: 5, x: 43, y: 2, width: 28, height: 28 }
+      ] } } };
+    compare(BarLayout.hitTestTarget({ pointerX: 45, pointerY: 15, bars: [bar] }).insertIndex, 5);
+    compare(BarLayout.hitTestTarget({ pointerX: 80, pointerY: 15, bars: [bar] }).insertIndex, 6);
   }
 
   function test_hit_test_target_selects_bar_group_and_index() {

@@ -89,7 +89,7 @@ ShellRoot {
         if (commit && dragActive && dragTarget && dragItemId !== "") {
           if (layoutMode === "four") {
             const nextFour = BarLayout.moveItemFour(
-              Config.barItemsFour,
+              PluginHost.barItemsFour,
               dragItemId,
               dragTarget.edge,
               dragTarget.group,
@@ -98,7 +98,7 @@ ShellRoot {
             Config.setKeys(BarLayout.configEntriesForFour(nextFour));
           } else {
             const nextSingle = BarLayout.moveItemSingle(
-              Config.barItemsSingle,
+              PluginHost.barItemsSingle,
               dragItemId,
               dragTarget.group,
               dragTarget.insertIndex

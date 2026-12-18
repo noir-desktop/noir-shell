@@ -16,13 +16,18 @@ Item {
   readonly property bool fourBar: layoutMode === "four"
   readonly property var activeGroups: {
     if (fourBar) {
-      return Config.barItemsFour[selectedEdge] || { leading: [], center: [], trailing: [] };
+      return PluginHost.barItemsFour[selectedEdge] || { leading: [], center: [], trailing: [] };
     }
-    return Config.barItemsSingle || { leading: [], center: [], trailing: [] };
+    return PluginHost.barItemsSingle || { leading: [], center: [], trailing: [] };
   }
 
   width: parent.width
   implicitHeight: card.implicitHeight
+
+  function itemLabel(itemId: string): string {
+    const entry = PluginHost.entryFor(itemId);
+    return entry ? entry.name : BarLayout.itemLabel(itemId);
+  }
 
   function saveSingle(nextSingle: var): void {
     Config.setKeys(BarLayout.configEntriesForSingle(nextSingle));
@@ -34,19 +39,19 @@ Item {
 
   function stepItem(itemId: string, delta: int): void {
     if (fourBar) {
-      saveFour(BarLayout.stepItemFour(Config.barItemsFour, selectedEdge, itemId, delta));
+      saveFour(BarLayout.stepItemFour(PluginHost.barItemsFour, selectedEdge, itemId, delta));
     } else {
-      saveSingle(BarLayout.stepItemSingle(Config.barItemsSingle, itemId, delta));
+      saveSingle(BarLayout.stepItemSingle(PluginHost.barItemsSingle, itemId, delta));
     }
   }
 
   function moveToGroup(itemId: string, targetGroup: string): void {
     if (fourBar) {
-      const targetLen = ((Config.barItemsFour[selectedEdge] || {})[targetGroup] || []).length;
-      saveFour(BarLayout.moveItemFour(Config.barItemsFour, itemId, selectedEdge, targetGroup, targetLen));
+      const targetLen = ((PluginHost.barItemsFour[selectedEdge] || {})[targetGroup] || []).length;
+      saveFour(BarLayout.moveItemFour(PluginHost.barItemsFour, itemId, selectedEdge, targetGroup, targetLen));
     } else {
-      const targetLen = (Config.barItemsSingle[targetGroup] || []).length;
-      saveSingle(BarLayout.moveItemSingle(Config.barItemsSingle, itemId, targetGroup, targetLen));
+      const targetLen = (PluginHost.barItemsSingle[targetGroup] || []).length;
+      saveSingle(BarLayout.moveItemSingle(PluginHost.barItemsSingle, itemId, targetGroup, targetLen));
     }
   }
 
@@ -54,8 +59,8 @@ Item {
     if (!fourBar || targetEdge === selectedEdge) {
       return;
     }
-    const targetLen = ((Config.barItemsFour[targetEdge] || {})[currentGroup] || []).length;
-    saveFour(BarLayout.moveItemFour(Config.barItemsFour, itemId, targetEdge, currentGroup, targetLen));
+    const targetLen = ((PluginHost.barItemsFour[targetEdge] || {})[currentGroup] || []).length;
+    saveFour(BarLayout.moveItemFour(PluginHost.barItemsFour, itemId, targetEdge, currentGroup, targetLen));
   }
 
   function isHidden(itemId: string): bool {
@@ -337,7 +342,8 @@ Item {
               color: Theme.foreground
               font.family: "Inter"
               font.pixelSize: 13
-              text: BarLayout.itemLabel(itemRow.modelData)
+              textFormat: Text.PlainText
+              text: root.itemLabel(itemRow.modelData)
             }
 
             Row {
@@ -366,7 +372,7 @@ Item {
 
                     minWidth: 22
                     labelText: modelData.short
-                    accessibleLabel: qsTr("Move %1 to %2 bar").arg(BarLayout.itemLabel(itemRow.modelData)).arg(modelData.name)
+                    accessibleLabel: qsTr("Move %1 to %2 bar").arg(root.itemLabel(itemRow.modelData)).arg(modelData.name)
                     selected: root.selectedEdge === modelData.edge
                     onClicked: root.moveToEdge(itemRow.modelData, groupSection.modelData.key, modelData.edge)
                   }
@@ -397,7 +403,7 @@ Item {
 
                     minWidth: 22
                     labelText: modelData.short
-                    accessibleLabel: qsTr("Move %1 to %2 group").arg(BarLayout.itemLabel(itemRow.modelData)).arg(modelData.name)
+                    accessibleLabel: qsTr("Move %1 to %2 group").arg(root.itemLabel(itemRow.modelData)).arg(modelData.name)
                     selected: groupSection.modelData.key === modelData.key
                     onClicked: {
                       if (groupSection.modelData.key !== modelData.key) {
@@ -412,7 +418,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "chevron-up"
                 controlEnabled: itemRow.index > 0
-                accessibleLabel: qsTr("Move %1 earlier").arg(BarLayout.itemLabel(itemRow.modelData))
+                accessibleLabel: qsTr("Move %1 earlier").arg(root.itemLabel(itemRow.modelData))
                 onClicked: root.stepItem(itemRow.modelData, -1)
               }
 
@@ -420,7 +426,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "chevron-down"
                 controlEnabled: itemRow.index < groupSection.itemsList.length - 1
-                accessibleLabel: qsTr("Move %1 later").arg(BarLayout.itemLabel(itemRow.modelData))
+                accessibleLabel: qsTr("Move %1 later").arg(root.itemLabel(itemRow.modelData))
                 onClicked: root.stepItem(itemRow.modelData, 1)
               }
 
@@ -429,8 +435,8 @@ Item {
                 iconName: "eye-off"
                 active: itemRow.itemHidden
                 accessibleLabel: itemRow.itemHidden
-                  ? qsTr("Show %1").arg(BarLayout.itemLabel(itemRow.modelData))
-                  : qsTr("Hide %1").arg(BarLayout.itemLabel(itemRow.modelData))
+                  ? qsTr("Show %1").arg(root.itemLabel(itemRow.modelData))
+                  : qsTr("Hide %1").arg(root.itemLabel(itemRow.modelData))
                 onClicked: root.toggleHidden(itemRow.modelData)
               }
             }

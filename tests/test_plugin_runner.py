@@ -1,6 +1,8 @@
 """Runner tests for shell/scripts/plugin-host.py (stdlib only)."""
 import json
 import os
+from pathlib import Path
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -139,6 +141,82 @@ class DiscoverTest(unittest.TestCase):
             entries = json.loads(proc.stdout.decode())
             self.assertFalse(entries[0]["ok"])
             self.assertEqual(entries[0]["error"], "not executable")
+
+
+@unittest.skipUnless(shutil.which("qs"), "Quickshell is required for the host queue test")
+class HostQueueTest(unittest.TestCase):
+    def test_refreshes_keep_responses_with_their_own_plugin(self):
+        shell = Path(__file__).resolve().parents[1] / "shell"
+        with tempfile.TemporaryDirectory() as tmp:
+            profile = Path(tmp)
+            for directory in ("runtime", "config/noir-shell/plugins", "cache", "state"):
+                (profile / directory).mkdir(parents=True, mode=0o700)
+            plugins = profile / "config/noir-shell/plugins"
+            for name in ("alpha", "beta"):
+                plugin = plugins / name
+                plugin.mkdir()
+                (plugin / "manifest.json").write_text(json.dumps({
+                    "apiVersion": 1, "id": name, "name": name,
+                    "version": "1", "icon": "package",
+                }))
+                run = plugin / "run"
+                run.write_text("#!/usr/bin/env python3\nimport json\n"
+                               f"print(json.dumps({{'title': {name!r}}}))\n")
+                run.chmod(0o755)
+            (plugins.parent / "config.json").write_text(json.dumps({
+                "plugins": {"enabled": {"local.alpha": True, "local.beta": True}},
+            }))
+            shutil.copytree(shell, profile / "shell", symlinks=True)
+            (profile / "vendor").symlink_to(shell.parent / "vendor", target_is_directory=True)
+            (profile / "shell/shell.qml").write_text("""
+import QtQuick
+import Quickshell
+ShellRoot {
+  Component.onCompleted: PluginHost.start()
+  Timer {
+    interval: 50
+    repeat: true
+    running: true
+    onTriggered: {
+      if (PluginHost.localEnabledIds.length !== 2) return;
+      stop();
+      PluginHost.refreshLocal("local.alpha", "refresh");
+      PluginHost.refreshLocal("local.beta", "refresh");
+    }
+  }
+  Timer {
+    interval: 100
+    repeat: true
+    running: true
+    onTriggered: {
+      if (PluginHost.invokeRunning || PluginHost.invokeQueue.length !== 0) return;
+      if (!PluginHost.localData["local.alpha"] && !PluginHost.localData["local.beta"]) return;
+      console.log("QUEUE_RESULT", JSON.stringify(PluginHost.localData));
+      Qt.quit();
+    }
+  }
+}
+""")
+            env = dict(os.environ, QT_QPA_PLATFORM="offscreen",
+                       XDG_RUNTIME_DIR=str(profile / "runtime"),
+                       XDG_CONFIG_HOME=str(profile / "config"),
+                       XDG_CACHE_HOME=str(profile / "cache"),
+                       XDG_STATE_HOME=str(profile / "state"),
+                       PATH="/usr/bin:/bin:" + os.environ["PATH"])
+            env.pop("WAYLAND_DISPLAY", None)
+            env.pop("DISPLAY", None)
+            env.pop("UMBRIEL_SOCKET", None)
+            result = subprocess.run(
+                ["qs", "-p", str(profile / "shell")], env=env,
+                capture_output=True, text=True, timeout=10, check=False,
+            )
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 0, output)
+            line = next(line for line in output.splitlines() if "QUEUE_RESULT " in line)
+            data = json.loads(line.split("QUEUE_RESULT ", 1)[1])
+            self.assertEqual(set(data), {"local.alpha", "local.beta"})
+            self.assertEqual(data["local.alpha"]["title"], "alpha")
+            self.assertEqual(data["local.beta"]["title"], "beta")
 
 
 class InvokeTest(unittest.TestCase):

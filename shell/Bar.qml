@@ -66,9 +66,9 @@ Item {
 
   readonly property var activeLayoutGroups: {
     if (bar.layoutMode === "four") {
-      return Config.barItemsFour[bar.edge] || { leading: [], center: [], trailing: [] };
+      return PluginHost.barItemsFour[bar.edge] || { leading: [], center: [], trailing: [] };
     }
-    return bar.edge === bar.singleEdge ? Config.barItemsSingle : { leading: [], center: [], trailing: [] };
+    return bar.edge === bar.singleEdge ? PluginHost.barItemsSingle : { leading: [], center: [], trailing: [] };
   }
 
   function groupItems(groupName: string): var {
@@ -76,8 +76,10 @@ Item {
   }
 
   function ownsItem(itemId: string): bool {
-    return BarLayout.barOwnsItem(bar.layoutMode, bar.edge, bar.singleEdge, itemId, Config.barItemsSingle, Config.barItemsFour);
+    return BarLayout.barOwnsItem(bar.layoutMode, bar.edge, bar.singleEdge, itemId, PluginHost.barItemsSingle, PluginHost.barItemsFour);
   }
+
+  property var pluginBarItems: ({})
 
   function itemForId(itemId: string): Item {
     switch (itemId) {
@@ -97,10 +99,9 @@ Item {
     case "weather": return weatherItem;
     case "notifications": return notificationItem;
     case "updates": return updatesItem;
-    case "plugins": return pluginsItem;
     case "settings": return settingsItem;
     case "session": return sessionItem;
-    default: return null;
+    default: return bar.pluginBarItems[itemId] || null;
     }
   }
 
@@ -108,28 +109,33 @@ Item {
     return (Config.barHiddenItems || []).indexOf(itemId) !== -1;
   }
 
-  readonly property var itemVisibilityMap: ({
-    launcher: bar.ownsItem("launcher") && !bar.isItemHidden("launcher"),
-    workspaces: bar.ownsItem("workspaces") && !bar.isItemHidden("workspaces") && dots.shown,
-    media: bar.ownsItem("media") && !bar.isItemHidden("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available,
-    ai: bar.ownsItem("ai") && !bar.isItemHidden("ai"),
-    metrics: bar.ownsItem("metrics") && !bar.isItemHidden("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
-      && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null),
-    tray: Config.barTray && bar.ownsItem("tray") && !bar.isItemHidden("tray") && trayRowLoader.active,
-    wallpaper: bar.ownsItem("wallpaper") && !bar.isItemHidden("wallpaper"),
-    brightness: bar.ownsItem("brightness") && !bar.isItemHidden("brightness"),
-    wifi: bar.ownsItem("wifi") && !bar.isItemHidden("wifi"),
-    battery: bar.ownsItem("battery") && !bar.isItemHidden("battery") && BatteryState.present,
-    bluetooth: bar.ownsItem("bluetooth") && !bar.isItemHidden("bluetooth"),
-    audio: bar.ownsItem("audio") && !bar.isItemHidden("audio"),
-    weather: bar.ownsItem("weather") && !bar.isItemHidden("weather") && Config.barWeather && PluginHost.effectiveWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
-    clock: bar.ownsItem("clock") && !bar.isItemHidden("clock"),
-    notifications: bar.ownsItem("notifications") && !bar.isItemHidden("notifications"),
-    updates: bar.ownsItem("updates") && !bar.isItemHidden("updates") && PluginHost.effectiveUpdates,
-    plugins: bar.ownsItem("plugins") && !bar.isItemHidden("plugins") && PluginHost.showPluginsItem,
-    settings: bar.ownsItem("settings") && !bar.isItemHidden("settings"),
-    session: bar.ownsItem("session") && !bar.isItemHidden("session")
-  })
+  readonly property var itemVisibilityMap: {
+    const visibleItems = {
+      launcher: bar.ownsItem("launcher") && !bar.isItemHidden("launcher"),
+      workspaces: bar.ownsItem("workspaces") && !bar.isItemHidden("workspaces") && dots.shown,
+      media: bar.ownsItem("media") && !bar.isItemHidden("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available,
+      ai: bar.ownsItem("ai") && !bar.isItemHidden("ai"),
+      metrics: bar.ownsItem("metrics") && !bar.isItemHidden("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
+        && (Metrics.cpu !== null || Metrics.memory !== null || Metrics.network !== null),
+      tray: Config.barTray && bar.ownsItem("tray") && !bar.isItemHidden("tray") && trayRowLoader.active,
+      wallpaper: bar.ownsItem("wallpaper") && !bar.isItemHidden("wallpaper"),
+      brightness: bar.ownsItem("brightness") && !bar.isItemHidden("brightness"),
+      wifi: bar.ownsItem("wifi") && !bar.isItemHidden("wifi"),
+      battery: bar.ownsItem("battery") && !bar.isItemHidden("battery") && BatteryState.present,
+      bluetooth: bar.ownsItem("bluetooth") && !bar.isItemHidden("bluetooth"),
+      audio: bar.ownsItem("audio") && !bar.isItemHidden("audio"),
+      weather: bar.ownsItem("weather") && !bar.isItemHidden("weather") && Config.barWeather && PluginHost.effectiveWeather && Config.weatherLocation !== null && Config.weatherLocation !== undefined,
+      clock: bar.ownsItem("clock") && !bar.isItemHidden("clock"),
+      notifications: bar.ownsItem("notifications") && !bar.isItemHidden("notifications"),
+      updates: bar.ownsItem("updates") && !bar.isItemHidden("updates") && PluginHost.effectiveUpdates,
+      settings: bar.ownsItem("settings") && !bar.isItemHidden("settings"),
+      session: bar.ownsItem("session") && !bar.isItemHidden("session")
+    };
+    for (const id of PluginHost.localEnabledIds) {
+      visibleItems[id] = bar.ownsItem(id) && !bar.isItemHidden(id);
+    }
+    return visibleItems;
+  }
 
   function itemVisible(itemId: string): bool {
     return Boolean(bar.itemVisibilityMap[itemId]);
@@ -155,10 +161,9 @@ Item {
     { item: clockItem, key: "clock" },
     { item: notificationItem, key: "notifications" },
     { item: updatesItem, key: "updates" },
-    { item: pluginsItem, key: "plugins" },
     { item: settingsItem, key: "settings" },
     { item: sessionItem, key: "session" }
-  ]
+  ].concat(Object.keys(bar.pluginBarItems).map(id => ({ item: bar.pluginBarItems[id], key: id })))
 
   function closeContentPanels(): void {
     clockPanel.closeNow();
@@ -408,13 +413,13 @@ Item {
       });
     case "settings":
       return TooltipLogic.settingsRows();
-    case "plugins":
-      return TooltipLogic.pluginsRows({
-          enabled: PluginHost.localEnabledIds.length,
-          names: PluginHost.enabledPluginNames()
-        });
-    default:
+    default: {
+      const entry = PluginHost.entryFor(key);
+      if (entry && entry.source === "local") {
+        return { rows: [{ label: entry.name, value: PluginHost.countdown(key) || qsTr("Open plugin panel") }] };
+      }
       return null;
+    }
     }
   }
 
@@ -498,6 +503,7 @@ Item {
       const pt = item.mapToItem(bar, 0, 0);
       items.push({
         id: id,
+        index: i,
         x: origin.x + pt.x,
         y: origin.y + pt.y,
         width: item.width,
@@ -1493,98 +1499,42 @@ Item {
       visible: bar.ownsItem("updates") && PluginHost.effectiveUpdates
     }
 
-    BarItem {
-      id: pluginsItem
+    Instantiator {
+      model: PluginHost.localEnabledIds
 
-      visible: bar.ownsItem("plugins") && PluginHost.showPluginsItem
-      leftPadding: 0
-      rightPadding: 0
-      implicitHeight: bar.vertical ? Math.max(28, 28 * PluginHost.localEnabledIds.length) : 28
-      active: bar.anyPluginPanelOpen()
-      accessibleName: qsTr("Plugins")
-      Accessible.description: PluginHost.enabledPluginNames().join(", ")
-      onClicked: {
-        const ids = PluginHost.localEnabledIds;
-        if (ids.length > 0) {
-          bar.openPluginPanel(ids[0]);
+      delegate: BarItem {
+        required property string modelData
+        parent: itemPool
+        visible: bar.itemVisible(modelData)
+        leftPadding: 6
+        rightPadding: 6
+        implicitHeight: 28
+        iconName: PluginHost.iconFor(modelData)
+        readonly property string countdown: PluginHost.countdown(modelData)
+        iconTint: countdown === "" ? Theme.foreground : Theme.primary
+        textTint: Theme.primary
+        text: bar.vertical ? "" : countdown
+        font.family: "JetBrains Mono"
+        font.pixelSize: 12
+        focusPolicy: Qt.StrongFocus
+        accessibleName: {
+          const entry = PluginHost.entryFor(modelData);
+          return entry ? entry.name : modelData;
         }
+        Accessible.description: countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
+        onClicked: bar.openPluginPanel(modelData)
       }
 
-      contentItem: Item {
-        implicitWidth: pluginsGrid.implicitWidth
-        implicitHeight: pluginsGrid.implicitHeight
+      onObjectAdded: (index, object) => {
+        const next = Object.assign({}, bar.pluginBarItems);
+        next[object.modelData] = object;
+        bar.pluginBarItems = next;
+      }
 
-        GridLayout {
-          id: pluginsGrid
-
-          anchors.centerIn: parent
-          columns: bar.vertical ? 1 : Math.max(1, PluginHost.localEnabledIds.length)
-          rowSpacing: 0
-          columnSpacing: 0
-
-        Repeater {
-          id: pluginIconRepeater
-
-          model: PluginHost.localEnabledIds
-
-          Controls.AbstractButton {
-            required property string modelData
-
-            readonly property string pluginName: {
-              const entry = PluginHost.entryFor(modelData);
-              return entry && entry.name ? entry.name : modelData;
-            }
-
-            readonly property string countdown: PluginHost.countdown(modelData)
-            implicitWidth: bar.vertical || countdown === "" ? 28 : countdownRow.implicitWidth + 12
-            implicitHeight: 28
-            Layout.preferredWidth: implicitWidth
-            Layout.preferredHeight: 28
-            focusPolicy: Qt.StrongFocus
-            Accessible.name: pluginName
-            Accessible.description: countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
-            Accessible.role: Accessible.Button
-            onClicked: bar.openPluginPanel(modelData)
-
-            HoverHandler {
-              cursorShape: Qt.PointingHandCursor
-            }
-
-            contentItem: Item {
-              Row {
-                id: countdownRow
-                anchors.centerIn: parent
-                spacing: 6
-
-                Ui.Icon {
-                  anchors.verticalCenter: parent.verticalCenter
-                  width: 16
-                  height: 16
-                  name: PluginHost.iconFor(modelData)
-                  tint: countdown === "" ? Theme.foreground : Theme.primary
-                }
-
-                Text {
-                  visible: !bar.vertical && countdown !== ""
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: countdown
-                  textFormat: Text.PlainText
-                  color: Theme.primary
-                  font.family: "JetBrains Mono"
-                  font.pixelSize: 12
-                }
-              }
-            }
-
-            background: Rectangle {
-              color: "transparent"
-              radius: 14
-              border.width: visualFocus ? 2 : 0
-              border.color: Theme.primary
-            }
-          }
-        }
-        }
+      onObjectRemoved: (index, object) => {
+        const next = Object.assign({}, bar.pluginBarItems);
+        delete next[object.modelData];
+        bar.pluginBarItems = next;
       }
     }
 
@@ -1618,15 +1568,12 @@ Item {
     }
 
     function pluginIconItem(pluginId: string): Item {
-      const ids = PluginHost.localEnabledIds;
-      const cells = pluginIconRepeater.count;
-      const cell = cells > 0 ? pluginIconRepeater.itemAt(ids.indexOf(pluginId)) : null;
-      return cell ? cell : pluginsItem;
+      return bar.pluginBarItems[pluginId] || null;
     }
 
     function openPluginPanel(pluginId: string): void {
       const panel = bar.pluginPanelFor(pluginId);
-      if (!panel) {
+      if (!panel || !bar.itemVisible(pluginId) || !bar.pluginIconItem(pluginId)) {
         return;
       }
       const next = !panel.open;
@@ -1647,11 +1594,6 @@ Item {
       function onEffectiveUpdatesChanged(): void {
         if (!PluginHost.effectiveUpdates) {
           updatesPanel.closeNow();
-        }
-      }
-      function onShowPluginsItemChanged(): void {
-        if (!PluginHost.showPluginsItem) {
-          bar.closeAllPluginPanels();
         }
       }
       function onLocalEnabledIdsChanged(): void {
@@ -1768,6 +1710,15 @@ Item {
     trigger: updatesItem
   }
 
+  onItemVisibilityMapChanged: {
+    for (let i = 0; i < pluginPanels.count; i++) {
+      const panel = pluginPanels.objectAt(i);
+      if (panel && panel.open && !bar.itemVisible(panel.pluginId)) {
+        panel.closeNow();
+      }
+    }
+  }
+
   Instantiator {
     id: pluginPanels
 
@@ -1779,8 +1730,9 @@ Item {
       pluginId: modelData
       barWindow: bar
       barEdge: bar.edge
-      trigger: bar.pluginIconItem(modelData)
+      trigger: bar.pluginIconItem(modelData) || bar
     }
+    onObjectRemoved: (index, object) => object.closeNow()
   }
 
   Connections {

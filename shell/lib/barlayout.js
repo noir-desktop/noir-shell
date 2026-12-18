@@ -1,4 +1,5 @@
 .pragma library
+.import "plugins.js" as Plugins
 
 var EDGES = ["top", "bottom", "left", "right"];
 var GROUPS = ["leading", "center", "trailing"];
@@ -71,7 +72,7 @@ function defaultFourLayout() {
 }
 
 function isKnownItem(itemId) {
-  return typeof itemId === "string" && ITEM_IDS.indexOf(itemId) !== -1;
+  return typeof itemId === "string" && (ITEM_IDS.indexOf(itemId) !== -1 || Plugins.isLocalId(itemId));
 }
 
 function collectGroupItems(rawGroup, seen) {
@@ -89,7 +90,7 @@ function collectGroupItems(rawGroup, seen) {
   return result;
 }
 
-function normalizeSingleLayout(raw) {
+function normalizeSingleLayout(raw, localIds) {
   var defaults = defaultSingleLayout();
   var out = { leading: [], center: [], trailing: [] };
   var seen = {};
@@ -111,10 +112,11 @@ function normalizeSingleLayout(raw) {
       }
     }
   }
+  if (Array.isArray(localIds)) expandPluginSlot([out], seen, localIds);
   return out;
 }
 
-function normalizeFourLayout(raw) {
+function normalizeFourLayout(raw, localIds) {
   var defaults = defaultFourLayout();
   var out = {};
   var seen = {};
@@ -144,7 +146,29 @@ function normalizeFourLayout(raw) {
       }
     }
   }
+  if (Array.isArray(localIds)) expandPluginSlot(EDGES.map(edge => out[edge]), seen, localIds);
   return out;
+}
+
+// Keep explicitly positioned local IDs, including disabled/uninstalled ones.
+// Only newly discovered plugins inherit the previous aggregate slot position.
+function expandPluginSlot(containers, seen, localIds) {
+  const missing = [];
+  for (const id of localIds) {
+    if (Plugins.isLocalId(id) && !seen[id]) {
+      seen[id] = true;
+      missing.push(id);
+    }
+  }
+  for (const container of containers) {
+    for (const group of GROUPS) {
+      const index = container[group].indexOf("plugins");
+      if (index !== -1) {
+        container[group].splice(index, 1, ...missing);
+        return;
+      }
+    }
+  }
 }
 
 function moveInGroupContainers(containers, targetContainerKey, itemId, targetGroup, targetIndex) {
@@ -189,14 +213,14 @@ function moveInGroupContainers(containers, targetContainerKey, itemId, targetGro
 }
 
 function moveItemSingle(layout, itemId, targetGroup, targetIndex) {
-  var norm = normalizeSingleLayout(layout);
+  var norm = normalizeSingleLayout(layout, []);
   var wrapped = { single: cloneGroups(norm) };
   moveInGroupContainers(wrapped, "single", itemId, targetGroup, targetIndex);
   return wrapped.single;
 }
 
 function moveItemFour(layout, itemId, targetEdge, targetGroup, targetIndex) {
-  var norm = normalizeFourLayout(layout);
+  var norm = normalizeFourLayout(layout, []);
   var cloned = {};
   for (var e = 0; e < EDGES.length; e++) {
     cloned[EDGES[e]] = cloneGroups(norm[EDGES[e]]);
@@ -341,10 +365,17 @@ function hitTestTarget(params) {
     }
   }
 
+  // The snapshot omits hidden and disabled items. Translate the visual gap
+  // to its position in the complete persisted group.
+  const nextItem = items[insertIndex];
+  const previousItem = items[insertIndex - 1];
+  const layoutIndex = nextItem && Number.isInteger(nextItem.index)
+    ? nextItem.index
+    : previousItem && Number.isInteger(previousItem.index) ? previousItem.index + 1 : insertIndex;
   return {
     edge: bestBar.edge,
     group: groupName,
-    insertIndex: insertIndex,
+    insertIndex: layoutIndex,
     indicator: computeIndicator(bestBar, groupObj, groupName, insertIndex)
   };
 }
@@ -396,12 +427,12 @@ function stepItemInGroups(groupsObj, itemId, delta) {
 }
 
 function stepItemSingle(layout, itemId, delta) {
-  var cloned = cloneGroups(normalizeSingleLayout(layout));
+  var cloned = cloneGroups(normalizeSingleLayout(layout, []));
   return stepItemInGroups(cloned, itemId, delta);
 }
 
 function stepItemFour(layout, edge, itemId, delta) {
-  var norm = normalizeFourLayout(layout);
+  var norm = normalizeFourLayout(layout, []);
   var cloned = {};
   for (var e = 0; e < EDGES.length; e++) {
     cloned[EDGES[e]] = cloneGroups(norm[EDGES[e]]);
@@ -413,7 +444,7 @@ function stepItemFour(layout, edge, itemId, delta) {
 }
 
 function configEntriesForSingle(layout) {
-  var norm = normalizeSingleLayout(layout);
+  var norm = normalizeSingleLayout(layout, []);
   var entries = [];
   for (var g = 0; g < GROUPS.length; g++) {
     var grp = GROUPS[g];
@@ -423,7 +454,7 @@ function configEntriesForSingle(layout) {
 }
 
 function configEntriesForFour(layout) {
-  var norm = normalizeFourLayout(layout);
+  var norm = normalizeFourLayout(layout, []);
   var entries = [];
   for (var e = 0; e < EDGES.length; e++) {
     var edge = EDGES[e];
