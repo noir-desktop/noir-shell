@@ -49,6 +49,9 @@ Panel {
         if (item && item.panelOpen !== undefined) {
           item.panelOpen = Qt.binding(() => root.open);
         }
+        if (item && (typeof item.closeRequested === "function" || item.closeRequested !== undefined)) {
+          item.closeRequested.connect(() => root.open = false);
+        }
       }
     }
 
