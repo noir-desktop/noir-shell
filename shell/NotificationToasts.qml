@@ -17,7 +17,8 @@ PanelWindow {
     ? Screens.select(Quickshell.screens, monitor)
     : Screens.select(Quickshell.screens, focusedOutput)
   readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
-  readonly property string direction: Placement.panelEdge(edge)
+  // Toasts always stack top-right, regardless of the bar edge.
+  readonly property string direction: "top"
   readonly property var frameGeom: FrameLogic.computeInsets({
     screenWidth: screen ? screen.width : 1920,
     screenHeight: screen ? screen.height : 1080,
@@ -118,14 +119,13 @@ PanelWindow {
 
   anchors {
     right: true
-    top: edge !== "bottom"
-    bottom: edge === "bottom"
+    top: true
   }
 
   margins {
     right: Config.frameStyle === "edge" ? frameGeom.insets.right + 8 : (edge === "right" ? Config.barHeight + 8 : 0)
     top: Config.frameStyle === "edge" ? frameGeom.insets.top + 8 : (edge === "top" ? Config.barHeight + 8 : 8)
-    bottom: Config.frameStyle === "edge" ? frameGeom.insets.bottom + 8 : (edge === "bottom" ? Config.barHeight + 8 : 8)
+    bottom: 8
   }
 
   implicitWidth: edge === "right" ? 412 : 424
@@ -210,7 +210,7 @@ PanelWindow {
     anchors.rightMargin: root.edge === "right" ? 0 : 12
     interactive: contentHeight > height
     cacheBuffer: 1024
-    verticalLayoutDirection: root.edge === "bottom" ? ListView.BottomToTop : ListView.TopToBottom
+    verticalLayoutDirection: ListView.TopToBottom
     spacing: 8
     model: toastModel
 
