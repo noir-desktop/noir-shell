@@ -93,9 +93,13 @@ The host resolves every declared value, reads and validates `<config dir>/<id>.j
 
 The Media page in Settings enables an opt-in live audio spectrum: six bars inside the media bar item and a 24-band strip along the bottom of the Media panel artwork card. Intensity scales both from 50% to 200% without restarting capture. The shell starts one `cava` process on demand and only while a visible placement exists during MPRIS playback; it captures the PipeWire default output mix, so other apps on the same output can contribute. Capture stops when playback pauses, when the feature or its last placement is turned off, or when motion is reduced for that surface. Without `cava` installed the music icon, artwork and playback controls stay in place, and Settings names what is missing.
 
+### Desktop widgets
+
+The desktop shows Clock, Weather and System metrics cards above the wallpaper and below windows, on one output only: the output named by `bar.monitor` when it is set and connected, otherwise the leftmost output. The Clock card shows the time and the long date, the System card shows CPU, memory and disk rows with a bar and a percent each, and the Weather card shows the temperature, the condition, the location and the high and low values. The cards are read-only and never steal clicks: right-clicking between them still opens the desktop menu. The Widgets page in Settings turns the whole layer off or toggles each card.
+
 ### Settings
 
-The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, Media, and Plugins. The Plugins page lists installed plugins (see Plugins above). The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above) and the on-screen display position. Click the gear item, right-click or middle-click the bar to open the panel.
+The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, Widgets, Media, and Plugins. The Plugins page lists installed plugins (see Plugins above). The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above) and the on-screen display position. Click the gear item, right-click or middle-click the bar to open the panel.
 
 ### Screenshots
 
@@ -216,6 +220,10 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `system.cards.memory` | `true` | Show the Memory card in the System panel |
 | `system.cards.network` | `true` | Show the Network card in the System panel |
 | `system.cards.disk` | `true` | Show the Disk card in the System panel |
+| `widgets.enabled` | `true` | Show the desktop widget cards above the wallpaper (`Settings → Widgets`) |
+| `widgets.clock` | `true` | Show the Clock card on the desktop |
+| `widgets.weather` | `true` | Show the Weather card on the desktop |
+| `widgets.system` | `true` | Show the System metrics card on the desktop |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 | `motion.reduce` | `false` | Boolean: every transition is instant |
 | `motion.speed` | `1` | Number from 0 to 3 (`0` is instant) |
@@ -396,7 +404,7 @@ Plugins are trusted code: each adapter is a user-owned executable that runs with
 The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.
 
-Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys, the `battery` keys, the `media.visualizer` keys and the `plugins.enabled` toggles, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
+Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys, the `battery` keys, the `media.visualizer` keys, the `widgets` keys and the `plugins.enabled` toggles, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
 
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 

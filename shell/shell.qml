@@ -21,6 +21,8 @@ ShellRoot {
 
   WallpaperPicker {}
 
+  DesktopWidgets {}
+
   Variants {
     model: root.barScreens
 
@@ -185,6 +187,13 @@ ShellRoot {
   }
 
   Component {
+    id: widgetsPageComponent
+
+    WidgetsPage {
+    }
+  }
+
+  Component {
     id: themePageComponent
 
     ThemePage {
@@ -295,6 +304,7 @@ ShellRoot {
       Screenshot.start();
       Wallpaper.start();
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
+      SettingsPages.register("widgets", "Widgets", "layout-grid", widgetsPageComponent, "top");
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
       SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top");
       SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top");
