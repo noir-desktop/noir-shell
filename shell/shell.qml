@@ -10,7 +10,7 @@ ShellRoot {
   id: root
 
   readonly property string monitor: Config.barMonitor
-  readonly property var barScreens: Screens.select(Quickshell.screens, monitor)
+  readonly property var barScreens: Outputs.barScreens
   readonly property var frameScreens: Screens.excluding(Quickshell.screens, monitor)
 
   Variants {

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "lib/frame.js" as FrameLogic
+import "lib/outputs.js" as OutputLogic
 import "ui" as Ui
 
 // Hosts the unified fullscreen layer surface (bars, frame bands, concave corners,
@@ -27,6 +28,41 @@ Scope {
   property Item bottomBar: null
   property Item leftBar: null
   property Item rightBar: null
+
+  readonly property string outputName: screen && OutputLogic.isValidOutputName(screen.name)
+    ? screen.name
+    : ""
+
+  Timer {
+    id: barCheckTimer
+
+    interval: 1000
+    repeat: false
+    running: false
+
+    onTriggered: {
+      if (root.frameOnly || root.outputName === "") {
+        return;
+      }
+      const backed = surfaceWindow.backingWindowVisible === true;
+      console.log("noir-shell: bar window " + root.outputName +
+        " backed=" + (backed ? "true" : "false"));
+
+      const forcedFailure = Quickshell.env("NOIR_SHELL_FAIL_OUTPUT") === root.outputName;
+      if (!backed || forcedFailure) {
+        Outputs.reportFailure(root.outputName, "not visible");
+      } else {
+        Outputs.reportHealthy(root.outputName);
+        console.log("noir-shell: bar on " + root.outputName);
+      }
+    }
+  }
+
+  Component.onCompleted: {
+    if (!root.frameOnly) {
+      barCheckTimer.restart();
+    }
+  }
 
   function setBarItem(edge: string, item: Item): void {
     if (edge === "top") topBar = item;
