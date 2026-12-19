@@ -6,6 +6,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.10.0](https://github.com/noir-desktop/noir-shell/compare/v0.9.0...v0.10.0) (2026-12-19)
+
+
+### Features
+
+* **plugins:** support closeRequested signal on native plugin panels ([b7bc97b](https://github.com/noir-desktop/noir-shell/commit/b7bc97b0a9d1666e8cb5d0179dd83ba6c1381725))
+
+
+### Bug Fixes
+
+* **plugins:** style PluginSettingsPage with noir-ui and SettingsRow ([29ba663](https://github.com/noir-desktop/noir-shell/commit/29ba663f9ff3545a2dad0f41e0f10b66a8d99375))
+
 ## [0.9.0](https://github.com/noir-desktop/noir-shell/compare/v0.8.0...v0.9.0) (2026-12-19)
 
 
