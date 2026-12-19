@@ -41,19 +41,19 @@ Singleton {
         root.requestedId = id;
         return true;
       }
-
-      function unregister(id: string): bool {
-        const result = SettingsLogic.removePage(root.pages, id);
-        if (result.ok) {
-          root.pages = result.pages;
-          if (root.activeId === id) {
-            root.activeId = "";
-          }
-          console.log("noir-shell: settings page unregistered " + sanitizedId(id));
-        }
-        return result.ok;
-      }
     }
     return false;
+  }
+
+  function unregister(id: string): bool {
+    const result = SettingsLogic.removePage(root.pages, id);
+    if (result.ok) {
+      root.pages = result.pages;
+      if (root.activeId === id) {
+        root.activeId = "";
+      }
+      console.log("noir-shell: settings page unregistered " + sanitizedId(id));
+    }
+    return result.ok;
   }
 }

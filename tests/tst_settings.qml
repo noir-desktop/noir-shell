@@ -96,6 +96,12 @@ TestCase {
     compare(Settings.removePage(first.pages, "missing").ok, false);
   }
 
+  function test_plugin_page_id_length_and_newline() {
+    const maxSlug = "a" + "b".repeat(47);
+    verify(Settings.isValidId("plugin-local." + maxSlug));
+    verify(!Settings.isValidId("plugin-local.ai-usage\n"));
+  }
+
   function test_add_page_reports_first_error() {
     const page = { id: "Bar", label: "", icon: "", component: null, placement: "left" };
     compare(Settings.addPage([], page).error, "invalid id");
