@@ -6,6 +6,15 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.8.0](https://github.com/noir-desktop/noir-shell/compare/v0.7.0...v0.8.0) (2026-12-19)
+
+
+### Features
+
+* **shell:** add pure output failure records ([bdbabc9](https://github.com/noir-desktop/noir-shell/commit/bdbabc9cce77561f18d8ecc122db4b3894715f38))
+* **shell:** isolate failed output bars ([4ec2950](https://github.com/noir-desktop/noir-shell/commit/4ec295079f2b7ee5d564492d312f104e47cb40b5))
+* **shell:** retry failed output bars ([6b45b62](https://github.com/noir-desktop/noir-shell/commit/6b45b62550a4f2e9ea69997f14dfd44d79c06ea6))
+
 ## [0.7.0](https://github.com/noir-desktop/noir-shell/compare/v0.6.2...v0.7.0) (2026-12-19)
 
 
