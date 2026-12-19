@@ -118,7 +118,7 @@ Item {
 
                 anchors.left: iconChip.right
                 anchors.leftMargin: 12
-                anchors.right: pluginToggle.left
+                anchors.right: configurePill.visible ? configurePill.left : pluginToggle.left
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
@@ -158,8 +158,10 @@ Item {
               }
 
               Ui.PanelPill {
-                visible: pluginRow.modelData.settingsFields !== null &&
-                  pluginRow.modelData.settingsFields !== undefined
+                id: configurePill
+
+                visible: pluginRow.modelData.settings !== null &&
+                  pluginRow.modelData.settings !== undefined
                 anchors.right: pluginToggle.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter

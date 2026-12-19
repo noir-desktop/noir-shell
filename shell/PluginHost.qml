@@ -461,7 +461,7 @@ Singleton {
     const command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py",
       "invoke", "--dir", root.localDir + "/" + slug, "--action", head.action];
     const entry = root.entryFor(head.id);
-    if (entry && entry.settingsFields) {
+    if (entry && entry.settings) {
       const settings = PluginSettings.values(head.id);
       const text = JSON.stringify(settings);
       if (text.length <= 4096) {
