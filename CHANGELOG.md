@@ -6,6 +6,25 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.9.0](https://github.com/noir-desktop/noir-shell/compare/v0.8.0...v0.9.0) (2026-12-19)
+
+
+### Features
+
+* **plugins:** add per-plugin settings pages ([7f127e6](https://github.com/noir-desktop/noir-shell/commit/7f127e6a679f2e53efeb7aefa8d6d40fbbc3e85b))
+* **plugins:** add per-plugin settings schema logic ([1590865](https://github.com/noir-desktop/noir-shell/commit/159086509b69c35ae5b742464493c9825ae72ef5))
+* **plugins:** add plugin settings entry points ([f0ca273](https://github.com/noir-desktop/noir-shell/commit/f0ca27331c94e7bb4d5aa48506ca5bf3bfe3053d))
+* **plugins:** store and deliver plugin settings ([1f857f2](https://github.com/noir-desktop/noir-shell/commit/1f857f21f4d68a31124bd836409bfa1533079d10))
+
+
+### Bug Fixes
+
+* **plugins:** guard control bindings and scope save errors per row ([ab4fed0](https://github.com/noir-desktop/noir-shell/commit/ab4fed0c4c19987117c112679b83fcaf8b7506f6))
+* **plugins:** read settings schema from normalized entry.settings ([dc79913](https://github.com/noir-desktop/noir-shell/commit/dc79913f70a95b35221055fb517427374537fad0))
+* **plugins:** register local plugin settings pages ([cd3b880](https://github.com/noir-desktop/noir-shell/commit/cd3b880d7713ecf40142ef8cfad5c6c55cd0cb73))
+* **plugins:** use plugin slug in settings file path ([b2be268](https://github.com/noir-desktop/noir-shell/commit/b2be26861f97979bea48287be4a4980ef9e08ea4))
+* **settings:** expose unregister and accept max-length plugin page ids ([413bd6f](https://github.com/noir-desktop/noir-shell/commit/413bd6f32fbd913c88b125a9198ca7a98e975dcb))
+
 ## [0.8.0](https://github.com/noir-desktop/noir-shell/compare/v0.7.0...v0.8.0) (2026-12-19)
 
 
