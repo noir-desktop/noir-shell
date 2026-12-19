@@ -82,6 +82,10 @@ Singleton {
   readonly property bool systemCardsMemory: settings.systemCardsMemory
   readonly property bool systemCardsNetwork: settings.systemCardsNetwork
   readonly property bool systemCardsDisk: settings.systemCardsDisk
+  readonly property bool widgetsEnabled: settings.widgetsEnabled
+  readonly property bool widgetClock: settings.widgetClock
+  readonly property bool widgetWeather: settings.widgetWeather
+  readonly property bool widgetSystem: settings.widgetSystem
 
   signal saveFailed()
 
