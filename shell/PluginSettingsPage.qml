@@ -14,10 +14,17 @@ Item {
   readonly property var fields: PluginSettings.fieldsById[pluginId] || []
   readonly property var values: PluginSettings.values(pluginId)
   readonly property bool invalidFile: !PluginSettings.isValid(pluginId)
-  property bool saveError: false
+  property string lastEditedKey: ""
+  property string failedKey: ""
 
   function fieldValue(field): var {
     return root.values[field.key];
+  }
+
+  function saveSetting(key: string, value: var): void {
+    root.lastEditedKey = key;
+    root.failedKey = "";
+    PluginSettings.set(root.pluginId, key, value);
   }
 
   function entryLabel(field): string {
@@ -27,7 +34,9 @@ Item {
   Connections {
     target: PluginSettings
     function onSaveFailed(id: string): void {
-      root.saveError = id === root.pluginId;
+      if (id === root.pluginId) {
+        root.failedKey = root.lastEditedKey !== "" ? root.lastEditedKey : "__all__";
+      }
     }
   }
 
@@ -140,10 +149,10 @@ Item {
 
             Ui.Toggle {
               visible: fieldRow.field.type === "boolean"
-              checked: root.fieldValue(fieldRow.field) === true
+              checked: fieldRow.field.type === "boolean" && root.fieldValue(fieldRow.field) === true
               enabled: !root.invalidFile
               Accessible.name: fieldRow.field.label
-              onToggled: PluginSettings.set(root.pluginId, fieldRow.key, checked)
+              onToggled: root.saveSetting(fieldRow.key, checked)
             }
 
             Controls.ComboBox {
@@ -151,19 +160,21 @@ Item {
               enabled: !root.invalidFile
               textRole: "label"
               valueRole: "value"
-              model: fieldRow.field.options
+              model: fieldRow.field.type === "enum" ? (fieldRow.field.options || []) : []
               currentIndex: {
+                if (fieldRow.field.type !== "enum" || !Array.isArray(fieldRow.field.options)) return 0;
+                const val = root.fieldValue(fieldRow.field);
                 for (let i = 0; i < fieldRow.field.options.length; i++) {
-                  if (fieldRow.field.options[i].value === root.fieldValue(fieldRow.field)) return i;
+                  if (fieldRow.field.options[i].value === val) return i;
                 }
                 return 0;
               }
               Accessible.name: fieldRow.field.label
-              onActivated: index => PluginSettings.set(
-                root.pluginId,
-                fieldRow.key,
-                fieldRow.field.options[index].value
-              )
+              onActivated: index => {
+                if (Array.isArray(fieldRow.field.options) && fieldRow.field.options[index]) {
+                  root.saveSetting(fieldRow.key, fieldRow.field.options[index].value);
+                }
+              }
             }
 
             Row {
@@ -175,10 +186,10 @@ Item {
                 id: integerSlider
 
                 width: parent.width - valueText.width - 8
-                from: fieldRow.field.min
-                to: fieldRow.field.max
+                from: fieldRow.field.type === "integer" ? fieldRow.field.min : 0
+                to: fieldRow.field.type === "integer" ? fieldRow.field.max : 1
                 stepSize: 1
-                value: root.fieldValue(fieldRow.field)
+                value: fieldRow.field.type === "integer" ? Number(root.fieldValue(fieldRow.field)) : 0
                 enabled: !root.invalidFile
                 Accessible.name: fieldRow.field.label
                 onMoved: integerWriteTimer.restart()
@@ -186,11 +197,7 @@ Item {
                 Timer {
                   id: integerWriteTimer
                   interval: 400
-                  onTriggered: PluginSettings.set(
-                    root.pluginId,
-                    fieldRow.key,
-                    Math.round(integerSlider.value)
-                  )
+                  onTriggered: root.saveSetting(fieldRow.key, Math.round(integerSlider.value))
                 }
               }
 
@@ -210,15 +217,15 @@ Item {
               visible: fieldRow.field.type === "string"
               width: parent.width
               enabled: !root.invalidFile
-              text: root.fieldValue(fieldRow.field)
-              maximumLength: fieldRow.field.maxLength
+              text: fieldRow.field.type === "string" ? String(root.fieldValue(fieldRow.field) || "") : ""
+              maximumLength: fieldRow.field.type === "string" ? fieldRow.field.maxLength : 120
               Accessible.name: fieldRow.field.label
-              onAccepted: PluginSettings.set(root.pluginId, fieldRow.key, text)
-              onEditingFinished: PluginSettings.set(root.pluginId, fieldRow.key, text)
+              onAccepted: root.saveSetting(fieldRow.key, text)
+              onEditingFinished: root.saveSetting(fieldRow.key, text)
             }
 
             Text {
-              visible: root.saveError
+              visible: root.failedKey === fieldRow.key || root.failedKey === "__all__"
               width: parent.width
               text: qsTr("Could not save the setting")
               color: Theme.destructive
@@ -234,7 +241,8 @@ Item {
         Accessible.name: qsTr("Reset plugin settings to defaults")
         enabled: !root.invalidFile
         onClicked: {
-          root.saveError = false;
+          root.lastEditedKey = "";
+          root.failedKey = "";
           PluginSettings.reset(root.pluginId);
         }
       }
