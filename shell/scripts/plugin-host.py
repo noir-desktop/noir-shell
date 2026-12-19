@@ -43,6 +43,7 @@ MAX_TITLE_LENGTH = 80
 MAX_DETAIL_LENGTH = 500
 MAX_ACTIONS = 4
 MAX_ICON_LENGTH = 64
+MAX_SETTINGS_BYTES = 4 * 1024
 ICON_PATTERN = re.compile(r"^[a-z0-9-]+$")
 INVOCATION_TIMEOUT = 5.0
 KILL_GRACE_SECONDS = 0.25
@@ -119,6 +120,8 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
         return False, "invalid manifest"
     if not is_slug(plugin_id) or plugin_id != dir_name:
         return False, "invalid id"
+    if plugin_id in ("config", "plugins", "themes"):
+        return False, "reserved settings id"
     if not 1 <= len(name) <= MAX_NAME_LENGTH:
         return False, "invalid name"
     if not 1 <= len(version) <= MAX_VERSION_LENGTH:
@@ -214,6 +217,13 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
         record["kind"] = kind
         record["refreshSeconds"] = int(data.get("refreshSeconds") or 0)
         record["background"] = data.get("background", False)
+        if "settings" in data:
+            try:
+                settings_text = json.dumps(data["settings"], ensure_ascii=False)
+            except (TypeError, ValueError):
+                settings_text = ""
+            if len(settings_text.encode("utf-8")) <= MAX_MANIFEST_BYTES:
+                record["settings"] = data["settings"]
         entries.append(record)
     return entries
 
@@ -295,7 +305,8 @@ def _stop_process_group(pid: int) -> None:
         return
 
 
-def invoke_adapter(plugindir: str, action: str, timeout: float = INVOCATION_TIMEOUT) -> tuple[bool, str, dict]:
+def invoke_adapter(plugindir: str, action: str, settings: dict | None = None,
+                   timeout: float = INVOCATION_TIMEOUT) -> tuple[bool, str, dict]:
     """Run one adapter and return (ok, error, response). Stderr is discarded.
 
     Traps TERM so a host-side cancel (disable, last panel close) stops the
@@ -310,7 +321,10 @@ def invoke_adapter(plugindir: str, action: str, timeout: float = INVOCATION_TIME
         return False, "not executable", {}
     if action != "refresh" and not is_slug(action):
         return False, "invalid action", {}
-    payload = json.dumps({"apiVersion": API_VERSION, "action": action}).encode("utf-8")
+    request = {"apiVersion": API_VERSION, "action": action}
+    if settings is not None:
+        request["settings"] = settings
+    payload = json.dumps(request).encode("utf-8")
     try:
         proc = subprocess.Popen(
             ["./run"],
@@ -380,7 +394,27 @@ def cmd_invoke(argv: list[str]) -> int:
     except (ValueError, IndexError):
         print("error: --dir and --action are required", file=sys.stderr)
         return 2
-    ok, err, cleaned = invoke_adapter(plugindir, action)
+    settings = None
+    if "--settings" in argv:
+        try:
+            text = argv[argv.index("--settings") + 1]
+        except IndexError:
+            print("error: --settings requires a value", file=sys.stderr)
+            return 2
+        encoded = text.encode("utf-8")
+        if len(encoded) > MAX_SETTINGS_BYTES:
+            print("error: invalid settings", file=sys.stderr)
+            return 2
+        try:
+            parsed = json.loads(text)
+        except (ValueError, UnicodeDecodeError):
+            print("error: invalid settings", file=sys.stderr)
+            return 2
+        if parsed is None or not isinstance(parsed, dict):
+            print("error: invalid settings", file=sys.stderr)
+            return 2
+        settings = parsed
+    ok, err, cleaned = invoke_adapter(plugindir, action, settings)
     if not ok:
         print("error: " + err, file=sys.stderr)
         return 1

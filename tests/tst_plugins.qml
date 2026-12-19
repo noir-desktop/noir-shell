@@ -79,6 +79,12 @@ TestCase {
     verify(Plugins.validateManifest(kebab, "counter").ok);
   }
 
+  function test_reserved_plugin_settings_ids() {
+    verify(!Plugins.validateManifest({ apiVersion: 1, id: "config", name: "Config", version: "1.0", icon: "package" }, "config").ok);
+    verify(!Plugins.validateManifest({ apiVersion: 1, id: "plugins", name: "Plugins", version: "1.0", icon: "package" }, "plugins").ok);
+    verify(!Plugins.validateManifest({ apiVersion: 1, id: "themes", name: "Themes", version: "1.0", icon: "package" }, "themes").ok);
+  }
+
   function test_response() {
     var good = Plugins.validateAdapterResponse({ title: "Count 1", actions: [{ id: "increment", label: "Increment" }] });
     verify(good.ok);

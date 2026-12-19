@@ -157,6 +157,23 @@ class DiscoverTest(unittest.TestCase):
             self.assertFalse(entries[0]["ok"])
             self.assertEqual(entries[0]["error"], "not executable")
 
+    def test_reserved_settings_id_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for slug in ("config", "plugins", "themes"):
+                plugin = os.path.join(tmp, slug)
+                os.mkdir(plugin)
+                with open(os.path.join(plugin, "manifest.json"), "w") as handle:
+                    json.dump({"apiVersion": 1, "id": slug, "name": slug,
+                               "version": "1", "icon": "package"}, handle)
+                run = os.path.join(plugin, "run")
+                with open(run, "w") as handle:
+                    handle.write("#!/bin/sh\necho '{}'\n")
+                os.chmod(run, 0o755)
+            entries = json.loads(run_helper("discover", "--dir", tmp).stdout)
+            for entry in entries:
+                self.assertFalse(entry["ok"])
+                self.assertEqual(entry["error"], "reserved settings id")
+
 
 @unittest.skipUnless(shutil.which("qs"), "Quickshell is required for the host queue test")
 class HostQueueTest(unittest.TestCase):
@@ -305,6 +322,29 @@ ShellRoot {
 
 
 class InvokeTest(unittest.TestCase):
+    def test_settings_are_added_to_adapter_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = os.path.join(tmp, "echo")
+            os.mkdir(plugin)
+            with open(os.path.join(plugin, "manifest.json"), "w") as handle:
+                json.dump({"apiVersion": 1, "id": "echo", "name": "Echo",
+                           "version": "1", "icon": "package"}, handle)
+            run = os.path.join(plugin, "run")
+            with open(run, "w") as handle:
+                handle.write("#!/usr/bin/env python3\n"
+                           "import json, sys\n"
+                           "request=json.loads(sys.stdin.read())\n"
+                           "print(json.dumps({'title': str(request['settings']['count'])}))\n")
+            os.chmod(run, 0o755)
+            settings = json.dumps({"count": 3})
+            result = run_helper("invoke", "--dir", plugin, "--action", "refresh",
+                                "--settings", settings)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            self.assertEqual(json.loads(result.stdout)["title"], "3")
+            for bad in ("[]", "x" * 4097):
+                result = run_helper("invoke", "--dir", plugin, "--action", "refresh",
+                                    "--settings", bad)
+                self.assertNotEqual(result.returncode, 0)
     def test_countdown_response(self):
         with tempfile.TemporaryDirectory() as tmp:
             plugin = os.path.join(tmp, "counter")

@@ -127,7 +127,9 @@ function normalizeEntries(entries) {
             source: e.source === "local" ? "local" : "builtin",
             enabled: typeof e.enabled === "boolean" ? e.enabled : defaultEnabled(e.id),
             available: e.available === false ? false : true,
-            error: typeof e.error === "string" ? e.error : ""
+            error: typeof e.error === "string" ? e.error : "",
+            settings: e.settingsFields !== undefined ? e.settingsFields : (Array.isArray(e.settings) ? e.settings : null),
+            settingsError: e.settingsError === true
         });
     }
     var hasWeather = seen["weather"] === true;
@@ -159,6 +161,9 @@ function validateManifest(raw, dirName) {
     }
     if (!isSlug(raw.id) || raw.id !== dirName) {
         return { ok: false, error: "invalid id" };
+    }
+    if (raw.id === "config" || raw.id === "plugins" || raw.id === "themes") {
+        return { ok: false, error: "reserved settings id" };
     }
     if (raw.name.length < 1 || raw.name.length > MAX_NAME_LENGTH) {
         return { ok: false, error: "invalid name" };
