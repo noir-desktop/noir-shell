@@ -6,6 +6,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.11.0](https://github.com/noir-desktop/noir-shell/compare/v0.10.1...v0.11.0) (2026-12-19)
+
+
+### Features
+
+* **settings:** add Widgets page and document desktop widgets ([6fff9bd](https://github.com/noir-desktop/noir-shell/commit/6fff9bd1a514187c4c2d17969cc2426d5a469c41))
+* **widgets:** add desktop widget surface and cards ([2e89ddd](https://github.com/noir-desktop/noir-shell/commit/2e89dddb80473ff979d4cd5646da9893cddf8645))
+
 ## [0.10.1](https://github.com/noir-desktop/noir-shell/compare/v0.10.0...v0.10.1) (2026-12-19)
 
 
