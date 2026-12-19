@@ -156,6 +156,17 @@ Item {
                 Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
                 onToggled: PluginHost.setEnabled(pluginRow.modelData.id, checked)
               }
+
+              Ui.PanelPill {
+                visible: pluginRow.modelData.settingsFields !== null &&
+                  pluginRow.modelData.settingsFields !== undefined
+                anchors.right: pluginToggle.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                label: qsTr("Configure")
+                Accessible.name: qsTr("Configure %1").arg(pluginRow.modelData.name)
+                onClicked: SettingsPages.select("plugin-" + pluginRow.modelData.id)
+              }
             }
 
             Text {

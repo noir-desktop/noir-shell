@@ -523,6 +523,17 @@ Item {
     }
   }
 
+  Connections {
+    target: PluginHost
+
+    function onSettingsRequested(id: string): void {
+      const panel = bar.pluginPanelFor(id);
+      if (panel && panel.open) {
+        bar.openSettings("plugin-" + id, bar.pluginIconItem(id));
+      }
+    }
+  }
+
   Rectangle {
     id: strip
 
