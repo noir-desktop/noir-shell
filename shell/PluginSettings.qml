@@ -18,7 +18,8 @@ Singleton {
   signal saveFailed(string id)
 
   function settingsPath(id: string): string {
-    return PluginSettingsLogic.settingsPath(Config.configDir, id);
+    const slug = Plugins.slugFromId(id) || id;
+    return PluginSettingsLogic.settingsPath(Config.configDir, slug);
   }
 
   function syncPlugin(id: string, fields: var): void {
