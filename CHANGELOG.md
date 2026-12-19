@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.7.0](https://github.com/noir-desktop/noir-shell/compare/v0.6.2...v0.7.0) (2026-12-19)
+
+
+### Features
+
+* **power:** add idle screen lock before hibernation ([4187658](https://github.com/noir-desktop/noir-shell/commit/4187658aa94bde80258f0369608fed3c317cd9f2))
+
 ## [0.6.2](https://github.com/noir-desktop/noir-shell/compare/v0.6.1...v0.6.2) (2026-12-18)
 
 
