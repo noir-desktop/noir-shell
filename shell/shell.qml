@@ -163,6 +163,8 @@ ShellRoot {
 
   OsdOverlay {}
 
+  IdleLock {}
+
   IdleHibernate {}
 
   ScreenshotEditor {}

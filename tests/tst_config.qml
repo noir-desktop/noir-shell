@@ -880,36 +880,51 @@ TestCase {
   function test_power_defaults_and_validation() {
     const defCfg = ConfigModule.parseConfig("{}");
     verify(defCfg.valid);
+    compare(defCfg.powerLockOnIdle, false);
+    compare(defCfg.powerLockAfterMinutes, 15);
     compare(defCfg.powerHibernateOnIdle, false);
     compare(defCfg.powerHibernateAfterMinutes, 30);
 
     const earlyEmpty = ConfigModule.parseConfig("");
     verify(!earlyEmpty.valid);
+    compare(earlyEmpty.powerLockOnIdle, false);
+    compare(earlyEmpty.powerLockAfterMinutes, 15);
     compare(earlyEmpty.powerHibernateOnIdle, false);
     compare(earlyEmpty.powerHibernateAfterMinutes, 30);
 
     const custom = ConfigModule.parseConfig(JSON.stringify({
-      power: { hibernate_on_idle: true, hibernate_after_minutes: 15 }
+      power: { lock_on_idle: true, lock_after_minutes: 20, hibernate_on_idle: true, hibernate_after_minutes: 15 }
     }));
     verify(custom.valid);
+    compare(custom.powerLockOnIdle, true);
+    compare(custom.powerLockAfterMinutes, 20);
     compare(custom.powerHibernateOnIdle, true);
     compare(custom.powerHibernateAfterMinutes, 15);
 
-    const minBound = ConfigModule.parseConfig('{"power":{"hibernate_after_minutes":1}}');
+    const minBound = ConfigModule.parseConfig('{"power":{"lock_after_minutes":1,"hibernate_after_minutes":1}}');
     verify(minBound.valid);
+    compare(minBound.powerLockAfterMinutes, 1);
     compare(minBound.powerHibernateAfterMinutes, 1);
 
-    const maxBound = ConfigModule.parseConfig('{"power":{"hibernate_after_minutes":1440}}');
+    const maxBound = ConfigModule.parseConfig('{"power":{"lock_after_minutes":1440,"hibernate_after_minutes":1440}}');
     verify(maxBound.valid);
+    compare(maxBound.powerLockAfterMinutes, 1440);
     compare(maxBound.powerHibernateAfterMinutes, 1440);
 
     const badSection = ConfigModule.parseConfig('{"power":"yes","bar":{"height":40}}');
     verify(!badSection.valid);
+    compare(badSection.powerLockOnIdle, false);
+    compare(badSection.powerLockAfterMinutes, 15);
     compare(badSection.powerHibernateOnIdle, false);
     compare(badSection.powerHibernateAfterMinutes, 30);
     compare(badSection.height, 40);
 
     for (const badBool of ["true", 1, null]) {
+      const resLock = ConfigModule.parseConfig(JSON.stringify({ power: { lock_on_idle: badBool } }));
+      verify(!resLock.valid);
+      compare(resLock.powerLockOnIdle, false);
+      compare(resLock.powerLockAfterMinutes, 15);
+
       const res = ConfigModule.parseConfig(JSON.stringify({ power: { hibernate_on_idle: badBool } }));
       verify(!res.valid);
       compare(res.powerHibernateOnIdle, false);
@@ -917,6 +932,10 @@ TestCase {
     }
 
     for (const badMinutes of [0, -5, 1441, 15.5, "30", null]) {
+      const resLock = ConfigModule.parseConfig(JSON.stringify({ power: { lock_after_minutes: badMinutes } }));
+      verify(!resLock.valid);
+      compare(resLock.powerLockAfterMinutes, 15);
+
       const res = ConfigModule.parseConfig(JSON.stringify({ power: { hibernate_after_minutes: badMinutes } }));
       verify(!res.valid);
       compare(res.powerHibernateAfterMinutes, 30);
@@ -1107,12 +1126,18 @@ TestCase {
     verify(first.ok);
     const second = ConfigModule.setConfigValue(first.text, ["power", "hibernate_after_minutes"], 45);
     verify(second.ok);
-    const parsed = ConfigModule.parseConfig(second.text);
+    const third = ConfigModule.setConfigValue(second.text, ["power", "lock_on_idle"], true);
+    verify(third.ok);
+    const fourth = ConfigModule.setConfigValue(third.text, ["power", "lock_after_minutes"], 20);
+    verify(fourth.ok);
+    const parsed = ConfigModule.parseConfig(fourth.text);
     verify(parsed.valid);
     compare(parsed.height, 40);
     compare(parsed.theme, "noir");
     compare(parsed.powerHibernateOnIdle, true);
     compare(parsed.powerHibernateAfterMinutes, 45);
+    compare(parsed.powerLockOnIdle, true);
+    compare(parsed.powerLockAfterMinutes, 20);
   }
 
   function test_plugins_enabled_defaults() {

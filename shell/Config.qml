@@ -70,6 +70,8 @@ Singleton {
   readonly property string wallpaperCurrent: settings.wallpaperCurrent
   readonly property bool wallpaperAutoChange: settings.wallpaperAutoChange
   readonly property int wallpaperIntervalMinutes: settings.wallpaperIntervalMinutes
+  readonly property bool powerLockOnIdle: settings.powerLockOnIdle
+  readonly property int powerLockAfterMinutes: settings.powerLockAfterMinutes
   readonly property bool powerHibernateOnIdle: settings.powerHibernateOnIdle
   readonly property int powerHibernateAfterMinutes: settings.powerHibernateAfterMinutes
   readonly property int batteryLowWarning: settings.batteryLowWarning

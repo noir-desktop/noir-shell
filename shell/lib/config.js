@@ -45,14 +45,16 @@ var DEFAULT_FRAME_BORDER = 8;
 var MAX_FRAME_BORDER = 24;
 var DEFAULT_BAR_LAYOUT = "single";
 var BAR_LAYOUTS = ["single", "four"];
+var DEFAULT_POWER_LOCK_ON_IDLE = false;
+var DEFAULT_POWER_LOCK_AFTER_MINUTES = 15;
 var DEFAULT_POWER_HIBERNATE_ON_IDLE = false;
 var DEFAULT_POWER_HIBERNATE_AFTER_MINUTES = 30;
 var MIN_BATTERY_LOW_WARNING = 5;
 var MAX_BATTERY_LOW_WARNING = 50;
 var DEFAULT_BATTERY_LOW_WARNING = 15;
 var DEFAULT_BATTERY_DEFAULT_PROFILE = "balanced";
-var MIN_POWER_HIBERNATE_AFTER_MINUTES = 1;
-var MAX_POWER_HIBERNATE_AFTER_MINUTES = 1440;
+var MIN_POWER_MINUTES = 1;
+var MAX_POWER_MINUTES = 1440;
 
 function isScreenshotFormat(value) {
   return typeof value === "string" && SCREENSHOT_FORMATS.indexOf(value) !== -1;
@@ -272,8 +274,8 @@ function isBarOpacity(value) {
   return typeof value === "number" && isFinite(value) && value >= 0.1 && value <= 1;
 }
 
-function isPowerHibernateAfterMinutes(value) {
-  return Number.isInteger(value) && value >= MIN_POWER_HIBERNATE_AFTER_MINUTES && value <= MAX_POWER_HIBERNATE_AFTER_MINUTES;
+function isPowerMinutes(value) {
+  return Number.isInteger(value) && value >= MIN_POWER_MINUTES && value <= MAX_POWER_MINUTES;
 }
 
 function isBatteryLowWarning(value) {
@@ -345,6 +347,8 @@ function defaultSettings(valid, themeValid) {
     screenshotSaveToDisk: true,
     screenshotDirectory: DEFAULT_SCREENSHOT_DIRECTORY,
     screenshotFormat: DEFAULT_SCREENSHOT_FORMAT,
+    powerLockOnIdle: DEFAULT_POWER_LOCK_ON_IDLE,
+    powerLockAfterMinutes: DEFAULT_POWER_LOCK_AFTER_MINUTES,
     powerHibernateOnIdle: DEFAULT_POWER_HIBERNATE_ON_IDLE,
     powerHibernateAfterMinutes: DEFAULT_POWER_HIBERNATE_AFTER_MINUTES,
     batteryLowWarning: DEFAULT_BATTERY_LOW_WARNING,
@@ -476,8 +480,10 @@ function parseConfig(text) {
   const powerSection = parsed.power;
   const powerValid = powerSection === undefined || isPlainObject(powerSection);
   const powerRaw = powerValid && powerSection ? powerSection : {};
+  const powerLockOnIdle = validated(powerRaw.lock_on_idle, DEFAULT_POWER_LOCK_ON_IDLE, isBoolean);
+  const powerLockAfterMinutes = validated(powerRaw.lock_after_minutes, DEFAULT_POWER_LOCK_AFTER_MINUTES, isPowerMinutes);
   const powerHibernateOnIdle = validated(powerRaw.hibernate_on_idle, DEFAULT_POWER_HIBERNATE_ON_IDLE, isBoolean);
-  const powerHibernateAfterMinutes = validated(powerRaw.hibernate_after_minutes, DEFAULT_POWER_HIBERNATE_AFTER_MINUTES, isPowerHibernateAfterMinutes);
+  const powerHibernateAfterMinutes = validated(powerRaw.hibernate_after_minutes, DEFAULT_POWER_HIBERNATE_AFTER_MINUTES, isPowerMinutes);
   const batterySection = parsed.battery;
   const batteryValid = batterySection === undefined || isPlainObject(batterySection);
   const batteryRaw = batteryValid && batterySection ? batterySection : {};
@@ -583,6 +589,8 @@ function parseConfig(text) {
     screenshotSaveToDisk: screenshotSaveToDisk.value,
     screenshotDirectory: screenshotDirectory.value,
     screenshotFormat: screenshotFormat.value,
+    powerLockOnIdle: powerLockOnIdle.value,
+    powerLockAfterMinutes: powerLockAfterMinutes.value,
     powerHibernateOnIdle: powerHibernateOnIdle.value,
     powerHibernateAfterMinutes: powerHibernateAfterMinutes.value,
     batteryLowWarning: batteryLowWarning.value,
@@ -601,7 +609,7 @@ function parseConfig(text) {
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
     pluginsEnabled: pluginsEnabled,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }
