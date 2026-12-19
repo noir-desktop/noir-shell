@@ -52,6 +52,19 @@ function addPage(pages, page) {
   return { ok: true, pages: pages.concat([page]), error: "" };
 }
 
+function removePage(pages, id) {
+  var found = false;
+  var next = [];
+  for (var i = 0; i < (pages || []).length; i++) {
+    if (pages[i] && pages[i].id === id) {
+      found = true;
+    } else {
+      next.push(pages[i]);
+    }
+  }
+  return {ok: found, pages: next};
+}
+
 // Top pages in registration order, then bottom pages in registration order.
 function orderedPages(pages) {
   var top = [];

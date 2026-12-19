@@ -227,6 +227,13 @@ ShellRoot {
   }
 
   Component {
+    id: pluginSettingsPageComponent
+
+    PluginSettingsPage {
+    }
+  }
+
+  Component {
     id: aboutPageComponent
 
     AboutPage {
@@ -294,6 +301,7 @@ ShellRoot {
       SettingsPages.register("power", "Power", "power", powerPageComponent, "top");
       SettingsPages.register("media", "Media", "music", mediaPageComponent, "top");
       SettingsPages.register("plugins", "Plugins", "package", pluginsPageComponent, "top");
+      PluginHost.pluginPageComponent = pluginSettingsPageComponent;
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
     }
   }

@@ -11,6 +11,7 @@ Singleton {
 
   property var pages: []
   property string requestedId: ""
+  property string activeId: ""
 
   function sanitizedId(id: string): string {
     const text = typeof id === "string" ? id : String(id);
@@ -39,6 +40,18 @@ Singleton {
       if (root.pages[i] && root.pages[i].id === id) {
         root.requestedId = id;
         return true;
+      }
+
+      function unregister(id: string): bool {
+        const result = SettingsLogic.removePage(root.pages, id);
+        if (result.ok) {
+          root.pages = result.pages;
+          if (root.activeId === id) {
+            root.activeId = "";
+          }
+          console.log("noir-shell: settings page unregistered " + sanitizedId(id));
+        }
+        return result.ok;
       }
     }
     return false;

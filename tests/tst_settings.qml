@@ -82,6 +82,14 @@ TestCase {
     compare(result.pages.length, 1);
   }
 
+  function test_remove_page() {
+    const first = Settings.addPage([], validPage());
+    const result = Settings.removePage(first.pages, "bar");
+    verify(result.ok);
+    compare(result.pages.length, 0);
+    compare(Settings.removePage(first.pages, "missing").ok, false);
+  }
+
   function test_add_page_reports_first_error() {
     const page = { id: "Bar", label: "", icon: "", component: null, placement: "left" };
     compare(Settings.addPage([], page).error, "invalid id");

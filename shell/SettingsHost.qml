@@ -31,6 +31,7 @@ Item {
   function selectInitial(): void {
     host.currentId = SettingsLogic.startPageId(SettingsPages.pages, SettingsPages.requestedId);
     SettingsPages.requestedId = "";
+    SettingsPages.activeId = host.currentId;
   }
 
   function focusItem(index: int): void {
@@ -69,6 +70,7 @@ Item {
   }
 
   onCurrentIdChanged: {
+    SettingsPages.activeId = host.currentId;
     FrameProbe.begin("settings-page");
     pageFlickable.contentY = 0;
     pageEnter.restart();

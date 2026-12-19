@@ -28,6 +28,45 @@ Singleton {
   property bool effectiveUpdates: true
   property var localData: ({})
   property var nativeServices: ({})
+  property var pluginPageComponent: null
+
+  signal settingsRequested(string id)
+
+  function requestNativeSettings(id: string): void {
+    if (Plugins.isLocalId(id)) {
+      root.settingsRequested(id);
+    }
+  }
+
+  function syncPluginPages(): void {
+    if (!root.pluginPageComponent) {
+      return;
+    }
+    for (const page of SettingsPages.pages.slice()) {
+      if (page && page.id.indexOf("plugin-") === 0) {
+        const id = page.id.slice(7);
+        if (!root.localPlugins.some(item => item && item.id === id &&
+            item.ok && item.settingsFields)) {
+          SettingsPages.unregister(page.id);
+        }
+      }
+    }
+    for (const item of root.localPlugins) {
+      if (!item || !item.ok || !item.settingsFields) {
+        continue;
+      }
+      const pageId = "plugin-" + item.id;
+      if (!SettingsPages.pages.some(page => page && page.id === pageId)) {
+        SettingsPages.register(
+          pageId,
+          item.name,
+          item.icon || "package",
+          root.pluginPageComponent,
+          "top"
+        );
+      }
+    }
+  }
 
   function nativeFor(id: string): var {
     return nativeServices[id] || null;
@@ -64,6 +103,10 @@ Singleton {
         continue;
       }
       next[p.id] = service;
+      if (typeof service.settingsRequested === "function" ||
+          service.settingsRequested !== undefined) {
+        service.settingsRequested.connect(() => root.requestNativeSettings(p.id));
+      }
       delete errors[p.id];
     }
     nativeServices = next;
@@ -351,6 +394,7 @@ Singleton {
     localData = data;
     localErrors = errors;
     syncNativePlugins();
+    syncPluginPages();
     refreshEntries();
     for (let k = 0; k < next.length; k++) {
       if (next[k] && next[k].ok && root.isEnabled(next[k].id) && (root.openPanels > 0 || next[k].background)) {
