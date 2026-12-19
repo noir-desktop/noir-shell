@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "lib/plugins.js" as Plugins
 import "lib/barlayout.js" as BarLayout
+import "lib/pluginsettings.js" as PluginSettingsLogic
 
 // Registry and lifecycle for plugins. One entry per plugin ID, one service
 // state per plugin across all outputs. Weather and Updates register as
@@ -51,9 +52,13 @@ Singleton {
         console.warn("noir-shell: native plugin load failed", p.id, component.errorString());
         continue;
       }
-      const service = component.createObject(root, {
+      const properties = {
         pluginVersion: p.version, theme: Theme, configDir: Config.configDir
-      });
+      };
+      if (p.settingsFields) {
+        properties.settings = PluginSettings.values(p.id);
+      }
+      const service = component.createObject(root, properties);
       if (!service) {
         errors[p.id] = "native plugin load failed";
         continue;
@@ -156,7 +161,9 @@ Singleton {
         source: "local",
         enabled: root.isEnabled(p.id),
         available: p.ok,
-        error: p.ok ? "" : p.error
+        error: p.ok ? "" : p.error,
+        settingsFields: p.settingsFields || null,
+        settingsError: p.settingsError === true
       });
     }
     entries = Plugins.normalizeEntries(list);
@@ -287,6 +294,24 @@ Singleton {
     const changed = {};
     for (let j = 0; j < next.length; j++) {
       const item = next[j];
+      if (item.settings !== undefined) {
+        const parsedSettings = PluginSettingsLogic.parseSchema(item.settings);
+        item.settingsError = !parsedSettings.ok;
+        item.settingsFields = parsedSettings.ok ? parsedSettings.fields : null;
+        if (parsedSettings.ok) {
+          PluginSettings.syncPlugin(item.id, parsedSettings.fields);
+          if (!item.ok) {
+            PluginSettings.unregister(item.id);
+          }
+        } else {
+          PluginSettings.unregister(item.id);
+          console.warn("noir-shell: plugin " + item.id + " settings schema invalid");
+        }
+      } else {
+        item.settingsError = false;
+        item.settingsFields = null;
+        PluginSettings.unregister(item.id);
+      }
       const old = before[item.id];
       if (!old || old.version !== item.version || old.name !== item.name || old.ok !== item.ok) {
         delete data[item.id];
@@ -305,6 +330,7 @@ Singleton {
       if (!next.some(item => item.id === id)) {
         delete data[id];
         delete errors[id];
+        PluginSettings.unregister(id);
         changed[id] = true;
         const gen2 = Object.assign({}, localGen);
         gen2[id] = (gen2[id] || 0) + 1;
@@ -390,8 +416,17 @@ Singleton {
     attempts[head.id] = Date.now();
     lastAttemptMs = attempts;
     const slug = Plugins.slugFromId(head.id);
-    invokeProcess.command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py",
+    const command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py",
       "invoke", "--dir", root.localDir + "/" + slug, "--action", head.action];
+    const entry = root.entryFor(head.id);
+    if (entry && entry.settingsFields) {
+      const settings = PluginSettings.values(head.id);
+      const text = JSON.stringify(settings);
+      if (text.length <= 4096) {
+        command.push("--settings", text);
+      }
+    }
+    invokeProcess.command = command;
     // Reserve the queue slot synchronously, before Process emits runningChanged.
     invokeRunning = true;
     invokeProcess.running = true;
