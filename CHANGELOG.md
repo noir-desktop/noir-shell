@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.10.1](https://github.com/noir-desktop/noir-shell/compare/v0.10.0...v0.10.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **notifications:** pin toasts to the top-right corner ([8d5abc5](https://github.com/noir-desktop/noir-shell/commit/8d5abc58a661f250a9d5c7da6b71912d31d38583))
+
 ## [0.10.0](https://github.com/noir-desktop/noir-shell/compare/v0.9.0...v0.10.0) (2026-12-19)
 
 
