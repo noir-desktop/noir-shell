@@ -181,9 +181,7 @@ Singleton {
     console.log("noir-shell: plugins host started");
     refreshEntries();
     applyServices();
-    if (Object.keys(Config.pluginsEnabled || {}).some(key => Plugins.isLocalId(key) && Config.pluginsEnabled[key])) {
-      rescan();
-    }
+    rescan();
   }
 
   function refreshEntries(): void {

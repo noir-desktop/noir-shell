@@ -5,7 +5,7 @@
 // tested without a compositor. The QML singleton SettingsPages keeps the
 // state; this module holds the rules so they get tests first.
 
-var ID_PATTERN = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
+var ID_PATTERN = /^(?:[a-z][a-z0-9-]{0,31}|plugin-[a-z][a-z0-9.-]{0,47})$/;
 
 function isValidId(value) {
   return typeof value === "string" && ID_PATTERN.test(value);

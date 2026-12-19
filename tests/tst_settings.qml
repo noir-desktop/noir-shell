@@ -22,6 +22,12 @@ TestCase {
     compare(input.length, 0);
   }
 
+  function test_plugin_page_id_accepts_local_plugin_suffix() {
+    const page = validPage();
+    page.id = "plugin-local.fixture";
+    verify(Settings.addPage([], page).ok);
+  }
+
   function test_add_page_rejects_bad_ids() {
     for (const id of ["Bar", "1x", "", "a".repeat(33), 7]) {
       const page = validPage();

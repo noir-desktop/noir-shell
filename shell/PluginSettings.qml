@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 
 import "lib/pluginsettings.js" as PluginSettingsLogic
+import "lib/plugins.js" as Plugins
 
 Singleton {
   id: root
