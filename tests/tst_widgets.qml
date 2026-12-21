@@ -290,6 +290,22 @@ TestCase {
     compare(Widgets.widgetCardSize("wide", NaN), { width: 320, height: 200 });
   }
 
+  function test_plugin_mask_rects() {
+    const live = { x: 32, y: 86, width: 320, height: 152 };
+    // Click-through unless the plugin asks for clicks.
+    compare(Widgets.pluginMaskRects(false, undefined, live), []);
+    compare(Widgets.pluginMaskRects(false, false, live), []);
+    compare(Widgets.pluginMaskRects(false, 1, live), []);
+    compare(Widgets.pluginMaskRects(false, "true", live), []);
+    // An interactive card takes the whole card rectangle.
+    compare(Widgets.pluginMaskRects(false, true, live), [live]);
+    // Edit mode covers the card plus the edit controls, whatever the flag.
+    const edit = { x: 28, y: 72, width: 334, height: 170 };
+    compare(Widgets.pluginMaskRects(true, undefined, live), [edit]);
+    compare(Widgets.pluginMaskRects(true, true, live), [edit]);
+    compare(Widgets.pluginMaskRects(true, false, live), [edit]);
+  }
+
   function test_percent_text() {
     compare(Widgets.percentText(23.4), "23%");
     compare(Widgets.percentText(23.6), "24%");

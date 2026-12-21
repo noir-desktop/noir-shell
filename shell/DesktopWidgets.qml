@@ -688,8 +688,10 @@ Scope {
   }
 
   // One tight Bottom-layer window per plugin widget card. The card is
-  // always interactive (its mask covers the card, plus the chips row
-  // while editing); drops, chips and keys run through WidgetFrame.
+  // click-through outside edit mode unless the service opts into clicks
+  // with widgetInteractive === true; in edit mode the mask covers the
+  // card plus the chips row, whatever the flag. Drops, chips and keys
+  // run through WidgetFrame.
   Variants {
     model: root.pluginCards
 
@@ -753,12 +755,23 @@ Scope {
       WlrLayershell.layer: WlrLayer.Bottom
       WlrLayershell.namespace: "noir-shell-widgets"
 
+      // Mask rectangles come from the pure helper, not inline
+      // arithmetic: a zero-size rect stands for the empty mask, the same
+      // encoding the built-in window uses for its idle card slots.
+      readonly property var pluginMask: WidgetsLogic.pluginMaskRects(
+        pluginWin.editMode,
+        pluginWin.serviceOk ? pluginWin.service.widgetInteractive : undefined,
+        pluginCard.liveRect)
+      readonly property var pluginMaskRect: pluginWin.pluginMask.length > 0
+        ? pluginWin.pluginMask[0]
+        : { x: 0, y: 0, width: 0, height: 0 }
+
       mask: Region {
         Region {
-          x: pluginCard.liveRect.x - (pluginWin.editMode ? 4 : 0)
-          y: pluginCard.liveRect.y - (pluginWin.editMode ? 14 : 0)
-          width: pluginCard.liveRect.width + (pluginWin.editMode ? 14 : 0)
-          height: pluginCard.liveRect.height + (pluginWin.editMode ? 18 : 0)
+          x: pluginWin.pluginMaskRect.x
+          y: pluginWin.pluginMaskRect.y
+          width: pluginWin.pluginMaskRect.width
+          height: pluginWin.pluginMaskRect.height
         }
       }
 

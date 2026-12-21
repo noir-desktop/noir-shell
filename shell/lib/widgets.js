@@ -92,6 +92,28 @@ function interactiveRects(cardId, origin) {
     return out;
 }
 
+// Input mask for one plugin widget card in surface coordinates: empty
+// outside edit mode unless the plugin asks for clicks with
+// widgetInteractive === true, the card rectangle when it does, and the
+// card rectangle plus the edit controls in edit mode, whatever the flag.
+function pluginMaskRects(editMode, interactive, liveRect) {
+    if (liveRect === null || liveRect === undefined || typeof liveRect !== "object") {
+        return [];
+    }
+    if (editMode === true) {
+        return [{
+            x: liveRect.x - 4,
+            y: liveRect.y - 14,
+            width: liveRect.width + 14,
+            height: liveRect.height + 18
+        }];
+    }
+    if (interactive === true) {
+        return [liveRect];
+    }
+    return [];
+}
+
 function snap(value) {
     return Math.floor(value / 8 + 0.5) * 8;
 }
