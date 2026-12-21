@@ -6,6 +6,29 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.17.0](https://github.com/noir-desktop/noir-shell/compare/v0.16.0...v0.17.0) (2026-12-21)
+
+
+### Features
+
+* **calendar:** add Today button off the current month ([fd4bf92](https://github.com/noir-desktop/noir-shell/commit/fd4bf92ff8f375511747e864737eaee7aa21f95d))
+* **widgets:** calendar and music cards plus widget spectrum demand ([17d59cd](https://github.com/noir-desktop/noir-shell/commit/17d59cdb331960fcc1e43d661cceffaad325ac7b))
+* **widgets:** click-through plugin cards unless interactive ([fc60d09](https://github.com/noir-desktop/noir-shell/commit/fc60d094518c4b30a000d30bf1b9abd8e3147b8e))
+* **widgets:** use toggle instead of add/remove buttons for plugin widgets ([d978741](https://github.com/noir-desktop/noir-shell/commit/d978741db80f65800e63a4d43dcb40e7829a5c16))
+
+
+### Bug Fixes
+
+* **plugins:** support QVariantList options in PluginSettingsPage ([0289524](https://github.com/noir-desktop/noir-shell/commit/028952417bec117db5169f3a336a9d0f03fe6fc6))
+* **widgets:** activate and clamp plugin cards on desktop ([d5f2a7a](https://github.com/noir-desktop/noir-shell/commit/d5f2a7a7d4be5f497ca2f123b5862343b8d635c5))
+* **widgets:** add prev/next month navigation and mask to CalendarWidget ([65698de](https://github.com/noir-desktop/noir-shell/commit/65698ded2666a5eb155625bad82de177bb7a8b40))
+* **widgets:** align MusicWidget buttons, placeholder and empty subtitle with Paper ([2212644](https://github.com/noir-desktop/noir-shell/commit/2212644d1e6f89e01022c4da5b6bca3b78bfc65d))
+* **widgets:** allow adding disabled widget plugins from WidgetsPage ([d342199](https://github.com/noir-desktop/noir-shell/commit/d342199c74b8d551f8b7439c496f7b5b7f1248aa))
+* **widgets:** hide drag cursor outside edit mode in WidgetFrame ([f3af2c5](https://github.com/noir-desktop/noir-shell/commit/f3af2c585b271cb246d28b7de33b476ba3d9a34f))
+* **widgets:** import Quickshell for SystemClock in CalendarWidget ([6c9f991](https://github.com/noir-desktop/noir-shell/commit/6c9f991fe0660ce18a051b1d9267d594aa8de241))
+* **widgets:** use per-window token for plugin spectrum demand ([13d2a6f](https://github.com/noir-desktop/noir-shell/commit/13d2a6f563ee392775f9bd2988ac1540bd1e2eca))
+* **widgets:** wrap plugin widgetComponent in WidgetCard and generalize interactive mask ([b274392](https://github.com/noir-desktop/noir-shell/commit/b274392a14cb691e36a81061a76dff66ec5b308c))
+
 ## [0.16.0](https://github.com/noir-desktop/noir-shell/compare/v0.15.0...v0.16.0) (2026-12-21)
 
 
