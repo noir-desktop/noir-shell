@@ -185,6 +185,24 @@ TestCase {
     compare(grouped["HDMI-A-1"].cards[0].id, "system");
   }
 
+  function test_group_by_screen_prefers_explicit_sizes() {
+    const screens = [{ name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 }];
+    const grouped = Widgets.groupByScreen([
+      { id: "local.cava", screen: screens[0], x: 10, y: 20, width: 400, height: 240 },
+      { id: "unknown", screen: screens[0], x: 10, y: 20 }
+    ]);
+    compare(grouped["DP-1"].cards.length, 1);
+    compare(grouped["DP-1"].cards[0], { id: "local.cava", x: 10, y: 20, width: 400, height: 240 });
+    compare(grouped["DP-1"].bounds, { x: 10, y: 20, width: 400, height: 240 });
+  }
+
+  function test_widget_card_size_clamps_and_falls_back() {
+    compare(Widgets.widgetCardSize(400, 240), { width: 400, height: 240 });
+    compare(Widgets.widgetCardSize(undefined, undefined), { width: 320, height: 200 });
+    compare(Widgets.widgetCardSize(0, 10000), { width: 200, height: 800 });
+    compare(Widgets.widgetCardSize("wide", NaN), { width: 320, height: 200 });
+  }
+
   function test_percent_text() {
     compare(Widgets.percentText(23.4), "23%");
     compare(Widgets.percentText(23.6), "24%");

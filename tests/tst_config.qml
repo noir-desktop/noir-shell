@@ -842,6 +842,21 @@ TestCase {
     compare(badItem.widgetsPlugins.length, 0);
   }
 
+  function test_set_config_value_plugin_layout_path() {
+    const res = ConfigModule.setConfigValue("{}", ["widgets", "layout", "local.cava", "monitor"], "DP-1");
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.widgetLayout["local.cava"].monitor, "DP-1");
+    // A non-id segment still writes (the segment rule passes); the
+    // parser ignores it so it never places a card.
+    const other = ConfigModule.setConfigValue("{}", ["widgets", "layout", "nope", "monitor"], "DP-1");
+    verify(other.ok);
+    verify(!("nope" in ConfigModule.parseConfig(other.text).widgetLayout));
+    const badLeaf = ConfigModule.setConfigValue("{}", ["widgets", "layout", "local.cava", "bogus!"], 1);
+    verify(!badLeaf.ok);
+  }
+
   function test_widget_layout_plugin_entries() {
     const parsed = ConfigModule.parseConfig('{"widgets":{"layout":{"local.cava":{"monitor":"DP-1","x":10,"y":20}}}}');
     verify(parsed.valid);

@@ -736,6 +736,15 @@ function isPluginTogglePath(path) {
     && PluginsLogic.isPluginId(path[2]);
 }
 
+// Plugin widget cards keep their positions under their own id, which
+// carries a dot the segment rule rejects, so the id segment is skipped
+// here exactly like the toggle path above (the leaf stays validated).
+function isWidgetLayoutPath(path) {
+  return Array.isArray(path) && path.length === 4
+    && path[0] === "widgets" && path[1] === "layout"
+    && PluginsLogic.isPluginId(path[2]);
+}
+
 function isStorableValue(value) {
   if (value === null) {
     return true;
@@ -769,8 +778,9 @@ function setConfigValue(text, path, value) {
     return fail();
   }
   var pluginToggle = isPluginTogglePath(path);
+  var widgetLayout = isWidgetLayoutPath(path);
   for (var i = 0; i < path.length; i++) {
-    if (pluginToggle && i === 2) {
+    if ((pluginToggle || widgetLayout) && i === 2) {
       continue;
     }
     if (!isConfigSegment(path[i])) {

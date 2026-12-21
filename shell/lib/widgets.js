@@ -56,6 +56,18 @@ function clampPosition(x, y, cardWidth, cardHeight, areaWidth, areaHeight) {
     };
 }
 
+function usablePosition(globalX, globalY, screen, insets, cardWidth, cardHeight) {
+    const left = typeof insets.left === "number" ? insets.left : 0;
+    const top = typeof insets.top === "number" ? insets.top : 0;
+    const right = typeof insets.right === "number" ? insets.right : 0;
+    const bottom = typeof insets.bottom === "number" ? insets.bottom : 0;
+    return clampPosition(
+        snap(globalX - screen.x - left),
+        snap(globalY - screen.y - top),
+        cardWidth, cardHeight,
+        screen.width - left - right, screen.height - top - bottom);
+}
+
 function screenAt(globalX, globalY, screens) {
     if (!Array.isArray(screens)) {
         return null;
@@ -88,6 +100,17 @@ function placement(entry, id, screens, defaultMonitor) {
     return { screen: screen, x: entry.x, y: entry.y };
 }
 
+// Card size a plugin widget declares; clamped to a sane card range with
+// a fallback when the service omits or mangles the numbers.
+function widgetCardSize(width, height) {
+    var w = typeof width === "number" && isFinite(width) ? width : 320;
+    var h = typeof height === "number" && isFinite(height) ? height : 200;
+    return {
+        width: Math.min(Math.max(w, 200), 640),
+        height: Math.min(Math.max(h, 120), 800)
+    };
+}
+
 function groupByScreen(items) {
     var grouped = {};
     if (!Array.isArray(items)) {
@@ -98,7 +121,11 @@ function groupByScreen(items) {
         if (!item || !item.screen) {
             continue;
         }
-        var size = DEFAULT_LAYOUT[item.id];
+        // Plugin cards carry their own size; built-ins fall back to the
+        // default layout. Anything else is skipped.
+        var size = (typeof item.width === "number" && typeof item.height === "number")
+            ? { width: item.width, height: item.height }
+            : DEFAULT_LAYOUT[item.id];
         if (!size) {
             continue;
         }

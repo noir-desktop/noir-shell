@@ -149,6 +149,16 @@ Singleton {
     return { id: id, name: entry.name, icon: entry.icon, surfaces: entry.surfaces,
       settings: entry.settings ? PluginSettings.values(id) : undefined };
   })
+  readonly property var widgetEnabledIds: Plugins.widgetPluginIds(entries)
+  // Widget cards render the service widgetComponent; a widget-surface
+  // plugin without one is listed but never placed (hasWidget false).
+  readonly property var widgetPlugins: widgetEnabledIds.map(id => {
+    const entry = entryFor(id);
+    const service = nativeFor(id);
+    return { id: id, name: entry.name, icon: entry.icon, surfaces: entry.surfaces,
+      settings: entry.settings ? PluginSettings.values(id) : undefined,
+      hasWidget: service && service.widgetComponent !== undefined };
+  })
   property var launcherQueries: ({})
 
   function cancelLauncherQuery(id): void {
