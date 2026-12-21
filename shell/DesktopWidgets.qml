@@ -103,6 +103,10 @@ Scope {
     }
     console.log("noir-shell: widget-debug fresh=" + JSON.stringify(fresh)
       + " screensNow=" + Quickshell.screens.length);
+    const scr = Quickshell.screens;
+    console.log("noir-shell: widget-debug isArray=" + Array.isArray(scr)
+      + " first=" + (scr.length > 0 ? (typeof scr[0].x + ":" + scr[0].x + ":" + scr[0].name) : "none")
+      + " pick=" + (WidgetsLogic.widgetScreen(scr, "") === null ? "null" : WidgetsLogic.widgetScreen(scr, "").name));
     console.log("noir-shell: widget-debug screens="
       + Quickshell.screens.map(s => s.name + "@" + s.x + "," + s.y + ":" + s.width + "x" + s.height).join(" ")
       + " placements=" + JSON.stringify(root.placements.map(p => ({ id: p.id, screen: p.screen.name, x: p.x, y: p.y })))
