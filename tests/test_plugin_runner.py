@@ -38,17 +38,8 @@ class DiscoverTest(unittest.TestCase):
         self.assertEqual(entry["name"], "Counter")
 
     def test_surfaces(self):
-        cases = [
-            ({}, ["bar"], ""),
-            ({"surfaces": ["launcher"]}, ["launcher"], ""),
-            ({"surfaces": ["bar", "launcher"]}, ["bar", "launcher"], ""),
-            *[({"surfaces": value}, None, "invalid surfaces")
-              for value in ([], ["bar", "bar"], ["menu"], "bar",
-                            ["bar", "launcher", "x"], [1], None)],
-            ({"kind": "qml", "surfaces": ["launcher"]}, None, "invalid surfaces"),
-            ({"surfaces": ["launcher"], "refreshSeconds": None}, None, "invalid refresh"),
-            ({"surfaces": ["launcher"], "background": False}, None, "invalid background"),
-        ]
+        fixture = Path(__file__).parent / "fixtures" / "plugin-surfaces.js"
+        cases = json.loads(fixture.read_text().split("var cases = ", 1)[1].strip().rstrip(";"))
         with tempfile.TemporaryDirectory() as tmp:
             plugin = Path(tmp) / "counter"
             shutil.copytree(Path(FIXTURES) / "counter", plugin)
@@ -493,6 +484,16 @@ class LauncherContractTest(unittest.TestCase):
         proc = run_helper("launcher-query", "--dir", plugin, "--query", "--settings", "--limit", "8")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["items"][0]["title"], "--settings:8:")
+
+    def test_informational_item_without_actions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "launcher-counter"
+            shutil.copytree(Path(FIXTURES) / "launcher-counter", plugin)
+            response = {"items": [{"id": "info", "title": "No results", "actions": []}]}
+            (plugin / "run").write_text("#!/usr/bin/env python3\nprint(" + repr(json.dumps(response)) + ")\n")
+            proc = run_helper("launcher-query", "--dir", str(plugin), "--query", "", "--limit", "8")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout), response)
 
     def test_invalid_responses(self):
         item = {"id": "x", "title": "Title", "actions": [{"id": "open", "label": "Open"}]}

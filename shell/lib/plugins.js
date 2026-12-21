@@ -394,7 +394,7 @@ function validateLauncherResponse(raw) {
         }
         if (seen.has(item.id)) return launcherError("duplicate item id");
         seen.add(item.id);
-        if (!Array.isArray(item.actions) || !item.actions.length) return launcherError("invalid action");
+        if (!Array.isArray(item.actions)) return launcherError("invalid action");
         if (item.actions.length > MAX_ACTIONS) return launcherError("too many actions");
         var actions = [];
         var actionIds = new Set();

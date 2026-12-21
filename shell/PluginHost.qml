@@ -151,12 +151,16 @@ Singleton {
   })
   property var launcherQueries: ({})
 
-  function queryLauncher(id, query, limit, onResult): void {
+  function cancelLauncherQuery(id): void {
     const previous = launcherQueries[id];
     if (previous) {
       previous.cancelled = true;
       previous.running = false;
     }
+  }
+
+  function queryLauncher(id, query, limit, onResult): void {
+    root.cancelLauncherQuery(id);
     runLauncher("query", id, { query: query, limit: limit }, onResult);
   }
 
@@ -313,6 +317,7 @@ Singleton {
     }
     if (!value && Plugins.isLocalId(id)) {
       cancelLocal(id);
+      cancelLauncherQuery(id);
     }
     const next = Object.assign({}, pending);
     next[id] = value;

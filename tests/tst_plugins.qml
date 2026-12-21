@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../shell/lib/plugins.js" as Plugins
+import "fixtures/plugin-surfaces.js" as SurfaceCases
 
 TestCase {
   name: "PluginsLogic"
@@ -80,19 +81,13 @@ TestCase {
 
   function test_surfaces() {
     var base = { apiVersion: 1, id: "counter", name: "Counter", version: "1", icon: "package" };
-    compare(Plugins.manifestSurfaces(base), ["bar"]);
-    for (var surfaces of [["launcher"], ["bar", "launcher"]]) {
-      var raw = Object.assign({}, base, { surfaces: surfaces });
-      verify(Plugins.validateManifest(raw, "counter").ok);
-      compare(Plugins.manifestSurfaces(raw), surfaces);
+    for (var row of SurfaceCases.cases) {
+      var raw = Object.assign({}, base, row[0]);
+      var result = Plugins.validateManifest(raw, "counter");
+      compare(result.error, row[2]);
+      compare(result.ok, row[2] === "");
+      if (result.ok) compare(Plugins.manifestSurfaces(raw), row[1]);
     }
-    for (var invalid of [[], ["bar", "bar"], ["menu"], "bar", ["bar", "launcher", "x"], [1], null]) {
-      compare(Plugins.validateManifest(Object.assign({}, base, { surfaces: invalid }), "counter").error, "invalid surfaces");
-    }
-    var launcher = Object.assign({}, base, { surfaces: ["launcher"] });
-    compare(Plugins.validateManifest(Object.assign({}, launcher, { kind: "qml" }), "counter").error, "invalid surfaces");
-    compare(Plugins.validateManifest(Object.assign({}, launcher, { refreshSeconds: null }), "counter").error, "invalid refresh");
-    compare(Plugins.validateManifest(Object.assign({}, launcher, { background: false }), "counter").error, "invalid background");
   }
 
   function test_manifest_icon_required() {
@@ -133,8 +128,14 @@ TestCase {
     verify(good.ok);
     compare(good.value.items[0], item);
     compare(good.value.extra, undefined);
+    verify(Plugins.validateLauncherResponse({ items: [{ id: "info", title: "No results", actions: [] }] }).ok);
     compare(Plugins.validateLauncherResponse({ items: [item, item] }).error, "duplicate item id");
     compare(Plugins.validateLauncherResponse({ items: {} }).error, "invalid response");
+    compare(Plugins.validateLauncherResponse({ items: Array.from({ length: 51 }, (_, i) => Object.assign({}, item, { id: String(i) })) }).error, "too many items");
+    compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { id: "x".repeat(129) })] }).error, "invalid item");
+    compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { title: "bad\n" })] }).error, "invalid item");
+    compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { actions: Array(5).fill(item.actions[0]) })] }).error, "too many actions");
+    compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { icon: "../bad" })] }).error, "invalid item");
     compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { title: "" })] }).error, "invalid item");
     compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { actions: [1] })] }).error, "invalid action");
     for (var flag of ["primary", "destructive"]) {

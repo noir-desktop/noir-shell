@@ -98,7 +98,7 @@ A query accepts up to 200 characters, including an empty query, and a limit of 1
 {"items":[{"id":"entry","title":"Example","subtitle":"Optional detail","icon":"calculator","actions":[{"id":"open","label":"Open","primary":true},{"id":"delete","label":"Delete","destructive":true}]}]}
 ```
 
-Item IDs must be unique, printable strings of 1 to 128 characters. Titles have 1 to 120 characters, optional subtitles up to 160, and optional icons must name shipped icons. Each item has one to four actions with unique slug IDs and labels of 1 to 40 characters. The optional boolean flags `primary` and `destructive` may each identify at most one action. Enter uses the primary action or the first action by default. Delete uses the destructive action. Control characters are rejected and unknown response fields are discarded.
+Item IDs must be unique, printable strings of 1 to 128 characters. Titles have 1 to 120 characters, optional subtitles up to 160, and optional icons must name shipped icons. Each item has up to four actions with unique slug IDs and labels of 1 to 40 characters. The optional boolean flags `primary` and `destructive` may each identify at most one action. Enter uses the primary action or the first action by default. Delete uses the destructive action. Control characters are rejected and unknown response fields are discarded.
 
 Activation responds with a boolean `ok`, optional boolean `close` (default true), and optional printable `message` of up to 120 characters. For example, `{"ok":true,"close":false}` keeps the launcher open and repeats the query. A false `ok` displays the message as an error. A plugin may construct a free-text creation item from the current query.
 
