@@ -116,7 +116,9 @@ The Media page in Settings enables an opt-in live audio spectrum: six bars insid
 
 ### Desktop widgets
 
-The desktop shows Clock, Weather and System metrics cards above the wallpaper and below windows, on one output only: the output named by `bar.monitor` when it is set and connected, otherwise the leftmost output. The Clock card shows the time and the long date, the System card shows CPU, memory and disk rows with a bar and a percent each, and the Weather card shows the temperature, the condition, the location and the high and low values. The cards are read-only and never steal clicks: right-clicking between them still opens the desktop menu. The Widgets page in Settings turns the whole layer off or toggles each card.
+The desktop shows Clock, Weather and System metrics cards above the wallpaper and below windows. The Clock card shows the time and the long date, the System card shows CPU, memory and disk rows with a bar and a percent each, and the Weather card shows the temperature, the condition, the location and the high and low values. Each card keeps its own output and position in `widgets.layout.<card>` (`monitor`, `x`, `y`): an empty `monitor` means the output named by `bar.monitor` when it is set and connected, otherwise the leftmost output. The cards never steal clicks: right-clicking between them still opens the desktop menu. The Widgets page in Settings turns the whole layer off or toggles each card.
+
+Edit mode moves the cards around: open it from the desktop menu ("Edit widgets"), the "Edit layout" button on the Widgets page, or `qs -c noir-shell ipc call widgets edit`. Cards show a dashed outline with a grip handle and follow the pointer; dropping a card over another output moves it there, the chips under each card jump it between outputs, and Tab, the arrow keys (Shift for 32 px) and M move the focused card from the keyboard. End with the Done pill, the Escape key, or `qs -c noir-shell ipc call widgets done`.
 
 ### Settings
 
@@ -245,6 +247,9 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `widgets.clock` | `true` | Show the Clock card on the desktop |
 | `widgets.weather` | `true` | Show the Weather card on the desktop |
 | `widgets.system` | `true` | Show the System metrics card on the desktop |
+| `widgets.layout.<card>.monitor` | `""` | Output name holding the card; empty means the `bar.monitor` output, else the leftmost |
+| `widgets.layout.<card>.x` | card default | Integer from 0 to 20000: card position from the usable area origin |
+| `widgets.layout.<card>.y` | card default | Integer from 0 to 20000: card position from the usable area origin |
 | `theme` | `"noir"` | Theme name, a file in `shell/themes/` or in `noir-shell/themes/` next to the config, also set from Settings |
 | `motion.reduce` | `false` | Boolean: every transition is instant |
 | `motion.speed` | `1` | Number from 0 to 3 (`0` is instant) |
