@@ -128,7 +128,7 @@ Item {
                   spacing: 6
 
                   Text {
-                    width: Math.max(0, parent.width - surfaceBadges.width - parent.spacing)
+                    width: Math.min(implicitWidth, Math.max(0, parent.width - surfaceBadges.width - parent.spacing))
                     color: Theme.foreground
                     font.family: "Inter"
                     font.pixelSize: 14
