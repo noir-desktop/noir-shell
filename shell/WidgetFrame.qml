@@ -215,6 +215,7 @@ Item {
     id: dragArea
 
     anchors.fill: parent
+    visible: root.editMode
     enabled: root.editMode
     hoverEnabled: true
     z: 2
