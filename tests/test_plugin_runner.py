@@ -90,6 +90,24 @@ class DiscoverTest(unittest.TestCase):
             (plugin / "Plugin.qml").unlink()
             self.assertFalse(json.loads(run_helper("discover", "--dir", tmp).stdout)[0]["ok"])
 
+    def test_qml_widget_surfaces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "widget"
+            plugin.mkdir()
+            (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
+            for surfaces, error in [(["widgets"], ""), (["bar", "widgets"], ""), (["launcher"], "invalid surfaces")]:
+                with self.subTest(surfaces=surfaces):
+                    (plugin / "manifest.json").write_text(json.dumps({
+                        "apiVersion": 1, "id": "widget", "name": "Widget",
+                        "version": "1", "icon": "package", "kind": "qml",
+                        "surfaces": surfaces,
+                    }))
+                    record = json.loads(run_helper("discover", "--dir", tmp).stdout)[0]
+                    self.assertEqual(record["error"], error)
+                    self.assertEqual(record["ok"], not error)
+                    if not error:
+                        self.assertEqual(record["surfaces"], surfaces)
+
     def test_missing_icon_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "noicon"))

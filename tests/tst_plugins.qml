@@ -57,6 +57,7 @@ TestCase {
       { id: "local.old", source: "local", enabled: true },
       { id: "local.launcher", source: "local", enabled: true, surfaces: ["launcher"] },
       { id: "local.both", source: "local", enabled: true, surfaces: ["bar", "launcher"] },
+      { id: "local.widget", source: "local", enabled: true, surfaces: ["widgets"] },
       { id: "local.disabled", source: "local", enabled: false, surfaces: ["launcher"] },
       { id: "local.unavailable", source: "local", enabled: true, available: false }
     ]);
@@ -64,6 +65,19 @@ TestCase {
     compare(entries[1].surfaces, ["bar"]);
     compare(Plugins.barPluginIds(entries), ["local.old", "local.both"]);
     compare(Plugins.launcherPluginIds(entries), ["local.launcher", "local.both"]);
+    compare(Plugins.widgetPluginIds(entries), ["local.widget"]);
+  }
+
+  function test_widget_surfaces() {
+    var adapter = { apiVersion: 1, id: "counter", name: "Counter", version: "1", icon: "package" };
+    compare(Plugins.validateManifest(Object.assign({}, adapter, { surfaces: ["widgets"] }), "counter").error, "invalid surfaces");
+    var qmlBase = { apiVersion: 1, id: "widget", name: "Widget", version: "1", icon: "package", kind: "qml" };
+    var only = Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["widgets"] }), "widget");
+    verify(only.ok);
+    var combo = Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["bar", "widgets"] }), "widget");
+    verify(combo.ok);
+    compare(Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["launcher"] }), "widget").error, "invalid surfaces");
+    compare(Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["bar", "launcher", "widgets"] }), "widget").error, "invalid surfaces");
   }
 
   function test_manifest() {

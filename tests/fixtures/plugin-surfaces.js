@@ -12,6 +12,10 @@ var cases = [
     [{"surfaces": [1]}, null, "invalid surfaces"],
     [{"surfaces": null}, null, "invalid surfaces"],
     [{"kind": "qml", "surfaces": ["launcher"]}, null, "invalid surfaces"],
+    [{"surfaces": ["widgets"]}, null, "invalid surfaces"],
+    [{"surfaces": ["bar", "widgets"]}, null, "invalid surfaces"],
+    [{"surfaces": ["launcher", "widgets"]}, null, "invalid surfaces"],
+    [{"surfaces": ["bar", "launcher", "widgets"]}, null, "invalid surfaces"],
     [{"surfaces": ["launcher"], "refreshSeconds": null}, null, "invalid refresh"],
     [{"surfaces": ["launcher"], "background": false}, null, "invalid background"],
     [{"surfaces": ["bar", "launcher"], "refreshSeconds": 30, "background": true}, ["bar", "launcher"], ""]

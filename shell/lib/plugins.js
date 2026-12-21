@@ -165,6 +165,10 @@ function launcherPluginIds(entries) {
     return surfacePluginIds(entries, "launcher");
 }
 
+function widgetPluginIds(entries) {
+    return surfacePluginIds(entries, "widgets");
+}
+
 function manifestSurfaces(raw) {
     return raw.surfaces === undefined ? ["bar"] : raw.surfaces;
 }
@@ -194,14 +198,20 @@ function validateManifest(raw, dirName) {
     var surfaces = manifestSurfaces(raw);
     if (!Array.isArray(surfaces) || surfaces.length < 1 || surfaces.length > 2
         || surfaces.some(function(surface, index) {
-            return (surface !== "bar" && surface !== "launcher") || surfaces.indexOf(surface) !== index;
+            return (surface !== "bar" && surface !== "launcher" && surface !== "widgets")
+                || surfaces.indexOf(surface) !== index;
         })) {
         return { ok: false, error: "invalid surfaces" };
     }
     if (raw.kind !== undefined && raw.kind !== "adapter" && raw.kind !== "qml") {
         return { ok: false, error: "invalid kind" };
     }
-    if (raw.kind === "qml" && (surfaces.length !== 1 || surfaces[0] !== "bar")) {
+    // Widget cards render QML components, launcher rows query adapters:
+    // adapters never declare widgets, native plugins never declare launcher.
+    if (raw.kind !== "qml" && surfaces.indexOf("widgets") !== -1) {
+        return { ok: false, error: "invalid surfaces" };
+    }
+    if (raw.kind === "qml" && surfaces.indexOf("launcher") !== -1) {
         return { ok: false, error: "invalid surfaces" };
     }
     // Shape only: the runner checks the icon against the shipped set.

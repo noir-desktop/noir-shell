@@ -132,13 +132,17 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
         return False, "invalid version"
     surfaces = manifest_surfaces(data)
     if (not isinstance(surfaces, list) or not 1 <= len(surfaces) <= 2
-            or any(surface not in ("bar", "launcher") for surface in surfaces)
+            or any(surface not in ("bar", "launcher", "widgets") for surface in surfaces)
             or len(set(surfaces)) != len(surfaces)):
         return False, "invalid surfaces"
     kind = data.get("kind", "adapter")
     if kind not in ("adapter", "qml"):
         return False, "invalid kind"
-    if kind == "qml" and surfaces != ["bar"]:
+    # Widget cards render QML components, launcher rows query adapters:
+    # adapters never declare widgets, native plugins never declare launcher.
+    if kind != "qml" and "widgets" in surfaces:
+        return False, "invalid surfaces"
+    if kind == "qml" and "launcher" in surfaces:
         return False, "invalid surfaces"
     icon = data.get("icon")
     if not isinstance(icon, str) or not 1 <= len(icon) <= MAX_ICON_LENGTH \
