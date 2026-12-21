@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Controls as Controls
+import Qt5Compat.GraphicalEffects
 import "ui" as Ui
 
 // Widgets settings page: one list for every widget, built-in or plugin.
@@ -40,6 +42,98 @@ Item {
     SettingsCard {
       width: parent.width
       title: qsTr("Desktop widgets")
+      headerAction: Controls.AbstractButton {
+        id: editLayoutButton
+
+        readonly property bool editing: WidgetEditor.active
+
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+        leftPadding: 12
+        rightPadding: 12
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: 30
+        focusPolicy: Qt.StrongFocus
+        hoverEnabled: true
+        Accessible.role: Accessible.Button
+        Accessible.name: editing ? qsTr("Done editing widgets") : qsTr("Edit widget layout")
+
+        HoverHandler {
+          cursorShape: editLayoutButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        }
+
+        Keys.onPressed: event => {
+          if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            clicked();
+            event.accepted = true;
+          }
+        }
+
+        contentItem: Row {
+          spacing: 6
+
+          Item {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 16
+            height: 16
+
+            Image {
+              id: pencilSource
+
+              anchors.fill: parent
+              fillMode: Image.PreserveAspectFit
+              sourceSize.width: 16
+              sourceSize.height: 16
+              smooth: true
+              source: Qt.resolvedUrl("icons/pencil.svg")
+              visible: false
+            }
+
+            Rectangle {
+              id: pencilTint
+
+              anchors.fill: parent
+              color: Theme.foreground
+              visible: false
+            }
+
+            OpacityMask {
+              anchors.fill: parent
+              source: pencilTint
+              maskSource: pencilSource
+              visible: !editLayoutButton.editing && pencilSource.status === Image.Ready
+            }
+
+            Ui.Icon {
+              anchors.fill: parent
+              name: "check"
+              tint: Theme.foreground
+              visible: editLayoutButton.editing
+            }
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            color: Theme.foreground
+            font.family: "Inter"
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            textFormat: Text.PlainText
+            text: editLayoutButton.editing ? qsTr("Done") : qsTr("Edit")
+          }
+        }
+
+        background: Rectangle {
+          radius: Ui.Tokens.radiusPill
+          color: editLayoutButton.down ? Theme.neutral
+            : editLayoutButton.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1))
+            : Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.05))
+          border.width: editLayoutButton.visualFocus ? 2 : 1
+          border.color: editLayoutButton.visualFocus || editLayoutButton.editing ? Theme.primary : Theme.border
+        }
+
+        onClicked: editLayoutButton.editing ? WidgetEditor.done() : WidgetEditor.edit()
+      }
 
       // Every widget in one list, built-in or plugin: the toggles above
       // show or hide the built-in cards, the rows below add plugin
@@ -116,24 +210,6 @@ Item {
             root.pendingSave = true;
             Config.setKey(["widgets", "clock"], checked);
           }
-        }
-      }
-
-      SettingsRow {
-        width: parent.width
-        label: qsTr("Layout")
-        description: Config.widgetsEnabled ? qsTr("Drag cards on the desktop") : qsTr("Widgets are off")
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
-
-        Ui.PanelPill {
-          id: editLayoutButton
-
-          enabled: Config.widgetsEnabled
-          iconName: "layout-grid"
-          label: qsTr("Edit")
-          Accessible.name: qsTr("Edit widget layout")
-          onClicked: WidgetEditor.edit()
         }
       }
 

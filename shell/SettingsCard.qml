@@ -6,6 +6,7 @@ Item {
   id: root
 
   property string title: ""
+  property alias headerAction: headerSlot.data
   default property alias rows: body.data
 
   width: parent.width
@@ -31,13 +32,32 @@ Item {
       anchors.bottomMargin: 12
       spacing: 8
 
-      Text {
+      Item {
         width: parent.width
-        color: Theme.foreground
-        font.family: "Inter"
-        font.pixelSize: 16
-        font.weight: Font.DemiBold
-        text: root.title
+        height: Math.max(titleText.implicitHeight, headerSlot.childrenRect.height)
+
+        Text {
+          id: titleText
+
+          anchors.left: parent.left
+          anchors.right: headerSlot.left
+          anchors.rightMargin: headerSlot.children.length > 0 ? 8 : 0
+          anchors.verticalCenter: parent.verticalCenter
+          color: Theme.foreground
+          font.family: "Inter"
+          font.pixelSize: 16
+          font.weight: Font.DemiBold
+          text: root.title
+          elide: Text.ElideRight
+        }
+
+        Row {
+          id: headerSlot
+
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: 8
+        }
       }
 
       Column {
