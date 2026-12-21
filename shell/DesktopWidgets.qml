@@ -92,6 +92,8 @@ Scope {
     if (root.visibleIds.length > 0) {
       console.log("noir-shell: widgets on " + root.visibleIds.length);
     }
+    console.log("noir-shell: widget-debug placements=" + root.placements.length
+      + " groups=" + JSON.stringify(Object.keys(root.grouped)));
   }
 
   Component {
