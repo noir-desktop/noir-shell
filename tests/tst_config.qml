@@ -827,6 +827,35 @@ TestCase {
     compare(bad.text, '{"theme":"noir"}');
   }
 
+  function test_widgets_plugins_parse_and_validate() {
+    const defCfg = ConfigModule.parseConfig("{}");
+    verify(defCfg.valid);
+    compare(defCfg.widgetsPlugins.length, 0);
+    const one = ConfigModule.parseConfig('{"widgets":{"plugins":["local.cava"]}}');
+    verify(one.valid);
+    compare(one.widgetsPlugins, ["local.cava"]);
+    const badRoot = ConfigModule.parseConfig('{"widgets":{"plugins":"local.cava"}}');
+    verify(!badRoot.valid);
+    compare(badRoot.widgetsPlugins.length, 0);
+    const badItem = ConfigModule.parseConfig('{"widgets":{"plugins":["nope"]}}');
+    verify(!badItem.valid);
+    compare(badItem.widgetsPlugins.length, 0);
+  }
+
+  function test_widget_layout_plugin_entries() {
+    const parsed = ConfigModule.parseConfig('{"widgets":{"layout":{"local.cava":{"monitor":"DP-1","x":10,"y":20}}}}');
+    verify(parsed.valid);
+    compare(parsed.widgetLayout["local.cava"].monitor, "DP-1");
+    compare(parsed.widgetLayout["local.cava"].x, 10);
+    const bad = ConfigModule.parseConfig('{"widgets":{"layout":{"local.cava":{"monitor":"DP-1","x":"left","y":20}}}}');
+    verify(!bad.valid);
+    compare(bad.widgetLayout["local.cava"].x, 32);
+    const ignored = ConfigModule.parseConfig('{"widgets":{"layout":{"typo!key":{"monitor":"","x":1,"y":1}}}}');
+    verify(ignored.valid);
+    verify(!("typo!key" in ignored.widgetLayout));
+    verify(ignored.widgetLayout.clock.x, 32);
+  }
+
   function test_bar_hidden_items_parse_and_validate() {
     const defCfg = ConfigModule.parseConfig("{}");
     verify(defCfg.valid);

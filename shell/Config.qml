@@ -87,6 +87,7 @@ Singleton {
   readonly property bool widgetWeather: settings.widgetWeather
   readonly property bool widgetSystem: settings.widgetSystem
   readonly property var widgetLayout: settings.widgetLayout
+  readonly property var widgetsPlugins: settings.widgetsPlugins
 
   signal saveFailed()
 

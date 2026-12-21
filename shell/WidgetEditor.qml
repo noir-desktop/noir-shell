@@ -43,12 +43,20 @@ Singleton {
     }
   }
 
+  // Plain objects are not storable config values, so reset writes
+  // every leaf on its own path in a single atomic batch.
   function reset(): void {
     root.pendingKey = null;
     Config.setKeys([
-      { path: ["widgets", "layout", "clock"], value: { monitor: "", x: 32, y: 86 } },
-      { path: ["widgets", "layout", "system"], value: { monitor: "", x: 376, y: 86 } },
-      { path: ["widgets", "layout", "weather"], value: { monitor: "", x: 282 - 250, y: 282 } }
+      { path: ["widgets", "layout", "clock", "monitor"], value: "" },
+      { path: ["widgets", "layout", "clock", "x"], value: 32 },
+      { path: ["widgets", "layout", "clock", "y"], value: 86 },
+      { path: ["widgets", "layout", "system", "monitor"], value: "" },
+      { path: ["widgets", "layout", "system", "x"], value: 376 },
+      { path: ["widgets", "layout", "system", "y"], value: 86 },
+      { path: ["widgets", "layout", "weather", "monitor"], value: "" },
+      { path: ["widgets", "layout", "weather", "x"], value: 32 },
+      { path: ["widgets", "layout", "weather", "y"], value: 282 }
     ]);
   }
 
