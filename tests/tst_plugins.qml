@@ -116,6 +116,28 @@ TestCase {
     verify(!Plugins.validateManifest({ apiVersion: 1, id: "themes", name: "Themes", version: "1.0", icon: "package" }, "themes").ok);
   }
 
+  function test_launcher_response() {
+    var item = { id: "x", title: "Title", actions: [{ id: "open", label: "Open" }] };
+    var good = Plugins.validateLauncherResponse({ items: [item], extra: true });
+    verify(good.ok);
+    compare(good.value.items[0], item);
+    compare(good.value.extra, undefined);
+    compare(Plugins.validateLauncherResponse({ items: [item, item] }).error, "duplicate item id");
+    compare(Plugins.validateLauncherResponse({ items: {} }).error, "invalid response");
+    compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { title: "" })] }).error, "invalid item");
+    compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { actions: [1] })] }).error, "invalid action");
+    for (var flag of ["primary", "destructive"]) {
+      var first = { id: "open", label: "Open" };
+      var second = { id: "delete", label: "Delete" };
+      first[flag] = true;
+      second[flag] = true;
+      compare(Plugins.validateLauncherResponse({ items: [Object.assign({}, item, { actions: [first, second] })] }).error, "multiple " + flag + " actions");
+    }
+    compare(Plugins.validateActivateResponse({ ok: true }).value, { ok: true, close: true });
+    compare(Plugins.validateActivateResponse({ ok: false, close: false, message: "nope" }).value, { ok: false, close: false, message: "nope" });
+    verify(!Plugins.validateActivateResponse({ ok: "true" }).ok);
+  }
+
   function test_response() {
     var good = Plugins.validateAdapterResponse({ title: "Count 1", actions: [{ id: "increment", label: "Increment" }] });
     verify(good.ok);

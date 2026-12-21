@@ -251,21 +251,77 @@ def _has_control_chars(text: str) -> bool:
     return False
 
 
+def valid_text(value: object, minimum: int, maximum: int) -> bool:
+    return isinstance(value, str) and minimum <= len(value) <= maximum and not _has_control_chars(value)
+
+
+def validate_launcher_response(data: object) -> tuple[bool, str, dict]:
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        return False, "invalid response", {}
+    if len(data["items"]) > 50:
+        return False, "too many items", {}
+    items = []
+    seen = set()
+    for item in data["items"]:
+        if (not isinstance(item, dict) or not valid_text(item.get("id"), 1, 128)
+                or not valid_text(item.get("title"), 1, 120)
+                or not valid_text(item.get("subtitle", ""), 0, 160)
+                or ("icon" in item and not is_known_icon(item["icon"]))):
+            return False, "invalid item", {}
+        if item["id"] in seen:
+            return False, "duplicate item id", {}
+        seen.add(item["id"])
+        actions = item.get("actions")
+        if not isinstance(actions, list) or not actions:
+            return False, "invalid action", {}
+        if len(actions) > MAX_ACTIONS:
+            return False, "too many actions", {}
+        cleaned_actions = []
+        action_ids = set()
+        for action in actions:
+            if (not isinstance(action, dict) or not is_slug(action.get("id"))
+                    or not valid_text(action.get("label"), 1, 40)
+                    or any(flag in action and type(action[flag]) is not bool
+                           for flag in ("primary", "destructive"))):
+                return False, "invalid action", {}
+            if action["id"] in action_ids:
+                return False, "invalid action", {}
+            action_ids.add(action["id"])
+            cleaned_actions.append({key: action[key] for key in
+                                    ("id", "label", "primary", "destructive") if key in action})
+        for flag in ("primary", "destructive"):
+            if sum(action.get(flag, False) for action in cleaned_actions) > 1:
+                return False, f"multiple {flag} actions", {}
+        cleaned = {"id": item["id"], "title": item["title"], "actions": cleaned_actions}
+        for key in ("subtitle", "icon"):
+            if item.get(key):
+                cleaned[key] = item[key]
+        items.append(cleaned)
+    return True, "", {"items": items}
+
+
+def validate_activate_response(data: object) -> tuple[bool, str, dict]:
+    if (not isinstance(data, dict) or type(data.get("ok")) is not bool
+            or type(data.get("close", True)) is not bool
+            or not valid_text(data.get("message", ""), 0, 120)):
+        return False, "invalid response", {}
+    cleaned = {"ok": data["ok"], "close": data.get("close", True)}
+    if "message" in data:
+        cleaned["message"] = data["message"]
+    return True, "", cleaned
+
+
 def validate_response(data: object) -> tuple[bool, str, dict]:
     """Validate one adapter response object. Returns (ok, error, cleaned)."""
     if not isinstance(data, dict):
         return False, "invalid data", {}
     title = data.get("title")
-    if not isinstance(title, str) or not 1 <= len(title) <= MAX_TITLE_LENGTH:
-        return False, "invalid data", {}
-    if _has_control_chars(title):
+    if not valid_text(title, 1, MAX_TITLE_LENGTH):
         return False, "invalid data", {}
     detail = data.get("detail", "")
     if detail is None:
         detail = ""
-    if not isinstance(detail, str) or len(detail) > MAX_DETAIL_LENGTH:
-        return False, "invalid data", {}
-    if _has_control_chars(detail):
+    if not valid_text(detail, 0, MAX_DETAIL_LENGTH):
         return False, "invalid data", {}
     actions_raw = data.get("actions", [])
     if actions_raw is None:
@@ -283,7 +339,7 @@ def validate_response(data: object) -> tuple[bool, str, dict]:
             return False, "invalid data", {}
         if action_id == "refresh" or not is_slug(action_id) or action_id in seen:
             return False, "invalid data", {}
-        if not 1 <= len(label) <= MAX_TITLE_LENGTH or _has_control_chars(label):
+        if not valid_text(label, 1, MAX_TITLE_LENGTH):
             return False, "invalid data", {}
         seen.add(action_id)
         actions.append({"id": action_id, "label": label})
@@ -321,7 +377,7 @@ def _stop_process_group(pid: int) -> None:
 
 
 def invoke_adapter(plugindir: str, action: str, settings: dict | None = None,
-                   timeout: float = INVOCATION_TIMEOUT) -> tuple[bool, str, dict]:
+                   timeout: float = INVOCATION_TIMEOUT, *, launcher_args: dict | None = None) -> tuple[bool, str, dict]:
     """Run one adapter and return (ok, error, response). Stderr is discarded.
 
     Traps TERM so a host-side cancel (disable, last panel close) stops the
@@ -334,9 +390,11 @@ def invoke_adapter(plugindir: str, action: str, settings: dict | None = None,
     run_path = os.path.join(realdir, "run")
     if not _is_user_owned(run_path) or not os.access(run_path, os.X_OK):
         return False, "not executable", {}
-    if action != "refresh" and not is_slug(action):
+    if launcher_args is None and action != "refresh" and not is_slug(action):
         return False, "invalid action", {}
     request = {"apiVersion": API_VERSION, "action": action}
+    if launcher_args is not None:
+        request.update(launcher_args)
     if settings is not None:
         request["settings"] = settings
     payload = json.dumps(request).encode("utf-8")
@@ -379,7 +437,9 @@ def invoke_adapter(plugindir: str, action: str, settings: dict | None = None,
             data = json.loads(out.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             return False, "invalid data", {}
-        ok, err, cleaned = validate_response(data)
+        validator = {"launcher.query": validate_launcher_response,
+                     "launcher.activate": validate_activate_response}.get(action, validate_response)
+        ok, err, cleaned = validator(data)
         if not ok:
             return False, err, {}
         return True, "", cleaned
@@ -402,6 +462,30 @@ def cmd_discover(argv: list[str]) -> int:
     return 0
 
 
+def parse_settings(argv: list[str]) -> dict | None:
+    settings = None
+    if "--settings" in argv:
+        try:
+            text = argv[argv.index("--settings") + 1]
+        except IndexError:
+            print("error: --settings requires a value", file=sys.stderr)
+            raise ValueError
+        encoded = text.encode("utf-8")
+        if len(encoded) > MAX_SETTINGS_BYTES:
+            print("error: invalid settings", file=sys.stderr)
+            raise ValueError
+        try:
+            parsed = json.loads(text)
+        except (ValueError, UnicodeDecodeError):
+            print("error: invalid settings", file=sys.stderr)
+            raise ValueError
+        if parsed is None or not isinstance(parsed, dict):
+            print("error: invalid settings", file=sys.stderr)
+            raise ValueError
+        settings = parsed
+    return settings
+
+
 def cmd_invoke(argv: list[str]) -> int:
     try:
         plugindir = argv[argv.index("--dir") + 1]
@@ -409,31 +493,76 @@ def cmd_invoke(argv: list[str]) -> int:
     except (ValueError, IndexError):
         print("error: --dir and --action are required", file=sys.stderr)
         return 2
-    settings = None
-    if "--settings" in argv:
-        try:
-            text = argv[argv.index("--settings") + 1]
-        except IndexError:
-            print("error: --settings requires a value", file=sys.stderr)
-            return 2
-        encoded = text.encode("utf-8")
-        if len(encoded) > MAX_SETTINGS_BYTES:
-            print("error: invalid settings", file=sys.stderr)
-            return 2
-        try:
-            parsed = json.loads(text)
-        except (ValueError, UnicodeDecodeError):
-            print("error: invalid settings", file=sys.stderr)
-            return 2
-        if parsed is None or not isinstance(parsed, dict):
-            print("error: invalid settings", file=sys.stderr)
-            return 2
-        settings = parsed
+    try:
+        settings = parse_settings(argv)
+    except ValueError:
+        return 2
     ok, err, cleaned = invoke_adapter(plugindir, action, settings)
     if not ok:
         print("error: " + err, file=sys.stderr)
         return 1
     print(json.dumps(cleaned))
+    return 0
+
+
+def cmd_launcher(argv: list[str], action: str) -> int:
+    def fail(message: str, code: int = 1) -> int:
+        print("error: " + message, file=sys.stderr)
+        return code
+
+    def option(name: str) -> str:
+        return argv[argv.index(name) + 1]
+
+    try:
+        directory = option("--dir")
+        query = option("--query")
+        if action == "launcher.query":
+            limit_text = option("--limit")
+        else:
+            item_id = option("--item-id")
+            action_id = option("--action-id")
+    except (ValueError, IndexError):
+        return fail("missing required argument", 2)
+    if len(query) > 200:
+        return fail("invalid query")
+    args = {"query": query}
+    if action == "launcher.query":
+        try:
+            limit = int(limit_text)
+        except ValueError:
+            return fail("invalid limit")
+        if not 1 <= limit <= 50:
+            return fail("invalid limit")
+        args["limit"] = limit
+    else:
+        if not valid_text(item_id, 1, 128):
+            return fail("invalid item id")
+        if not is_slug(action_id):
+            return fail("invalid action")
+        args.update(itemId=item_id, actionId=action_id)
+    try:
+        settings = parse_settings(argv)
+    except ValueError:
+        return 2
+    manifest = os.path.join(directory, "manifest.json")
+    try:
+        with open(manifest, encoding="utf-8") as handle:
+            data = json.loads(handle.read(MAX_MANIFEST_BYTES + 1))
+        if os.path.getsize(manifest) > MAX_MANIFEST_BYTES:
+            return fail("invalid manifest")
+    except (OSError, ValueError):
+        return fail("invalid manifest")
+    if not isinstance(data, dict) or data.get("kind", "adapter") != "adapter":
+        return fail("surface not enabled")
+    ok, error = validate_manifest(data, data.get("id"))
+    if not ok:
+        return fail(error)
+    if "launcher" not in manifest_surfaces(data):
+        return fail("surface not enabled")
+    ok, error, value = invoke_adapter(directory, action, settings, launcher_args=args)
+    if not ok:
+        return fail(error)
+    print(json.dumps(value))
     return 0
 
 
@@ -445,6 +574,8 @@ def main(argv: list[str]) -> int:
         return cmd_discover(argv[2:])
     if argv[1] == "invoke":
         return cmd_invoke(argv[2:])
+    if argv[1] in ("launcher-query", "launcher-activate"):
+        return cmd_launcher(argv[2:], argv[1].replace("-", "."))
     print("error: unknown command " + argv[1], file=sys.stderr)
     return 2
 

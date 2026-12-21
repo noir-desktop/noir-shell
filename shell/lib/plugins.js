@@ -363,3 +363,73 @@ function pluginsBarPlacement(singleLayout, fourLayout, layoutMode) {
     }
     return { edge: "single", group: "trailing", index: (single.trailing || []).length };
 }
+
+function validText(value, minimum, maximum) {
+    return typeof value === "string" && Array.from(value).length >= minimum
+        && Array.from(value).length <= maximum && !hasControlChars(value);
+}
+
+function launcherError(error) {
+    return { ok: false, error: error, value: {} };
+}
+
+function launcherObject(raw) {
+    if (typeof raw === "string") {
+        try { raw = JSON.parse(raw); } catch (error) { return null; }
+    }
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+}
+
+function validateLauncherResponse(raw) {
+    var data = launcherObject(raw);
+    if (!data || !Array.isArray(data.items)) return launcherError("invalid response");
+    if (data.items.length > 50) return launcherError("too many items");
+    var items = [];
+    var seen = new Set();
+    for (var item of data.items) {
+        if (!launcherObject(item) || !validText(item.id, 1, 128) || !validText(item.title, 1, 120)
+            || (item.subtitle !== undefined && !validText(item.subtitle, 0, 160))
+            || (item.icon !== undefined && (!validText(item.icon, 1, MAX_ICON_LENGTH) || !ICON_PATTERN.test(item.icon)))) {
+            return launcherError("invalid item");
+        }
+        if (seen.has(item.id)) return launcherError("duplicate item id");
+        seen.add(item.id);
+        if (!Array.isArray(item.actions) || !item.actions.length) return launcherError("invalid action");
+        if (item.actions.length > MAX_ACTIONS) return launcherError("too many actions");
+        var actions = [];
+        var actionIds = new Set();
+        for (var action of item.actions) {
+            if (!launcherObject(action) || !isSlug(action.id) || !validText(action.label, 1, 40)
+                || actionIds.has(action.id)) return launcherError("invalid action");
+            var cleanedAction = { id: action.id, label: action.label };
+            for (var flag of ["primary", "destructive"]) {
+                if (action[flag] !== undefined) {
+                    if (typeof action[flag] !== "boolean") return launcherError("invalid action");
+                    cleanedAction[flag] = action[flag];
+                }
+            }
+            actionIds.add(action.id);
+            actions.push(cleanedAction);
+        }
+        for (var flag of ["primary", "destructive"]) {
+            if (actions.filter(function(action) { return action[flag] === true; }).length > 1)
+                return launcherError("multiple " + flag + " actions");
+        }
+        var cleaned = { id: item.id, title: item.title, actions: actions };
+        if (item.subtitle) cleaned.subtitle = item.subtitle;
+        if (item.icon) cleaned.icon = item.icon;
+        items.push(cleaned);
+    }
+    return { ok: true, error: "", value: { items: items } };
+}
+
+function validateActivateResponse(raw) {
+    var data = launcherObject(raw);
+    if (!data || typeof data.ok !== "boolean"
+        || (data.close !== undefined && typeof data.close !== "boolean")
+        || (data.message !== undefined && !validText(data.message, 0, 120)))
+        return launcherError("invalid response");
+    var value = { ok: data.ok, close: data.close === undefined ? true : data.close };
+    if (data.message !== undefined) value.message = data.message;
+    return { ok: true, error: "", value: value };
+}
