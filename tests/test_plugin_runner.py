@@ -37,6 +37,32 @@ class DiscoverTest(unittest.TestCase):
         self.assertTrue(entry["ok"], entry)
         self.assertEqual(entry["name"], "Counter")
 
+    def test_surfaces(self):
+        cases = [
+            ({}, ["bar"], ""),
+            ({"surfaces": ["launcher"]}, ["launcher"], ""),
+            ({"surfaces": ["bar", "launcher"]}, ["bar", "launcher"], ""),
+            *[({"surfaces": value}, None, "invalid surfaces")
+              for value in ([], ["bar", "bar"], ["menu"], "bar",
+                            ["bar", "launcher", "x"], [1], None)],
+            ({"kind": "qml", "surfaces": ["launcher"]}, None, "invalid surfaces"),
+            ({"surfaces": ["launcher"], "refreshSeconds": None}, None, "invalid refresh"),
+            ({"surfaces": ["launcher"], "background": False}, None, "invalid background"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "counter"
+            shutil.copytree(Path(FIXTURES) / "counter", plugin)
+            manifest = plugin / "manifest.json"
+            base = json.loads(manifest.read_text())
+            base.pop("refreshSeconds", None)
+            for extra, surfaces, error in cases:
+                with self.subTest(extra=extra):
+                    manifest.write_text(json.dumps({**base, **extra}))
+                    record = json.loads(run_helper("discover", "--dir", tmp).stdout)[0]
+                    self.assertEqual(record["error"], error)
+                    self.assertEqual(record["ok"], not error)
+                    self.assertEqual(record.get("surfaces"), surfaces)
+
     def test_rejects_bad_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             os.mkdir(os.path.join(tmp, "good"))

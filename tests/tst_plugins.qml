@@ -64,6 +64,23 @@ TestCase {
     verify(goodRefresh.ok);
   }
 
+  function test_surfaces() {
+    var base = { apiVersion: 1, id: "counter", name: "Counter", version: "1", icon: "package" };
+    compare(Plugins.manifestSurfaces(base), ["bar"]);
+    for (var surfaces of [["launcher"], ["bar", "launcher"]]) {
+      var raw = Object.assign({}, base, { surfaces: surfaces });
+      verify(Plugins.validateManifest(raw, "counter").ok);
+      compare(Plugins.manifestSurfaces(raw), surfaces);
+    }
+    for (var invalid of [[], ["bar", "bar"], ["menu"], "bar", ["bar", "launcher", "x"], [1], null]) {
+      compare(Plugins.validateManifest(Object.assign({}, base, { surfaces: invalid }), "counter").error, "invalid surfaces");
+    }
+    var launcher = Object.assign({}, base, { surfaces: ["launcher"] });
+    compare(Plugins.validateManifest(Object.assign({}, launcher, { kind: "qml" }), "counter").error, "invalid surfaces");
+    compare(Plugins.validateManifest(Object.assign({}, launcher, { refreshSeconds: null }), "counter").error, "invalid refresh");
+    compare(Plugins.validateManifest(Object.assign({}, launcher, { background: false }), "counter").error, "invalid background");
+  }
+
   function test_manifest_icon_required() {
     var base = { apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "package" };
     verify(Plugins.validateManifest(base, "counter").ok);

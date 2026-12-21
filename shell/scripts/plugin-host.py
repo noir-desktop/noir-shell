@@ -108,6 +108,10 @@ def _is_user_owned(path: str) -> bool:
         return True
 
 
+def manifest_surfaces(data: dict) -> list[str]:
+    return data.get("surfaces", ["bar"])
+
+
 def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
     if not isinstance(data, dict):
         return False, "invalid manifest"
@@ -126,21 +130,31 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
         return False, "invalid name"
     if not 1 <= len(version) <= MAX_VERSION_LENGTH:
         return False, "invalid version"
+    surfaces = manifest_surfaces(data)
+    if (not isinstance(surfaces, list) or not 1 <= len(surfaces) <= 2
+            or any(surface not in ("bar", "launcher") for surface in surfaces)
+            or len(set(surfaces)) != len(surfaces)):
+        return False, "invalid surfaces"
+    kind = data.get("kind", "adapter")
+    if kind not in ("adapter", "qml"):
+        return False, "invalid kind"
+    if kind == "qml" and surfaces != ["bar"]:
+        return False, "invalid surfaces"
     icon = data.get("icon")
     if not isinstance(icon, str) or not 1 <= len(icon) <= MAX_ICON_LENGTH \
             or not ICON_PATTERN.match(icon):
         return False, "invalid icon"
     if not is_known_icon(icon):
         return False, "unknown icon"
-    if data.get("kind", "adapter") not in ("adapter", "qml"):
-        return False, "invalid kind"
     refresh = data.get("refreshSeconds")
-    if refresh is not None:
+    if "refreshSeconds" in data:
+        if "bar" not in surfaces:
+            return False, "invalid refresh"
         if not isinstance(refresh, int) or isinstance(refresh, bool):
             return False, "invalid refresh"
         if refresh < 30 or refresh > 3600:
             return False, "invalid refresh"
-    if not isinstance(data.get("background", False), bool):
+    if ("background" in data and "bar" not in surfaces) or not isinstance(data.get("background", False), bool):
         return False, "invalid background"
     if data.get("background") and refresh is None:
         return False, "background requires refresh"
@@ -215,6 +229,7 @@ def discover_plugins(plugins_dir: str) -> list[dict]:
         record["version"] = data["version"]
         record["icon"] = data["icon"]
         record["kind"] = kind
+        record["surfaces"] = manifest_surfaces(data)
         record["refreshSeconds"] = int(data.get("refreshSeconds") or 0)
         record["background"] = data.get("background", False)
         if "settings" in data:

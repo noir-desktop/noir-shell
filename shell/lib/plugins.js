@@ -149,6 +149,10 @@ function normalizeEntries(entries) {
     return out;
 }
 
+function manifestSurfaces(raw) {
+    return raw.surfaces === undefined ? ["bar"] : raw.surfaces;
+}
+
 function validateManifest(raw, dirName) {
     if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
         return { ok: false, error: "invalid manifest" };
@@ -171,22 +175,32 @@ function validateManifest(raw, dirName) {
     if (raw.version.length < 1 || raw.version.length > MAX_VERSION_LENGTH) {
         return { ok: false, error: "invalid version" };
     }
+    var surfaces = manifestSurfaces(raw);
+    if (!Array.isArray(surfaces) || surfaces.length < 1 || surfaces.length > 2
+        || surfaces.some(function(surface, index) {
+            return (surface !== "bar" && surface !== "launcher") || surfaces.indexOf(surface) !== index;
+        })) {
+        return { ok: false, error: "invalid surfaces" };
+    }
+    if (raw.kind !== undefined && raw.kind !== "adapter" && raw.kind !== "qml") {
+        return { ok: false, error: "invalid kind" };
+    }
+    if (raw.kind === "qml" && (surfaces.length !== 1 || surfaces[0] !== "bar")) {
+        return { ok: false, error: "invalid surfaces" };
+    }
     // Shape only: the runner checks the icon against the shipped set.
     if (typeof raw.icon !== "string" || raw.icon.length < 1
         || raw.icon.length > MAX_ICON_LENGTH || !ICON_PATTERN.test(raw.icon)) {
         return { ok: false, error: "invalid icon" };
     }
-    if (raw.kind !== undefined && raw.kind !== "adapter" && raw.kind !== "qml") {
-        return { ok: false, error: "invalid kind" };
-    }
     if (raw.refreshSeconds !== undefined) {
-        if (typeof raw.refreshSeconds !== "number" || !isFinite(raw.refreshSeconds)
+        if (surfaces.indexOf("bar") === -1 || typeof raw.refreshSeconds !== "number" || !isFinite(raw.refreshSeconds)
             || Math.floor(raw.refreshSeconds) !== raw.refreshSeconds
             || raw.refreshSeconds < 30 || raw.refreshSeconds > 3600) {
             return { ok: false, error: "invalid refresh" };
         }
     }
-    if (raw.background !== undefined && typeof raw.background !== "boolean") {
+    if (raw.background !== undefined && (surfaces.indexOf("bar") === -1 || typeof raw.background !== "boolean")) {
         return { ok: false, error: "invalid background" };
     }
     if (raw.background === true && raw.refreshSeconds === undefined) {
