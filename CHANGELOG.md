@@ -6,6 +6,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.14.1](https://github.com/noir-desktop/noir-shell/compare/v0.14.0...v0.14.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **shell:** hug plugin surface badge to the plugin name ([5c3f411](https://github.com/noir-desktop/noir-shell/commit/5c3f4118fda7c7629d845b9ec1968175518224c4))
+* **shell:** show native launcher button only without the plugin ([e3c62e6](https://github.com/noir-desktop/noir-shell/commit/e3c62e6819baa2de2d6123616642ef6f96a1808e))
+
 ## [0.14.0](https://github.com/noir-desktop/noir-shell/compare/v0.13.0...v0.14.0) (2026-12-21)
 
 
