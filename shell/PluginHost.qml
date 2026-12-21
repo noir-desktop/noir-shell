@@ -102,6 +102,9 @@ Singleton {
         errors[p.id] = "native plugin load failed";
         continue;
       }
+      if (service.pluginHost !== undefined) {
+        service.pluginHost = root;
+      }
       next[p.id] = service;
       if (typeof service.settingsRequested === "function" ||
           service.settingsRequested !== undefined) {

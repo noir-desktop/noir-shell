@@ -488,6 +488,12 @@ class LauncherContractTest(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertEqual(json.loads(proc.stdout), expected)
 
+    def test_query_that_looks_like_option(self):
+        plugin = str(Path(FIXTURES) / "launcher-counter")
+        proc = run_helper("launcher-query", "--dir", plugin, "--query", "--settings", "--limit", "8")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["items"][0]["title"], "--settings:8:")
+
     def test_invalid_responses(self):
         item = {"id": "x", "title": "Title", "actions": [{"id": "open", "label": "Open"}]}
         cases = [

@@ -510,18 +510,24 @@ def cmd_launcher(argv: list[str], action: str) -> int:
         print("error: " + message, file=sys.stderr)
         return code
 
-    def option(name: str) -> str:
-        return argv[argv.index(name) + 1]
-
+    allowed = {"--dir", "--query", "--settings"}
+    allowed.update({"--limit"} if action == "launcher.query" else {"--item-id", "--action-id"})
+    if len(argv) % 2:
+        return fail("missing required argument", 2)
+    options = {}
+    for name, value in zip(argv[::2], argv[1::2]):
+        if name not in allowed or name in options:
+            return fail("invalid argument", 2)
+        options[name] = value
     try:
-        directory = option("--dir")
-        query = option("--query")
+        directory = options["--dir"]
+        query = options["--query"]
         if action == "launcher.query":
-            limit_text = option("--limit")
+            limit_text = options["--limit"]
         else:
-            item_id = option("--item-id")
-            action_id = option("--action-id")
-    except (ValueError, IndexError):
+            item_id = options["--item-id"]
+            action_id = options["--action-id"]
+    except KeyError:
         return fail("missing required argument", 2)
     if len(query) > 200:
         return fail("invalid query")
@@ -541,7 +547,7 @@ def cmd_launcher(argv: list[str], action: str) -> int:
             return fail("invalid action")
         args.update(itemId=item_id, actionId=action_id)
     try:
-        settings = parse_settings(argv)
+        settings = parse_settings(["--settings", options["--settings"]] if "--settings" in options else [])
     except ValueError:
         return 2
     manifest = os.path.join(directory, "manifest.json")
