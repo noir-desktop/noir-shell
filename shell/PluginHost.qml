@@ -150,6 +150,15 @@ Singleton {
       settings: entry.settings ? PluginSettings.values(id) : undefined };
   })
   readonly property var widgetEnabledIds: Plugins.widgetPluginIds(entries)
+  // Every installed widget-surface plugin, enabled or not, for the
+  // Widgets page gallery; placement only uses the enabled ones above.
+  readonly property var allWidgetPlugins: entries.filter(entry => entry.source === "local" && entry.surfaces.indexOf("widgets") !== -1).map(entry => {
+    const service = nativeFor(entry.id);
+    return { id: entry.id, name: entry.name, icon: entry.icon, enabled: entry.enabled,
+      available: entry.available, error: entry.error || localErrors[entry.id] || "",
+      settings: entry.settings,
+      hasWidget: service && service.widgetComponent !== undefined };
+  })
   // Widget cards render the service widgetComponent; a widget-surface
   // plugin without one is listed but never placed (hasWidget false).
   readonly property var widgetPlugins: widgetEnabledIds.map(id => {

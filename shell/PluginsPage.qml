@@ -156,7 +156,8 @@ Item {
                           color: Theme.mutedForeground
                           font.family: "Inter"
                           font.pixelSize: 12
-                          text: parent.modelData === "bar" ? qsTr("Bar") : qsTr("Launcher")
+                          text: parent.modelData === "bar" ? qsTr("Bar")
+                          : parent.modelData === "launcher" ? qsTr("Launcher") : qsTr("Widgets")
                         }
                       }
                     }

@@ -145,5 +145,100 @@ Item {
         }
       }
     }
+
+    SettingsCard {
+      width: parent.width
+      title: qsTr("Plugin widgets")
+
+      function addWidget(id: string, isEnabled: bool): void {
+        if (Config.widgetsPlugins.indexOf(id) !== -1) {
+          return;
+        }
+        if (!isEnabled) {
+          PluginHost.setEnabled(id, true);
+        }
+        let n = Config.widgetsPlugins.length;
+        if (Config.widgetClock) {
+          n++;
+        }
+        if (Config.widgetWeather) {
+          n++;
+        }
+        if (Config.widgetSystem) {
+          n++;
+        }
+        root.saveError = false;
+        root.pendingSave = true;
+        Config.setKeys([
+          { path: ["widgets", "plugins"], value: Config.widgetsPlugins.concat([id]) },
+          { path: ["widgets", "layout", id, "monitor"], value: "" },
+          { path: ["widgets", "layout", id, "x"], value: 32 },
+          { path: ["widgets", "layout", id, "y"], value: 86 + n * 236 }
+        ]);
+      }
+
+      function removeWidget(id: string): void {
+        root.saveError = false;
+        root.pendingSave = true;
+        Config.setKey(["widgets", "plugins"], Config.widgetsPlugins.filter(name => name !== id));
+      }
+
+      SettingsRow {
+        width: parent.width
+        visible: PluginHost.allWidgetPlugins.length === 0
+        label: qsTr("No widget plugins installed")
+        description: qsTr("Plugins with the widgets surface show up here")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+      }
+
+      Repeater {
+        model: PluginHost.allWidgetPlugins
+
+        delegate: SettingsRow {
+          required property var modelData
+
+          readonly property bool onDesktop: Config.widgetsPlugins.indexOf(modelData.id) !== -1
+
+          width: parent.width
+          label: modelData.name
+          description: !modelData.available ? (modelData.error || qsTr("Unavailable"))
+            : !modelData.hasWidget ? qsTr("No widget component: the service needs a widgetComponent")
+            : onDesktop ? qsTr("On the desktop") : qsTr("Not added")
+          enabled: Config.widgetsEnabled && modelData.available && modelData.hasWidget
+          opacity: enabled ? 1 : 0.45
+          errorText: root.activeError
+
+          Row {
+            spacing: 8
+
+            Ui.PanelPill {
+              visible: modelData.settings !== null && modelData.settings !== undefined
+              iconName: "settings-2"
+              label: qsTr("Configure")
+              Accessible.name: qsTr("Configure %1").arg(modelData.name)
+              onClicked: SettingsPages.select("plugin-" + modelData.id)
+            }
+
+            Ui.PanelPill {
+              visible: !onDesktop
+              iconName: "plus"
+              label: qsTr("Add")
+              accentBorder: true
+              Accessible.name: qsTr("Add %1 to the desktop").arg(modelData.name)
+              onClicked: addWidget(modelData.id, modelData.enabled)
+            }
+
+            Ui.PanelPill {
+              visible: onDesktop
+              iconName: "minus"
+              label: qsTr("Remove")
+              Accessible.name: qsTr("Remove %1 from the desktop").arg(modelData.name)
+              onClicked: removeWidget(modelData.id)
+            }
+          }
+        }
+      }
+    }
   }
 }
