@@ -319,6 +319,44 @@ var FOUR_BAR_ITEMS = {
   session: { edge: "bottom", group: "trailing" }
 };
 
+// Usable area of one output by name: global geometry plus usable size,
+// so widget drops, chips and key moves clamp against the target output.
+// Returns null when the output is not connected.
+function usableAreaFor(screens, name, frameArgs) {
+  var target = null;
+  var list = Array.isArray(screens) ? screens : [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && list[i].name === name) {
+      target = list[i];
+      break;
+    }
+  }
+  if (target === null) {
+    return null;
+  }
+  var args = {
+    screenWidth: target.width,
+    screenHeight: target.height,
+    style: frameArgs && frameArgs.style,
+    layout: frameArgs && frameArgs.layout,
+    singleEdge: frameArgs && frameArgs.singleEdge,
+    barHeight: frameArgs && frameArgs.barHeight,
+    barHeightExplicit: frameArgs && frameArgs.barHeightExplicit,
+    frameBorder: frameArgs && frameArgs.frameBorder,
+    frameRadius: frameArgs && frameArgs.frameRadius
+  };
+  var geom = computeInsets(args);
+  return {
+    x: target.x,
+    y: target.y,
+    width: target.width,
+    height: target.height,
+    insets: geom.insets,
+    areaW: target.width - geom.insets.left - geom.insets.right,
+    areaH: target.height - geom.insets.top - geom.insets.bottom
+  };
+}
+
 function barOwnsItem(layout, edge, singleEdge, itemId) {
   if (layout === "four") {
     var entry = FOUR_BAR_ITEMS[itemId];

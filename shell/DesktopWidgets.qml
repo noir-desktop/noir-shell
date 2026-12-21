@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
@@ -50,42 +49,12 @@ Scope {
     const picked = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
     return picked !== null ? picked.name : "";
   }
-  readonly property var screenGeoms: Quickshell.screens.map(s => ({ name: s.name, x: s.x, y: s.y, width: s.width, height: s.height }))
+
 
   Component.onCompleted: {
     if (root.visibleIds.length > 0) {
       console.log("noir-shell: widgets on " + root.visibleIds.length);
     }
-  }
-
-  component FadeSlot: Item {
-    id: slot
-
-    property bool wanted: false
-
-    visible: slot.opacity > 0.01
-    opacity: slot.wanted ? 1 : 0
-
-    Behavior on opacity {
-      NumberAnimation {
-        duration: root.animMs
-        easing.type: Easing.OutCubic
-      }
-    }
-
-    transform: Translate {
-      y: (1 - slot.opacity) * root.risePx
-    }
-  }
-
-  component CardLoader: Loader {
-    id: cardLoader
-
-    required property string cardId
-
-    anchors.fill: parent
-    sourceComponent: cardLoader.cardId === "clock" ? clockComponent
-      : cardLoader.cardId === "system" ? systemComponent : weatherComponent
   }
 
   Component {
@@ -203,41 +172,19 @@ Scope {
         if (card === undefined) {
           return zero;
         }
+        // The card reports its live rectangle (drag, pending key move or
+        // saved position); the slot grows 32 px down for the chips row.
         const live = cardsRepeater.itemAt(index);
-        if (live !== null && live.dragPos !== null) {
-          return { x: live.dragPos.x, y: live.dragPos.y, width: card.width, height: card.height + 32 };
+        if (live === null) {
+          return zero;
         }
-        const pending = WidgetEditor.pendingKey;
-        if (pending !== null && pending.id === card.id && pending.monitor === win.modelData.name) {
-          return { x: pending.x, y: pending.y, width: card.width, height: card.height + 32 };
-        }
-        return { x: card.x, y: card.y, width: card.width, height: card.height + 32 };
-      }
-
-      function cardSavedRect(card: var): var {
-        if (win.editMode || !win.group) {
-          return { x: card.x, y: card.y };
-        }
-        return { x: card.x - win.group.bounds.x, y: card.y - win.group.bounds.y };
+        return { x: live.liveRect.x, y: live.liveRect.y, width: card.width, height: card.height + 32 };
       }
 
       // Usable area of any output: global geometry plus usable size, so
-      // drops, chips and key moves clamp against the target output.
+      // key moves clamp against the card's output.
       function usableAreaFor(screenName: string): var {
-        let target = null;
-        const screens = Quickshell.screens;
-        for (let i = 0; i < screens.length; i++) {
-          if (screens[i].name === screenName) {
-            target = screens[i];
-            break;
-          }
-        }
-        if (target === null) {
-          return null;
-        }
-        const geom = FrameLogic.computeInsets({
-          screenWidth: target.width,
-          screenHeight: target.height,
+        return FrameLogic.usableAreaFor(Quickshell.screens, screenName, {
           style: Config.frameStyle,
           layout: Config.barLayout,
           singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
@@ -248,15 +195,6 @@ Scope {
           frameBorder: Config.frameBorder,
           frameRadius: Config.frameRadius
         });
-        return {
-          x: target.x,
-          y: target.y,
-          width: target.width,
-          height: target.height,
-          insets: geom.insets,
-          areaW: target.width - geom.insets.left - geom.insets.right,
-          areaH: target.height - geom.insets.top - geom.insets.bottom
-        };
       }
 
       // Saved or in-flight position of the focused card, whichever is newer.
@@ -342,34 +280,6 @@ Scope {
         WidgetEditor.pendingKey = { id: fc.id, monitor: next, x: pos.x, y: pos.y };
         WidgetEditor.focusedCard = { screen: next, id: fc.id };
         WidgetEditor.pokeKeys();
-      }
-
-      function assignCard(cardId: string, targetName: string): void {
-        WidgetEditor.flushKeys();
-        if (!win.group) {
-          return;
-        }
-        let found = null;
-        for (let i = 0; i < win.group.cards.length; i++) {
-          if (win.group.cards[i].id === cardId) {
-            found = win.group.cards[i];
-            break;
-          }
-        }
-        if (found === null) {
-          return;
-        }
-        const area = win.usableAreaFor(targetName);
-        if (area === null) {
-          return;
-        }
-        const pos = WidgetsLogic.clampPosition(found.x, found.y, area.areaW, area.areaH, found.width, found.height);
-        Config.setKeys([
-          { path: ["widgets", "layout", cardId, "monitor"], value: targetName },
-          { path: ["widgets", "layout", cardId, "x"], value: pos.x },
-          { path: ["widgets", "layout", cardId, "y"], value: pos.y }
-        ]);
-        WidgetEditor.focusedCard = { screen: targetName, id: cardId };
       }
 
       // Keyboard path: Escape ends edit mode; Tab cycles the focused card,
@@ -519,203 +429,26 @@ Scope {
 
         model: win.group ? win.group.cards : []
 
-        delegate: FadeSlot {
-          property var dragPos: null
-
-          readonly property real baseX: model.x - (WidgetEditor.active || !win.group ? 0 : win.group.bounds.x)
-          readonly property real baseY: model.y - (WidgetEditor.active || !win.group ? 0 : win.group.bounds.y)
-          readonly property var pendingPos: (WidgetEditor.pendingKey !== null && WidgetEditor.pendingKey.id === model.id && WidgetEditor.pendingKey.monitor === win.modelData.name)
-            ? { x: WidgetEditor.pendingKey.x, y: WidgetEditor.pendingKey.y }
-            : null
-          readonly property string cardId: model.id
-          readonly property bool isFocused: WidgetEditor.focusedCard !== null && WidgetEditor.focusedCard.id === model.id && WidgetEditor.focusedCard.screen === win.modelData.name
-
-          x: dragPos !== null ? dragPos.x : (pendingPos !== null ? pendingPos.x : baseX)
-          y: dragPos !== null ? dragPos.y : (pendingPos !== null ? pendingPos.y : baseY)
-          width: model.width
-          height: model.height
-          wanted: true
-
-          Accessible.role: Accessible.Grouping
-          Accessible.name: model.id + " widget, on " + win.modelData.name + ", position " + model.x + ", " + model.y
-
-          Component.onCompleted: reportSize()
-
-          function reportSize(): void {
-            WidgetEditor.cardSizes[model.id] = { width: width, height: height };
-          }
-
-          // Dashed outline with a six-dot grip while editing, plus a
-          // solid ring on the keyboard-focused card.
-          Shape {
-            id: outlineShape
-
-            anchors.fill: parent
-            anchors.margins: -3
-            visible: WidgetEditor.active
-
-            ShapePath {
-              strokeColor: Theme.primary
-              strokeWidth: 2
-              strokeStyle: ShapePath.DashLine
-              dashPattern: [6, 4]
-              fillColor: "transparent"
-              startX: 1
-              startY: 1
-
-              PathLine { x: outlineShape.width - 1; y: 1 }
-              PathLine { x: outlineShape.width - 1; y: outlineShape.height - 1 }
-              PathLine { x: 1; y: outlineShape.height - 1 }
-              PathLine { x: 1; y: 1 }
-            }
-
-            ShapePath {
-              visible: isFocused
-              strokeColor: Theme.primary
-              strokeWidth: 2
-              fillColor: "transparent"
-              startX: 4
-              startY: 4
-
-              PathLine { x: outlineShape.width - 4; y: 4 }
-              PathLine { x: outlineShape.width - 4; y: outlineShape.height - 4 }
-              PathLine { x: 4; y: outlineShape.height - 4 }
-              PathLine { x: 4; y: 4 }
-            }
-          }
-
-          Grid {
-            visible: WidgetEditor.active
-            x: 10
-            y: 10
-            columns: 2
-            rows: 3
-            rowSpacing: 3
-            columnSpacing: 3
-
-            Repeater {
-              model: 6
-
-              Rectangle {
-                width: 4
-                height: 4
-                radius: 2
-                color: Theme.mutedForeground
-              }
-            }
-          }
-
-          CardLoader {
-            cardId: model.id
-          }
-
-          // Output chips: one pill per connected output, the active one
-          // filled. Clicking jumps the card there and follows it.
-          Row {
-            visible: WidgetEditor.active
-            x: 0
-            y: parent.height + 8
-            width: parent.width
-            clip: true
-            spacing: 4
-
-            Repeater {
-              model: Quickshell.screens
-
-              delegate: Controls.AbstractButton {
-                required property ShellScreen modelData
-
-                readonly property bool chipActive: modelData.name === win.modelData.name
-
-                width: chipText.implicitWidth + 20
-                height: 24
-                hoverEnabled: true
-                Accessible.name: "Move " + cardId + " widget to " + modelData.name
-
-                background: Rectangle {
-                  radius: 12
-                  color: chipActive ? Theme.primary : Theme.elevated
-                  border.width: 1
-                  border.color: chipActive ? Theme.primary : Theme.border
-                }
-
-                contentItem: Text {
-                  id: chipText
-
-                  text: modelData.name
-                  color: chipActive ? Theme.onPrimary : Theme.foreground
-                  font.family: "Inter"
-                  font.pixelSize: 12
-                  horizontalAlignment: Text.AlignHCenter
-                  verticalAlignment: Text.AlignVCenter
-                  elide: Text.ElideRight
-                }
-
-                onClicked: win.assignCard(cardId, modelData.name)
-              }
-            }
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            enabled: WidgetEditor.active
-            hoverEnabled: true
-            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-
-            property real grabDX: 0
-            property real grabDY: 0
-
-            // A drag flushes pending key moves first so the saved layout
-            // never goes back to a position the user already left.
-            onPressed: mouse => {
-              WidgetEditor.flushKeys();
-              WidgetEditor.dragging = true;
-              WidgetEditor.focusedCard = { screen: win.modelData.name, id: model.id };
-              grabDX = mouse.x;
-              grabDY = mouse.y;
-            }
-            onPositionChanged: mouse => {
-              if (!pressed) {
-                return;
-              }
-              parent.dragPos = WidgetsLogic.dragCard(
-                { x: 0, y: 0, width: model.width, height: model.height },
-                grabDX, grabDY,
-                parent.x + mouse.x, parent.y + mouse.y,
-                win.areaWidth, win.areaHeight);
-              const gx = win.screen.x + win.frameGeom.insets.left + parent.x + mouse.x;
-              const gy = win.screen.y + win.frameGeom.insets.top + parent.y + mouse.y;
-              const target = WidgetsLogic.screenAt(gx, gy, root.screenGeoms);
-              WidgetEditor.dropTargetName = target !== null ? target.name : "";
-            }
-            onReleased: mouse => {
-              WidgetEditor.dragging = false;
-              WidgetEditor.dropTargetName = "";
-              if (parent.dragPos === null) {
-                return;
-              }
-              const gx = win.screen.x + win.frameGeom.insets.left + parent.x + mouse.x;
-              const gy = win.screen.y + win.frameGeom.insets.top + parent.y + mouse.y;
-              const target = WidgetsLogic.screenAt(gx, gy, root.screenGeoms);
-              const targetName = target !== null ? target.name : win.modelData.name;
-              parent.dragPos = null;
-              const area = win.usableAreaFor(targetName);
-              if (area === null) {
-                return;
-              }
-              const pos = WidgetsLogic.usablePosition(gx, gy,
-                { x: area.x, y: area.y, width: area.width, height: area.height },
-                area.insets, model.width, model.height);
-              Config.setKeys([
-                { path: ["widgets", "layout", model.id, "monitor"], value: targetName },
-                { path: ["widgets", "layout", model.id, "x"], value: pos.x },
-                { path: ["widgets", "layout", model.id, "y"], value: pos.y }
-              ]);
-              if (targetName !== win.modelData.name) {
-                WidgetEditor.focusedCard = { screen: targetName, id: model.id };
-              }
-            }
-          }
+        delegate: WidgetCard {
+          cardId: model.id
+          screenName: win.modelData.name
+          screenX: win.modelData.x
+          screenY: win.modelData.y
+          insetLeft: win.frameGeom.insets.left
+          insetTop: win.frameGeom.insets.top
+          areaW: win.areaWidth
+          areaH: win.areaHeight
+          savedX: model.x
+          savedY: model.y
+          normalOffsetX: win.group.bounds.x
+          normalOffsetY: win.group.bounds.y
+          cardW: model.width
+          cardH: model.height
+          editMode: win.editMode
+          fadeMs: win.animMs
+          risePx: win.risePx
+          content: model.id === "clock" ? clockComponent
+            : model.id === "system" ? systemComponent : weatherComponent
         }
       }
     }
