@@ -29,6 +29,7 @@ Item {
   required property real normalOffsetY
   required property real cardW
   required property real cardH
+  required property var style
   required property bool editMode
   property bool surfaceConfigured: true
   required property Component content
@@ -80,7 +81,21 @@ Item {
   readonly property var liveRect: ({ x: root.liveX, y: root.liveY, width: root.fittedSize.width, height: root.fittedSize.height })
   // The instantiated card content (a CalendarWidget for the calendar
   // card): surfaces read live display state off it for the input mask.
+  // The card id and its style object reach the content through bindings,
+  // so every WidgetCard root picks them up with no per-card plumbing.
   property alias contentItem: contentLoader.item
+
+  Binding {
+    target: contentLoader.item
+    property: "cardStyle"
+    value: root.style
+  }
+
+  Binding {
+    target: contentLoader.item
+    property: "cardId"
+    value: root.cardId
+  }
 
   x: root.liveRect.x
   y: root.liveRect.y

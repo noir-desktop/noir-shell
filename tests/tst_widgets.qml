@@ -338,6 +338,24 @@ TestCase {
     compare(Widgets.percentText("23"), "--%");
   }
 
+  function test_widget_style_validators() {
+    verify(WidgetLimits.isBackground("solid"));
+    verify(WidgetLimits.isBackground("translucent"));
+    verify(WidgetLimits.isBackground("none"));
+    verify(!WidgetLimits.isBackground("glass"));
+    verify(!WidgetLimits.isBackground(""));
+    verify(WidgetLimits.isOpacity(0.2));
+    verify(WidgetLimits.isOpacity(0.95));
+    verify(!WidgetLimits.isOpacity(0.1));
+    verify(!WidgetLimits.isOpacity(2));
+    verify(!WidgetLimits.isOpacity("0.5"));
+    verify(WidgetLimits.isScale(0.75));
+    verify(WidgetLimits.isScale(1.5));
+    verify(!WidgetLimits.isScale(3));
+    verify(!WidgetLimits.isScale(0.5));
+    verify(!WidgetLimits.isScale("1"));
+  }
+
   function test_widget_limits_cover_defaults() {
     for (const id of Widgets.CARD_IDS) {
       const limits = WidgetLimits.SIZE_LIMITS[id];

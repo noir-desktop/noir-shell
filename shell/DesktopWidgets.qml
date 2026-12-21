@@ -359,9 +359,11 @@ Scope {
         for (let i = 0; i < cards.length; i++) {
           const fitted = WidgetsLogic.clampSize(cards[i].id, cards[i].width, cards[i].height,
             cards[i].x, cards[i].y, win.areaWidth, win.areaHeight);
+          const sty = Config.widgetStyle[cards[i].id];
+          const sc = sty && typeof sty.scale === "number" ? sty.scale : 1;
           const rects = WidgetsLogic.interactiveRects(cards[i].id,
             { x: cards[i].x - win.group.bounds.x, y: cards[i].y - win.group.bounds.y },
-            fitted, 1, cards[i].id === "calendar" ? win.calendarOffset() : 0);
+            fitted, sc, cards[i].id === "calendar" ? win.calendarOffset() : 0);
           for (let j = 0; j < rects.length; j++) {
             out.push(rects[j]);
           }
@@ -799,6 +801,7 @@ Scope {
           normalOffsetY: win.group.bounds.y
           cardW: modelData.width
           cardH: modelData.height
+          style: Config.widgetStyle[modelData.id]
           editMode: win.editMode
           surfaceConfigured: win.surfaceConfigured
           fadeMs: win.animMs
@@ -950,6 +953,7 @@ Scope {
         normalOffsetY: pluginWin.modelData.y
         cardW: pluginWin.modelData.width
         cardH: pluginWin.modelData.height
+        style: Config.widgetStyle[pluginWin.modelData.id]
         editMode: pluginWin.editMode
         surfaceConfigured: pluginWin.surfaceConfigured
         fadeMs: pluginWin.animMs
