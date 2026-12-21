@@ -109,7 +109,7 @@ Item {
 
   readonly property var itemVisibilityMap: {
     const visibleItems = {
-      launcher: bar.ownsItem("launcher") && !bar.isItemHidden("launcher"),
+      launcher: bar.ownsItem("launcher") && !bar.isItemHidden("launcher") && PluginHost.isEnabled("local.noir-launcher"),
       workspaces: bar.ownsItem("workspaces") && !bar.isItemHidden("workspaces") && dots.shown,
       media: bar.ownsItem("media") && !bar.isItemHidden("media") && (bar.vertical ? bar.edgeStyle : bar.width >= 1000) && Config.barMedia && Media.available,
       metrics: bar.ownsItem("metrics") && !bar.isItemHidden("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
@@ -759,7 +759,7 @@ Item {
   BarItem {
     id: launcherItem
 
-    visible: bar.ownsItem("launcher")
+    visible: bar.ownsItem("launcher") && PluginHost.isEnabled("local.noir-launcher")
     iconName: "layout-grid"
       accent: true
       error: bar.launcherError
