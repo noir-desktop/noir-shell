@@ -78,6 +78,18 @@ Singleton {
     ]);
   }
 
+  function removeCard(cardId: string): void {
+    root.flushKeys();
+    if (root.focusedCard !== null && root.focusedCard.id === cardId) {
+      root.focusedCard = null;
+    }
+    if (cardId === "clock" || cardId === "system" || cardId === "weather") {
+      Config.setKey(["widgets", cardId], false);
+      return;
+    }
+    Config.setKey(["widgets", "plugins"], Config.widgetsPlugins.filter(name => name !== cardId));
+  }
+
   function pokeKeys(): void {
     quietTimer.restart();
   }

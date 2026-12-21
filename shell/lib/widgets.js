@@ -74,6 +74,10 @@ function usablePosition(globalX, globalY, screen, insets, cardWidth, cardHeight)
         screen.width - left - right, screen.height - top - bottom);
 }
 
+function dropPlacement(globalX, globalY, grabDX, grabDY, screen, insets, cardWidth, cardHeight) {
+    return usablePosition(globalX - grabDX, globalY - grabDY, screen, insets, cardWidth, cardHeight);
+}
+
 function screenAt(globalX, globalY, screens) {
     if (!isScreenList(screens)) {
         return null;

@@ -199,7 +199,8 @@ Scope {
       readonly property var cardRect1: win.editRectFor(1)
       readonly property var cardRect2: win.editRectFor(2)
 
-      // Card slots grow 32 px down in edit mode for the output chips row.
+      // Card slots expand around the card in edit mode for the -3 px
+      // outline, the top-left grip tab and the top-right close button.
       function editRectFor(index: number): var {
         const zero = { x: 0, y: 0, width: 0, height: 0 };
         if (!win.editMode || !win.group) {
@@ -209,13 +210,11 @@ Scope {
         if (card === undefined) {
           return zero;
         }
-        // The card reports its live rectangle (drag, pending key move or
-        // saved position); the slot grows 32 px down for the chips row.
         const live = cardsRepeater.itemAt(index);
         if (live === null) {
           return zero;
         }
-        return { x: live.liveRect.x, y: live.liveRect.y, width: card.width, height: card.height + 32 };
+        return { x: live.liveRect.x - 4, y: live.liveRect.y - 14, width: card.width + 14, height: card.height + 18 };
       }
 
       // Usable area of any output: global geometry plus usable size, so
@@ -263,7 +262,7 @@ Scope {
           return;
         }
         const size = WidgetEditor.cardSizes[fc.id] || { width: 320, height: 200 };
-        const pos = WidgetsLogic.clampPosition(base.x + dx, base.y + dy, area.areaW, area.areaH, size.width, size.height);
+        const pos = WidgetsLogic.clampPosition(base.x + dx, base.y + dy, size.width, size.height, area.areaW, area.areaH);
         WidgetEditor.pendingKey = { id: fc.id, monitor: base.screen, x: pos.x, y: pos.y };
         WidgetEditor.pokeKeys();
       }
@@ -313,7 +312,7 @@ Scope {
           return;
         }
         const size = WidgetEditor.cardSizes[fc.id] || { width: 320, height: 200 };
-        const pos = WidgetsLogic.clampPosition(base.x, base.y, area.areaW, area.areaH, size.width, size.height);
+        const pos = WidgetsLogic.clampPosition(base.x, base.y, size.width, size.height, area.areaW, area.areaH);
         WidgetEditor.pendingKey = { id: fc.id, monitor: next, x: pos.x, y: pos.y };
         WidgetEditor.focusedCard = { screen: next, id: fc.id };
         WidgetEditor.pokeKeys();
@@ -366,45 +365,83 @@ Scope {
         }
       }
 
-      // Drop outline plus "Drop here" pill on the output under the pointer.
-      Shape {
-        id: dropShape
-
+      // Drop target on another output while dragging: dashed primary
+      // outline, top-left output pill and centered "Drop here" text.
+      Item {
         anchors.fill: parent
         anchors.margins: 8
         visible: win.editMode && WidgetEditor.dropTargetName === win.modelData.name
 
-        ShapePath {
-          strokeColor: Theme.primary
-          strokeWidth: 2
-          strokeStyle: ShapePath.DashLine
-          dashPattern: [8, 6]
-          fillColor: "transparent"
-          startX: 1
-          startY: 1
-
-          PathLine { x: dropShape.width - 1; y: 1 }
-          PathLine { x: dropShape.width - 1; y: dropShape.height - 1 }
-          PathLine { x: 1; y: dropShape.height - 1 }
-          PathLine { x: 1; y: 1 }
+        Rectangle {
+          anchors.fill: parent
+          radius: 12
+          color: Qt.alpha(Theme.surface, 0.8)
         }
-      }
 
-      Rectangle {
-        anchors.centerIn: parent
-        visible: win.editMode && WidgetEditor.dropTargetName === win.modelData.name
-        width: dropLabel.implicitWidth + 32
-        height: 36
-        radius: 18
-        color: Theme.primary
+        Shape {
+          id: dropShape
+
+          anchors.fill: parent
+
+          ShapePath {
+            strokeColor: Theme.primary
+            strokeWidth: 2
+            strokeStyle: ShapePath.DashLine
+            dashPattern: [6, 4]
+            fillColor: "transparent"
+            startX: 1 + 11
+            startY: 1
+
+            PathLine { x: dropShape.width - 1 - 11; y: 1 }
+            PathArc { x: dropShape.width - 1; y: 1 + 11; radiusX: 11; radiusY: 11 }
+            PathLine { x: dropShape.width - 1; y: dropShape.height - 1 - 11 }
+            PathArc { x: dropShape.width - 1 - 11; y: dropShape.height - 1; radiusX: 11; radiusY: 11 }
+            PathLine { x: 1 + 11; y: dropShape.height - 1 }
+            PathArc { x: 1; y: dropShape.height - 1 - 11; radiusX: 11; radiusY: 11 }
+            PathLine { x: 1; y: 1 + 11 }
+            PathArc { x: 1 + 11; y: 1; radiusX: 11; radiusY: 11 }
+          }
+        }
+
+        Rectangle {
+          x: 12
+          y: 10
+          width: dropChipRow.implicitWidth + 20
+          height: 24
+          radius: 12
+          color: Theme.primary
+
+          Row {
+            id: dropChipRow
+
+            anchors.centerIn: parent
+            spacing: 6
+
+            Ui.Icon {
+              anchors.verticalCenter: parent.verticalCenter
+              width: 12
+              height: 12
+              name: "monitor"
+              tint: Theme.onPrimary
+            }
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              color: Theme.onPrimary
+              font.family: "Inter"
+              font.pixelSize: 12
+              font.weight: Font.Medium
+              text: win.modelData.name
+            }
+          }
+        }
 
         Text {
-          id: dropLabel
-
           anchors.centerIn: parent
-          color: Theme.onPrimary
+          color: Theme.primary
           font.family: "Inter"
           font.pixelSize: 14
+          font.weight: Font.Medium
           text: qsTr("Drop here")
         }
       }
@@ -545,62 +582,89 @@ Scope {
 
       mask: Region {
         Region {
-          x: pluginCard.liveRect.x
-          y: pluginCard.liveRect.y
-          width: pluginCard.liveRect.width
-          height: pluginCard.liveRect.height
-        }
-        Region {
-          x: pluginWin.chipsRect.x
-          y: pluginWin.chipsRect.y
-          width: pluginWin.chipsRect.width
-          height: pluginWin.chipsRect.height
+          x: pluginCard.liveRect.x - (pluginWin.editMode ? 4 : 0)
+          y: pluginCard.liveRect.y - (pluginWin.editMode ? 14 : 0)
+          width: pluginCard.liveRect.width + (pluginWin.editMode ? 14 : 0)
+          height: pluginCard.liveRect.height + (pluginWin.editMode ? 18 : 0)
         }
       }
 
-      readonly property var chipsRect: pluginWin.editMode
-        ? { x: pluginCard.liveRect.x, y: pluginCard.liveRect.y + pluginWin.modelData.height + 8, width: pluginWin.modelData.width, height: 24 }
-        : { x: 0, y: 0, width: 0, height: 0 }
-
-      // Drop outline plus "Drop here" pill on the output under the pointer.
-      Shape {
-        id: pluginDropShape
-
+      // Drop target on another output while dragging.
+      Item {
         anchors.fill: parent
         anchors.margins: 8
         visible: pluginWin.editMode && WidgetEditor.dropTargetName === pluginWin.modelData.screen.name
 
-        ShapePath {
-          strokeColor: Theme.primary
-          strokeWidth: 2
-          strokeStyle: ShapePath.DashLine
-          dashPattern: [8, 6]
-          fillColor: "transparent"
-          startX: 1
-          startY: 1
-
-          PathLine { x: pluginDropShape.width - 1; y: 1 }
-          PathLine { x: pluginDropShape.width - 1; y: pluginDropShape.height - 1 }
-          PathLine { x: 1; y: pluginDropShape.height - 1 }
-          PathLine { x: 1; y: 1 }
+        Rectangle {
+          anchors.fill: parent
+          radius: 12
+          color: Qt.alpha(Theme.surface, 0.8)
         }
-      }
 
-      Rectangle {
-        anchors.centerIn: parent
-        visible: pluginWin.editMode && WidgetEditor.dropTargetName === pluginWin.modelData.screen.name
-        width: pluginDropLabel.implicitWidth + 32
-        height: 36
-        radius: 18
-        color: Theme.primary
+        Shape {
+          id: pluginDropShape
+
+          anchors.fill: parent
+
+          ShapePath {
+            strokeColor: Theme.primary
+            strokeWidth: 2
+            strokeStyle: ShapePath.DashLine
+            dashPattern: [6, 4]
+            fillColor: "transparent"
+            startX: 1 + 11
+            startY: 1
+
+            PathLine { x: pluginDropShape.width - 1 - 11; y: 1 }
+            PathArc { x: pluginDropShape.width - 1; y: 1 + 11; radiusX: 11; radiusY: 11 }
+            PathLine { x: pluginDropShape.width - 1; y: pluginDropShape.height - 1 - 11 }
+            PathArc { x: pluginDropShape.width - 1 - 11; y: pluginDropShape.height - 1; radiusX: 11; radiusY: 11 }
+            PathLine { x: 1 + 11; y: pluginDropShape.height - 1 }
+            PathArc { x: 1; y: pluginDropShape.height - 1 - 11; radiusX: 11; radiusY: 11 }
+            PathLine { x: 1; y: 1 + 11 }
+            PathArc { x: 1 + 11; y: 1; radiusX: 11; radiusY: 11 }
+          }
+        }
+
+        Rectangle {
+          x: 12
+          y: 10
+          width: pluginDropChipRow.implicitWidth + 20
+          height: 24
+          radius: 12
+          color: Theme.primary
+
+          Row {
+            id: pluginDropChipRow
+
+            anchors.centerIn: parent
+            spacing: 6
+
+            Ui.Icon {
+              anchors.verticalCenter: parent.verticalCenter
+              width: 12
+              height: 12
+              name: "monitor"
+              tint: Theme.onPrimary
+            }
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              color: Theme.onPrimary
+              font.family: "Inter"
+              font.pixelSize: 12
+              font.weight: Font.Medium
+              text: pluginWin.modelData.screen.name
+            }
+          }
+        }
 
         Text {
-          id: pluginDropLabel
-
           anchors.centerIn: parent
-          color: Theme.onPrimary
+          color: Theme.primary
           font.family: "Inter"
           font.pixelSize: 14
+          font.weight: Font.Medium
           text: qsTr("Drop here")
         }
       }

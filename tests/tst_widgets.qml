@@ -170,6 +170,17 @@ TestCase {
     compare(Widgets.usablePosition(0, 0, screen, insets, 320, 172), { x: 0, y: 0 });
   }
 
+  function test_drop_placement() {
+    const screen = { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 };
+    const insets = { left: 8, right: 8, top: 8, bottom: 8 };
+    // Grabbed at (100, 50) inside the card, released at global (508, 258):
+    // card origin must be (400, 200) inside usable area, not (500, 250).
+    compare(Widgets.dropPlacement(508, 258, 100, 50, screen, insets, 320, 172), { x: 400, y: 200 });
+    // Cross-monitor drop keeps the grab offset and clamps inside the target output.
+    const second = { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 };
+    compare(Widgets.dropPlacement(2008, 158, 100, 50, second, insets, 320, 172), { x: 0, y: 104 });
+  }
+
   function test_group_by_screen() {
     const screens = [
       { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import "lib/frame.js" as FrameLogic
@@ -8,8 +9,8 @@ import "ui" as Ui
 
 // One interactive desktop widget card shared by the built-in cards and by
 // plugin widget cards. The card follows the pointer in edit mode, drops
-// across outputs, jumps between outputs through its chips, and moves with
-// the keyboard through WidgetEditor; it saves every move to the config
+// across outputs, closes via its corner button, and moves with the
+// keyboard through WidgetEditor; it saves every move to the config
 // itself. The window that hosts it only positions it and masks it.
 Item {
   id: root
@@ -55,6 +56,8 @@ Item {
     ? { x: WidgetEditor.pendingKey.x, y: WidgetEditor.pendingKey.y }
     : null
   readonly property bool isFocused: WidgetEditor.focusedCard !== null && WidgetEditor.focusedCard.id === root.cardId && WidgetEditor.focusedCard.screen === root.screenName
+  readonly property bool isDragging: dragArea.pressed
+  readonly property color selectionColor: Theme.palette?.variant === "light" ? Ui.Tokens.light.surface.selection : Ui.Tokens.dark.surface.selection
   readonly property real liveX: root.dragPos !== null ? root.dragPos.x
     : (root.pendingPos !== null ? root.pendingPos.x : root.baseX)
   readonly property real liveY: root.dragPos !== null ? root.dragPos.y
@@ -65,6 +68,10 @@ Item {
   y: root.liveRect.y
   width: root.cardW
   height: root.cardH
+  z: root.isDragging ? 2 : (root.isFocused ? 1 : 0)
+
+  onSavedXChanged: root.dragPos = null
+  onSavedYChanged: root.dragPos = null
 
   Accessible.role: Accessible.Grouping
   Accessible.name: root.cardId + " widget, on " + root.screenName + ", position " + root.savedX + ", " + root.savedY
@@ -74,7 +81,7 @@ Item {
   }
 
   // Usable area of any output: global geometry plus usable size, so
-  // drops, chips and key moves clamp against the target output.
+  // drops and key moves clamp against the target output.
   function areaFor(outputName: string): var {
     return FrameLogic.usableAreaFor(Quickshell.screens, outputName, {
       style: Config.frameStyle,
@@ -89,82 +96,28 @@ Item {
     });
   }
 
-  function jumpTo(outputName: string): void {
-    WidgetEditor.flushKeys();
-    const area = root.areaFor(outputName);
-    if (area === null) {
-      return;
-    }
-    const pos = WidgetsLogic.clampPosition(root.savedX, root.savedY, area.areaW, area.areaH, root.cardW, root.cardH);
-    Config.setKeys([
-      { path: ["widgets", "layout", root.cardId, "monitor"], value: outputName },
-      { path: ["widgets", "layout", root.cardId, "x"], value: pos.x },
-      { path: ["widgets", "layout", root.cardId, "y"], value: pos.y }
-    ]);
-    WidgetEditor.focusedCard = { screen: outputName, id: root.cardId };
-  }
-
   Component.onCompleted: root.reportSize()
 
-  // Dashed outline with a six-dot grip while editing, plus a solid
-  // ring on the keyboard-focused card.
-  Shape {
-    id: outlineShape
+  // Stronger drop shadow while dragging a card (Paper: 0 20px 44px rgb(0 0 0 / 60%)).
+  Rectangle {
+    id: dragShadowSource
 
     anchors.fill: parent
-    anchors.margins: -3
-    visible: WidgetEditor.active
-
-    ShapePath {
-      strokeColor: Theme.primary
-      strokeWidth: 2
-      strokeStyle: ShapePath.DashLine
-      dashPattern: [6, 4]
-      fillColor: "transparent"
-      startX: 1
-      startY: 1
-
-      PathLine { x: outlineShape.width - 1; y: 1 }
-      PathLine { x: outlineShape.width - 1; y: outlineShape.height - 1 }
-      PathLine { x: 1; y: outlineShape.height - 1 }
-      PathLine { x: 1; y: 1 }
-    }
-
-    // ShapePath has no visible property, so the focus ring stays
-    // transparent instead of toggling visibility.
-    ShapePath {
-      strokeColor: root.isFocused ? Theme.primary : "transparent"
-      strokeWidth: 2
-      fillColor: "transparent"
-      startX: 4
-      startY: 4
-
-      PathLine { x: outlineShape.width - 4; y: 4 }
-      PathLine { x: outlineShape.width - 4; y: outlineShape.height - 4 }
-      PathLine { x: 4; y: outlineShape.height - 4 }
-      PathLine { x: 4; y: 4 }
-    }
+    visible: false
+    radius: Ui.Tokens.radiusCard
+    color: Theme.elevated
   }
 
-  Grid {
-    visible: WidgetEditor.active
-    x: 10
-    y: 10
-    columns: 2
-    rows: 3
-    rowSpacing: 3
-    columnSpacing: 3
-
-    Repeater {
-      model: 6
-
-      Rectangle {
-        width: 4
-        height: 4
-        radius: 2
-        color: Theme.mutedForeground
-      }
-    }
+  MultiEffect {
+    anchors.fill: parent
+    source: dragShadowSource
+    visible: root.editMode && root.isDragging
+    autoPaddingEnabled: true
+    shadowEnabled: true
+    shadowColor: "black"
+    shadowOpacity: 0.6
+    shadowBlur: 1.0
+    shadowVerticalOffset: 20
   }
 
   Loader {
@@ -172,57 +125,89 @@ Item {
     sourceComponent: root.content
   }
 
-  // Output chips: one pill per connected output, the active one
-  // filled. Clicking jumps the card there and follows it.
-  Row {
-    visible: WidgetEditor.active
-    x: 0
-    y: parent.height + 8
-    width: parent.width
-    clip: true
-    spacing: 4
+  // Edit outline: dotted gray at rest, dashed amber while dragging,
+  // solid amber on keyboard focus. Concentric 19 px radius (16 + 3).
+  Shape {
+    id: outlineShape
 
-    Repeater {
-      model: Quickshell.screens
+    anchors.fill: parent
+    anchors.margins: -3
+    visible: root.editMode && (!root.isFocused || root.isDragging)
+    z: 1
 
-      delegate: Controls.AbstractButton {
-        required property ShellScreen modelData
+    ShapePath {
+      readonly property real r: 18
+      readonly property real w: outlineShape.width
+      readonly property real h: outlineShape.height
 
-        readonly property bool chipActive: modelData.name === root.screenName
+      strokeColor: root.isDragging ? Theme.primary : Theme.outline
+      strokeWidth: 2
+      strokeStyle: ShapePath.DashLine
+      dashPattern: root.isDragging ? [5, 4] : [1, 3]
+      fillColor: "transparent"
+      startX: 1 + r
+      startY: 1
 
-        width: chipText.implicitWidth + 20
-        height: 24
-        hoverEnabled: true
-        Accessible.name: "Move " + root.cardId + " widget to " + modelData.name
+      PathLine { x: outlineShape.width - 1 - 18; y: 1 }
+      PathArc { x: outlineShape.width - 1; y: 1 + 18; radiusX: 18; radiusY: 18 }
+      PathLine { x: outlineShape.width - 1; y: outlineShape.height - 1 - 18 }
+      PathArc { x: outlineShape.width - 1 - 18; y: outlineShape.height - 1; radiusX: 18; radiusY: 18 }
+      PathLine { x: 1 + 18; y: outlineShape.height - 1 }
+      PathArc { x: 1; y: outlineShape.height - 1 - 18; radiusX: 18; radiusY: 18 }
+      PathLine { x: 1; y: 1 + 18 }
+      PathArc { x: 1 + 18; y: 1; radiusX: 18; radiusY: 18 }
+    }
+  }
 
-        background: Rectangle {
-          radius: 12
-          color: chipActive ? Theme.primary : Theme.elevated
-          border.width: 1
-          border.color: chipActive ? Theme.primary : Theme.border
+  Rectangle {
+    anchors.fill: parent
+    anchors.margins: -3
+    visible: root.editMode && root.isFocused && !root.isDragging
+    z: 1
+    radius: 19
+    color: "transparent"
+    border.width: 2
+    border.color: Theme.primary
+  }
+
+  // Six-dot grip tab straddling the top-left border; turns amber while dragging.
+  Rectangle {
+    visible: root.editMode
+    x: 16
+    y: -11
+    width: 32
+    height: 16
+    radius: 8
+    z: 2
+    color: root.isDragging ? Theme.primary : Theme.elevated
+
+    Grid {
+      anchors.centerIn: parent
+      columns: 3
+      rows: 2
+      rowSpacing: 3
+      columnSpacing: 3
+
+      Repeater {
+        model: 6
+
+        Rectangle {
+          width: 4
+          height: 4
+          radius: 2
+          color: root.isDragging ? Theme.onPrimary : Theme.mutedForeground
         }
-
-        contentItem: Text {
-          id: chipText
-
-          text: modelData.name
-          color: chipActive ? Theme.onPrimary : Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 12
-          horizontalAlignment: Text.AlignHCenter
-          verticalAlignment: Text.AlignVCenter
-          elide: Text.ElideRight
-        }
-
-        onClicked: root.jumpTo(modelData.name)
       }
     }
   }
 
   MouseArea {
+    id: dragArea
+
     anchors.fill: parent
     enabled: root.editMode
     hoverEnabled: true
+    z: 2
     cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
     property real grabDX: 0
@@ -248,9 +233,8 @@ Item {
         root.areaW, root.areaH);
       const gx = root.screenX + root.insetLeft + parent.x + mouse.x;
       const gy = root.screenY + root.insetTop + parent.y + mouse.y;
-      const screens = Quickshell.screens.map(s => ({ name: s.name, x: s.x, y: s.y, width: s.width, height: s.height }));
-      const target = WidgetsLogic.screenAt(gx, gy, screens);
-      WidgetEditor.dropTargetName = target !== null ? target.name : "";
+      const target = WidgetsLogic.screenAt(gx, gy, Quickshell.screens);
+      WidgetEditor.dropTargetName = (target !== null && target.name !== root.screenName) ? target.name : "";
     }
     onReleased: mouse => {
       WidgetEditor.dragging = false;
@@ -260,17 +244,23 @@ Item {
       }
       const gx = root.screenX + root.insetLeft + parent.x + mouse.x;
       const gy = root.screenY + root.insetTop + parent.y + mouse.y;
-      const screens = Quickshell.screens.map(s => ({ name: s.name, x: s.x, y: s.y, width: s.width, height: s.height }));
-      const target = WidgetsLogic.screenAt(gx, gy, screens);
+      const target = WidgetsLogic.screenAt(gx, gy, Quickshell.screens);
       const targetName = target !== null ? target.name : root.screenName;
-      parent.dragPos = null;
       const area = root.areaFor(targetName);
       if (area === null) {
+        parent.dragPos = null;
         return;
       }
-      const pos = WidgetsLogic.usablePosition(gx, gy,
+      const pos = WidgetsLogic.dropPlacement(
+        gx, gy, grabDX, grabDY,
         { x: area.x, y: area.y, width: area.width, height: area.height },
         area.insets, root.cardW, root.cardH);
+      const changed = targetName !== root.screenName || pos.x !== root.savedX || pos.y !== root.savedY;
+      if (!changed) {
+        parent.dragPos = null;
+        return;
+      }
+      parent.dragPos = targetName === root.screenName ? pos : null;
       Config.setKeys([
         { path: ["widgets", "layout", root.cardId, "monitor"], value: targetName },
         { path: ["widgets", "layout", root.cardId, "x"], value: pos.x },
@@ -280,5 +270,46 @@ Item {
         WidgetEditor.focusedCard = { screen: targetName, id: root.cardId };
       }
     }
+  }
+
+  // Close button straddling the top-right corner; removes the widget
+  // from the desktop (it comes back from Settings -> Widgets).
+  Controls.AbstractButton {
+    id: closeButton
+
+    visible: root.editMode
+    enabled: root.editMode
+    x: root.width - 14
+    y: -14
+    width: 22
+    height: 22
+    z: 3
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Remove %1 widget").arg(root.cardId)
+
+    HoverHandler {
+      cursorShape: Qt.PointingHandCursor
+    }
+
+    background: Rectangle {
+      radius: 11
+      color: closeButton.hovered ? root.selectionColor : Theme.elevated
+      border.width: closeButton.visualFocus ? 2 : 1
+      border.color: closeButton.visualFocus ? Theme.primary : (closeButton.hovered ? Theme.outline : Theme.border)
+    }
+
+    contentItem: Item {
+      Ui.Icon {
+        anchors.centerIn: parent
+        width: 12
+        height: 12
+        name: "x"
+        tint: Theme.foreground
+      }
+    }
+
+    onClicked: WidgetEditor.removeCard(root.cardId)
   }
 }
