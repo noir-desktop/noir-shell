@@ -1081,6 +1081,7 @@ TestCase {
       compare(config.visualizerEnabled, false);
       compare(config.visualizerBar, true);
       compare(config.visualizerPanel, true);
+      compare(config.visualizerWidget, true);
       compare(config.visualizerIntensity, 100);
       compare(config.visualizerColor, "accent");
       compare(config.visualizerShape, "bars");
@@ -1111,18 +1112,23 @@ TestCase {
     compare(config.visualizerEnabled, true);
     compare(config.visualizerBar, false);
     compare(config.visualizerPanel, true);
+    compare(config.visualizerWidget, true);
     compare(config.visualizerIntensity, 150);
     verify(config.valid);
+    const off = ConfigModule.parseConfig('{"media":{"visualizer":{"widget":false}}}');
+    compare(off.visualizerWidget, false);
+    verify(off.valid);
   }
 
   function test_visualizer_invalid_fields_fall_back() {
-    for (const viz of [{enabled: "yes"}, {bar: 1}, {panel: null}, {intensity: 55},
+    for (const viz of [{enabled: "yes"}, {bar: 1}, {panel: null}, {widget: "yes"}, {intensity: 55},
                        {intensity: 49}, {intensity: 201}, {intensity: "100"}, {intensity: 100.5}]) {
       const res = ConfigModule.parseConfig(JSON.stringify({ media: { visualizer: viz }, bar: { height: 40 } }));
       verify(!res.valid);
       compare(res.visualizerEnabled, false);
       compare(res.visualizerBar, true);
       compare(res.visualizerPanel, true);
+      compare(res.visualizerWidget, true);
       compare(res.visualizerIntensity, 100);
       compare(res.height, 40);
     }

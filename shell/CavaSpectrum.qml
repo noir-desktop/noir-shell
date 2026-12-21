@@ -5,16 +5,17 @@ import Quickshell
 import Quickshell.Io
 import "lib/visualizer.js" as Visualizer
 
-// One shared Cava process for the whole shell. Bar and panel placements
-// register demand tokens; capture runs only while at least one eligible
-// surface exists during MPRIS playback. The latest valid 24-band frame is
-// exposed for both placements. Static media UI stays in place while
-// waiting for data, after an error or when motion is disabled.
+// One shared Cava process for the whole shell. Bar, panel and widget
+// placements register demand tokens; capture runs only while at least one
+// eligible surface exists during MPRIS playback. The latest valid 24-band
+// frame is exposed for every placement. Static media UI stays in place
+// while waiting for data, after an error or when motion is disabled.
 Singleton {
   id: root
 
   property var barConsumers: []
   property var panelConsumers: []
+  property var widgetConsumers: []
   property var frame: []
   property bool hasFrame: false
   property string error: ""
@@ -24,6 +25,7 @@ Singleton {
 
   readonly property bool barEligible: eligibleBar()
   readonly property bool panelEligible: eligiblePanel()
+  readonly property bool widgetEligible: eligibleWidget()
 
   function eligibleBar(): bool {
     return Visualizer.placementEligible(Config.visualizerEnabled, Config.visualizerBar,
@@ -35,40 +37,70 @@ Singleton {
       panelConsumers.length > 0, Motion.speed("popover"), Media.state === "playing");
   }
 
-  function addBarConsumer(token: var): void {
-    if (token === null || token === undefined || barConsumers.indexOf(token) !== -1) {
+  function eligibleWidget(): bool {
+    return Visualizer.placementEligible(Config.visualizerEnabled, Config.visualizerWidget,
+      widgetConsumers.length > 0, Motion.speed("panel"), Media.state === "playing");
+  }
+
+  function addConsumer(kind: string, token: var): void {
+    if (token === null || token === undefined) {
       return;
     }
-    barConsumers = barConsumers.concat([token]);
+    if (kind === "bar" && barConsumers.indexOf(token) === -1) {
+      barConsumers = barConsumers.concat([token]);
+      scheduleEvaluate();
+    } else if (kind === "panel" && panelConsumers.indexOf(token) === -1) {
+      panelConsumers = panelConsumers.concat([token]);
+      scheduleEvaluate();
+    } else if (kind === "widget" && widgetConsumers.indexOf(token) === -1) {
+      widgetConsumers = widgetConsumers.concat([token]);
+      scheduleEvaluate();
+    }
+  }
+
+  function removeConsumer(kind: string, token: var): void {
+    var list = kind === "bar" ? barConsumers : kind === "panel" ? panelConsumers
+      : kind === "widget" ? widgetConsumers : null;
+    if (list === null) {
+      return;
+    }
+    const index = list.indexOf(token);
+    if (index === -1) {
+      return;
+    }
+    const next = list.slice(0, index).concat(list.slice(index + 1));
+    if (kind === "bar") {
+      barConsumers = next;
+    } else if (kind === "panel") {
+      panelConsumers = next;
+    } else {
+      widgetConsumers = next;
+    }
     scheduleEvaluate();
+  }
+
+  function addBarConsumer(token: var): void {
+    addConsumer("bar", token);
   }
 
   function removeBarConsumer(token: var): void {
-    const index = barConsumers.indexOf(token);
-    if (index === -1) {
-      return;
-    }
-    const next = barConsumers.slice(0, index).concat(barConsumers.slice(index + 1));
-    barConsumers = next;
-    scheduleEvaluate();
+    removeConsumer("bar", token);
   }
 
   function addPanelConsumer(token: var): void {
-    if (token === null || token === undefined || panelConsumers.indexOf(token) !== -1) {
-      return;
-    }
-    panelConsumers = panelConsumers.concat([token]);
-    scheduleEvaluate();
+    addConsumer("panel", token);
   }
 
   function removePanelConsumer(token: var): void {
-    const index = panelConsumers.indexOf(token);
-    if (index === -1) {
-      return;
-    }
-    const next = panelConsumers.slice(0, index).concat(panelConsumers.slice(index + 1));
-    panelConsumers = next;
-    scheduleEvaluate();
+    removeConsumer("panel", token);
+  }
+
+  function addWidgetConsumer(token: var): void {
+    addConsumer("widget", token);
+  }
+
+  function removeWidgetConsumer(token: var): void {
+    removeConsumer("widget", token);
   }
 
   // Defers evaluation to the end of the event-loop turn so synchronous
@@ -78,7 +110,7 @@ Singleton {
   }
 
   function evaluate(): void {
-    const want = eligibleBar() || eligiblePanel();
+    const want = eligibleBar() || eligiblePanel() || eligibleWidget();
     if (!want) {
       if (root.error !== "") {
         root.error = "";
@@ -166,6 +198,7 @@ Singleton {
     function onVisualizerEnabledChanged(): void { root.scheduleEvaluate(); }
     function onVisualizerBarChanged(): void { root.scheduleEvaluate(); }
     function onVisualizerPanelChanged(): void { root.scheduleEvaluate(); }
+    function onVisualizerWidgetChanged(): void { root.scheduleEvaluate(); }
     function onMotionChanged(): void { root.scheduleEvaluate(); }
   }
 

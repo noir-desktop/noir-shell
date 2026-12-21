@@ -13,6 +13,8 @@ TestCase {
       compare(config.widgetClock, true);
       compare(config.widgetWeather, true);
       compare(config.widgetSystem, true);
+      compare(config.widgetCalendar, false);
+      compare(config.widgetMusic, false);
     }
   }
 
@@ -26,7 +28,7 @@ TestCase {
   }
 
   function test_config_invalid_value() {
-    for (const key of ["enabled", "clock", "weather", "system"]) {
+    for (const key of ["enabled", "clock", "weather", "system", "calendar", "music"]) {
       const raw = {};
       raw[key] = "yes";
       const config = ConfigModule.parseConfig(JSON.stringify({ widgets: raw }));
@@ -74,11 +76,15 @@ TestCase {
     compare(rects.clock, { x: 42, y: 106, width: 320, height: 172 });
     compare(rects.system, { x: 386, y: 106, width: 336, height: 180 });
     compare(rects.weather, { x: 42, y: 302, width: 320, height: 150 });
+    compare(rects.calendar, { x: 746, y: 106, width: 320, height: 311 });
+    compare(rects.music, { x: 1090, y: 106, width: 340, height: 253 });
     const zero = Widgets.cardRects({ x: 0, y: 0 });
     compare(zero.clock.x, 32);
     compare(zero.clock.y, 86);
     compare(zero.system.x, 376);
     compare(zero.weather.y, 282);
+    compare(zero.calendar.x, 736);
+    compare(zero.music.y, 86);
   }
 
   function test_visible_cards() {
@@ -86,6 +92,24 @@ TestCase {
     compare(Widgets.visibleCards({ enabled: false, clock: true, system: true, weather: true }), []);
     compare(Widgets.visibleCards({ enabled: true, clock: false, system: true, weather: false }), ["system"]);
     compare(Widgets.visibleCards({ enabled: true, clock: false, system: false, weather: false }), []);
+    compare(Widgets.visibleCards({ enabled: true, clock: true, system: true, weather: true, calendar: true, music: true }),
+      ["clock", "system", "weather", "calendar", "music"]);
+    compare(Widgets.visibleCards({ enabled: true, calendar: true, music: true }), ["calendar", "music"]);
+  }
+
+  function test_interactive_rects() {
+    // Click-through everywhere except the music controls.
+    compare(Widgets.interactiveRects("clock", { x: 0, y: 0 }), []);
+    compare(Widgets.interactiveRects("calendar", { x: 736, y: 86 }), []);
+    compare(Widgets.interactiveRects("music", null), []);
+    compare(Widgets.interactiveRects("music", undefined), []);
+    // Music rects are the card place plus the Paper control offsets.
+    compare(Widgets.interactiveRects("music", { x: 1080, y: 86 }), [
+      { x: 1097, y: 233, width: 306, height: 16 },
+      { x: 1172, y: 282, width: 36, height: 36 },
+      { x: 1228, y: 278, width: 44, height: 44 },
+      { x: 1292, y: 282, width: 36, height: 36 }
+    ]);
   }
 
   function test_layout_defaults() {
@@ -94,6 +118,8 @@ TestCase {
     compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86 });
     compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86 });
     compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282 });
+    compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86 });
+    compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86 });
   }
 
   function test_layout_values() {

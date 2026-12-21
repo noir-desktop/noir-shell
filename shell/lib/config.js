@@ -371,10 +371,13 @@ function defaultSettings(valid, themeValid) {
     widgetClock: true,
     widgetWeather: true,
     widgetSystem: true,
+    widgetCalendar: false,
+    widgetMusic: false,
     widgetsPlugins: [],
     visualizerEnabled: false,
     visualizerBar: true,
     visualizerPanel: true,
+    visualizerWidget: true,
     visualizerIntensity: 100,
     visualizerColor: "accent",
     visualizerShape: "bars",
@@ -529,6 +532,12 @@ function parseConfig(text) {
   const widgetSystem = widgetsValid
     ? validated(widgetsRaw.system, true, isBoolean)
     : { value: true, valid: false };
+  const widgetCalendar = widgetsValid
+    ? validated(widgetsRaw.calendar, false, isBoolean)
+    : { value: false, valid: false };
+  const widgetMusic = widgetsValid
+    ? validated(widgetsRaw.music, false, isBoolean)
+    : { value: false, valid: false };
   const layoutSection = widgetsRaw.layout;
   const layoutValid = layoutSection === undefined || isPlainObject(layoutSection);
   const layoutRaw = layoutValid && layoutSection ? layoutSection : {};
@@ -551,16 +560,21 @@ function parseConfig(text) {
   const layoutClock = layoutEntry("clock", { monitor: "", x: 32, y: 86 });
   const layoutSystem = layoutEntry("system", { monitor: "", x: 376, y: 86 });
   const layoutWeather = layoutEntry("weather", { monitor: "", x: 32, y: 282 });
+  const layoutCalendar = layoutEntry("calendar", { monitor: "", x: 736, y: 86 });
+  const layoutMusic = layoutEntry("music", { monitor: "", x: 1080, y: 86 });
   const widgetLayout = {
     clock: { monitor: layoutClock.monitor.value, x: layoutClock.x.value, y: layoutClock.y.value },
     system: { monitor: layoutSystem.monitor.value, x: layoutSystem.x.value, y: layoutSystem.y.value },
-    weather: { monitor: layoutWeather.monitor.value, x: layoutWeather.x.value, y: layoutWeather.y.value }
+    weather: { monitor: layoutWeather.monitor.value, x: layoutWeather.x.value, y: layoutWeather.y.value },
+    calendar: { monitor: layoutCalendar.monitor.value, x: layoutCalendar.x.value, y: layoutCalendar.y.value },
+    music: { monitor: layoutMusic.monitor.value, x: layoutMusic.x.value, y: layoutMusic.y.value }
   };
   // Plugin widget cards keep their own layout entries under their plugin
   // id; unknown keys stay ignored so typos never place a card.
   let pluginLayoutValid = true;
   for (const layoutKey in layoutRaw) {
-    if (layoutKey === "clock" || layoutKey === "system" || layoutKey === "weather") {
+    if (layoutKey === "clock" || layoutKey === "system" || layoutKey === "weather"
+        || layoutKey === "calendar" || layoutKey === "music") {
       continue;
     }
     if (!PluginsLogic.isPluginId(layoutKey)) {
@@ -574,6 +588,8 @@ function parseConfig(text) {
     && layoutClock.monitor.valid && layoutClock.x.valid && layoutClock.y.valid
     && layoutSystem.monitor.valid && layoutSystem.x.valid && layoutSystem.y.valid
     && layoutWeather.monitor.valid && layoutWeather.x.valid && layoutWeather.y.valid
+    && layoutCalendar.monitor.valid && layoutCalendar.x.valid && layoutCalendar.y.valid
+    && layoutMusic.monitor.valid && layoutMusic.x.valid && layoutMusic.y.valid
     && pluginLayoutValid;
   // The desktop membership list: widget-surface plugin ids placed as cards.
   // Syntactically valid ids of uninstalled plugins stay listed so a
@@ -616,6 +632,9 @@ function parseConfig(text) {
     : { value: true, valid: false };
   const visualizerPanel = visualizerSectionValid
     ? validated(visualizerFields.panel, true, isBoolean)
+    : { value: true, valid: false };
+  const visualizerWidget = visualizerSectionValid
+    ? validated(visualizerFields.widget, true, isBoolean)
     : { value: true, valid: false };
   const visualizerIntensity = visualizerSectionValid
     ? validated(visualizerFields.intensity, 100, VisualizerLogic.isValidIntensity)
@@ -704,17 +723,20 @@ function parseConfig(text) {
     widgetClock: widgetClock.value,
     widgetWeather: widgetWeather.value,
     widgetSystem: widgetSystem.value,
+    widgetCalendar: widgetCalendar.value,
+    widgetMusic: widgetMusic.value,
     widgetLayout: widgetLayout,
     widgetsPlugins: widgetsPlugins.value,
     visualizerEnabled: visualizerEnabled.value,
     visualizerBar: visualizerBar.value,
     visualizerPanel: visualizerPanel.value,
+    visualizerWidget: visualizerWidget.value,
     visualizerIntensity: visualizerIntensity.value,
     visualizerColor: visualizerColor.value,
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
     pluginsEnabled: pluginsEnabled,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetLayoutValid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }

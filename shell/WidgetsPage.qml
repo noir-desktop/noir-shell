@@ -155,6 +155,12 @@ Item {
         if (Config.widgetSystem) {
           n++;
         }
+        if (Config.widgetCalendar) {
+          n++;
+        }
+        if (Config.widgetMusic) {
+          n++;
+        }
         root.saveError = false;
         root.pendingSave = true;
         Config.setKeys([
@@ -174,7 +180,7 @@ Item {
       SettingsRow {
         width: parent.width
         label: qsTr("Show widgets on the desktop")
-        description: qsTr("Clock, weather and system cards above the wallpaper")
+        description: qsTr("Clock, weather, system, calendar and music cards above the wallpaper")
         errorText: root.activeError
 
         Ui.Toggle {
@@ -253,6 +259,50 @@ Item {
             root.saveError = false;
             root.pendingSave = true;
             Config.setKey(["widgets", "system"], checked);
+          }
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Calendar")
+        description: Config.widgetsEnabled ? qsTr("Current month card") : qsTr("Widgets are off")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.Toggle {
+          id: calendarToggle
+
+          checked: Config.widgetCalendar
+          enabled: Config.widgetsEnabled
+          Accessible.name: qsTr("Calendar")
+          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+          onToggled: {
+            root.saveError = false;
+            root.pendingSave = true;
+            Config.setKey(["widgets", "calendar"], checked);
+          }
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Music player")
+        description: Config.widgetsEnabled ? qsTr("Now playing card with clickable controls") : qsTr("Widgets are off")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.Toggle {
+          id: musicToggle
+
+          checked: Config.widgetMusic
+          enabled: Config.widgetsEnabled
+          Accessible.name: qsTr("Music player")
+          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+          onToggled: {
+            root.saveError = false;
+            root.pendingSave = true;
+            Config.setKey(["widgets", "music"], checked);
           }
         }
       }

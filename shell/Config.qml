@@ -39,6 +39,7 @@ Singleton {
   readonly property bool visualizerEnabled: settings.visualizerEnabled
   readonly property bool visualizerBar: settings.visualizerBar
   readonly property bool visualizerPanel: settings.visualizerPanel
+  readonly property bool visualizerWidget: settings.visualizerWidget
   readonly property int visualizerIntensity: settings.visualizerIntensity
   readonly property string visualizerColor: settings.visualizerColor
   readonly property string visualizerShape: settings.visualizerShape
@@ -86,6 +87,8 @@ Singleton {
   readonly property bool widgetClock: settings.widgetClock
   readonly property bool widgetWeather: settings.widgetWeather
   readonly property bool widgetSystem: settings.widgetSystem
+  readonly property bool widgetCalendar: settings.widgetCalendar
+  readonly property bool widgetMusic: settings.widgetMusic
   readonly property var widgetLayout: settings.widgetLayout
   readonly property var widgetsPlugins: settings.widgetsPlugins
 

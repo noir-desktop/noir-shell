@@ -25,13 +25,15 @@ import "ui" as Ui
 Scope {
   id: root
 
-  // Config exposes the card flags as widgetClock/Weather/System; the
-  // flags object keeps the key names the pure helper expects.
+  // Config exposes the card flags as widgetClock/Weather/System/Calendar/
+  // Music; the flags object keeps the key names the pure helper expects.
   readonly property var cardFlags: ({
     enabled: Config.widgetsEnabled,
     clock: Config.widgetClock,
     system: Config.widgetSystem,
-    weather: Config.widgetWeather
+    weather: Config.widgetWeather,
+    calendar: Config.widgetCalendar,
+    music: Config.widgetMusic
   })
   readonly property var visibleIds: WidgetsLogic.visibleCards(root.cardFlags)
   readonly property var placements: {
@@ -119,6 +121,22 @@ Scope {
     }
   }
 
+  Component {
+    id: calendarComponent
+
+    CalendarWidget {
+      anchors.fill: parent
+    }
+  }
+
+  Component {
+    id: musicComponent
+
+    MusicWidget {
+      anchors.fill: parent
+    }
+  }
+
   function componentForCard(cardId: string): Component {
     if (cardId === "clock") {
       return clockComponent;
@@ -128,6 +146,12 @@ Scope {
     }
     if (cardId === "weather") {
       return weatherComponent;
+    }
+    if (cardId === "calendar") {
+      return calendarComponent;
+    }
+    if (cardId === "music") {
+      return musicComponent;
     }
     const service = PluginHost.nativeFor(cardId);
     return (service !== null && service !== undefined && service.widgetComponent !== undefined)
@@ -184,6 +208,9 @@ Scope {
       WlrLayershell.namespace: "noir-shell-widgets"
       WlrLayershell.keyboardFocus: win.editMode ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
+      // The mask stays empty outside edit mode except for the music
+      // controls: musicMask holds the seek and button rects of the music
+      // card on this output, so every other click reaches the desktop.
       mask: Region {
         Region {
           x: win.toolbarRect.x
@@ -209,6 +236,42 @@ Scope {
           width: win.cardRect2.width
           height: win.cardRect2.height
         }
+        Region {
+          x: win.cardRect3.x
+          y: win.cardRect3.y
+          width: win.cardRect3.width
+          height: win.cardRect3.height
+        }
+        Region {
+          x: win.cardRect4.x
+          y: win.cardRect4.y
+          width: win.cardRect4.width
+          height: win.cardRect4.height
+        }
+        Region {
+          x: win.musicRect0.x
+          y: win.musicRect0.y
+          width: win.musicRect0.width
+          height: win.musicRect0.height
+        }
+        Region {
+          x: win.musicRect1.x
+          y: win.musicRect1.y
+          width: win.musicRect1.width
+          height: win.musicRect1.height
+        }
+        Region {
+          x: win.musicRect2.x
+          y: win.musicRect2.y
+          width: win.musicRect2.width
+          height: win.musicRect2.height
+        }
+        Region {
+          x: win.musicRect3.x
+          y: win.musicRect3.y
+          width: win.musicRect3.width
+          height: win.musicRect3.height
+        }
       }
 
       readonly property var toolbarRect: (win.editMode && toolbar.visible)
@@ -217,6 +280,29 @@ Scope {
       readonly property var cardRect0: win.editRectFor(0)
       readonly property var cardRect1: win.editRectFor(1)
       readonly property var cardRect2: win.editRectFor(2)
+      readonly property var cardRect3: win.editRectFor(3)
+      readonly property var cardRect4: win.editRectFor(4)
+      // Music card on this output in window coordinates, or null while
+      // editing, hidden, or placed on another output.
+      readonly property var musicCard: {
+        if (win.editMode || !win.group) {
+          return null;
+        }
+        const cards = win.group.cards;
+        for (let i = 0; i < cards.length; i++) {
+          if (cards[i].id === "music") {
+            return cards[i];
+          }
+        }
+        return null;
+      }
+      readonly property var musicMask: WidgetsLogic.interactiveRects("music",
+        win.musicCard === null ? null
+          : { x: win.musicCard.x - win.group.bounds.x, y: win.musicCard.y - win.group.bounds.y })
+      readonly property var musicRect0: win.musicMask.length > 0 ? win.musicMask[0] : { x: 0, y: 0, width: 0, height: 0 }
+      readonly property var musicRect1: win.musicMask.length > 1 ? win.musicMask[1] : { x: 0, y: 0, width: 0, height: 0 }
+      readonly property var musicRect2: win.musicMask.length > 2 ? win.musicMask[2] : { x: 0, y: 0, width: 0, height: 0 }
+      readonly property var musicRect3: win.musicMask.length > 3 ? win.musicMask[3] : { x: 0, y: 0, width: 0, height: 0 }
 
       // Card slots expand around the card in edit mode for the -3 px
       // outline, the top-left grip tab and the top-right close button.
@@ -559,7 +645,9 @@ Scope {
           fadeMs: win.animMs
           risePx: win.risePx
           content: modelData.id === "clock" ? clockComponent
-            : modelData.id === "system" ? systemComponent : weatherComponent
+            : modelData.id === "system" ? systemComponent
+            : modelData.id === "weather" ? weatherComponent
+            : modelData.id === "calendar" ? calendarComponent : musicComponent
         }
       }
     }
@@ -580,6 +668,32 @@ Scope {
       readonly property var service: PluginHost.nativeFor(pluginWin.modelData.id)
       readonly property bool serviceOk: pluginWin.service !== null && pluginWin.service !== undefined
         && pluginWin.service.widgetComponent !== undefined
+      // Widget plugins that opt into the spectrum get one demand token
+      // while the card is visible; the host feeds them the shared frame
+      // and Cava stops when the last placement drops out.
+      readonly property bool wantsSpectrum: pluginWin.serviceOk
+        && pluginWin.service.wantsSpectrum === true
+      readonly property string widgetToken: "widget:" + pluginWin.modelData.id
+
+      function syncWidgetDemand(): void {
+        if (pluginWin.wantsSpectrum && pluginWin.visible) {
+          CavaSpectrum.addWidgetConsumer(pluginWin.widgetToken);
+        } else {
+          CavaSpectrum.removeWidgetConsumer(pluginWin.widgetToken);
+        }
+      }
+
+      Component.onCompleted: pluginWin.syncWidgetDemand()
+      Component.onDestruction: CavaSpectrum.removeWidgetConsumer(pluginWin.widgetToken)
+      onWantsSpectrumChanged: pluginWin.syncWidgetDemand()
+      onVisibleChanged: pluginWin.syncWidgetDemand()
+
+      Binding {
+        target: pluginWin.service
+        property: "spectrum"
+        value: CavaSpectrum.widgetEligible ? CavaSpectrum.frame : []
+        when: pluginWin.wantsSpectrum
+      }
       readonly property var frameGeom: FrameLogic.computeInsets({
         screenWidth: pluginWin.modelData.screen.width,
         screenHeight: pluginWin.modelData.screen.height,

@@ -59,7 +59,13 @@ Singleton {
       { path: ["widgets", "layout", "system", "y"], value: 86 },
       { path: ["widgets", "layout", "weather", "monitor"], value: "" },
       { path: ["widgets", "layout", "weather", "x"], value: 32 },
-      { path: ["widgets", "layout", "weather", "y"], value: 282 }
+      { path: ["widgets", "layout", "weather", "y"], value: 282 },
+      { path: ["widgets", "layout", "calendar", "monitor"], value: "" },
+      { path: ["widgets", "layout", "calendar", "x"], value: 736 },
+      { path: ["widgets", "layout", "calendar", "y"], value: 86 },
+      { path: ["widgets", "layout", "music", "monitor"], value: "" },
+      { path: ["widgets", "layout", "music", "x"], value: 1080 },
+      { path: ["widgets", "layout", "music", "y"], value: 86 }
     ]);
   }
 
@@ -85,7 +91,8 @@ Singleton {
     if (root.focusedCard !== null && root.focusedCard.id === cardId) {
       root.focusedCard = null;
     }
-    if (cardId === "clock" || cardId === "system" || cardId === "weather") {
+    if (cardId === "clock" || cardId === "system" || cardId === "weather"
+        || cardId === "calendar" || cardId === "music") {
       Config.setKey(["widgets", cardId], false);
       return;
     }

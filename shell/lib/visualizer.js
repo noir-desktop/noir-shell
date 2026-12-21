@@ -10,6 +10,7 @@ var TOKEN = /^[0-9]{1,4}$/;
 var DEFAULT_ENABLED = false;
 var DEFAULT_BAR = true;
 var DEFAULT_PANEL = true;
+var DEFAULT_WIDGET = true;
 var DEFAULT_INTENSITY = 100;
 var MIN_INTENSITY = 50;
 var MAX_INTENSITY = 200;
@@ -113,12 +114,14 @@ function isPlainObject(value) {
 function parseVisualizer(raw) {
   if (!isPlainObject(raw)) {
     return { enabled: DEFAULT_ENABLED, bar: DEFAULT_BAR, panel: DEFAULT_PANEL,
+      widget: DEFAULT_WIDGET,
       intensity: DEFAULT_INTENSITY, color: DEFAULT_COLOR, shape: DEFAULT_SHAPE };
   }
   return {
     enabled: isBoolean(raw.enabled) ? raw.enabled : DEFAULT_ENABLED,
     bar: isBoolean(raw.bar) ? raw.bar : DEFAULT_BAR,
     panel: isBoolean(raw.panel) ? raw.panel : DEFAULT_PANEL,
+    widget: isBoolean(raw.widget) ? raw.widget : DEFAULT_WIDGET,
     intensity: isValidIntensity(raw.intensity) ? raw.intensity : DEFAULT_INTENSITY,
     color: isValidVisualizerColor(raw.color) ? raw.color : DEFAULT_COLOR,
     shape: isValidVisualizerShape(raw.shape) ? raw.shape : DEFAULT_SHAPE

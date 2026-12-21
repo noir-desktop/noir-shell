@@ -166,6 +166,13 @@ TestCase {
     compare(parsed.intensity, 100);
   }
 
+  function test_parse_visualizer_widget_defaults_on() {
+    compare(Visualizer.parseVisualizer(undefined).widget, true);
+    compare(Visualizer.parseVisualizer({}).widget, true);
+    compare(Visualizer.parseVisualizer({ widget: false }).widget, false);
+    compare(Visualizer.parseVisualizer({ widget: "yes" }).widget, true);
+  }
+
   function test_placement_eligibility() {
     verify(Visualizer.placementEligible(true, true, true, 1, true));
     verify(!Visualizer.placementEligible(false, true, true, 1, true));
