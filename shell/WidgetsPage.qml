@@ -85,6 +85,24 @@ Item {
 
       SettingsRow {
         width: parent.width
+        label: qsTr("Layout")
+        description: Config.widgetsEnabled ? qsTr("Drag cards on the desktop") : qsTr("Widgets are off")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.PanelPill {
+          id: editLayoutButton
+
+          enabled: Config.widgetsEnabled
+          iconName: "layout-grid"
+          label: qsTr("Edit")
+          Accessible.name: qsTr("Edit widget layout")
+          onClicked: WidgetEditor.edit()
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
         label: qsTr("Weather")
         description: Config.widgetsEnabled ? qsTr("Temperature and condition card") : qsTr("Widgets are off")
         enabled: Config.widgetsEnabled

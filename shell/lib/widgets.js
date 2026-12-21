@@ -40,6 +40,13 @@ function snap(value) {
     return Math.floor(value / 8 + 0.5) * 8;
 }
 
+function dragCard(card, grabDX, grabDY, pointerX, pointerY, areaWidth, areaHeight) {
+    return clampPosition(
+        snap(pointerX - grabDX),
+        snap(pointerY - grabDY),
+        card.width, card.height, areaWidth, areaHeight);
+}
+
 function clampPosition(x, y, cardWidth, cardHeight, areaWidth, areaHeight) {
     var maxX = areaWidth - cardWidth;
     var maxY = areaHeight - cardHeight;

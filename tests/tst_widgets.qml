@@ -155,6 +155,13 @@ TestCase {
     compare(Widgets.placement({ monitor: "", x: 0, y: 0 }, "clock", [], ""), null);
   }
 
+  function test_drag_card() {
+    const card = { x: 32, y: 86, width: 320, height: 172 };
+    compare(Widgets.dragCard(card, 10, 10, 100, 100, 800, 600), { x: 88, y: 88 });
+    compare(Widgets.dragCard(card, 0, 0, 900, 100, 800, 600), { x: 480, y: 104 });
+    compare(Widgets.dragCard(card, 0, 0, -50, -50, 800, 600), { x: 0, y: 0 });
+  }
+
   function test_group_by_screen() {
     const screens = [
       { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },

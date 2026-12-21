@@ -23,11 +23,13 @@ PanelWindow {
     ? [
         { id: "displays", label: qsTr("Rearrange displays…"), icon: "monitor" },
         { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
+        { id: "widgets", label: qsTr("Edit widgets…"), icon: "layout-grid" },
         { id: "settings", label: qsTr("Settings"), icon: "settings" }
       ]
     : [
         { id: "displays", label: qsTr("Rearrange displays…"), icon: "monitor" },
-        { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" }
+        { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
+        { id: "widgets", label: qsTr("Edit widgets…"), icon: "layout-grid" }
       ]
 
   function openAt(x: real, y: real): void {
@@ -48,6 +50,8 @@ PanelWindow {
       root.outputCoordinator.openSettingsOnOutput("", null);
     } else if (row === "wallpaper") {
       Wallpaper.openPicker();
+    } else if (row === "widgets") {
+      WidgetEditor.edit();
     } else if (row === "displays") {
       Displays.openEditor(root.outputName);
     }
