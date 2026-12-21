@@ -272,6 +272,17 @@ TestCase {
     compare(grouped["DP-1"].bounds, { x: 10, y: 20, width: 400, height: 240 });
   }
 
+  function test_plugin_widget_position_stays_inside_usable_screen() {
+    const screen = { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 };
+    const size = { width: 240, height: 288 };
+    const insets = { left: 4, right: 4, top: 4, bottom: 36 };
+    const placed = Widgets.clampPluginPlacement(
+      Widgets.placement({ monitor: "", x: 32, y: 1266 }, "local.pomodoro", [screen], "DP-1"), size, insets);
+    compare(placed.screen.name, "DP-1");
+    compare(placed.x, 32);
+    compare(placed.y, 752);
+  }
+
   function test_widget_card_size_clamps_and_falls_back() {
     compare(Widgets.widgetCardSize(400, 240), { width: 400, height: 240 });
     compare(Widgets.widgetCardSize(undefined, undefined), { width: 320, height: 200 });

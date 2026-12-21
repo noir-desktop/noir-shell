@@ -52,6 +52,22 @@ Scope {
     const picked = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
     return picked !== null ? picked.name : "";
   }
+  function pluginFrameGeometry(screen): var {
+    return FrameLogic.computeInsets({
+      screenWidth: screen.width,
+      screenHeight: screen.height,
+      style: Config.frameStyle,
+      layout: Config.barLayout,
+      singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
+        ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
+        : "bottom",
+      barHeight: Config.barHeight,
+      barHeightExplicit: Config.barHeightExplicit,
+      frameBorder: Config.frameBorder,
+      frameRadius: Config.frameRadius
+    });
+  }
+
   // Widget-surface plugin cards on the desktop, in membership order. A
   // card needs the plugin installed with the widgets surface, enabled,
   // and a service exposing widgetComponent; anything else stays listed
@@ -85,8 +101,9 @@ Scope {
       if (placed === null) {
         continue;
       }
-      out.push({ id: ids[i], name: info.name, icon: info.icon || "", screen: placed.screen,
-        x: placed.x, y: placed.y, width: size.width, height: size.height });
+      const bounded = WidgetsLogic.clampPluginPlacement(placed, size, root.pluginFrameGeometry(placed.screen).insets);
+      out.push({ id: ids[i], name: info.name, icon: info.icon || "", screen: bounded.screen,
+        x: bounded.x, y: bounded.y, width: size.width, height: size.height });
     }
     return out;
   }
@@ -711,19 +728,7 @@ Scope {
         value: CavaSpectrum.widgetEligible ? CavaSpectrum.frame : []
         when: pluginWin.wantsSpectrum
       }
-      readonly property var frameGeom: FrameLogic.computeInsets({
-        screenWidth: pluginWin.modelData.screen.width,
-        screenHeight: pluginWin.modelData.screen.height,
-        style: Config.frameStyle,
-        layout: Config.barLayout,
-        singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
-          ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
-          : "bottom",
-        barHeight: Config.barHeight,
-        barHeightExplicit: Config.barHeightExplicit,
-        frameBorder: Config.frameBorder,
-        frameRadius: Config.frameRadius
-      })
+      readonly property var frameGeom: root.pluginFrameGeometry(pluginWin.modelData.screen)
       readonly property int areaWidth: pluginWin.modelData.screen.width - pluginWin.frameGeom.insets.left - pluginWin.frameGeom.insets.right
       readonly property int areaHeight: pluginWin.modelData.screen.height - pluginWin.frameGeom.insets.top - pluginWin.frameGeom.insets.bottom
       readonly property bool surfaceConfigured: pluginWin.width === pluginWin.implicitWidth && pluginWin.height === pluginWin.implicitHeight

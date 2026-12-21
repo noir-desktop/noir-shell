@@ -167,6 +167,15 @@ function placement(entry, id, screens, defaultMonitor) {
     return { screen: screen, x: entry.x, y: entry.y };
 }
 
+// Plugin cards can be added beyond the bottom of a crowded desktop.
+function clampPluginPlacement(placed, size, insets) {
+    var screen = placed.screen;
+    var point = clampPosition(placed.x, placed.y, size.width, size.height,
+        screen.width - insets.left - insets.right,
+        screen.height - insets.top - insets.bottom);
+    return { screen: screen, x: point.x, y: point.y };
+}
+
 // Card size a plugin widget declares; clamped to a sane card range with
 // a fallback when the service omits or mangles the numbers.
 function widgetCardSize(width, height) {

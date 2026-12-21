@@ -33,6 +33,49 @@ Item {
     }
   }
 
+  // Every widget in one list, built-in or plugin: the toggles above
+  // show or hide the built-in cards, the rows below add plugin
+  // widgets to the desktop and remove them again.
+  function addWidget(id: string, isEnabled: bool): void {
+    if (Config.widgetsPlugins.indexOf(id) !== -1) {
+      return;
+    }
+    let n = Config.widgetsPlugins.length;
+    if (Config.widgetClock) {
+      n++;
+    }
+    if (Config.widgetWeather) {
+      n++;
+    }
+    if (Config.widgetSystem) {
+      n++;
+    }
+    if (Config.widgetCalendar) {
+      n++;
+    }
+    if (Config.widgetMusic) {
+      n++;
+    }
+    root.saveError = false;
+    root.pendingSave = true;
+    const entries = [
+      { path: ["widgets", "plugins"], value: Config.widgetsPlugins.concat([id]) },
+      { path: ["widgets", "layout", id, "monitor"], value: "" },
+      { path: ["widgets", "layout", id, "x"], value: 32 },
+      { path: ["widgets", "layout", id, "y"], value: 86 + n * 236 }
+    ];
+    if (!isEnabled) {
+      entries.push({ path: ["plugins", "enabled", id], value: true });
+    }
+    Config.setKeys(entries);
+  }
+
+  function removeWidget(id: string): void {
+    root.saveError = false;
+    root.pendingSave = true;
+    Config.setKey(["widgets", "plugins"], Config.widgetsPlugins.filter(name => name !== id));
+  }
+
   Column {
     id: content
 
@@ -133,48 +176,6 @@ Item {
         }
 
         onClicked: editLayoutButton.editing ? WidgetEditor.done() : WidgetEditor.edit()
-      }
-
-      // Every widget in one list, built-in or plugin: the toggles above
-      // show or hide the built-in cards, the rows below add plugin
-      // widgets to the desktop and remove them again.
-      function addWidget(id: string, isEnabled: bool): void {
-        if (Config.widgetsPlugins.indexOf(id) !== -1) {
-          return;
-        }
-        if (!isEnabled) {
-          PluginHost.setEnabled(id, true);
-        }
-        let n = Config.widgetsPlugins.length;
-        if (Config.widgetClock) {
-          n++;
-        }
-        if (Config.widgetWeather) {
-          n++;
-        }
-        if (Config.widgetSystem) {
-          n++;
-        }
-        if (Config.widgetCalendar) {
-          n++;
-        }
-        if (Config.widgetMusic) {
-          n++;
-        }
-        root.saveError = false;
-        root.pendingSave = true;
-        Config.setKeys([
-          { path: ["widgets", "plugins"], value: Config.widgetsPlugins.concat([id]) },
-          { path: ["widgets", "layout", id, "monitor"], value: "" },
-          { path: ["widgets", "layout", id, "x"], value: 32 },
-          { path: ["widgets", "layout", id, "y"], value: 86 + n * 236 }
-        ]);
-      }
-
-      function removeWidget(id: string): void {
-        root.saveError = false;
-        root.pendingSave = true;
-        Config.setKey(["widgets", "plugins"], Config.widgetsPlugins.filter(name => name !== id));
       }
 
       SettingsRow {
@@ -341,7 +342,7 @@ Item {
               label: qsTr("Add")
               accentBorder: true
               Accessible.name: qsTr("Add %1 to the desktop").arg(modelData.name)
-              onClicked: addWidget(modelData.id, modelData.enabled)
+              onClicked: root.addWidget(modelData.id, modelData.enabled)
             }
 
             Ui.PanelPill {
@@ -349,7 +350,7 @@ Item {
               iconName: "minus"
               label: qsTr("Remove")
               Accessible.name: qsTr("Remove %1 from the desktop").arg(modelData.name)
-              onClicked: removeWidget(modelData.id)
+              onClicked: root.removeWidget(modelData.id)
             }
           }
         }
