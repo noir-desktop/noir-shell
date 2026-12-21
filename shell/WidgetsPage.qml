@@ -318,9 +318,9 @@ Item {
           width: parent.width
           label: modelData.name
           description: !modelData.available ? (modelData.error || qsTr("Unavailable"))
-            : !modelData.hasWidget ? qsTr("No widget component: the service needs a widgetComponent")
+            : (modelData.enabled && !modelData.hasWidget) ? qsTr("No widget component: the service needs a widgetComponent")
             : onDesktop ? qsTr("On the desktop") : qsTr("Not added")
-          enabled: Config.widgetsEnabled && modelData.available && modelData.hasWidget
+          enabled: Config.widgetsEnabled && modelData.available && (!modelData.enabled || modelData.hasWidget)
           opacity: enabled ? 1 : 0.45
           errorText: root.activeError
 
@@ -328,7 +328,7 @@ Item {
             spacing: 8
 
             Ui.PanelPill {
-              visible: modelData.settings !== null && modelData.settings !== undefined
+              visible: modelData.enabled && modelData.settings !== null && modelData.settings !== undefined
               iconName: "settings-2"
               label: qsTr("Configure")
               Accessible.name: qsTr("Configure %1").arg(modelData.name)
