@@ -430,6 +430,17 @@ Scope {
         return null;
       }
 
+      // A move keeps an in-flight key-resize size so the resize is
+      // not lost when a move follows it before the quiet window.
+      function pendingSizeFor(fc: var): var {
+        const pending = WidgetEditor.pendingKey;
+        if (pending !== null && pending.id === fc.id
+            && typeof pending.width === "number" && typeof pending.height === "number") {
+          return { width: pending.width, height: pending.height };
+        }
+        return WidgetEditor.cardSizes[fc.id] || { width: 320, height: 200 };
+      }
+
       function moveFocused(dx: number, dy: number): void {
         const fc = WidgetEditor.focusedCard;
         if (fc === null) {
@@ -443,9 +454,42 @@ Scope {
         if (area === null) {
           return;
         }
-        const size = WidgetEditor.cardSizes[fc.id] || { width: 320, height: 200 };
+        const size = win.pendingSizeFor(fc);
         const pos = WidgetsLogic.clampPosition(base.x + dx, base.y + dy, size.width, size.height, area.areaW, area.areaH);
-        WidgetEditor.pendingKey = { id: fc.id, monitor: base.screen, x: pos.x, y: pos.y };
+        const pending = WidgetEditor.pendingKey;
+        const keep = pending !== null && pending.id === fc.id
+          && typeof pending.width === "number" && typeof pending.height === "number";
+        WidgetEditor.pendingKey = keep
+          ? { id: fc.id, monitor: base.screen, x: pos.x, y: pos.y, width: pending.width, height: pending.height }
+          : { id: fc.id, monitor: base.screen, x: pos.x, y: pos.y };
+        WidgetEditor.pokeKeys();
+      }
+
+      // Alt+arrows resize the focused card from the right or bottom
+      // edge (Left/Up shrink, Right/Down grow); the top-left corner stays
+      // fixed and the size flushes through the same batch as moves.
+      function resizeFocused(dw: number, dh: number): void {
+        const fc = WidgetEditor.focusedCard;
+        if (fc === null) {
+          return;
+        }
+        const base = win.focusedBase(fc);
+        if (base === null) {
+          return;
+        }
+        const area = win.usableAreaFor(base.screen);
+        if (area === null) {
+          return;
+        }
+        const live = win.pendingSizeFor(fc);
+        const edge = dw !== 0 ? "right" : "bottom";
+        const size = WidgetsLogic.resizeCard(
+          { id: fc.id, x: base.x, y: base.y, width: live.width, height: live.height },
+          edge, dw, dh, { width: area.areaW, height: area.areaH });
+        WidgetEditor.pendingKey = {
+          id: fc.id, monitor: base.screen, x: base.x, y: base.y,
+          width: size.width, height: size.height
+        };
         WidgetEditor.pokeKeys();
       }
 
@@ -493,9 +537,14 @@ Scope {
         if (area === null) {
           return;
         }
-        const size = WidgetEditor.cardSizes[fc.id] || { width: 320, height: 200 };
+        const size = win.pendingSizeFor(fc);
         const pos = WidgetsLogic.clampPosition(base.x, base.y, size.width, size.height, area.areaW, area.areaH);
-        WidgetEditor.pendingKey = { id: fc.id, monitor: next, x: pos.x, y: pos.y };
+        const pending = WidgetEditor.pendingKey;
+        const keep = pending !== null && pending.id === fc.id
+          && typeof pending.width === "number" && typeof pending.height === "number";
+        WidgetEditor.pendingKey = keep
+          ? { id: fc.id, monitor: next, x: pos.x, y: pos.y, width: pending.width, height: pending.height }
+          : { id: fc.id, monitor: next, x: pos.x, y: pos.y };
         WidgetEditor.focusedCard = { screen: next, id: fc.id };
         WidgetEditor.pokeKeys();
       }
@@ -522,11 +571,24 @@ Scope {
           }
           const big = (event.modifiers & Qt.ShiftModifier) !== 0;
           const step = big ? 32 : 8;
+          const alt = (event.modifiers & Qt.AltModifier) !== 0;
           if (event.key === Qt.Key_Tab) {
             win.cycleFocus(big ? -1 : 1);
             event.accepted = true;
           } else if (event.key === Qt.Key_Backtab) {
             win.cycleFocus(-1);
+            event.accepted = true;
+          } else if (alt && event.key === Qt.Key_Left) {
+            win.resizeFocused(-step, 0);
+            event.accepted = true;
+          } else if (alt && event.key === Qt.Key_Right) {
+            win.resizeFocused(step, 0);
+            event.accepted = true;
+          } else if (alt && event.key === Qt.Key_Up) {
+            win.resizeFocused(0, -step);
+            event.accepted = true;
+          } else if (alt && event.key === Qt.Key_Down) {
+            win.resizeFocused(0, step);
             event.accepted = true;
           } else if (event.key === Qt.Key_Left) {
             win.moveFocused(-step, 0);

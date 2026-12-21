@@ -370,6 +370,8 @@ TestCase {
     compare(Widgets.resizeCard(card, "corner", 17, 20, area), { width: 336, height: 136 });
     // Shrinking past the minimum stops at the limits.
     compare(Widgets.resizeCard(card, "corner", -500, -500, area), { width: 240, height: 96 });
+    // An unknown edge leaves the size alone.
+    compare(Widgets.resizeCard(card, "left", 17, 20, area), { width: 320, height: 114 });
     // Growing past the output edge stops inside the area, and the
     // minimum wins when the room is smaller than the limits.
     const edge = { id: "clock", x: 1700, y: 900, width: 200, height: 100 };

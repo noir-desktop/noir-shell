@@ -99,17 +99,25 @@ Singleton {
     return root.active ? "on" : "off";
   }
 
+  // One batching path for key moves and key resizes: a pending key
+  // always carries the position and optionally the size, and one batch
+  // writes both on quiet.
   function flushKeys(): void {
     if (root.pendingKey === null) {
       return;
     }
     const pending = root.pendingKey;
     root.pendingKey = null;
-    Config.setKeys([
+    const entries = [
       { path: ["widgets", "layout", pending.id, "monitor"], value: pending.monitor },
       { path: ["widgets", "layout", pending.id, "x"], value: pending.x },
       { path: ["widgets", "layout", pending.id, "y"], value: pending.y }
-    ]);
+    ];
+    if (typeof pending.width === "number" && typeof pending.height === "number") {
+      entries.push({ path: ["widgets", "layout", pending.id, "width"], value: pending.width });
+      entries.push({ path: ["widgets", "layout", pending.id, "height"], value: pending.height });
+    }
+    Config.setKeys(entries);
   }
 
   function removeCard(cardId: string): void {

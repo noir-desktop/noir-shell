@@ -67,8 +67,16 @@ Item {
     : (root.pendingPos !== null ? root.pendingPos.y : root.baseY)
   // A saved size larger than the usable area shrinks to fit at render
   // time; the position is never moved and the config is never rewritten.
-  readonly property var fittedSize: WidgetsLogic.clampSize(
-    root.cardId, root.cardW, root.cardH, root.savedX, root.savedY, root.areaW, root.areaH)
+  // While a handle drags or keys are pending the draft size wins over the
+  // saved one, so the mask, the clamps and the popover use live values.
+  property var dragSize: null
+  readonly property var pendingSize: (WidgetEditor.pendingKey !== null && WidgetEditor.pendingKey.id === root.cardId && WidgetEditor.pendingKey.monitor === root.screenName
+      && typeof WidgetEditor.pendingKey.width === "number" && typeof WidgetEditor.pendingKey.height === "number")
+    ? { width: WidgetEditor.pendingKey.width, height: WidgetEditor.pendingKey.height }
+    : null
+  readonly property var fittedSize: root.dragSize !== null ? root.dragSize
+    : (root.pendingSize !== null ? root.pendingSize : WidgetsLogic.clampSize(
+      root.cardId, root.cardW, root.cardH, root.savedX, root.savedY, root.areaW, root.areaH))
   readonly property var liveRect: ({ x: root.liveX, y: root.liveY, width: root.fittedSize.width, height: root.fittedSize.height })
   // The instantiated card content (a CalendarWidget for the calendar
   // card): surfaces read live display state off it for the input mask.
@@ -82,14 +90,73 @@ Item {
 
   onSavedXChanged: root.dragPos = null
   onSavedYChanged: root.dragPos = null
-  onCardWChanged: root.reportSize()
-  onCardHChanged: root.reportSize()
+  onWidthChanged: root.reportSize()
+  onHeightChanged: root.reportSize()
 
   Accessible.role: Accessible.Grouping
   Accessible.name: root.cardId + " widget, on " + root.screenName + ", position " + root.savedX + ", " + root.savedY
 
   function reportSize(): void {
     WidgetEditor.cardSizes[root.cardId] = { width: root.width, height: root.height };
+  }
+
+  // Resize state: the edge being dragged, the press anchor in card
+  // coordinates and the size at press. The top-left corner never moves.
+  property string resizeEdge: ""
+  property real resizeAnchorX: 0
+  property real resizeAnchorY: 0
+  property real resizeStartW: 0
+  property real resizeStartH: 0
+
+  function beginResize(handle: var, edge: string, mx: real, my: real): void {
+    WidgetEditor.flushKeys();
+    WidgetEditor.dragging = true;
+    WidgetEditor.focusedCard = { screen: root.screenName, id: root.cardId };
+    root.resizeEdge = edge;
+    const p = handle.mapToItem(root, mx, my);
+    root.resizeAnchorX = p.x;
+    root.resizeAnchorY = p.y;
+    root.resizeStartW = root.width;
+    root.resizeStartH = root.height;
+  }
+
+  function updateResize(handle: var, edge: string, mx: real, my: real): void {
+    if (root.resizeEdge === "") {
+      return;
+    }
+    const p = handle.mapToItem(root, mx, my);
+    root.dragSize = WidgetsLogic.resizeCard(
+      { id: root.cardId, x: root.savedX, y: root.savedY, width: root.resizeStartW, height: root.resizeStartH },
+      edge, p.x - root.resizeAnchorX, p.y - root.resizeAnchorY,
+      { width: root.areaW, height: root.areaH });
+  }
+
+  function finishResize(): void {
+    if (root.resizeEdge === "") {
+      return;
+    }
+    root.resizeEdge = "";
+    const size = root.dragSize;
+    root.dragSize = null;
+    WidgetEditor.dragging = false;
+    if (size === null) {
+      return;
+    }
+    Config.setKeys([
+      { path: ["widgets", "layout", root.cardId, "width"], value: size.width },
+      { path: ["widgets", "layout", root.cardId, "height"], value: size.height }
+    ]);
+  }
+
+  // The grab can be revoked without a release (edit mode ends mid-drag):
+  // drop the draft without writing.
+  function cancelResize(): void {
+    if (root.resizeEdge === "") {
+      return;
+    }
+    root.resizeEdge = "";
+    root.dragSize = null;
+    WidgetEditor.dragging = false;
   }
 
   // Usable area of any output: global geometry plus usable size, so
@@ -314,6 +381,78 @@ Item {
         WidgetEditor.focusedCard = { screen: targetName, id: root.cardId };
       }
     }
+  }
+
+  // Resize handles inside the card edge: the right band, the bottom
+  // band and the bottom-right corner. They sit above the move surface
+  // and show the matching resize cursor on hover.
+  MouseArea {
+    id: rightHandle
+
+    x: root.width - 10
+    y: 0
+    width: 10
+    height: root.height
+    visible: root.editVisuals && !root.ghostedOut
+    enabled: root.editVisuals && !root.ghostedOut
+    hoverEnabled: true
+    z: 4
+    cursorShape: Qt.SizeHorCursor
+
+    onPressed: mouse => root.beginResize(rightHandle, "right", mouse.x, mouse.y)
+    onPositionChanged: mouse => {
+      if (pressed) {
+        root.updateResize(rightHandle, "right", mouse.x, mouse.y);
+      }
+    }
+    onReleased: root.finishResize()
+    onCanceled: root.cancelResize()
+  }
+
+  MouseArea {
+    id: bottomHandle
+
+    x: 0
+    y: root.height - 10
+    width: root.width
+    height: 10
+    visible: root.editVisuals && !root.ghostedOut
+    enabled: root.editVisuals && !root.ghostedOut
+    hoverEnabled: true
+    z: 4
+    cursorShape: Qt.SizeVerCursor
+
+    onPressed: mouse => root.beginResize(bottomHandle, "bottom", mouse.x, mouse.y)
+    onPositionChanged: mouse => {
+      if (pressed) {
+        root.updateResize(bottomHandle, "bottom", mouse.x, mouse.y);
+      }
+    }
+    onReleased: root.finishResize()
+    onCanceled: root.cancelResize()
+  }
+
+  MouseArea {
+    id: cornerHandle
+
+    x: root.width - 16
+    y: root.height - 16
+    width: 16
+    height: 16
+    visible: root.editVisuals && !root.ghostedOut
+    enabled: root.editVisuals && !root.ghostedOut
+    hoverEnabled: true
+    z: 5
+    cursorShape: Qt.SizeFDiagCursor
+
+    onPressed: mouse => root.beginResize(cornerHandle, "corner", mouse.x, mouse.y)
+    onPositionChanged: mouse => {
+      if (pressed) {
+        root.updateResize(cornerHandle, "corner", mouse.x, mouse.y);
+      }
+    }
+    onReleased: root.finishResize()
+    onCanceled: root.cancelResize()
   }
 
   // Close button straddling the top-right corner; removes the widget
