@@ -1,7 +1,7 @@
 import QtQuick
 import "ui" as Ui
 
-// Widgets settings page: master toggle plus one toggle per desktop card.
+// Widgets settings page: one list for every widget, built-in or plugin.
 // Writes through Config.setKey and restores persisted values on save failure.
 Item {
   id: root
@@ -40,6 +40,42 @@ Item {
     SettingsCard {
       width: parent.width
       title: qsTr("Desktop widgets")
+
+      // Every widget in one list, built-in or plugin: the toggles above
+      // show or hide the built-in cards, the rows below add plugin
+      // widgets to the desktop and remove them again.
+      function addWidget(id: string, isEnabled: bool): void {
+        if (Config.widgetsPlugins.indexOf(id) !== -1) {
+          return;
+        }
+        if (!isEnabled) {
+          PluginHost.setEnabled(id, true);
+        }
+        let n = Config.widgetsPlugins.length;
+        if (Config.widgetClock) {
+          n++;
+        }
+        if (Config.widgetWeather) {
+          n++;
+        }
+        if (Config.widgetSystem) {
+          n++;
+        }
+        root.saveError = false;
+        root.pendingSave = true;
+        Config.setKeys([
+          { path: ["widgets", "plugins"], value: Config.widgetsPlugins.concat([id]) },
+          { path: ["widgets", "layout", id, "monitor"], value: "" },
+          { path: ["widgets", "layout", id, "x"], value: 32 },
+          { path: ["widgets", "layout", id, "y"], value: 86 + n * 236 }
+        ]);
+      }
+
+      function removeWidget(id: string): void {
+        root.saveError = false;
+        root.pendingSave = true;
+        Config.setKey(["widgets", "plugins"], Config.widgetsPlugins.filter(name => name !== id));
+      }
 
       SettingsRow {
         width: parent.width
@@ -143,53 +179,6 @@ Item {
             Config.setKey(["widgets", "system"], checked);
           }
         }
-      }
-    }
-
-    SettingsCard {
-      width: parent.width
-      title: qsTr("Plugin widgets")
-
-      function addWidget(id: string, isEnabled: bool): void {
-        if (Config.widgetsPlugins.indexOf(id) !== -1) {
-          return;
-        }
-        if (!isEnabled) {
-          PluginHost.setEnabled(id, true);
-        }
-        let n = Config.widgetsPlugins.length;
-        if (Config.widgetClock) {
-          n++;
-        }
-        if (Config.widgetWeather) {
-          n++;
-        }
-        if (Config.widgetSystem) {
-          n++;
-        }
-        root.saveError = false;
-        root.pendingSave = true;
-        Config.setKeys([
-          { path: ["widgets", "plugins"], value: Config.widgetsPlugins.concat([id]) },
-          { path: ["widgets", "layout", id, "monitor"], value: "" },
-          { path: ["widgets", "layout", id, "x"], value: 32 },
-          { path: ["widgets", "layout", id, "y"], value: 86 + n * 236 }
-        ]);
-      }
-
-      function removeWidget(id: string): void {
-        root.saveError = false;
-        root.pendingSave = true;
-        Config.setKey(["widgets", "plugins"], Config.widgetsPlugins.filter(name => name !== id));
-      }
-
-      SettingsRow {
-        width: parent.width
-        visible: PluginHost.allWidgetPlugins.length === 0
-        label: qsTr("No widget plugins installed")
-        description: qsTr("Plugins with the widgets surface show up here")
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
       }
 
       Repeater {
