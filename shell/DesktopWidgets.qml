@@ -151,6 +151,12 @@ Scope {
 
       screen: win.modelData
       visible: (win.group !== undefined || win.editMode) && GameMode.active !== true
+
+      Component.onCompleted: {
+        console.log("noir-shell: widget-debug window screen=" + win.modelData.name
+          + " visible=" + win.visible + " size=" + win.width + "x" + win.height
+          + " cards=" + (win.group ? win.group.cards.length : -1));
+      }
       anchors {
         top: true
         left: true
