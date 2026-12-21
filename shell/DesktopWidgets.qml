@@ -92,6 +92,8 @@ Scope {
     if (root.visibleIds.length > 0) {
       console.log("noir-shell: widgets on " + root.visibleIds.length);
     }
+    console.log("noir-shell: widget-debug valid=" + Config.configValid
+      + " enabled=" + Config.widgetsEnabled + " layout=" + JSON.stringify(Config.widgetLayout));
     console.log("noir-shell: widget-debug screens="
       + Quickshell.screens.map(s => s.name + "@" + s.x + "," + s.y + ":" + s.width + "x" + s.height).join(" ")
       + " placements=" + JSON.stringify(root.placements.map(p => ({ id: p.id, screen: p.screen.name, x: p.x, y: p.y })))
