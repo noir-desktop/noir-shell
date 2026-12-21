@@ -378,6 +378,72 @@ TestCase {
     compare(Widgets.resizeCard(edge, "corner", 500, 500, area), { width: 240, height: 180 });
   }
 
+  function test_align_guides_card_to_card() {
+    const area = { width: 1920, height: 1080 };
+    const active = { x: ["start", "center", "end"], y: ["start", "center", "end"] };
+    const others = [{ x: 428, y: 100, width: 320, height: 200 }];
+    // Left edge 4 px right of the other card's left edge: snaps left.
+    const res = Widgets.alignGuides({ x: 432, y: 100, width: 320, height: 114 }, active, others, area, 6);
+    compare(res.dx, -4);
+    compare(res.dy, 0);
+    compare(res.guides, [{ orientation: "v", pos: 428, from: 76, to: 324 }]);
+    // Exactly 6 px away still snaps; past it the grid keeps the position.
+    const edge = Widgets.alignGuides({ x: 434, y: 100, width: 320, height: 114 }, active, others, area, 6);
+    compare(edge.dx, -6);
+    const past = Widgets.alignGuides({ x: 435, y: 100, width: 320, height: 114 }, active, others, area, 6);
+    compare(past.dx, 0);
+    compare(past.guides, []);
+  }
+
+  function test_align_guides_nearest_wins_and_center() {
+    const area = { width: 1920, height: 1080 };
+    const active = { x: ["start", "center", "end"], y: ["start", "center", "end"] };
+    const others = [
+      { x: 100, y: 0, width: 200, height: 200 },
+      { x: 500, y: 0, width: 200, height: 200 }
+    ];
+    // Only the center pair is close: the center line 3 px off the
+    // second card's center snaps while start and end stay free.
+    const others2 = [
+      { x: 100, y: 0, width: 200, height: 200 },
+      { x: 500, y: 0, width: 100, height: 200 }
+    ];
+    const res = Widgets.alignGuides({ x: 447, y: 0, width: 200, height: 100 }, active, others2, area, 6);
+    compare(res.dx, 3);
+    compare(res.guides, [{ orientation: "v", pos: 550, from: -24, to: 224 }]);
+  }
+
+  function test_align_guides_area_lines() {
+    const area = { width: 1920, height: 1080 };
+    const active = { x: ["start", "center", "end"], y: ["start", "center", "end"] };
+    // Near the usable area's left edge and vertical center with no cards.
+    const res = Widgets.alignGuides({ x: 4, y: 480, width: 320, height: 114 }, active, [], area, 6);
+    compare(res.dx, -4);
+    compare(res.dy, 3);
+    compare(res.guides, [
+      { orientation: "v", pos: 0, from: 0, to: 1080 },
+      { orientation: "h", pos: 540, from: 0, to: 1920 }
+    ]);
+  }
+
+  function test_align_guides_resize_only_moving_edge() {
+    const area = { width: 1920, height: 1080 };
+    // A right-edge resize lets only the moving edge snap: the fixed
+    // left edge stays even next to another card's line.
+    const others = [{ x: 32, y: 300, width: 200, height: 200 }];
+    const res = Widgets.alignGuides(
+      { x: 36, y: 86, width: 320, height: 114 },
+      { x: ["end"], y: [] }, others, area, 6);
+    compare(res.dx, 0);
+    compare(res.dy, 0);
+    // The moving edge 4 px past the other card's right edge snaps back.
+    const snap = Widgets.alignGuides(
+      { x: 36, y: 86, width: 200, height: 114 },
+      { x: ["end"], y: [] }, others, area, 6);
+    compare(snap.dx, -4);
+    compare(snap.guides, [{ orientation: "v", pos: 232, from: 62, to: 524 }]);
+  }
+
   function test_interactive_rects_sized() {
     // A resized calendar keeps the buttons on the right edge.
     compare(Widgets.interactiveRects("calendar", { x: 0, y: 0 }, { width: 400, height: 300 }, 1), [

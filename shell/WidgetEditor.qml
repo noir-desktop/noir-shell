@@ -21,6 +21,13 @@ Singleton {
   // Live card sizes by widget id, reported by the delegates; the
   // keyboard path clamps against these instead of hardcoded sizes.
   property var cardSizes: ({})
+  // Live card rectangles by widget id ({screen, x, y, width, height}),
+  // updated like cardSizes from the live rectangles; drag and resize
+  // read their snap candidates from here.
+  property var cardRects: ({})
+  // Alignment guides per output ({screen: [guides]}), drawn by the
+  // windows while a pointer drag or resize is in flight.
+  property var guides: ({})
 
   function edit(): void {
     if (!Config.widgetsEnabled) {
@@ -35,7 +42,20 @@ Singleton {
     root.dropTargetName = "";
     root.dragGhost = null;
     root.focusedCard = null;
+    root.clearGuides();
     root.active = false;
+  }
+
+  // Guides are replaced whole so the windows see the change; one drag
+  // shows guides on one output at a time.
+  function setGuides(outputName: string, guides: var): void {
+    const next = {};
+    next[outputName] = guides;
+    root.guides = next;
+  }
+
+  function clearGuides(): void {
+    root.guides = ({});
   }
 
   function toggle(): void {
@@ -134,6 +154,9 @@ Singleton {
   }
 
   function pokeKeys(): void {
+    // Keyboard moves and resizes use the grid only: any shown guides
+    // disappear as soon as a key gesture happens.
+    root.clearGuides();
     quietTimer.restart();
   }
 

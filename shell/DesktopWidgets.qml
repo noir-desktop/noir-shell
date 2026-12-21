@@ -705,6 +705,26 @@ Scope {
         }
       }
 
+      // Alignment guides for the pointer drag or resize in flight on
+      // this output: solid 1 px Theme.primary lines, visual only, outside
+      // the input mask and never saved.
+      readonly property var myGuides: WidgetEditor.guides[win.modelData.name] || []
+
+      Repeater {
+        model: win.myGuides
+
+        delegate: Rectangle {
+          required property var modelData
+
+          color: Theme.primary
+          x: modelData.orientation === "v" ? modelData.pos : modelData.from
+          y: modelData.orientation === "v" ? modelData.from : modelData.pos
+          width: modelData.orientation === "v" ? 1 : modelData.to - modelData.from
+          height: modelData.orientation === "v" ? modelData.to - modelData.from : 1
+          z: 20
+        }
+      }
+
       // Toolbar pill on the default widget output while editing.
       Item {
         id: toolbar
@@ -877,6 +897,25 @@ Scope {
           y: pluginWin.pluginMaskRect.y
           width: pluginWin.pluginMaskRect.width
           height: pluginWin.pluginMaskRect.height
+        }
+      }
+
+      // Same alignment guides as the built-in window, for drags and
+      // resizes of this card.
+      readonly property var pluginGuides: WidgetEditor.guides[pluginWin.modelData.screen.name] || []
+
+      Repeater {
+        model: pluginWin.pluginGuides
+
+        delegate: Rectangle {
+          required property var modelData
+
+          color: Theme.primary
+          x: modelData.orientation === "v" ? modelData.pos : modelData.from
+          y: modelData.orientation === "v" ? modelData.from : modelData.pos
+          width: modelData.orientation === "v" ? 1 : modelData.to - modelData.from
+          height: modelData.orientation === "v" ? modelData.to - modelData.from : 1
+          z: 20
         }
       }
 

@@ -218,6 +218,98 @@ function clampSize(cardId, width, height, x, y, areaW, areaH) {
     return { width: w, height: h };
 }
 
+// One alignment candidate line: value is the card or area coordinate,
+// kind is which card line it continues ("start", "center" or "end"),
+// from/to is the span the guide draws over.
+function guideCandidate(value, kind, from, to, isArea) {
+    return { value: value, kind: kind, from: from, to: to, isArea: isArea };
+}
+
+// Snap a moving rect to nearby card and area lines. rect is the unsnapped
+// {x, y, width, height}; active lists which card lines may snap per axis
+// ("start", "center", "end"); others holds the peer rectangles in the
+// same coordinates; area is the usable {width, height}; threshold is the
+// snap distance in px. Returns {dx, dy, guides}: dx/dy move the active
+// line onto the nearest candidate (0 when none is close) and guides draws
+// one solid line per snapped axis. A guide spans the union of the aligned
+// segments plus 24 px at each end, or the whole usable area for an area
+// line. An exact tie (d === 0) holds the position without drawing.
+function alignGuides(rect, active, others, area, threshold) {
+    var kinds = ["start", "center", "end"];
+    var rectLines = {
+        x: [rect.x, rect.x + rect.width / 2, rect.x + rect.width],
+        y: [rect.y, rect.y + rect.height / 2, rect.y + rect.height]
+    };
+    var rectSpan = {
+        x: [rect.y, rect.y + rect.height],
+        y: [rect.x, rect.x + rect.width]
+    };
+    var candidates = { x: [], y: [] };
+    function pushCard(item) {
+        candidates.x.push(guideCandidate(item.x, "start", item.y, item.y + item.height, false));
+        candidates.x.push(guideCandidate(item.x + item.width / 2, "center", item.y, item.y + item.height, false));
+        candidates.x.push(guideCandidate(item.x + item.width, "end", item.y, item.y + item.height, false));
+        candidates.y.push(guideCandidate(item.y, "start", item.x, item.x + item.width, false));
+        candidates.y.push(guideCandidate(item.y + item.height / 2, "center", item.x, item.x + item.width, false));
+        candidates.y.push(guideCandidate(item.y + item.height, "end", item.x, item.x + item.width, false));
+    }
+    if (Array.isArray(others)) {
+        for (var i = 0; i < others.length; i++) {
+            if (others[i] !== null && typeof others[i] === "object") {
+                pushCard(others[i]);
+            }
+        }
+    }
+    candidates.x.push(guideCandidate(0, "start", 0, area.height, true));
+    candidates.x.push(guideCandidate(area.width / 2, "center", 0, area.height, true));
+    candidates.x.push(guideCandidate(area.width, "end", 0, area.height, true));
+    candidates.y.push(guideCandidate(0, "start", 0, area.width, true));
+    candidates.y.push(guideCandidate(area.height / 2, "center", 0, area.width, true));
+    candidates.y.push(guideCandidate(area.height, "end", 0, area.width, true));
+    var out = { dx: 0, dy: 0, guides: [] };
+    var axes = ["x", "y"];
+    for (var a = 0; a < axes.length; a++) {
+        var axis = axes[a];
+        var wanted = active !== null && typeof active === "object" && Array.isArray(active[axis]) ? active[axis] : [];
+        var best = null;
+        for (var k = 0; k < kinds.length; k++) {
+            if (wanted.indexOf(kinds[k]) === -1) {
+                continue;
+            }
+            var line = rectLines[axis][k];
+            for (var c = 0; c < candidates[axis].length; c++) {
+                var cand = candidates[axis][c];
+                if (cand.kind !== kinds[k]) {
+                    continue;
+                }
+                var d = cand.value - line;
+                if (d > threshold || d < -threshold) {
+                    continue;
+                }
+                if (best === null || Math.abs(d) < Math.abs(best.d)) {
+                    best = { d: d, cand: cand, span: rectSpan[axis] };
+                }
+            }
+        }
+        if (best !== null && best.d !== 0) {
+            var from = best.cand.from;
+            var to = best.cand.to;
+            if (!best.cand.isArea) {
+                from = Math.min(from, best.span[0]) - 24;
+                to = Math.max(to, best.span[1]) + 24;
+            }
+            if (axis === "x") {
+                out.dx = best.d;
+                out.guides.push({ orientation: "v", pos: best.cand.value, from: from, to: to });
+            } else {
+                out.dy = best.d;
+                out.guides.push({ orientation: "h", pos: best.cand.value, from: from, to: to });
+            }
+        }
+    }
+    return out;
+}
+
 // Grow or shrink a card from its right edge, bottom edge or corner.
 // The top-left corner stays fixed; each touched dimension snaps to
 // 8 px and the result fits the area through clampSize.
