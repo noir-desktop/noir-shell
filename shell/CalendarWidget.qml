@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "lib/calendar.js" as CalendarLogic
 
 // Read-only month calendar for the desktop. Paper draws the month title
