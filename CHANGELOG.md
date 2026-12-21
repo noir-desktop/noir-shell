@@ -6,6 +6,24 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.13.0](https://github.com/noir-desktop/noir-shell/compare/v0.12.0...v0.13.0) (2026-12-21)
+
+
+### Features
+
+* **plugins:** expose launcher provider operations ([b82f9c7](https://github.com/noir-desktop/noir-shell/commit/b82f9c7919f64007cd84d9344157ecf8e2c78d2b))
+* **plugins:** respect plugin surfaces in the bar ([3d06790](https://github.com/noir-desktop/noir-shell/commit/3d06790eca4a35eb28900c650e956596d8aa94e8))
+* **plugins:** support launcher adapter requests ([0a1a4eb](https://github.com/noir-desktop/noir-shell/commit/0a1a4eb3c8a6376fd11de7e062dc1719ac601c1d))
+* **plugins:** validate manifest surfaces ([a794113](https://github.com/noir-desktop/noir-shell/commit/a79411307bf8c0c0fb48f48ffdf2e0f3d7b0f44b))
+
+
+### Bug Fixes
+
+* **plugins:** expose shell motion to native launcher ([853b5c7](https://github.com/noir-desktop/noir-shell/commit/853b5c7ca16acb3d4699390704057cf2193037e8))
+* **plugins:** integrate launcher provider host safely ([0665b7d](https://github.com/noir-desktop/noir-shell/commit/0665b7d3f9b8f49409181fdfa6c67939be0fab46))
+* **plugins:** match launcher contract limits and cancel queries ([9e15f27](https://github.com/noir-desktop/noir-shell/commit/9e15f27072a56720aade10c8935ffec8036ffa21))
+* **shell:** hide launcher bar item when its plugin is off ([cfb48f4](https://github.com/noir-desktop/noir-shell/commit/cfb48f4c6ddc0e6f4e698d1f773983de562da26c))
+
 ## [0.12.0](https://github.com/noir-desktop/noir-shell/compare/v0.11.0...v0.12.0) (2026-12-21)
 
 
