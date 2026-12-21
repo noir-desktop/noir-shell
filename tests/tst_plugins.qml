@@ -116,6 +116,17 @@ TestCase {
     verify(!Plugins.validateManifest({ apiVersion: 1, id: "themes", name: "Themes", version: "1.0", icon: "package" }, "themes").ok);
   }
 
+  function test_launcher_command() {
+    compare(Plugins.launcherCommand("query", "/host", "/plugin", { query: "hello", limit: 8 }),
+      ["python3", "/host", "launcher-query", "--dir", "/plugin", "--query", "hello", "--limit", "8"]);
+    compare(Plugins.launcherCommand("activate", "/host", "/plugin", { query: "", itemId: "x", actionId: "open" }),
+      ["python3", "/host", "launcher-activate", "--dir", "/plugin", "--query", "", "--item-id", "x", "--action-id", "open"]);
+    compare(Plugins.launcherCommand("query", "/host", "/plugin", { query: "x".repeat(201), limit: 8 }), null);
+    compare(Plugins.launcherCommand("query", "/host", "/plugin", { query: "", limit: 0 }), null);
+    compare(Plugins.launcherCommand("query", "/host", "/plugin", { query: "", limit: 51 }), null);
+    compare(Plugins.launcherCommand("activate", "/host", "/plugin", { query: "", itemId: "x", actionId: "../bad" }), null);
+  }
+
   function test_launcher_response() {
     var item = { id: "x", title: "Title", actions: [{ id: "open", label: "Open" }] };
     var good = Plugins.validateLauncherResponse({ items: [item], extra: true });

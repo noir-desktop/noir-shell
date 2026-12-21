@@ -433,3 +433,18 @@ function validateActivateResponse(raw) {
     if (data.message !== undefined) value.message = data.message;
     return { ok: true, error: "", value: value };
 }
+
+function launcherCommand(kind, hostPath, pluginDir, args) {
+    if (!args || typeof args.query !== "string" || Array.from(args.query).length > 200) return null;
+    if (kind !== "query" && kind !== "activate") return null;
+    var command = ["python3", hostPath, "launcher-" + kind, "--dir", pluginDir, "--query", args.query];
+    if (kind === "query") {
+        if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > 50) return null;
+        command.push("--limit", String(args.limit));
+    } else {
+        if (!validText(args.itemId, 1, 128) || !isSlug(args.actionId)) return null;
+        command.push("--item-id", args.itemId, "--action-id", args.actionId);
+    }
+    if (args.settings !== undefined) command.push("--settings", JSON.stringify(args.settings));
+    return command;
+}

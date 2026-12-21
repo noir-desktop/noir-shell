@@ -139,6 +139,90 @@ Singleton {
     return ids;
   }
   readonly property var barEnabledIds: Plugins.barPluginIds(entries)
+  readonly property var launcherEnabledIds: Plugins.launcherPluginIds(entries)
+  readonly property var launcherPlugins: launcherEnabledIds.map(id => {
+    const entry = entryFor(id);
+    return { id: id, name: entry.name, icon: entry.icon, surfaces: entry.surfaces,
+      settings: entry.settings ? PluginSettings.values(id) : undefined };
+  })
+  property var launcherQueries: ({})
+
+  function queryLauncher(id, query, limit, onResult): void {
+    const previous = launcherQueries[id];
+    if (previous) {
+      previous.cancelled = true;
+      previous.running = false;
+    }
+    runLauncher("query", id, { query: query, limit: limit }, onResult);
+  }
+
+  function activateLauncher(id, itemId, actionId, query, onResult): void {
+    runLauncher("activate", id, { query: query, itemId: itemId, actionId: actionId }, onResult);
+  }
+
+  function runLauncher(kind, id, args, onResult): void {
+    const plugin = launcherPlugins.find(item => item.id === id);
+    if (!plugin) {
+      onResult({ ok: false, error: "surface not enabled" });
+      return;
+    }
+    args.settings = plugin.settings;
+    const command = Plugins.launcherCommand(kind, Quickshell.shellDir + "/scripts/plugin-host.py",
+      root.localDir + "/" + Plugins.slugFromId(id), args);
+    if (!command) {
+      onResult({ ok: false, error: "invalid request" });
+      return;
+    }
+    const process = launcherRunner.createObject(root, {
+      pluginId: id, requestKind: kind, command: command, callback: onResult
+    });
+    if (kind === "query") {
+      launcherQueries[id] = process;
+    }
+    process.running = true;
+  }
+
+  Component {
+    id: launcherRunner
+
+    Process {
+      id: runner
+      required property string pluginId
+      required property string requestKind
+      required property var callback
+      property bool cancelled: false
+      stdout: StdioCollector { id: launcherOut }
+      stderr: StdioCollector { id: launcherErr }
+
+      onExited: exitCode => {
+        if (root.launcherQueries[pluginId] === runner) {
+          delete root.launcherQueries[pluginId];
+        }
+        if (!cancelled) {
+          if (exitCode !== 0) {
+            const error = launcherErr.text.trim().replace(/^error: /, "");
+            callback({ ok: false, error: error || "failed" });
+          } else {
+            const result = requestKind === "query"
+              ? Plugins.validateLauncherResponse(launcherOut.text)
+              : Plugins.validateActivateResponse(launcherOut.text);
+            callback(result.ok
+              ? (requestKind === "query" ? { ok: true, items: result.value.items } : result.value)
+              : { ok: false, error: result.error });
+          }
+        }
+        runner.destroy();
+      }
+    }
+  }
+
+  IpcHandler {
+    target: "plugins"
+    function launcherList(): string {
+      return JSON.stringify(root.launcherEnabledIds);
+    }
+  }
+
   readonly property bool showPluginsItem: root.barEnabledIds.length > 0
   readonly property var barItemsSingle: BarLayout.normalizeSingleLayout(Config.barItemsSingle, barEnabledIds)
   readonly property var barItemsFour: BarLayout.normalizeFourLayout(Config.barItemsFour, barEnabledIds)
