@@ -151,12 +151,6 @@ Scope {
 
       screen: win.modelData
       visible: (win.group !== undefined || win.editMode) && GameMode.active !== true
-
-      Component.onCompleted: {
-        console.log("noir-shell: widget-debug window screen=" + win.modelData.name
-          + " visible=" + win.visible + " size=" + win.width + "x" + win.height
-          + " cards=" + (win.group ? win.group.cards.length : -1));
-      }
       anchors {
         top: true
         left: true
@@ -168,7 +162,7 @@ Scope {
       implicitWidth: win.editMode ? win.areaWidth : (win.group ? win.group.bounds.width : 0)
       implicitHeight: win.editMode ? win.areaHeight : (win.group ? win.group.bounds.height : 0)
       exclusionMode: ExclusionMode.Ignore
-      color: "red"
+      color: "transparent"
       WlrLayershell.layer: WlrLayer.Bottom
       WlrLayershell.namespace: "noir-shell-widgets"
       WlrLayershell.keyboardFocus: win.editMode ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -475,7 +469,9 @@ Scope {
         model: win.group ? win.group.cards : []
 
         delegate: WidgetFrame {
-          cardId: model.id
+          required property var modelData
+
+          cardId: modelData.id
           screenName: win.modelData.name
           screenX: win.modelData.x
           screenY: win.modelData.y
@@ -483,17 +479,17 @@ Scope {
           insetTop: win.frameGeom.insets.top
           areaW: win.areaWidth
           areaH: win.areaHeight
-          savedX: model.x
-          savedY: model.y
+          savedX: modelData.x
+          savedY: modelData.y
           normalOffsetX: win.group.bounds.x
           normalOffsetY: win.group.bounds.y
-          cardW: model.width
-          cardH: model.height
+          cardW: modelData.width
+          cardH: modelData.height
           editMode: win.editMode
           fadeMs: win.animMs
           risePx: win.risePx
-          content: model.id === "clock" ? clockComponent
-            : model.id === "system" ? systemComponent : weatherComponent
+          content: modelData.id === "clock" ? clockComponent
+            : modelData.id === "system" ? systemComponent : weatherComponent
         }
       }
     }
