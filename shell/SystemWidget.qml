@@ -7,7 +7,7 @@ import "ui" as Ui
 
 // Desktop System card at the Paper position: CPU, Memory and Disk rows
 // with an icon, a label, a 116 px bar and the percent in mono.
-// Registers as a Metrics consumer only while it is visible.
+// It reads values Metrics already samples and never asks for the process list.
 WidgetCard {
   id: root
 
@@ -26,32 +26,6 @@ WidgetCard {
       return 0;
     }
     return Math.max(0, Math.min(1, value / 100));
-  }
-
-  function register(): void {
-    Metrics.addProcessConsumer(root);
-  }
-
-  function unregister(): void {
-    Metrics.removeProcessConsumer(root);
-  }
-
-  onVisibleChanged: {
-    if (visible) {
-      register();
-    } else {
-      unregister();
-    }
-  }
-
-  Component.onCompleted: {
-    if (visible) {
-      register();
-    }
-  }
-
-  Component.onDestruction: {
-    unregister();
   }
 
   Column {
