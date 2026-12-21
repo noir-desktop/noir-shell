@@ -97,6 +97,23 @@ TestCase {
     compare(Widgets.visibleCards({ enabled: true, calendar: true, music: true }), ["calendar", "music"]);
   }
 
+  function test_calendar_today_rect() {
+    const origin = { x: 736, y: 86 };
+    // Shown month only: previous and next month buttons.
+    compare(Widgets.interactiveRects("calendar", origin), [
+      { x: 980, y: 102, width: 28, height: 28 },
+      { x: 1012, y: 102, width: 28, height: 28 }
+    ]);
+    compare(Widgets.interactiveRects("calendar", origin, 0), Widgets.interactiveRects("calendar", origin));
+    // Off month: the Today button joins them at its fixed slot.
+    compare(Widgets.interactiveRects("calendar", origin, 1), [
+      { x: 980, y: 102, width: 28, height: 28 },
+      { x: 1012, y: 102, width: 28, height: 28 },
+      { x: 920, y: 102, width: 56, height: 28 }
+    ]);
+    compare(Widgets.interactiveRects("calendar", origin, -2).length, 3);
+  }
+
   function test_interactive_rects() {
     // Click-through everywhere except music controls and calendar month buttons.
     compare(Widgets.interactiveRects("clock", { x: 0, y: 0 }), []);

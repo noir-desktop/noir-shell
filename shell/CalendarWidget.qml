@@ -7,8 +7,8 @@ import "ui" as Ui
 // Interactive month calendar for the desktop. Paper draws the month title
 // in the card body, two-letter weekday initials and a 6-week grid; today
 // is a filled primary circle and days of other months are muted. Only the
-// previous/next month buttons take input so the rest of the card stays
-// click-through.
+// month buttons take input so the rest of the card stays click-through:
+// previous/next always, plus Today while off the current month.
 WidgetCard {
   id: root
 
@@ -66,6 +66,36 @@ WidgetCard {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         spacing: 4
+
+        Controls.AbstractButton {
+          width: 56
+          height: 28
+          hoverEnabled: true
+          visible: root.monthOffset !== 0
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Today")
+          onClicked: root.monthOffset = 0
+
+          HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+          }
+
+          contentItem: Text {
+            anchors.fill: parent
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: Theme.foreground
+            font.family: "Inter"
+            font.pixelSize: 13
+            font.weight: Font.Medium
+            text: qsTr("Today")
+          }
+
+          background: Rectangle {
+            radius: 6
+            color: parent.down ? Theme.border : parent.hovered ? Theme.surface : "transparent"
+          }
+        }
 
         Controls.AbstractButton {
           width: 28

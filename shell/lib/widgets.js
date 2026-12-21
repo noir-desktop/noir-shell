@@ -30,7 +30,10 @@ var MUSIC_CONTROL_RECTS = {
 
 var CALENDAR_CONTROL_RECTS = {
     previous: { x: 244, y: 16, width: 28, height: 28 },
-    next: { x: 276, y: 16, width: 28, height: 28 }
+    next: { x: 276, y: 16, width: 28, height: 28 },
+    // Today sits left of the month buttons whenever it is shown; the
+    // right-anchored row keeps every slot fixed, shown or not.
+    today: { x: 184, y: 16, width: 56, height: 28 }
 };
 
 var INTERACTIVE_CONTROLS = {
@@ -77,8 +80,9 @@ function cardRects(origin) {
 
 // Input mask for one built-in card in surface coordinates: the card
 // place plus the interactive control offsets for music and calendar,
-// empty for every other card so clicks reach the desktop.
-function interactiveRects(cardId, origin) {
+// empty for every other card so clicks reach the desktop. A nonzero
+// calendarOffset adds the Today button, shown only off the current month.
+function interactiveRects(cardId, origin, calendarOffset) {
     var controls = INTERACTIVE_CONTROLS[cardId];
     if (!controls || origin === null || origin === undefined
             || typeof origin !== "object") {
@@ -88,6 +92,10 @@ function interactiveRects(cardId, origin) {
     var out = [];
     for (var i = 0; i < controls.length; i++) {
         out.push(shifted(controls[i], o.x, o.y));
+    }
+    if (cardId === "calendar" && calendarOffset !== 0
+            && calendarOffset !== undefined && calendarOffset !== null) {
+        out.push(shifted(CALENDAR_CONTROL_RECTS.today, o.x, o.y));
     }
     return out;
 }

@@ -301,6 +301,12 @@ Scope {
           width: win.interactiveRect5.width
           height: win.interactiveRect5.height
         }
+        Region {
+          x: win.interactiveRect6.x
+          y: win.interactiveRect6.y
+          width: win.interactiveRect6.width
+          height: win.interactiveRect6.height
+        }
       }
 
       readonly property var toolbarRect: (win.editMode && toolbar.visible)
@@ -311,6 +317,27 @@ Scope {
       readonly property var cardRect2: win.editRectFor(2)
       readonly property var cardRect3: win.editRectFor(3)
       readonly property var cardRect4: win.editRectFor(4)
+      // The calendar's Today button shows only off the current month, so
+      // its mask slot follows the live CalendarWidget monthOffset.
+      function calendarOffset(): int {
+        if (!win.group || cardsRepeater.count <= 0) {
+          return 0;
+        }
+        const cards = win.group.cards;
+        let index = -1;
+        for (let i = 0; i < cards.length; i++) {
+          if (cards[i].id === "calendar") {
+            index = i;
+            break;
+          }
+        }
+        if (index < 0 || index >= cardsRepeater.count) {
+          return 0;
+        }
+        const frame = cardsRepeater.itemAt(index);
+        const content = frame ? frame.contentItem : null;
+        return content && typeof content.monthOffset === "number" ? content.monthOffset : 0;
+      }
       readonly property var interactiveMask: {
         if (win.editMode || !win.group) {
           return [];
@@ -319,7 +346,8 @@ Scope {
         const cards = win.group.cards;
         for (let i = 0; i < cards.length; i++) {
           const rects = WidgetsLogic.interactiveRects(cards[i].id,
-            { x: cards[i].x - win.group.bounds.x, y: cards[i].y - win.group.bounds.y });
+            { x: cards[i].x - win.group.bounds.x, y: cards[i].y - win.group.bounds.y },
+            cards[i].id === "calendar" ? win.calendarOffset() : 0);
           for (let j = 0; j < rects.length; j++) {
             out.push(rects[j]);
           }
@@ -337,6 +365,7 @@ Scope {
       readonly property var interactiveRect3: win.interactiveRectAt(3)
       readonly property var interactiveRect4: win.interactiveRectAt(4)
       readonly property var interactiveRect5: win.interactiveRectAt(5)
+      readonly property var interactiveRect6: win.interactiveRectAt(6)
 
       // Card slots expand around the card in edit mode for the -3 px
       // outline, the top-left grip tab and the top-right close button.

@@ -66,6 +66,9 @@ Item {
   readonly property real liveY: root.dragPos !== null ? root.dragPos.y
     : (root.pendingPos !== null ? root.pendingPos.y : root.baseY)
   readonly property var liveRect: ({ x: root.liveX, y: root.liveY, width: root.cardW, height: root.cardH })
+  // The instantiated card content (a CalendarWidget for the calendar
+  // card): surfaces read live display state off it for the input mask.
+  property alias contentItem: contentLoader.item
 
   x: root.liveRect.x
   y: root.liveRect.y
@@ -130,6 +133,8 @@ Item {
     }
 
     Loader {
+      id: contentLoader
+
       anchors.fill: parent
       sourceComponent: root.content
     }
