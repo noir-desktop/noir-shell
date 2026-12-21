@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.14.0](https://github.com/noir-desktop/noir-shell/compare/v0.13.0...v0.14.0) (2026-12-21)
+
+
+### Features
+
+* **shell:** link shell noir-ui into qml plugin folders on discovery ([83d148b](https://github.com/noir-desktop/noir-shell/commit/83d148b4ba9f3ecfab8c1b6397ef3bb917e1a844))
+
 ## [0.13.0](https://github.com/noir-desktop/noir-shell/compare/v0.12.0...v0.13.0) (2026-12-21)
 
 
