@@ -148,8 +148,6 @@ Item {
     }
   }
 
-  readonly property real effectiveAlpha: Config.barOpacity < 1 ? Config.barOpacity : (Config.frameStyle === "edge" ? 1 : (Config.barBlur ? 0.5 : 1))
-
   Rectangle {
     id: cardRect
 
@@ -157,7 +155,7 @@ Item {
     implicitHeight: layout.implicitHeight + 32
     radius: 16
     clip: true
-    color: Qt.alpha(Theme.background, cardHover.hovered ? 1 : root.effectiveAlpha)
+    color: Theme.background
     border.width: 1
     border.color: Theme.border
 
