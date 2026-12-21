@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/gamemode.js" as GameModeLogic
 import "lib/wallpaper.js" as WallpaperLogic
 
 // Wallpaper state and directory scanner. Reads wallpaper.* keys from Config,
@@ -128,7 +129,7 @@ Singleton {
 
     interval: Math.max(1, Config.wallpaperIntervalMinutes) * 60000
     repeat: true
-    running: root.started && Config.wallpaperAutoChange && root.files.length > 1
+    running: GameModeLogic.rotationRuns(root.started && Config.wallpaperAutoChange && root.files.length > 1, GameMode.active)
     onTriggered: root.next()
   }
 

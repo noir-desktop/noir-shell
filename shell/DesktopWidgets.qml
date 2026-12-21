@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "lib/frame.js" as FrameLogic
+import "lib/gamemode.js" as GameModeLogic
 import "lib/widgets.js" as WidgetsLogic
 
 // Desktop widget surface: one Bottom-layer window on the widget output,
@@ -51,7 +52,7 @@ PanelWindow {
   readonly property real risePx: Motion.speed("panel") === 0 ? 0 : Motion.riseDistance
 
   screen: root.targetScreen
-  visible: root.targetScreen !== null && root.anyVisible
+  visible: root.targetScreen !== null && GameModeLogic.widgetsShown(root.anyVisible, GameMode.active)
   anchors {
     top: true
     left: true

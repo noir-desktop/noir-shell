@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "lib/gamemode.js" as GameModeLogic
 
 // Background wallpaper layer per screen with smooth dual-image cross-fade.
 PanelWindow {
@@ -12,11 +13,11 @@ PanelWindow {
   property string pendingSource: ""
 
   readonly property string activeUrl: Wallpaper.currentPath !== "" ? "file://" + Wallpaper.currentPath : ""
-  readonly property int fadeMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(400, "panel")
   // Decode at the output size in device pixels; PreserveAspectCrop then
   // scales the file to cover it instead of keeping the full resolution.
   readonly property int decodeWidth: modelData ? Math.max(1, Math.round(modelData.width * modelData.devicePixelRatio)) : 0
   readonly property int decodeHeight: modelData ? Math.max(1, Math.round(modelData.height * modelData.devicePixelRatio)) : 0
+  readonly property int fadeMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(400, "panel")
 
   screen: modelData
   anchors {
@@ -29,7 +30,7 @@ PanelWindow {
   WlrLayershell.namespace: "noir-shell-wallpaper"
   exclusionMode: ExclusionMode.Ignore
   color: Theme.background
-  visible: Wallpaper.currentPath !== ""
+  visible: GameModeLogic.wallpaperShown(Wallpaper.currentPath, GameMode.active)
 
   function loadTarget(url: string): void {
     if (url === "") {
@@ -58,7 +59,6 @@ PanelWindow {
     }
   }
 
-  function crossFade(toA: bool): void {
   // The image that is no longer shown drops its texture, so the output keeps
   // one decoded wallpaper instead of two.
   function releaseHidden(): void {
@@ -69,14 +69,15 @@ PanelWindow {
     }
   }
 
+  function crossFade(toA: bool): void {
     showingA = toA;
     pendingSource = "";
     fadeAnim.stop();
     if (fadeMs === 0) {
       imageA.opacity = toA ? 1 : 0;
       imageB.opacity = toA ? 0 : 1;
-      return;
       releaseHidden();
+      return;
     }
     animA.to = toA ? 1 : 0;
     animB.to = toA ? 0 : 1;
@@ -93,9 +94,9 @@ PanelWindow {
   ParallelAnimation {
     id: fadeAnim
 
-    NumberAnimation {
     onFinished: root.releaseHidden()
 
+    NumberAnimation {
       id: animA
 
       target: imageA
@@ -119,9 +120,9 @@ PanelWindow {
 
     anchors.fill: parent
     fillMode: Image.PreserveAspectCrop
-    asynchronous: true
     sourceSize.width: root.decodeWidth
     sourceSize.height: root.decodeHeight
+    asynchronous: true
     smooth: true
     opacity: 1
     onStatusChanged: {
@@ -136,9 +137,9 @@ PanelWindow {
 
     anchors.fill: parent
     fillMode: Image.PreserveAspectCrop
-    asynchronous: true
     sourceSize.width: root.decodeWidth
     sourceSize.height: root.decodeHeight
+    asynchronous: true
     smooth: true
     opacity: 0
     onStatusChanged: {
