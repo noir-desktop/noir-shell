@@ -3,7 +3,7 @@ import QtQuick.Effects
 import "ui" as Ui
 
 // Shared desktop widget chrome: a solid elevated card with a title row
-// and the Paper drop shadow. Sizes come from the card; padding is 16 px
+// and the Paper drop shadow (blurred from a content-free twin of the card). Sizes come from the card; padding is 16 px
 // and the title row carries the decorative icon at the right.
 Item {
   id: root
@@ -15,9 +15,22 @@ Item {
   Accessible.role: Accessible.Grouping
   Accessible.name: root.title
 
+  // The shadow blurs this content-free twin of the card, so a change inside
+  // the card never repeats the blur passes. The card paints over it.
+  Rectangle {
+    id: shadowSource
+
+    anchors.fill: card
+    visible: false
+    radius: card.radius
+    color: card.color
+    border.width: card.border.width
+    border.color: card.border.color
+  }
+
   MultiEffect {
     anchors.fill: card
-    source: card
+    source: shadowSource
     autoPaddingEnabled: true
     shadowEnabled: true
     shadowColor: "black"
