@@ -15,7 +15,7 @@ WidgetCard {
   title: qsTr("Music")
   iconName: "music"
   width: 340
-  height: 253
+  height: 224
 
   readonly property bool known: Media.available && MediaLogic.lengthKnown(Media.length)
 

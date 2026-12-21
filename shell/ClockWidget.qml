@@ -10,7 +10,7 @@ WidgetCard {
   title: qsTr("Clock")
   iconName: "moon"
   width: 320
-  height: 172
+  height: 114
 
   SystemClock {
     id: clock
@@ -28,7 +28,6 @@ WidgetCard {
 
   Column {
     width: parent.width
-    topPadding: 14
     spacing: 10
 
     Text {

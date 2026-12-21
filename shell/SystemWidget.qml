@@ -14,7 +14,7 @@ WidgetCard {
   title: qsTr("System")
   iconName: "cpu"
   width: 336
-  height: 180
+  height: 128
 
   readonly property var cpuValue: Metrics.cpu
   readonly property var memoryValue: Metrics.memory !== null && Metrics.memory !== undefined ? Metrics.memory.percent : null
@@ -46,7 +46,6 @@ WidgetCard {
 
   Column {
     width: parent.width
-    topPadding: 12
     spacing: 24
 
     component MetricRow: RowLayout {

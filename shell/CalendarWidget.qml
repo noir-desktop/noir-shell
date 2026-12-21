@@ -15,7 +15,7 @@ WidgetCard {
   title: qsTr("Calendar")
   iconName: "layout-grid"
   width: 320
-  height: 311
+  height: 264
 
   SystemClock {
     id: clock

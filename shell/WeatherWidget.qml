@@ -12,7 +12,7 @@ WidgetCard {
   title: qsTr("Weather")
   iconName: "cloud-sun"
   width: 320
-  height: 150
+  height: 100
 
   readonly property var units: WeatherLogic.unitLabels(Config.weatherUnits)
   readonly property var current: Weather.data !== null && Weather.data !== undefined ? Weather.data.current : null
@@ -71,7 +71,6 @@ WidgetCard {
 
   Column {
     width: parent.width
-    topPadding: 4
     spacing: 12
     visible: Weather.state === "ready" && root.hasData
 

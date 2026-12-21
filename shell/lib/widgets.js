@@ -10,11 +10,11 @@ function isScreenList(screens) {
 }
 
 var DEFAULT_LAYOUT = {
-    clock: { x: 32, y: 86, width: 320, height: 172 },
-    system: { x: 376, y: 86, width: 336, height: 180 },
-    weather: { x: 32, y: 282, width: 320, height: 150 },
-    calendar: { x: 736, y: 86, width: 320, height: 311 },
-    music: { x: 1080, y: 86, width: 340, height: 253 }
+    clock: { x: 32, y: 86, width: 320, height: 114 },
+    system: { x: 376, y: 86, width: 336, height: 128 },
+    weather: { x: 32, y: 282, width: 320, height: 100 },
+    calendar: { x: 736, y: 86, width: 320, height: 264 },
+    music: { x: 1080, y: 86, width: 340, height: 224 }
 };
 
 // Built-in card ids in settings and desktop order.
@@ -22,15 +22,15 @@ var CARD_IDS = ["clock", "system", "weather", "calendar", "music"];
 
 // Music and calendar controls relative to the card top-left corner, in px.
 var MUSIC_CONTROL_RECTS = {
-    seekHit: { x: 17, y: 147, width: 306, height: 16 },
-    previous: { x: 92, y: 196, width: 36, height: 36 },
-    playPause: { x: 148, y: 192, width: 44, height: 44 },
-    next: { x: 212, y: 196, width: 36, height: 36 }
+    seekHit: { x: 17, y: 119, width: 306, height: 16 },
+    previous: { x: 92, y: 168, width: 36, height: 36 },
+    playPause: { x: 148, y: 164, width: 44, height: 44 },
+    next: { x: 212, y: 168, width: 36, height: 36 }
 };
 
 var CALENDAR_CONTROL_RECTS = {
-    previous: { x: 244, y: 44, width: 28, height: 28 },
-    next: { x: 276, y: 44, width: 28, height: 28 }
+    previous: { x: 244, y: 16, width: 28, height: 28 },
+    next: { x: 276, y: 16, width: 28, height: 28 }
 };
 
 var INTERACTIVE_CONTROLS = {
@@ -183,7 +183,7 @@ function widgetCardSize(width, height) {
     var h = typeof height === "number" && isFinite(height) ? height : 200;
     return {
         width: Math.min(Math.max(w, 200), 640),
-        height: Math.min(Math.max(h, 120), 800)
+        height: Math.min(Math.max(h, 80), 800)
     };
 }
 
