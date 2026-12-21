@@ -707,7 +707,7 @@ Scope {
       // and Cava stops when the last placement drops out.
       readonly property bool wantsSpectrum: pluginWin.serviceOk
         && pluginWin.service.wantsSpectrum === true
-      readonly property string widgetToken: "widget:" + pluginWin.modelData.id
+      readonly property var widgetToken: pluginWin
 
       function syncWidgetDemand(): void {
         if (pluginWin.wantsSpectrum && pluginWin.visible) {
