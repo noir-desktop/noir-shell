@@ -92,25 +92,6 @@ Scope {
     if (root.visibleIds.length > 0) {
       console.log("noir-shell: widgets on " + root.visibleIds.length);
     }
-    console.log("noir-shell: widget-debug valid=" + Config.configValid
-      + " enabled=" + Config.widgetsEnabled + " layout=" + JSON.stringify(Config.widgetLayout));
-    const fresh = [];
-    for (let i = 0; i < root.visibleIds.length; i++) {
-      const placed = WidgetsLogic.placement(Config.widgetLayout[root.visibleIds[i]], root.visibleIds[i], Quickshell.screens, Config.barMonitor);
-      if (placed !== null) {
-        fresh.push(root.visibleIds[i]);
-      }
-    }
-    console.log("noir-shell: widget-debug fresh=" + JSON.stringify(fresh)
-      + " screensNow=" + Quickshell.screens.length);
-    const scr = Quickshell.screens;
-    console.log("noir-shell: widget-debug isArray=" + Array.isArray(scr)
-      + " first=" + (scr.length > 0 ? (typeof scr[0].x + ":" + scr[0].x + ":" + scr[0].name) : "none")
-      + " pick=" + (WidgetsLogic.widgetScreen(scr, "") === null ? "null" : WidgetsLogic.widgetScreen(scr, "").name));
-    console.log("noir-shell: widget-debug screens="
-      + Quickshell.screens.map(s => s.name + "@" + s.x + "," + s.y + ":" + s.width + "x" + s.height).join(" ")
-      + " placements=" + JSON.stringify(root.placements.map(p => ({ id: p.id, screen: p.screen.name, x: p.x, y: p.y })))
-      + " groups=" + JSON.stringify(Object.keys(root.grouped)));
   }
 
   Component {

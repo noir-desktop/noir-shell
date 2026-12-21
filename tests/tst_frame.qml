@@ -415,6 +415,19 @@ TestCase {
     compare(FrameLogic.radiusPushValue(26, null), null);
   }
 
+  function test_usable_area_for_sequence() {
+    const seq = {
+      0: { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },
+      1: { name: "HDMI-1", x: 1920, y: 0, width: 2560, height: 1080 },
+      length: 2
+    };
+    verify(!Array.isArray(seq));
+    const args = { style: "edge", layout: "single", singleEdge: "bottom", barHeight: 28, frameBorder: 8, frameRadius: 20 };
+    const area = FrameLogic.usableAreaFor(seq, "HDMI-1", args);
+    compare(area.x, 1920);
+    compare(area.width, 2560);
+  }
+
   function test_usable_area_for() {
     const screens = [
       { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },

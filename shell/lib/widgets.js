@@ -2,6 +2,12 @@
 
 // Pure widget geometry and visibility helpers for the desktop widgets.
 // No compositor access; tested by tst_widgets.qml.
+// Quickshell.screens is a sequence, not a JS Array: length and indexed
+// access work, Array.isArray is false, so every screens guard accepts
+// any list-like with a numeric length.
+function isScreenList(screens) {
+    return !!screens && typeof screens !== "string" && typeof screens.length === "number";
+}
 
 var DEFAULT_LAYOUT = {
     clock: { x: 32, y: 86, width: 320, height: 172 },
@@ -69,7 +75,7 @@ function usablePosition(globalX, globalY, screen, insets, cardWidth, cardHeight)
 }
 
 function screenAt(globalX, globalY, screens) {
-    if (!Array.isArray(screens)) {
+    if (!isScreenList(screens)) {
         return null;
     }
     for (var i = 0; i < screens.length; i++) {
@@ -169,7 +175,7 @@ function visibleCards(flags) {
 }
 
 function widgetScreen(screens, monitor) {
-    if (!Array.isArray(screens) || screens.length === 0) {
+    if (!isScreenList(screens) || screens.length === 0) {
         return null;
     }
     if (typeof monitor === "string" && monitor !== "") {

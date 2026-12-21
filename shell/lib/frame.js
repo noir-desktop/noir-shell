@@ -324,7 +324,8 @@ var FOUR_BAR_ITEMS = {
 // Returns null when the output is not connected.
 function usableAreaFor(screens, name, frameArgs) {
   var target = null;
-  var list = Array.isArray(screens) ? screens : [];
+  // Quickshell.screens is a sequence, not a JS Array.
+  var list = (screens && typeof screens !== "string" && typeof screens.length === "number") ? screens : [];
   for (var i = 0; i < list.length; i++) {
     if (list[i] && list[i].name === name) {
       target = list[i];

@@ -185,6 +185,27 @@ TestCase {
     compare(grouped["HDMI-A-1"].cards[0].id, "system");
   }
 
+  function test_screen_lists_accept_qml_sequences() {
+    // Quickshell.screens is a sequence, not a JS Array: length and
+    // indexed access work, Array.isArray is false.
+    const seq = {
+      0: { name: "eDP-1", x: 4480, y: 0, width: 1920, height: 1080 },
+      1: { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 },
+      2: { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },
+      length: 3
+    };
+    verify(!Array.isArray(seq));
+    compare(Widgets.widgetScreen(seq, "").name, "DP-1");
+    compare(Widgets.screenAt(100, 100, seq).name, "DP-1");
+    compare(Widgets.screenAt(5000, 100, seq).name, "eDP-1");
+    verify(Widgets.screenAt(-10, -10, seq) === null);
+    const placed = Widgets.placement({ monitor: "", x: 32, y: 86 }, "clock", seq, "");
+    verify(placed !== null);
+    compare(placed.screen.name, "DP-1");
+    const grouped = Widgets.groupByScreen([{ id: "clock", screen: seq[2], x: 32, y: 86 }]);
+    compare(grouped["DP-1"].cards.length, 1);
+  }
+
   function test_group_by_screen_prefers_explicit_sizes() {
     const screens = [{ name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 }];
     const grouped = Widgets.groupByScreen([
