@@ -40,9 +40,18 @@ Scope {
     const out = [];
     for (let i = 0; i < root.visibleIds.length; i++) {
       const id = root.visibleIds[i];
-      const placed = WidgetsLogic.placement(Config.widgetLayout[id], id, Quickshell.screens, Config.barMonitor);
+      const layout = Config.widgetLayout[id];
+      const placed = WidgetsLogic.placement(layout, id, Quickshell.screens, Config.barMonitor);
       if (placed !== null) {
-        out.push({ id: id, screen: placed.screen, x: placed.x, y: placed.y });
+        const fallback = WidgetsLogic.DEFAULT_LAYOUT[id];
+        out.push({
+          id: id,
+          screen: placed.screen,
+          x: placed.x,
+          y: placed.y,
+          width: layout && typeof layout.width === "number" ? layout.width : fallback.width,
+          height: layout && typeof layout.height === "number" ? layout.height : fallback.height
+        });
       }
     }
     return out;
@@ -94,7 +103,10 @@ Scope {
         continue;
       }
       const raw = Config.widgetLayout[ids[i]];
-      const size = WidgetsLogic.widgetCardSize(service.widgetWidth, service.widgetHeight);
+      // A saved size wins; the service size is only the default.
+      const size = (raw !== undefined && typeof raw.width === "number" && typeof raw.height === "number")
+        ? { width: raw.width, height: raw.height }
+        : WidgetsLogic.widgetCardSize(service.widgetWidth, service.widgetHeight);
       const placed = WidgetsLogic.placement(
         raw !== undefined ? raw : { monitor: "", x: 32, y: 86 },
         ids[i], Quickshell.screens, Config.barMonitor);
@@ -345,9 +357,11 @@ Scope {
         const out = [];
         const cards = win.group.cards;
         for (let i = 0; i < cards.length; i++) {
+          const fitted = WidgetsLogic.clampSize(cards[i].id, cards[i].width, cards[i].height,
+            cards[i].x, cards[i].y, win.areaWidth, win.areaHeight);
           const rects = WidgetsLogic.interactiveRects(cards[i].id,
             { x: cards[i].x - win.group.bounds.x, y: cards[i].y - win.group.bounds.y },
-            cards[i].id === "calendar" ? win.calendarOffset() : 0);
+            fitted, 1, cards[i].id === "calendar" ? win.calendarOffset() : 0);
           for (let j = 0; j < rects.length; j++) {
             out.push(rects[j]);
           }
@@ -382,7 +396,7 @@ Scope {
         if (live === null) {
           return zero;
         }
-        return { x: live.liveRect.x - 4, y: live.liveRect.y - 14, width: card.width + 14, height: card.height + 18 };
+        return { x: live.liveRect.x - 4, y: live.liveRect.y - 14, width: live.width + 14, height: live.height + 18 };
       }
 
       // Usable area of any output: global geometry plus usable size, so

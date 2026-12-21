@@ -9,8 +9,7 @@ WidgetCard {
 
   title: qsTr("Clock")
   iconName: "moon"
-  width: 320
-  height: 114
+  anchors.fill: parent
 
   SystemClock {
     id: clock

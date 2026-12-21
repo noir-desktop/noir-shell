@@ -14,8 +14,7 @@ WidgetCard {
 
   title: qsTr("Music")
   iconName: "music"
-  width: 340
-  height: 224
+  anchors.fill: parent
 
   readonly property bool known: Media.available && MediaLogic.lengthKnown(Media.length)
 
@@ -53,10 +52,11 @@ WidgetCard {
     function onActiveChanged(): void { root.syncTracking(); }
   }
 
-  Column {
-    width: parent.width
+  Item {
+    anchors.fill: parent
 
     Row {
+      anchors.top: parent.top
       width: parent.width
       spacing: 14
 
@@ -106,14 +106,14 @@ WidgetCard {
       }
     }
 
-    // Spacer to the Paper seek rect (card y 147).
-    Item {
-      width: 1
-      height: 31
-    }
+    // The seek bar and the transport buttons stay anchored to the
+    // bottom edge, so extra card space sits between them and the cover.
+    Column {
+      anchors.bottom: parent.bottom
+      width: parent.width
 
-    Item {
-      id: seekHit
+      Item {
+        id: seekHit
 
       width: parent.width
       height: 16
@@ -281,6 +281,7 @@ WidgetCard {
           color: parent.down && parent.enabled ? Theme.border
             : parent.hovered && parent.enabled ? Theme.surface : "transparent"
         }
+      }
       }
     }
   }

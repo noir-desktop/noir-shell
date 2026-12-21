@@ -65,19 +65,25 @@ Item {
     : (root.pendingPos !== null ? root.pendingPos.x : root.baseX)
   readonly property real liveY: root.dragPos !== null ? root.dragPos.y
     : (root.pendingPos !== null ? root.pendingPos.y : root.baseY)
-  readonly property var liveRect: ({ x: root.liveX, y: root.liveY, width: root.cardW, height: root.cardH })
+  // A saved size larger than the usable area shrinks to fit at render
+  // time; the position is never moved and the config is never rewritten.
+  readonly property var fittedSize: WidgetsLogic.clampSize(
+    root.cardId, root.cardW, root.cardH, root.savedX, root.savedY, root.areaW, root.areaH)
+  readonly property var liveRect: ({ x: root.liveX, y: root.liveY, width: root.fittedSize.width, height: root.fittedSize.height })
   // The instantiated card content (a CalendarWidget for the calendar
   // card): surfaces read live display state off it for the input mask.
   property alias contentItem: contentLoader.item
 
   x: root.liveRect.x
   y: root.liveRect.y
-  width: root.cardW
-  height: root.cardH
+  width: root.fittedSize.width
+  height: root.fittedSize.height
   z: root.isDragging ? 2 : (root.isFocused ? 1 : 0)
 
   onSavedXChanged: root.dragPos = null
   onSavedYChanged: root.dragPos = null
+  onCardWChanged: root.reportSize()
+  onCardHChanged: root.reportSize()
 
   Accessible.role: Accessible.Grouping
   Accessible.name: root.cardId + " widget, on " + root.screenName + ", position " + root.savedX + ", " + root.savedY
@@ -243,7 +249,7 @@ Item {
         return;
       }
       parent.dragPos = WidgetsLogic.dragCard(
-        { x: 0, y: 0, width: root.cardW, height: root.cardH },
+        { x: 0, y: 0, width: root.width, height: root.height },
         grabDX, grabDY,
         parent.x + mouse.x, parent.y + mouse.y,
         root.areaW, root.areaH);
@@ -258,15 +264,15 @@ Item {
           const pos = WidgetsLogic.dropPlacement(
             gx, gy, grabDX, grabDY,
             { x: area.x, y: area.y, width: area.width, height: area.height },
-            area.insets, root.cardW, root.cardH);
+            area.insets, root.width, root.height);
           WidgetEditor.dragGhost = {
             cardId: root.cardId,
             sourceScreen: root.screenName,
             targetScreen: targetName,
             x: pos.x,
             y: pos.y,
-            width: root.cardW,
-            height: root.cardH
+            width: root.width,
+            height: root.height
           };
           return;
         }
@@ -292,7 +298,7 @@ Item {
       const pos = WidgetsLogic.dropPlacement(
         gx, gy, grabDX, grabDY,
         { x: area.x, y: area.y, width: area.width, height: area.height },
-        area.insets, root.cardW, root.cardH);
+        area.insets, root.width, root.height);
       const changed = targetName !== root.screenName || pos.x !== root.savedX || pos.y !== root.savedY;
       if (!changed) {
         parent.dragPos = null;

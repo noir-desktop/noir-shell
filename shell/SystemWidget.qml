@@ -13,8 +13,7 @@ WidgetCard {
 
   title: qsTr("System")
   iconName: "cpu"
-  width: 336
-  height: 128
+  anchors.fill: parent
 
   readonly property var cpuValue: Metrics.cpu
   readonly property var memoryValue: Metrics.memory !== null && Metrics.memory !== undefined ? Metrics.memory.percent : null
