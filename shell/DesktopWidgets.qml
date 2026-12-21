@@ -466,7 +466,7 @@ Scope {
 
         model: win.group ? win.group.cards : []
 
-        delegate: WidgetCard {
+        delegate: WidgetFrame {
           cardId: model.id
           screenName: win.modelData.name
           screenX: win.modelData.x
@@ -493,7 +493,7 @@ Scope {
 
   // One tight Bottom-layer window per plugin widget card. The card is
   // always interactive (its mask covers the card, plus the chips row
-  // while editing); drops, chips and keys run through WidgetCard.
+  // while editing); drops, chips and keys run through WidgetFrame.
   Variants {
     model: root.pluginCards
 
@@ -603,7 +603,7 @@ Scope {
         }
       }
 
-      WidgetCard {
+      WidgetFrame {
         id: pluginCard
 
         cardId: pluginWin.modelData.id
