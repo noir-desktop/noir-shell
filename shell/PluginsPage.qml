@@ -123,13 +123,44 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
-                Text {
+                Row {
                   width: parent.width
-                  color: Theme.foreground
-                  font.family: "Inter"
-                  font.pixelSize: 14
-                  text: pluginRow.modelData.name
-                  elide: Text.ElideRight
+                  spacing: 6
+
+                  Text {
+                    width: Math.max(0, parent.width - surfaceBadges.width - parent.spacing)
+                    color: Theme.foreground
+                    font.family: "Inter"
+                    font.pixelSize: 14
+                    text: pluginRow.modelData.name
+                    elide: Text.ElideRight
+                  }
+
+                  Row {
+                    id: surfaceBadges
+                    spacing: 4
+
+                    Repeater {
+                      model: pluginRow.modelData.available ? pluginRow.modelData.surfaces : []
+
+                      Rectangle {
+                        required property string modelData
+                        width: badgeLabel.implicitWidth + 12
+                        height: badgeLabel.implicitHeight + 4
+                        radius: Ui.Tokens.radiusPill
+                        color: Theme.border
+
+                        Text {
+                          id: badgeLabel
+                          anchors.centerIn: parent
+                          color: Theme.mutedForeground
+                          font.family: "Inter"
+                          font.pixelSize: 12
+                          text: parent.modelData === "bar" ? qsTr("Bar") : qsTr("Launcher")
+                        }
+                      }
+                    }
+                  }
                 }
 
                 Text {

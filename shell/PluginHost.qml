@@ -138,9 +138,10 @@ Singleton {
     }
     return ids;
   }
-  readonly property bool showPluginsItem: root.localEnabledIds.length > 0
-  readonly property var barItemsSingle: BarLayout.normalizeSingleLayout(Config.barItemsSingle, localEnabledIds)
-  readonly property var barItemsFour: BarLayout.normalizeFourLayout(Config.barItemsFour, localEnabledIds)
+  readonly property var barEnabledIds: Plugins.barPluginIds(entries)
+  readonly property bool showPluginsItem: root.barEnabledIds.length > 0
+  readonly property var barItemsSingle: BarLayout.normalizeSingleLayout(Config.barItemsSingle, barEnabledIds)
+  readonly property var barItemsFour: BarLayout.normalizeFourLayout(Config.barItemsFour, barEnabledIds)
   readonly property string versionsLabel: "1.0"
 
   function isEnabled(id: string): bool {
@@ -199,6 +200,7 @@ Singleton {
         name: p.name || p.slug,
         version: p.version || "",
         icon: p.icon || "",
+        surfaces: Plugins.manifestSurfaces(p),
         source: "local",
         enabled: root.isEnabled(p.id),
         available: p.ok,
@@ -416,7 +418,7 @@ Singleton {
       return;
     }
     const entry = localPlugins.find(item => item && item.id === id);
-    if (!entry || !entry.ok || entry.kind === "qml") {
+    if (!entry || !entry.ok || entry.kind === "qml" || !Plugins.manifestSurfaces(entry).includes("bar")) {
       return;
     }
     const want = action === undefined ? "refresh" : action;
@@ -524,8 +526,8 @@ Singleton {
     if (root.openPanels === 0) {
       return;
     }
-    for (let i = 0; i < localEnabledIds.length; i++) {
-      refreshLocal(localEnabledIds[i], "refresh");
+    for (let i = 0; i < barEnabledIds.length; i++) {
+      refreshLocal(barEnabledIds[i], "refresh");
     }
   }
 

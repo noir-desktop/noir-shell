@@ -51,6 +51,20 @@ TestCase {
     compare(Plugins.updatesEffective({ updates: false }, true), false);
   }
 
+  function test_surface_ids() {
+    var entries = Plugins.normalizeEntries([
+      { id: "local.old", source: "local", enabled: true },
+      { id: "local.launcher", source: "local", enabled: true, surfaces: ["launcher"] },
+      { id: "local.both", source: "local", enabled: true, surfaces: ["bar", "launcher"] },
+      { id: "local.disabled", source: "local", enabled: false, surfaces: ["launcher"] },
+      { id: "local.unavailable", source: "local", enabled: true, available: false }
+    ]);
+    compare(entries[0].surfaces, ["bar"]);
+    compare(entries[1].surfaces, ["bar"]);
+    compare(Plugins.barPluginIds(entries), ["local.old", "local.both"]);
+    compare(Plugins.launcherPluginIds(entries), ["local.launcher", "local.both"]);
+  }
+
   function test_manifest() {
     var ok = Plugins.validateManifest({ apiVersion: 1, id: "counter", name: "Counter", version: "1.0", icon: "package" }, "counter");
     verify(ok.ok);

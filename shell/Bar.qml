@@ -128,7 +128,7 @@ Item {
       settings: bar.ownsItem("settings") && !bar.isItemHidden("settings"),
       session: bar.ownsItem("session") && !bar.isItemHidden("session")
     };
-    for (const id of PluginHost.localEnabledIds) {
+    for (const id of PluginHost.barEnabledIds) {
       visibleItems[id] = bar.ownsItem(id) && !bar.isItemHidden(id);
     }
     return visibleItems;
@@ -1495,7 +1495,7 @@ Item {
     }
 
     Instantiator {
-      model: PluginHost.localEnabledIds
+      model: PluginHost.barEnabledIds
 
       delegate: BarItem {
         required property string modelData
@@ -1528,7 +1528,13 @@ Item {
           acceptedButtons: Qt.MiddleButton
           onTapped: nativeService.cycle(1)
         }
-        onClicked: bar.openPluginPanel(modelData)
+        onClicked: {
+          if (nativeService && typeof nativeService.activate === "function") {
+            nativeService.activate();
+          } else {
+            bar.openPluginPanel(modelData);
+          }
+        }
       }
 
       onObjectAdded: (index, object) => {
@@ -1602,10 +1608,10 @@ Item {
           updatesPanel.closeNow();
         }
       }
-      function onLocalEnabledIdsChanged(): void {
+      function onBarEnabledIdsChanged(): void {
         for (let i = 0; i < pluginPanels.count; i++) {
           const panel = pluginPanels.objectAt(i);
-          if (panel && PluginHost.localEnabledIds.indexOf(panel.pluginId) === -1) {
+          if (panel && PluginHost.barEnabledIds.indexOf(panel.pluginId) === -1) {
             panel.open = false;
           }
         }
@@ -1720,7 +1726,7 @@ Item {
   Instantiator {
     id: pluginPanels
 
-    model: PluginHost.localEnabledIds
+    model: PluginHost.barEnabledIds
 
     delegate: PluginsPanel {
       required property string modelData

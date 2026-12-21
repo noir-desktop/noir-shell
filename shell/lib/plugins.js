@@ -124,6 +124,7 @@ function normalizeEntries(entries) {
             name: typeof e.name === "string" && e.name !== "" ? e.name : e.id,
             version: typeof e.version === "string" ? e.version : "",
             icon: typeof e.icon === "string" ? e.icon : "",
+            surfaces: manifestSurfaces(e),
             source: e.source === "local" ? "local" : "builtin",
             enabled: typeof e.enabled === "boolean" ? e.enabled : defaultEnabled(e.id),
             available: e.available === false ? false : true,
@@ -135,7 +136,7 @@ function normalizeEntries(entries) {
     var hasWeather = seen["weather"] === true;
     var hasUpdates = seen["updates"] === true;
     if (!hasWeather) {
-        out.unshift({ id: "weather", name: "Weather", version: "", source: "builtin", enabled: true, available: true, error: "" });
+        out.unshift({ id: "weather", name: "Weather", version: "", source: "builtin", surfaces: ["bar"], enabled: true, available: true, error: "" });
     }
     if (!hasUpdates) {
         var idx = 1;
@@ -144,9 +145,24 @@ function normalizeEntries(entries) {
         } else if (out.length === 1 && out[0].id === "weather") {
             idx = 1;
         }
-        out.splice(idx, 0, { id: "updates", name: "Updates", version: "", source: "builtin", enabled: true, available: true, error: "" });
+        out.splice(idx, 0, { id: "updates", name: "Updates", version: "", source: "builtin", surfaces: ["bar"], enabled: true, available: true, error: "" });
     }
     return out;
+}
+
+function surfacePluginIds(entries, surface) {
+    return entries.filter(function(entry) {
+        return entry.source === "local" && entry.enabled && entry.available
+            && entry.surfaces.indexOf(surface) !== -1;
+    }).map(function(entry) { return entry.id; });
+}
+
+function barPluginIds(entries) {
+    return surfacePluginIds(entries, "bar");
+}
+
+function launcherPluginIds(entries) {
+    return surfacePluginIds(entries, "launcher");
 }
 
 function manifestSurfaces(raw) {
