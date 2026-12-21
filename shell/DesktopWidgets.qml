@@ -146,6 +146,8 @@ Scope {
       readonly property int areaWidth: win.modelData.width - win.frameGeom.insets.left - win.frameGeom.insets.right
       readonly property int areaHeight: win.modelData.height - win.frameGeom.insets.top - win.frameGeom.insets.bottom
       readonly property bool isDefaultOutput: win.modelData.name === root.defaultScreenName
+      readonly property bool surfaceConfigured: win.width === win.implicitWidth && win.height === win.implicitHeight
+      readonly property bool useEditLayout: win.editMode ? win.surfaceConfigured : !win.surfaceConfigured
 
       screen: win.modelData
       visible: (win.group !== undefined || win.editMode) && GameMode.active !== true
@@ -154,8 +156,8 @@ Scope {
         left: true
       }
       margins {
-        top: win.frameGeom.insets.top + (win.editMode || !win.group ? 0 : win.group.bounds.y)
-        left: win.frameGeom.insets.left + (win.editMode || !win.group ? 0 : win.group.bounds.x)
+        top: win.frameGeom.insets.top + (win.useEditLayout || !win.group ? 0 : win.group.bounds.y)
+        left: win.frameGeom.insets.left + (win.useEditLayout || !win.group ? 0 : win.group.bounds.x)
       }
       implicitWidth: win.editMode ? win.areaWidth : (win.group ? win.group.bounds.width : 0)
       implicitHeight: win.editMode ? win.areaHeight : (win.group ? win.group.bounds.height : 0)
@@ -450,7 +452,7 @@ Scope {
       Item {
         id: toolbar
 
-        visible: win.editMode && win.isDefaultOutput
+        visible: win.editMode && win.surfaceConfigured && win.isDefaultOutput
         anchors.top: parent.top
         anchors.topMargin: 16
         anchors.horizontalCenter: parent.horizontalCenter
@@ -521,6 +523,7 @@ Scope {
           cardW: modelData.width
           cardH: modelData.height
           editMode: win.editMode
+          surfaceConfigured: win.surfaceConfigured
           fadeMs: win.animMs
           risePx: win.risePx
           content: modelData.id === "clock" ? clockComponent
@@ -560,6 +563,8 @@ Scope {
       })
       readonly property int areaWidth: pluginWin.modelData.screen.width - pluginWin.frameGeom.insets.left - pluginWin.frameGeom.insets.right
       readonly property int areaHeight: pluginWin.modelData.screen.height - pluginWin.frameGeom.insets.top - pluginWin.frameGeom.insets.bottom
+      readonly property bool surfaceConfigured: pluginWin.width === pluginWin.implicitWidth && pluginWin.height === pluginWin.implicitHeight
+      readonly property bool useEditLayout: pluginWin.editMode ? pluginWin.surfaceConfigured : !pluginWin.surfaceConfigured
       readonly property real animMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(Motion.fadeMs, "panel")
       readonly property real risePx: Motion.speed("panel") === 0 ? 0 : Motion.riseDistance
 
@@ -570,8 +575,8 @@ Scope {
         left: true
       }
       margins {
-        top: pluginWin.frameGeom.insets.top + (pluginWin.editMode ? 0 : pluginWin.modelData.y)
-        left: pluginWin.frameGeom.insets.left + (pluginWin.editMode ? 0 : pluginWin.modelData.x)
+        top: pluginWin.frameGeom.insets.top + (pluginWin.useEditLayout ? 0 : pluginWin.modelData.y)
+        left: pluginWin.frameGeom.insets.left + (pluginWin.useEditLayout ? 0 : pluginWin.modelData.x)
       }
       implicitWidth: pluginWin.editMode ? pluginWin.areaWidth : pluginWin.modelData.width
       implicitHeight: pluginWin.editMode ? pluginWin.areaHeight : pluginWin.modelData.height
@@ -687,6 +692,7 @@ Scope {
         cardW: pluginWin.modelData.width
         cardH: pluginWin.modelData.height
         editMode: pluginWin.editMode
+        surfaceConfigured: pluginWin.surfaceConfigured
         fadeMs: pluginWin.animMs
         risePx: pluginWin.risePx
         content: pluginWin.serviceOk ? pluginWin.service.widgetComponent : null

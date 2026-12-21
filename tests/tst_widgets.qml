@@ -181,6 +181,19 @@ TestCase {
     compare(Widgets.dropPlacement(2008, 158, 100, 50, second, insets, 320, 172), { x: 0, y: 104 });
   }
 
+  function test_surface_configured_offset() {
+    // Entering edit mode before Wayland configures the full-screen surface:
+    // keep normalOffset so cards stay inside the old bounds without clipping.
+    compare(Widgets.effectiveOffset(true, false, 32), 32);
+    // Once configured at full size, drop the offset to 0.
+    compare(Widgets.effectiveOffset(true, true, 32), 0);
+    // Exiting edit mode before Wayland shrinks the surface back:
+    // keep 0 so cards stay at their global spot until the window moves.
+    compare(Widgets.effectiveOffset(false, false, 32), 0);
+    // Once shrunk back to bounds, restore normalOffset.
+    compare(Widgets.effectiveOffset(false, true, 32), 32);
+  }
+
   function test_group_by_screen() {
     const screens = [
       { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },

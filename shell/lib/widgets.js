@@ -78,6 +78,13 @@ function dropPlacement(globalX, globalY, grabDX, grabDY, screen, insets, cardWid
     return usablePosition(globalX - grabDX, globalY - grabDY, screen, insets, cardWidth, cardHeight);
 }
 
+// Keep card coordinates aligned with the compositor's configured surface
+// size so toggling edit mode never clips cards during a resize roundtrip.
+function effectiveOffset(editMode, surfaceConfigured, normalOffset) {
+    const useEditCoords = editMode ? surfaceConfigured : !surfaceConfigured;
+    return useEditCoords ? 0 : normalOffset;
+}
+
 function screenAt(globalX, globalY, screens) {
     if (!isScreenList(screens)) {
         return null;

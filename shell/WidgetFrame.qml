@@ -30,6 +30,7 @@ Item {
   required property real cardW
   required property real cardH
   required property bool editMode
+  property bool surfaceConfigured: true
   required property Component content
   required property real fadeMs
   required property real risePx
@@ -50,8 +51,9 @@ Item {
     y: (1 - root.opacity) * root.risePx
   }
 
-  readonly property real baseX: root.savedX - (root.editMode ? 0 : root.normalOffsetX)
-  readonly property real baseY: root.savedY - (root.editMode ? 0 : root.normalOffsetY)
+  readonly property real baseX: root.savedX - WidgetsLogic.effectiveOffset(root.editMode, root.surfaceConfigured, root.normalOffsetX)
+  readonly property real baseY: root.savedY - WidgetsLogic.effectiveOffset(root.editMode, root.surfaceConfigured, root.normalOffsetY)
+  readonly property bool editVisuals: root.editMode && root.surfaceConfigured
   readonly property var pendingPos: (WidgetEditor.pendingKey !== null && WidgetEditor.pendingKey.id === root.cardId && WidgetEditor.pendingKey.monitor === root.screenName)
     ? { x: WidgetEditor.pendingKey.x, y: WidgetEditor.pendingKey.y }
     : null
@@ -111,7 +113,7 @@ Item {
   MultiEffect {
     anchors.fill: parent
     source: dragShadowSource
-    visible: root.editMode && root.isDragging
+    visible: root.editVisuals && root.isDragging
     autoPaddingEnabled: true
     shadowEnabled: true
     shadowColor: "black"
@@ -132,7 +134,7 @@ Item {
 
     anchors.fill: parent
     anchors.margins: -3
-    visible: root.editMode && (!root.isFocused || root.isDragging)
+    visible: root.editVisuals && (!root.isFocused || root.isDragging)
     z: 1
 
     ShapePath {
@@ -162,7 +164,7 @@ Item {
   Rectangle {
     anchors.fill: parent
     anchors.margins: -3
-    visible: root.editMode && root.isFocused && !root.isDragging
+    visible: root.editVisuals && root.isFocused && !root.isDragging
     z: 1
     radius: 19
     color: "transparent"
@@ -172,7 +174,7 @@ Item {
 
   // Six-dot grip tab straddling the top-left border; turns amber while dragging.
   Rectangle {
-    visible: root.editMode
+    visible: root.editVisuals
     x: 16
     y: -11
     width: 32
@@ -277,8 +279,8 @@ Item {
   Controls.AbstractButton {
     id: closeButton
 
-    visible: root.editMode
-    enabled: root.editMode
+    visible: root.editVisuals
+    enabled: root.editVisuals
     x: root.width - 14
     y: -14
     width: 22
