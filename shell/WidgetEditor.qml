@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // Edit mode for the desktop widgets. Runtime state only, never saved:
 // Done, Escape, widgets off or game mode ends edit mode and the surfaces
