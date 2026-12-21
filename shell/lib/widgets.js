@@ -3,9 +3,11 @@
 // Pure widget geometry and visibility helpers for the desktop widgets.
 // No compositor access; tested by tst_widgets.qml.
 
-var CLOCK_RECT = { dx: 32, dy: 86, width: 320, height: 172 };
-var SYSTEM_RECT = { dx: 376, dy: 86, width: 336, height: 180 };
-var WEATHER_RECT = { dx: 32, dy: 282, width: 320, height: 150 };
+var DEFAULT_LAYOUT = {
+    clock: { x: 32, y: 86, width: 320, height: 172 },
+    system: { x: 376, y: 86, width: 336, height: 180 },
+    weather: { x: 32, y: 282, width: 320, height: 150 }
+};
 
 function originXY(origin) {
     var ox = 0;
@@ -22,16 +24,94 @@ function originXY(origin) {
 }
 
 function shifted(rect, ox, oy) {
-    return { x: ox + rect.dx, y: oy + rect.dy, width: rect.width, height: rect.height };
+    return { x: ox + rect.x, y: oy + rect.y, width: rect.width, height: rect.height };
 }
 
 function cardRects(origin) {
     var o = originXY(origin);
     return {
-        clock: shifted(CLOCK_RECT, o.x, o.y),
-        system: shifted(SYSTEM_RECT, o.x, o.y),
-        weather: shifted(WEATHER_RECT, o.x, o.y)
+        clock: shifted(DEFAULT_LAYOUT.clock, o.x, o.y),
+        system: shifted(DEFAULT_LAYOUT.system, o.x, o.y),
+        weather: shifted(DEFAULT_LAYOUT.weather, o.x, o.y)
     };
+}
+
+function snap(value) {
+    return Math.floor(value / 8 + 0.5) * 8;
+}
+
+function clampPosition(x, y, cardWidth, cardHeight, areaWidth, areaHeight) {
+    var maxX = areaWidth - cardWidth;
+    var maxY = areaHeight - cardHeight;
+    return {
+        x: maxX < 0 ? 0 : Math.min(Math.max(x, 0), maxX),
+        y: maxY < 0 ? 0 : Math.min(Math.max(y, 0), maxY)
+    };
+}
+
+function screenAt(globalX, globalY, screens) {
+    if (!Array.isArray(screens)) {
+        return null;
+    }
+    for (var i = 0; i < screens.length; i++) {
+        var s = screens[i];
+        if (!s || typeof s.x !== "number" || typeof s.y !== "number"
+                || typeof s.width !== "number" || typeof s.height !== "number") {
+            continue;
+        }
+        if (globalX >= s.x && globalX < s.x + s.width
+                && globalY >= s.y && globalY < s.y + s.height) {
+            return s;
+        }
+    }
+    return null;
+}
+
+function placement(entry, id, screens, defaultMonitor) {
+    if (!entry || typeof entry !== "object") {
+        return null;
+    }
+    var monitor = typeof entry.monitor === "string" ? entry.monitor : "";
+    var screen = monitor !== ""
+        ? widgetScreen(screens, monitor)
+        : widgetScreen(screens, defaultMonitor);
+    if (screen === null) {
+        return null;
+    }
+    return { screen: screen, x: entry.x, y: entry.y };
+}
+
+function groupByScreen(items) {
+    var grouped = {};
+    if (!Array.isArray(items)) {
+        return grouped;
+    }
+    for (var i = 0; i < items.length; i++) {
+        var item = items[i];
+        if (!item || !item.screen) {
+            continue;
+        }
+        var size = DEFAULT_LAYOUT[item.id];
+        if (!size) {
+            continue;
+        }
+        var key = item.screen.name;
+        var card = { id: item.id, x: item.x, y: item.y, width: size.width, height: size.height };
+        if (!grouped[key]) {
+            grouped[key] = {
+                cards: [],
+                bounds: { x: card.x, y: card.y, width: card.width, height: card.height }
+            };
+        }
+        grouped[key].cards.push(card);
+        var bounds = grouped[key].bounds;
+        var left = Math.min(bounds.x, card.x);
+        var top = Math.min(bounds.y, card.y);
+        var right = Math.max(bounds.x + bounds.width, card.x + card.width);
+        var bottom = Math.max(bounds.y + bounds.height, card.y + card.height);
+        grouped[key].bounds = { x: left, y: top, width: right - left, height: bottom - top };
+    }
+    return grouped;
 }
 
 function visibleCards(flags) {

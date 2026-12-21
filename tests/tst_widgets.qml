@@ -88,6 +88,88 @@ TestCase {
     compare(Widgets.visibleCards({ enabled: true, clock: false, system: false, weather: false }), []);
   }
 
+  function test_layout_defaults() {
+    const config = ConfigModule.parseConfig('{"widgets":{}}');
+    compare(config.valid, true);
+    compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86 });
+    compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282 });
+  }
+
+  function test_layout_values() {
+    const config = ConfigModule.parseConfig('{"widgets":{"layout":{"clock":{"monitor":"DP-1","x":100,"y":40}}}}');
+    compare(config.valid, true);
+    compare(config.widgetLayout.clock, { monitor: "DP-1", x: 100, y: 40 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86 });
+  }
+
+  function test_layout_bad_values() {
+    for (const x of [-5, "a", 20001, 1.5]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({ widgets: { layout: { clock: { x: x } } } }));
+      compare(config.widgetLayout.clock.x, 32);
+      compare(config.valid, false);
+    }
+    for (const monitor of [5, "x".repeat(65)]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({ widgets: { layout: { clock: { monitor: monitor } } } }));
+      compare(config.widgetLayout.clock.monitor, "");
+      compare(config.valid, false);
+    }
+  }
+
+  function test_snap() {
+    compare(Widgets.snap(13), 16);
+    compare(Widgets.snap(12), 16);
+    compare(Widgets.snap(11), 8);
+    compare(Widgets.snap(-11), -8);
+    compare(Widgets.snap(0), 0);
+  }
+
+  function test_clamp_position() {
+    compare(Widgets.clampPosition(10, 20, 100, 50, 800, 600), { x: 10, y: 20 });
+    compare(Widgets.clampPosition(-30, 700, 100, 50, 800, 600), { x: 0, y: 550 });
+    compare(Widgets.clampPosition(790, 590, 100, 50, 800, 600), { x: 700, y: 550 });
+    compare(Widgets.clampPosition(10, 10, 900, 700, 800, 600), { x: 0, y: 0 });
+  }
+
+  function test_screen_at() {
+    const screens = [
+      { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 }
+    ];
+    compare(Widgets.screenAt(3000, 500, screens).name, "HDMI-A-1");
+    compare(Widgets.screenAt(100, 100, screens).name, "DP-1");
+    compare(Widgets.screenAt(-10, 5, screens), null);
+    compare(Widgets.screenAt(100, 100, []), null);
+  }
+
+  function test_placement() {
+    const screens = [
+      { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 }
+    ];
+    const saved = Widgets.placement({ monitor: "HDMI-A-1", x: 200, y: 120 }, "system", screens, "");
+    compare(saved.screen.name, "HDMI-A-1");
+    compare(saved.x, 200);
+    const gone = Widgets.placement({ monitor: "eDP-1", x: 10, y: 10 }, "clock", screens, "");
+    compare(gone.screen.name, "DP-1");
+    compare(Widgets.placement({ monitor: "", x: 0, y: 0 }, "clock", [], ""), null);
+  }
+
+  function test_group_by_screen() {
+    const screens = [
+      { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },
+      { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 }
+    ];
+    const grouped = Widgets.groupByScreen([
+      { id: "clock", screen: screens[0], x: 32, y: 86 },
+      { id: "system", screen: screens[1], x: 200, y: 120 }
+    ]);
+    compare(grouped["DP-1"].cards.length, 1);
+    compare(grouped["DP-1"].cards[0].id, "clock");
+    compare(grouped["DP-1"].bounds, { x: 32, y: 86, width: 320, height: 172 });
+    compare(grouped["HDMI-A-1"].cards[0].id, "system");
+  }
+
   function test_percent_text() {
     compare(Widgets.percentText(23.4), "23%");
     compare(Widgets.percentText(23.6), "24%");
