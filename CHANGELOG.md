@@ -6,6 +6,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.16.0](https://github.com/noir-desktop/noir-shell/compare/v0.15.0...v0.16.0) (2026-12-21)
+
+
+### Features
+
+* **widgets:** add cross-monitor drag ghost and visibility IPC ([1b22731](https://github.com/noir-desktop/noir-shell/commit/1b22731ee3aa24414aae61d61139a135a42e607f))
+
+
+### Bug Fixes
+
+* **widgets:** sync margins and card offsets with Wayland surface configure ([1f47679](https://github.com/noir-desktop/noir-shell/commit/1f4767908dad750b94004cd8c724234f63b2c46e))
+
 ## [0.15.0](https://github.com/noir-desktop/noir-shell/compare/v0.14.2...v0.15.0) (2026-12-21)
 
 
