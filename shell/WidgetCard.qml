@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls as Controls
 import QtQuick.Shapes
 import Quickshell
 import "lib/frame.js" as FrameLogic
@@ -55,12 +55,11 @@ Item {
     ? { x: WidgetEditor.pendingKey.x, y: WidgetEditor.pendingKey.y }
     : null
   readonly property bool isFocused: WidgetEditor.focusedCard !== null && WidgetEditor.focusedCard.id === root.cardId && WidgetEditor.focusedCard.screen === root.screenName
-  readonly property var liveRect: {
-    x: root.dragPos !== null ? root.dragPos.x : (root.pendingPos !== null ? root.pendingPos.x : root.baseX),
-    y: root.dragPos !== null ? root.dragPos.y : (root.pendingPos !== null ? root.pendingPos.y : root.baseY),
-    width: root.cardW,
-    height: root.cardH
-  }
+  readonly property real liveX: root.dragPos !== null ? root.dragPos.x
+    : (root.pendingPos !== null ? root.pendingPos.x : root.baseX)
+  readonly property real liveY: root.dragPos !== null ? root.dragPos.y
+    : (root.pendingPos !== null ? root.pendingPos.y : root.baseY)
+  readonly property var liveRect: ({ x: root.liveX, y: root.liveY, width: root.cardW, height: root.cardH })
 
   x: root.liveRect.x
   y: root.liveRect.y
