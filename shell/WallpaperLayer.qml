@@ -13,6 +13,10 @@ PanelWindow {
 
   readonly property string activeUrl: Wallpaper.currentPath !== "" ? "file://" + Wallpaper.currentPath : ""
   readonly property int fadeMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(400, "panel")
+  // Decode at the output size in device pixels; PreserveAspectCrop then
+  // scales the file to cover it instead of keeping the full resolution.
+  readonly property int decodeWidth: modelData ? Math.max(1, Math.round(modelData.width * modelData.devicePixelRatio)) : 0
+  readonly property int decodeHeight: modelData ? Math.max(1, Math.round(modelData.height * modelData.devicePixelRatio)) : 0
 
   screen: modelData
   anchors {
@@ -55,6 +59,16 @@ PanelWindow {
   }
 
   function crossFade(toA: bool): void {
+  // The image that is no longer shown drops its texture, so the output keeps
+  // one decoded wallpaper instead of two.
+  function releaseHidden(): void {
+    if (showingA) {
+      imageB.source = "";
+    } else {
+      imageA.source = "";
+    }
+  }
+
     showingA = toA;
     pendingSource = "";
     fadeAnim.stop();
@@ -62,6 +76,7 @@ PanelWindow {
       imageA.opacity = toA ? 1 : 0;
       imageB.opacity = toA ? 0 : 1;
       return;
+      releaseHidden();
     }
     animA.to = toA ? 1 : 0;
     animB.to = toA ? 0 : 1;
@@ -79,6 +94,8 @@ PanelWindow {
     id: fadeAnim
 
     NumberAnimation {
+    onFinished: root.releaseHidden()
+
       id: animA
 
       target: imageA
@@ -103,6 +120,8 @@ PanelWindow {
     anchors.fill: parent
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
+    sourceSize.width: root.decodeWidth
+    sourceSize.height: root.decodeHeight
     smooth: true
     opacity: 1
     onStatusChanged: {
@@ -118,6 +137,8 @@ PanelWindow {
     anchors.fill: parent
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
+    sourceSize.width: root.decodeWidth
+    sourceSize.height: root.decodeHeight
     smooth: true
     opacity: 0
     onStatusChanged: {
