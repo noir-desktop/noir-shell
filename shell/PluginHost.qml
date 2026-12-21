@@ -142,6 +142,7 @@ Singleton {
     return ids;
   }
   readonly property var barEnabledIds: Plugins.barPluginIds(entries)
+  readonly property var launcherMotion: Motion
   readonly property var launcherEnabledIds: Plugins.launcherPluginIds(entries)
   readonly property var launcherPlugins: launcherEnabledIds.map(id => {
     const entry = entryFor(id);
