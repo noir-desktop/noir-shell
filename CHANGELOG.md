@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.14.2](https://github.com/noir-desktop/noir-shell/compare/v0.14.1...v0.14.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **shell:** paint notification cards with a solid background ([2f4a6ff](https://github.com/noir-desktop/noir-shell/commit/2f4a6ff7d9d463d96c5e841931b4877788dea69b))
+
 ## [0.14.1](https://github.com/noir-desktop/noir-shell/compare/v0.14.0...v0.14.1) (2026-12-21)
 
 
