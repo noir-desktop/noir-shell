@@ -162,6 +162,14 @@ TestCase {
     compare(Widgets.dragCard(card, 0, 0, -50, -50, 800, 600), { x: 0, y: 0 });
   }
 
+  function test_usable_position() {
+    const screen = { name: "HDMI-A-1", x: 1920, y: 0, width: 2560, height: 1080 };
+    const insets = { left: 8, right: 8, top: 8, bottom: 8 };
+    compare(Widgets.usablePosition(2000, 100, screen, insets, 320, 172), { x: 72, y: 96 });
+    compare(Widgets.usablePosition(5000, 2000, screen, insets, 320, 172), { x: 2224, y: 892 });
+    compare(Widgets.usablePosition(0, 0, screen, insets, 320, 172), { x: 0, y: 0 });
+  }
+
   function test_group_by_screen() {
     const screens = [
       { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },

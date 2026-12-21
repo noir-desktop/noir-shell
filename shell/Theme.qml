@@ -24,6 +24,7 @@ Singleton {
   readonly property color elevated: Ui.Theme.elevated
   readonly property color border: Ui.Theme.border
   readonly property color outline: palette?.variant === "light" ? Ui.Tokens.light.surface.outline : Ui.Tokens.dark.surface.outline
+  readonly property color onPrimary: palette?.variant === "light" ? Ui.Tokens.light.accent.onPrimary : Ui.Tokens.dark.accent.onPrimary
   readonly property color foreground: Ui.Theme.foreground
   readonly property color mutedForeground: Ui.Theme.mutedForeground
   readonly property color faintForeground: Ui.Theme.faintForeground
