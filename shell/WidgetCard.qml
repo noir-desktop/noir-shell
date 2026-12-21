@@ -130,9 +130,10 @@ Item {
       PathLine { x: 1; y: 1 }
     }
 
+    // ShapePath has no visible property, so the focus ring stays
+    // transparent instead of toggling visibility.
     ShapePath {
-      visible: root.isFocused
-      strokeColor: Theme.primary
+      strokeColor: root.isFocused ? Theme.primary : "transparent"
       strokeWidth: 2
       fillColor: "transparent"
       startX: 4
