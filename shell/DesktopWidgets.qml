@@ -168,7 +168,7 @@ Scope {
       implicitWidth: win.editMode ? win.areaWidth : (win.group ? win.group.bounds.width : 0)
       implicitHeight: win.editMode ? win.areaHeight : (win.group ? win.group.bounds.height : 0)
       exclusionMode: ExclusionMode.Ignore
-      color: "transparent"
+      color: "red"
       WlrLayershell.layer: WlrLayer.Bottom
       WlrLayershell.namespace: "noir-shell-widgets"
       WlrLayershell.keyboardFocus: win.editMode ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
