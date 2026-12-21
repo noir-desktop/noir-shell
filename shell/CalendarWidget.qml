@@ -1,12 +1,14 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import Quickshell
 import "lib/calendar.js" as CalendarLogic
+import "ui" as Ui
 
-// Read-only month calendar for the desktop. Paper draws the month title
+// Interactive month calendar for the desktop. Paper draws the month title
 // in the card body, two-letter weekday initials and a 6-week grid; today
-// is a filled primary circle and days of other months are muted. The card
-// stays click-through: no hover, no focus, no navigation. Month
-// navigation lives in the Clock panel calendar.
+// is a filled primary circle and days of other months are muted. Only the
+// previous/next month buttons take input so the rest of the card stays
+// click-through.
 WidgetCard {
   id: root
 
@@ -21,14 +23,17 @@ WidgetCard {
     precision: SystemClock.Minutes
   }
 
+  property int monthOffset: 0
   readonly property date today: clock.date
   readonly property var locale: Qt.locale()
+  readonly property var shownMonth: CalendarLogic.shiftMonth(
+    root.today.getFullYear(), root.today.getMonth(), root.monthOffset)
   readonly property var weeks: CalendarLogic.buildMonth(
-    root.today.getFullYear(), root.today.getMonth(), root.locale.firstDayOfWeek)
+    root.shownMonth.year, root.shownMonth.month, root.locale.firstDayOfWeek)
   readonly property string monthTitle: root.locale.standaloneMonthName(
-      root.today.getMonth(), Locale.LongFormat)
+      root.shownMonth.month, Locale.LongFormat)
     + " " + CalendarLogic.calendarDate(
-      root.today.getFullYear(), root.today.getMonth(), 1).toLocaleDateString(root.locale, "yyyy")
+      root.shownMonth.year, root.shownMonth.month, 1).toLocaleDateString(root.locale, "yyyy")
 
   Accessible.name: root.monthTitle
 
@@ -36,16 +41,88 @@ WidgetCard {
     width: parent.width
     spacing: 8
 
-    Text {
+    Item {
       width: parent.width
-      color: Theme.foreground
-      font.family: "Inter"
-      font.pixelSize: 14
-      font.weight: Font.Medium
-      text: root.monthTitle
-      elide: Text.ElideRight
-      Accessible.role: Accessible.Heading
-      Accessible.name: text
+      height: 28
+
+      Text {
+        anchors.left: parent.left
+        anchors.right: navRow.left
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        color: Theme.foreground
+        font.family: "Inter"
+        font.pixelSize: 14
+        font.weight: Font.Medium
+        text: root.monthTitle
+        elide: Text.ElideRight
+        Accessible.role: Accessible.Heading
+        Accessible.name: text
+      }
+
+      Row {
+        id: navRow
+
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 4
+
+        Controls.AbstractButton {
+          width: 28
+          height: 28
+          hoverEnabled: true
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Previous month")
+          onClicked: root.monthOffset -= 1
+
+          HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+          }
+
+          contentItem: Item {
+            Ui.Icon {
+              anchors.centerIn: parent
+              width: 16
+              height: 16
+              name: "chevron-left"
+              tint: Theme.foreground
+            }
+          }
+
+          background: Rectangle {
+            radius: 6
+            color: parent.down ? Theme.border : parent.hovered ? Theme.surface : "transparent"
+          }
+        }
+
+        Controls.AbstractButton {
+          width: 28
+          height: 28
+          hoverEnabled: true
+          Accessible.role: Accessible.Button
+          Accessible.name: qsTr("Next month")
+          onClicked: root.monthOffset += 1
+
+          HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+          }
+
+          contentItem: Item {
+            Ui.Icon {
+              anchors.centerIn: parent
+              width: 16
+              height: 16
+              name: "chevron-right"
+              tint: Theme.foreground
+            }
+          }
+
+          background: Rectangle {
+            radius: 6
+            color: parent.down ? Theme.border : parent.hovered ? Theme.surface : "transparent"
+          }
+        }
+      }
     }
 
     Grid {

@@ -98,9 +98,14 @@ TestCase {
   }
 
   function test_interactive_rects() {
-    // Click-through everywhere except the music controls.
+    // Click-through everywhere except music controls and calendar month buttons.
     compare(Widgets.interactiveRects("clock", { x: 0, y: 0 }), []);
-    compare(Widgets.interactiveRects("calendar", { x: 736, y: 86 }), []);
+    compare(Widgets.interactiveRects("system", { x: 376, y: 86 }), []);
+    compare(Widgets.interactiveRects("calendar", null), []);
+    compare(Widgets.interactiveRects("calendar", { x: 736, y: 86 }), [
+      { x: 980, y: 130, width: 28, height: 28 },
+      { x: 1012, y: 130, width: 28, height: 28 }
+    ]);
     compare(Widgets.interactiveRects("music", null), []);
     compare(Widgets.interactiveRects("music", undefined), []);
     // Music rects are the card place plus the Paper control offsets.

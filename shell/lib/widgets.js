@@ -20,13 +20,30 @@ var DEFAULT_LAYOUT = {
 // Built-in card ids in settings and desktop order.
 var CARD_IDS = ["clock", "system", "weather", "calendar", "music"];
 
-// Music controls relative to the card top-left corner, in px, from the
-// Paper design (widgets-new.blocks.json controlRects).
+// Music and calendar controls relative to the card top-left corner, in px.
 var MUSIC_CONTROL_RECTS = {
     seekHit: { x: 17, y: 147, width: 306, height: 16 },
     previous: { x: 92, y: 196, width: 36, height: 36 },
     playPause: { x: 148, y: 192, width: 44, height: 44 },
     next: { x: 212, y: 196, width: 36, height: 36 }
+};
+
+var CALENDAR_CONTROL_RECTS = {
+    previous: { x: 244, y: 44, width: 28, height: 28 },
+    next: { x: 276, y: 44, width: 28, height: 28 }
+};
+
+var INTERACTIVE_CONTROLS = {
+    music: [
+        MUSIC_CONTROL_RECTS.seekHit,
+        MUSIC_CONTROL_RECTS.previous,
+        MUSIC_CONTROL_RECTS.playPause,
+        MUSIC_CONTROL_RECTS.next
+    ],
+    calendar: [
+        CALENDAR_CONTROL_RECTS.previous,
+        CALENDAR_CONTROL_RECTS.next
+    ]
 };
 
 function originXY(origin) {
@@ -59,19 +76,18 @@ function cardRects(origin) {
 }
 
 // Input mask for one built-in card in surface coordinates: the card
-// place plus the music control offsets for the music card, empty for
-// every other card so clicks reach the desktop.
+// place plus the interactive control offsets for music and calendar,
+// empty for every other card so clicks reach the desktop.
 function interactiveRects(cardId, origin) {
-    if (cardId !== "music" || origin === null || origin === undefined
+    var controls = INTERACTIVE_CONTROLS[cardId];
+    if (!controls || origin === null || origin === undefined
             || typeof origin !== "object") {
         return [];
     }
     var o = originXY(origin);
     var out = [];
-    var keys = ["seekHit", "previous", "playPause", "next"];
-    for (var i = 0; i < keys.length; i++) {
-        var r = MUSIC_CONTROL_RECTS[keys[i]];
-        out.push({ x: o.x + r.x, y: o.y + r.y, width: r.width, height: r.height });
+    for (var i = 0; i < controls.length; i++) {
+        out.push(shifted(controls[i], o.x, o.y));
     }
     return out;
 }
