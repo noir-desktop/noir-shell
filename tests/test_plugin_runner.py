@@ -523,6 +523,104 @@ class LauncherContractTest(unittest.TestCase):
                     self.assertEqual(proc.stdout, b"")
                     self.assertEqual(proc.stderr.decode().strip(), "error: " + error)
 
+class DiscoverNoirUiLinkTest(unittest.TestCase):
+    def setUp(self):
+        fixture = tempfile.TemporaryDirectory()
+        self.addCleanup(fixture.cleanup)
+        self.root = Path(fixture.name)
+        self.plugins = self.root / "plugins"
+        self.plugins.mkdir()
+        self.shell = self.root / "shell"
+        nui = self.shell / "vendor" / "noir-ui" / "qml"
+        nui.mkdir(parents=True)
+        (nui / "qmldir").write_text("singleton Tokens 1.0 Tokens.qml\n")
+        (self.shell / "ui").symlink_to(self.shell / "vendor" / "noir-ui" / "qml")
+
+    def write_plugin(self, slug, kind):
+        plugindir = self.plugins / slug
+        plugindir.mkdir()
+        manifest = {"apiVersion": 1, "id": slug, "name": slug,
+                    "version": "1.0", "icon": "package", "kind": kind,
+                    "surfaces": ["bar"]}
+        (plugindir / "manifest.json").write_text(json.dumps(manifest))
+        if kind == "qml":
+            (plugindir / "Plugin.qml").write_text("import QtQuick\nItem {}\n")
+        else:
+            run = plugindir / "run"
+            run.write_text("#!/bin/sh\nexit 0\n")
+            run.chmod(0o755)
+        return plugindir
+
+    def discover(self, *extra):
+        proc = run_helper("discover", "--dir", str(self.plugins), *extra)
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode())
+        return json.loads(proc.stdout.decode())
+
+    def test_qml_plugin_gets_noir_ui_link(self):
+        plugindir = self.write_plugin("widget", "qml")
+        entries = self.discover("--shell-dir", str(self.shell))
+        self.assertTrue([e for e in entries if e["id"] == "local.widget" and e["ok"]])
+        link = plugindir / "noir-ui"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(os.path.realpath(link),
+                         os.path.realpath(self.shell / "vendor" / "noir-ui"))
+
+    def test_second_discover_keeps_link(self):
+        plugindir = self.write_plugin("widget", "qml")
+        self.discover("--shell-dir", str(self.shell))
+        first = os.path.realpath(plugindir / "noir-ui")
+        self.discover("--shell-dir", str(self.shell))
+        link = plugindir / "noir-ui"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(os.path.realpath(link), first)
+
+    def test_adapter_plugin_untouched(self):
+        plugindir = self.write_plugin("tool", "adapter")
+        self.discover("--shell-dir", str(self.shell))
+        self.assertFalse((plugindir / "noir-ui").exists())
+
+    def test_real_directory_wins(self):
+        plugindir = self.write_plugin("widget", "qml")
+        owned = plugindir / "noir-ui"
+        owned.mkdir()
+        (owned / "marker").write_text("mine")
+        self.discover("--shell-dir", str(self.shell))
+        self.assertFalse(owned.is_symlink())
+        self.assertEqual((owned / "marker").read_text(), "mine")
+
+    def test_stale_link_repointed(self):
+        plugindir = self.write_plugin("widget", "qml")
+        (plugindir / "noir-ui").symlink_to(self.root)
+        self.discover("--shell-dir", str(self.shell))
+        link = plugindir / "noir-ui"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(os.path.realpath(link),
+                         os.path.realpath(self.shell / "vendor" / "noir-ui"))
+
+    def test_missing_shell_noir_ui_leaves_no_link(self):
+        plugindir = self.write_plugin("widget", "qml")
+        entries = self.discover("--shell-dir", str(self.root / "noshell"))
+        self.assertTrue([e for e in entries if e["id"] == "local.widget" and e["ok"]])
+        self.assertFalse((plugindir / "noir-ui").exists())
+
+    def test_vendor_fallback_without_ui_link(self):
+        shell = self.root / "plain"
+        nui = shell / "vendor" / "noir-ui" / "qml"
+        nui.mkdir(parents=True)
+        (nui / "qmldir").write_text("singleton Tokens 1.0 Tokens.qml\n")
+        plugindir = self.write_plugin("widget", "qml")
+        self.discover("--shell-dir", str(shell))
+        link = plugindir / "noir-ui"
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(os.path.realpath(link),
+                         os.path.realpath(shell / "vendor" / "noir-ui"))
+
+    def test_no_shell_dir_leaves_no_link(self):
+        plugindir = self.write_plugin("widget", "qml")
+        entries = self.discover()
+        self.assertTrue([e for e in entries if e["id"] == "local.widget" and e["ok"]])
+        self.assertFalse((plugindir / "noir-ui").exists())
+
     def test_invalid_requests(self):
         plugin = str(Path(FIXTURES) / "launcher-counter")
         for query, limit, error in [("x" * 201, "8", "invalid query"),

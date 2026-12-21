@@ -405,7 +405,7 @@ Singleton {
       return;
     }
     generation++;
-    discoverProcess.command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py", "discover", "--dir", root.localDir];
+    discoverProcess.command = ["python3", Quickshell.shellDir + "/scripts/plugin-host.py", "discover", "--dir", root.localDir, "--shell-dir", Quickshell.shellDir];
     discoverProcess.running = true;
   }
 
