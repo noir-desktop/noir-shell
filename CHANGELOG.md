@@ -6,6 +6,33 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.15.0](https://github.com/noir-desktop/noir-shell/compare/v0.14.2...v0.15.0) (2026-12-21)
+
+
+### Features
+
+* **plugins:** widgets surface in manifests and host ([01c94c6](https://github.com/noir-desktop/noir-shell/commit/01c94c6288963c283bf2af2890dde9090a3fac34))
+* **shell:** edit widgets on the desktop with drag ([6cd1e09](https://github.com/noir-desktop/noir-shell/commit/6cd1e092c70458495cdadfcfadf8c83f759848f6))
+* **shell:** parse widget layout and add placement helpers ([78a9734](https://github.com/noir-desktop/noir-shell/commit/78a9734e71a2e286e81f13eaa3fef8cdf286b06c))
+* **shell:** place one widget surface per output from config ([19a314f](https://github.com/noir-desktop/noir-shell/commit/19a314fc96ccb3abc8cce498c9c6242346f3143d))
+* **widgets:** cross-monitor drop, output chips and keyboard path ([48a34f6](https://github.com/noir-desktop/noir-shell/commit/48a34f60870d9051ae90dcb42c5a160f89ed9115))
+* **widgets:** membership list, plugin layout entries and reset fix ([df2c0c5](https://github.com/noir-desktop/noir-shell/commit/df2c0c5f43e0476723cb4235944e8bf555900224))
+* **widgets:** move edit layout toggle to settings card header ([462ec02](https://github.com/noir-desktop/noir-shell/commit/462ec0234b25fc30a7edbc20615b494490e54dd3))
+* **widgets:** plugin widget cards on the desktop ([dec21cd](https://github.com/noir-desktop/noir-shell/commit/dec21cdb7fcdafaf74a35f532beac38bcb9f29e5))
+* **widgets:** plugin widgets gallery with add, remove and configure ([0cb937a](https://github.com/noir-desktop/noir-shell/commit/0cb937a41f703b55b07a12a5d60a83c7c8a938cb))
+
+
+### Bug Fixes
+
+* **widgets:** accept Quickshell screen sequences, not just JS Arrays ([edf53dd](https://github.com/noir-desktop/noir-shell/commit/edf53dd1660c30e320e037d3bb35c88cd6713faf))
+* **widgets:** array-model delegates use modelData, not model ([162e105](https://github.com/noir-desktop/noir-shell/commit/162e105bbf840556910d2ddccce1bdaa4190cfd9))
+* **widgets:** focus ring without ShapePath.visible (not an Item property) ([177c11c](https://github.com/noir-desktop/noir-shell/commit/177c11c0108c97c7e222660a12628db3feca6c6d))
+* **widgets:** missing Quickshell.Io import for IpcHandler ([e54c238](https://github.com/noir-desktop/noir-shell/commit/e54c2388700e0072f092bf9ddb915727024a734d))
+* **widgets:** preserve grab offset on drop and match Paper edit visuals ([89f2d19](https://github.com/noir-desktop/noir-shell/commit/89f2d19a0771bf5512c2468a7a96213fdc818354))
+* **widgets:** restore visual WidgetCard, interactive wrapper becomes WidgetFrame ([3a004de](https://github.com/noir-desktop/noir-shell/commit/3a004de6a8fd99ea8e1c254768c460ccf3c17f16))
+* **widgets:** unified widget list and single debug cleanup ([57a0598](https://github.com/noir-desktop/noir-shell/commit/57a0598ff4ac771d76b7ec2df299dc08a433dbca))
+* **widgets:** WidgetCard object literal syntax and Controls import alias ([0ef784b](https://github.com/noir-desktop/noir-shell/commit/0ef784bc6936bb94afc01fddd96a503b8af27df4))
+
 ## [0.14.2](https://github.com/noir-desktop/noir-shell/compare/v0.14.1...v0.14.2) (2026-12-21)
 
 
