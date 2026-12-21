@@ -9,6 +9,7 @@ Rectangle {
   property int artSize: 300
   property int iconSize: 48
   property int cornerRadius: 8
+  property bool showPlaceholderText: true
   property string lastFailedUrl: ""
 
   width: artSize
@@ -31,6 +32,7 @@ Rectangle {
     }
 
     Text {
+      visible: root.showPlaceholderText
       anchors.horizontalCenter: parent.horizontalCenter
       color: Theme.mutedForeground
       font.family: "Inter"

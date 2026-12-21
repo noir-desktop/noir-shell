@@ -73,6 +73,7 @@ WidgetCard {
           artSize: 72
           iconSize: 24
           cornerRadius: 12
+          showPlaceholderText: false
         }
       }
 
@@ -93,13 +94,13 @@ WidgetCard {
         }
 
         Text {
-          visible: Media.available && Media.artist !== ""
+          visible: !Media.available || Media.artist !== ""
           width: parent.width
           color: Theme.mutedForeground
           font.family: "Inter"
           font.pixelSize: 12
           elide: Text.ElideRight
-          text: Media.artist
+          text: Media.available ? Media.artist : qsTr("Start a player to see it here")
           textFormat: Text.PlainText
         }
       }
@@ -199,17 +200,20 @@ WidgetCard {
           cursorShape: Qt.PointingHandCursor
         }
 
-        contentItem: Ui.Icon {
-          anchors.centerIn: parent
-          width: 22
-          height: 22
-          name: "skip-back"
-          tint: Theme.foreground
+        contentItem: Item {
+          Ui.Icon {
+            anchors.centerIn: parent
+            width: 18
+            height: 18
+            name: "skip-back"
+            tint: Media.canPrevious ? Theme.foreground : Theme.mutedForeground
+          }
         }
 
         background: Rectangle {
           radius: 18
-          color: parent.hovered && parent.enabled ? Theme.elevated : "transparent"
+          color: parent.down && parent.enabled ? Theme.border
+            : parent.hovered && parent.enabled ? Theme.surface : "transparent"
         }
       }
 
@@ -218,7 +222,6 @@ WidgetCard {
         height: 44
         anchors.verticalCenter: parent.verticalCenter
         enabled: Media.canToggle
-        opacity: enabled ? 1 : 0.4
         hoverEnabled: true
         Accessible.role: Accessible.Button
         Accessible.name: MediaLogic.playLabel(Media.state)
@@ -228,17 +231,23 @@ WidgetCard {
           cursorShape: Qt.PointingHandCursor
         }
 
-        contentItem: Ui.Icon {
-          anchors.centerIn: parent
-          width: 22
-          height: 22
-          name: MediaLogic.playIconName(Media.state)
-          tint: Theme.background
+        contentItem: Item {
+          Ui.Icon {
+            anchors.centerIn: parent
+            width: 20
+            height: 20
+            name: MediaLogic.playIconName(Media.state)
+            tint: Media.canToggle ? Theme.background : Theme.mutedForeground
+            opacity: Media.canToggle ? 1 : 0.5
+          }
         }
 
         background: Rectangle {
           radius: 22
-          color: Theme.primary
+          color: Media.canToggle ? Theme.primary : Theme.surface
+          border.width: Media.canToggle ? 0 : 1
+          border.color: Theme.border
+          scale: parent.pressed && Media.canToggle ? 0.96 : 1
         }
       }
 
@@ -257,17 +266,20 @@ WidgetCard {
           cursorShape: Qt.PointingHandCursor
         }
 
-        contentItem: Ui.Icon {
-          anchors.centerIn: parent
-          width: 22
-          height: 22
-          name: "skip-forward"
-          tint: Theme.foreground
+        contentItem: Item {
+          Ui.Icon {
+            anchors.centerIn: parent
+            width: 18
+            height: 18
+            name: "skip-forward"
+            tint: Media.canNext ? Theme.foreground : Theme.mutedForeground
+          }
         }
 
         background: Rectangle {
           radius: 18
-          color: parent.hovered && parent.enabled ? Theme.elevated : "transparent"
+          color: parent.down && parent.enabled ? Theme.border
+            : parent.hovered && parent.enabled ? Theme.surface : "transparent"
         }
       }
     }
