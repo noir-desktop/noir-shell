@@ -225,4 +225,14 @@ TestCase {
     compare(MetricsLogic.formatUptime(183600), "2d 3h");
     compare(MetricsLogic.formatUptime(null), null);
   }
+
+  function test_should_sample() {
+    compare(MetricsLogic.shouldSample(0), false);
+    compare(MetricsLogic.shouldSample(1), true);
+    compare(MetricsLogic.shouldSample(4), true);
+    compare(MetricsLogic.shouldSample(-1), false);
+    compare(MetricsLogic.shouldSample("2"), false);
+    compare(MetricsLogic.shouldSample(NaN), false);
+    compare(MetricsLogic.shouldSample(null), false);
+  }
 }

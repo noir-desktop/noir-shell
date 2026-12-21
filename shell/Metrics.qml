@@ -45,6 +45,8 @@ Singleton {
 
   property var prevProcessSnapshot: null
   property var currProcessSnapshot: null
+  property var readers: []
+  property int readerCount: 0
   property var processConsumers: []
   property int processSession: 0
   property int topSession: -1
@@ -62,7 +64,30 @@ Singleton {
     clkTckProcess.running = true;
     pageSizeProcess.running = true;
     tick();
-    sampleTimer.start();
+  }
+
+  // Bar items, desktop cards and panels register here while they show the
+  // values. The sample timer stops when none is left. The first reader gets
+  // fresh values at once instead of waiting for the next interval.
+  function addReader(reader: var): void {
+    if (reader === null || reader === undefined || readers.indexOf(reader) !== -1) {
+      return;
+    }
+    const wasIdle = !MetricsLogic.shouldSample(readerCount + processConsumers.length);
+    readers.push(reader);
+    readerCount = readers.length;
+    if (started && wasIdle) {
+      tick();
+    }
+  }
+
+  function removeReader(reader: var): void {
+    const index = readers.indexOf(reader);
+    if (index === -1) {
+      return;
+    }
+    readers.splice(index, 1);
+    readerCount = readers.length;
   }
 
   function warnOnce(source: string): void {
@@ -124,8 +149,12 @@ Singleton {
     if (processConsumers.indexOf(consumer) !== -1) {
       return;
     }
+    const wasIdle = !MetricsLogic.shouldSample(readerCount + processConsumers.length);
     processConsumers.push(consumer);
     openPanels = processConsumers.length;
+    if (started && wasIdle) {
+      tick();
+    }
     runTop();
   }
 
@@ -372,7 +401,7 @@ Singleton {
 
     interval: 2000
     repeat: true
-    running: false
+    running: root.started && MetricsLogic.shouldSample(root.readerCount + root.openPanels)
     onTriggered: root.tick()
   }
 

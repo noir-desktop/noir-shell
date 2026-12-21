@@ -7,7 +7,7 @@ import "ui" as Ui
 
 // Desktop System card at the Paper position: CPU, Memory and Disk rows
 // with an icon, a label, a 116 px bar and the percent in mono.
-// It reads values Metrics already samples and never asks for the process list.
+// It is a Metrics reader while visible and never asks for the process list.
 WidgetCard {
   id: root
 
@@ -27,6 +27,22 @@ WidgetCard {
     }
     return Math.max(0, Math.min(1, value / 100));
   }
+
+  onVisibleChanged: {
+    if (visible) {
+      Metrics.addReader(root);
+    } else {
+      Metrics.removeReader(root);
+    }
+  }
+
+  Component.onCompleted: {
+    if (visible) {
+      Metrics.addReader(root);
+    }
+  }
+
+  Component.onDestruction: Metrics.removeReader(root)
 
   Column {
     width: parent.width

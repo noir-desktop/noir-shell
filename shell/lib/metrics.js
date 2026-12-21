@@ -15,6 +15,12 @@ function toFiniteNumber(value) {
   return value;
 }
 
+// Sampling runs only while at least one reader (bar item, desktop card or
+// panel) needs the values.
+function shouldSample(readers) {
+  return typeof readers === "number" && isFinite(readers) && readers > 0;
+}
+
 function parseStatLine(line) {
   if (typeof line !== "string") {
     return null;

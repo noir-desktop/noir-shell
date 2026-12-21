@@ -975,6 +975,24 @@ Item {
   BarItem {
     id: metricsItem
 
+    // True when the config and the layout ask for the item, before any value
+    // arrives. Metrics samples only while a reader like this one exists.
+    readonly property bool readsMetrics: bar.ownsItem("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
+
+    onReadsMetricsChanged: {
+      if (readsMetrics) {
+        Metrics.addReader(metricsItem);
+      } else {
+        Metrics.removeReader(metricsItem);
+      }
+    }
+    Component.onCompleted: {
+      if (readsMetrics) {
+        Metrics.addReader(metricsItem);
+      }
+    }
+    Component.onDestruction: Metrics.removeReader(metricsItem)
+
     visible: bar.ownsItem("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
       && ((Config.systemCardsCpu && Metrics.cpu !== null) || (Config.systemCardsMemory && Metrics.memory !== null)
         || (Config.systemCardsNetwork && Metrics.network !== null) || (Config.systemCardsDisk && Metrics.disk !== null))
