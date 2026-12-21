@@ -320,37 +320,37 @@ Item {
           label: modelData.name
           description: !modelData.available ? (modelData.error || qsTr("Unavailable"))
             : (modelData.enabled && !modelData.hasWidget) ? qsTr("No widget component: the service needs a widgetComponent")
-            : onDesktop ? qsTr("On the desktop") : qsTr("Not added")
+            : !Config.widgetsEnabled ? qsTr("Widgets are off")
+            : onDesktop ? qsTr("Shown on the desktop") : qsTr("Hidden")
           enabled: Config.widgetsEnabled && modelData.available && (!modelData.enabled || modelData.hasWidget)
           opacity: enabled ? 1 : 0.45
           errorText: root.activeError
 
           Row {
-            spacing: 8
+            spacing: 10
 
             Ui.PanelPill {
               visible: modelData.enabled && modelData.settings !== null && modelData.settings !== undefined
+              anchors.verticalCenter: parent.verticalCenter
               iconName: "settings-2"
               label: qsTr("Configure")
               Accessible.name: qsTr("Configure %1").arg(modelData.name)
               onClicked: SettingsPages.select("plugin-" + modelData.id)
             }
 
-            Ui.PanelPill {
-              visible: !onDesktop
-              iconName: "plus"
-              label: qsTr("Add")
-              accentBorder: true
-              Accessible.name: qsTr("Add %1 to the desktop").arg(modelData.name)
-              onClicked: root.addWidget(modelData.id, modelData.enabled)
-            }
-
-            Ui.PanelPill {
-              visible: onDesktop
-              iconName: "minus"
-              label: qsTr("Remove")
-              Accessible.name: qsTr("Remove %1 from the desktop").arg(modelData.name)
-              onClicked: root.removeWidget(modelData.id)
+            Ui.Toggle {
+              anchors.verticalCenter: parent.verticalCenter
+              checked: onDesktop
+              enabled: Config.widgetsEnabled && modelData.available && (!modelData.enabled || modelData.hasWidget)
+              Accessible.name: modelData.name
+              Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+              onToggled: {
+                if (checked) {
+                  addWidget(modelData.id, modelData.enabled);
+                } else {
+                  removeWidget(modelData.id);
+                }
+              }
             }
           }
         }
