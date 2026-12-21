@@ -15,6 +15,7 @@ Singleton {
   property bool active: false
   property string dropTargetName: ""
   property bool dragging: false
+  property var dragGhost: null
   property var pendingKey: null
   property var focusedCard: null
   // Live card sizes by widget id, reported by the delegates; the
@@ -32,6 +33,7 @@ Singleton {
     root.flushKeys();
     root.dragging = false;
     root.dropTargetName = "";
+    root.dragGhost = null;
     root.focusedCard = null;
     root.active = false;
   }
@@ -139,6 +141,22 @@ Singleton {
 
     function status(): string {
       return root.status();
+    }
+
+    function enable(): void {
+      Config.setKey(["widgets", "enabled"], true);
+    }
+
+    function disable(): void {
+      Config.setKey(["widgets", "enabled"], false);
+    }
+
+    function toggleEnabled(): void {
+      Config.setKey(["widgets", "enabled"], !Config.widgetsEnabled);
+    }
+
+    function enabledStatus(): string {
+      return Config.widgetsEnabled ? "on" : "off";
     }
   }
 }

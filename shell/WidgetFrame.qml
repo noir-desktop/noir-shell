@@ -59,6 +59,7 @@ Item {
     : null
   readonly property bool isFocused: WidgetEditor.focusedCard !== null && WidgetEditor.focusedCard.id === root.cardId && WidgetEditor.focusedCard.screen === root.screenName
   readonly property bool isDragging: dragArea.pressed
+  readonly property bool ghostedOut: WidgetEditor.dragGhost !== null && WidgetEditor.dragGhost.cardId === root.cardId && WidgetEditor.dragGhost.sourceScreen === root.screenName
   readonly property color selectionColor: Theme.palette?.variant === "light" ? Ui.Tokens.light.surface.selection : Ui.Tokens.dark.surface.selection
   readonly property real liveX: root.dragPos !== null ? root.dragPos.x
     : (root.pendingPos !== null ? root.pendingPos.x : root.baseX)
@@ -100,104 +101,111 @@ Item {
 
   Component.onCompleted: root.reportSize()
 
-  // Stronger drop shadow while dragging a card (Paper: 0 20px 44px rgb(0 0 0 / 60%)).
-  Rectangle {
-    id: dragShadowSource
-
+  // Visuals hide instantly when the card is rendered as a cross-monitor
+  // drag ghost on another output, while root stays visible for the grab.
+  Item {
     anchors.fill: parent
-    visible: false
-    radius: Ui.Tokens.radiusCard
-    color: Theme.elevated
-  }
+    visible: !root.ghostedOut
 
-  MultiEffect {
-    anchors.fill: parent
-    source: dragShadowSource
-    visible: root.editVisuals && root.isDragging
-    autoPaddingEnabled: true
-    shadowEnabled: true
-    shadowColor: "black"
-    shadowOpacity: 0.6
-    shadowBlur: 1.0
-    shadowVerticalOffset: 20
-  }
+    // Stronger drop shadow while dragging a card (Paper: 0 20px 44px rgb(0 0 0 / 60%)).
+    Rectangle {
+      id: dragShadowSource
 
-  Loader {
-    anchors.fill: parent
-    sourceComponent: root.content
-  }
-
-  // Edit outline: dotted gray at rest, dashed amber while dragging,
-  // solid amber on keyboard focus. Concentric 19 px radius (16 + 3).
-  Shape {
-    id: outlineShape
-
-    anchors.fill: parent
-    anchors.margins: -3
-    visible: root.editVisuals && (!root.isFocused || root.isDragging)
-    z: 1
-
-    ShapePath {
-      readonly property real r: 18
-      readonly property real w: outlineShape.width
-      readonly property real h: outlineShape.height
-
-      strokeColor: root.isDragging ? Theme.primary : Theme.outline
-      strokeWidth: 2
-      strokeStyle: ShapePath.DashLine
-      dashPattern: root.isDragging ? [5, 4] : [1, 3]
-      fillColor: "transparent"
-      startX: 1 + r
-      startY: 1
-
-      PathLine { x: outlineShape.width - 1 - 18; y: 1 }
-      PathArc { x: outlineShape.width - 1; y: 1 + 18; radiusX: 18; radiusY: 18 }
-      PathLine { x: outlineShape.width - 1; y: outlineShape.height - 1 - 18 }
-      PathArc { x: outlineShape.width - 1 - 18; y: outlineShape.height - 1; radiusX: 18; radiusY: 18 }
-      PathLine { x: 1 + 18; y: outlineShape.height - 1 }
-      PathArc { x: 1; y: outlineShape.height - 1 - 18; radiusX: 18; radiusY: 18 }
-      PathLine { x: 1; y: 1 + 18 }
-      PathArc { x: 1 + 18; y: 1; radiusX: 18; radiusY: 18 }
+      anchors.fill: parent
+      visible: false
+      radius: Ui.Tokens.radiusCard
+      color: Theme.elevated
     }
-  }
 
-  Rectangle {
-    anchors.fill: parent
-    anchors.margins: -3
-    visible: root.editVisuals && root.isFocused && !root.isDragging
-    z: 1
-    radius: 19
-    color: "transparent"
-    border.width: 2
-    border.color: Theme.primary
-  }
+    MultiEffect {
+      anchors.fill: parent
+      source: dragShadowSource
+      visible: root.editVisuals && root.isDragging
+      autoPaddingEnabled: true
+      shadowEnabled: true
+      shadowColor: "black"
+      shadowOpacity: 0.6
+      shadowBlur: 1.0
+      shadowVerticalOffset: 20
+    }
 
-  // Six-dot grip tab straddling the top-left border; turns amber while dragging.
-  Rectangle {
-    visible: root.editVisuals
-    x: 16
-    y: -11
-    width: 32
-    height: 16
-    radius: 8
-    z: 2
-    color: root.isDragging ? Theme.primary : Theme.elevated
+    Loader {
+      anchors.fill: parent
+      sourceComponent: root.content
+    }
 
-    Grid {
-      anchors.centerIn: parent
-      columns: 3
-      rows: 2
-      rowSpacing: 3
-      columnSpacing: 3
+    // Edit outline: dotted gray at rest, dashed amber while dragging,
+    // solid amber on keyboard focus. Concentric 19 px radius (16 + 3).
+    Shape {
+      id: outlineShape
 
-      Repeater {
-        model: 6
+      anchors.fill: parent
+      anchors.margins: -3
+      visible: root.editVisuals && (!root.isFocused || root.isDragging)
+      z: 1
 
-        Rectangle {
-          width: 4
-          height: 4
-          radius: 2
-          color: root.isDragging ? Theme.onPrimary : Theme.mutedForeground
+      ShapePath {
+        readonly property real r: 18
+        readonly property real w: outlineShape.width
+        readonly property real h: outlineShape.height
+
+        strokeColor: root.isDragging ? Theme.primary : Theme.outline
+        strokeWidth: 2
+        strokeStyle: ShapePath.DashLine
+        dashPattern: root.isDragging ? [5, 4] : [1, 3]
+        fillColor: "transparent"
+        startX: 1 + r
+        startY: 1
+
+        PathLine { x: outlineShape.width - 1 - 18; y: 1 }
+        PathArc { x: outlineShape.width - 1; y: 1 + 18; radiusX: 18; radiusY: 18 }
+        PathLine { x: outlineShape.width - 1; y: outlineShape.height - 1 - 18 }
+        PathArc { x: outlineShape.width - 1 - 18; y: outlineShape.height - 1; radiusX: 18; radiusY: 18 }
+        PathLine { x: 1 + 18; y: outlineShape.height - 1 }
+        PathArc { x: 1; y: outlineShape.height - 1 - 18; radiusX: 18; radiusY: 18 }
+        PathLine { x: 1; y: 1 + 18 }
+        PathArc { x: 1 + 18; y: 1; radiusX: 18; radiusY: 18 }
+      }
+    }
+
+    Rectangle {
+      anchors.fill: parent
+      anchors.margins: -3
+      visible: root.editVisuals && root.isFocused && !root.isDragging
+      z: 1
+      radius: 19
+      color: "transparent"
+      border.width: 2
+      border.color: Theme.primary
+    }
+
+    // Six-dot grip tab straddling the top-left border; turns amber while dragging.
+    Rectangle {
+      visible: root.editVisuals
+      x: 16
+      y: -11
+      width: 32
+      height: 16
+      radius: 8
+      z: 2
+      color: root.isDragging ? Theme.primary : Theme.elevated
+
+      Grid {
+        anchors.centerIn: parent
+        columns: 3
+        rows: 2
+        rowSpacing: 3
+        columnSpacing: 3
+
+        Repeater {
+          model: 6
+
+          Rectangle {
+            width: 4
+            height: 4
+            radius: 2
+            color: root.isDragging ? Theme.onPrimary : Theme.mutedForeground
+          }
         }
       }
     }
@@ -236,11 +244,33 @@ Item {
       const gx = root.screenX + root.insetLeft + parent.x + mouse.x;
       const gy = root.screenY + root.insetTop + parent.y + mouse.y;
       const target = WidgetsLogic.screenAt(gx, gy, Quickshell.screens);
-      WidgetEditor.dropTargetName = (target !== null && target.name !== root.screenName) ? target.name : "";
+      const targetName = (target !== null && target.name !== root.screenName) ? target.name : "";
+      WidgetEditor.dropTargetName = targetName;
+      if (targetName !== "") {
+        const area = root.areaFor(targetName);
+        if (area !== null) {
+          const pos = WidgetsLogic.dropPlacement(
+            gx, gy, grabDX, grabDY,
+            { x: area.x, y: area.y, width: area.width, height: area.height },
+            area.insets, root.cardW, root.cardH);
+          WidgetEditor.dragGhost = {
+            cardId: root.cardId,
+            sourceScreen: root.screenName,
+            targetScreen: targetName,
+            x: pos.x,
+            y: pos.y,
+            width: root.cardW,
+            height: root.cardH
+          };
+          return;
+        }
+      }
+      WidgetEditor.dragGhost = null;
     }
     onReleased: mouse => {
       WidgetEditor.dragging = false;
       WidgetEditor.dropTargetName = "";
+      WidgetEditor.dragGhost = null;
       if (parent.dragPos === null) {
         return;
       }
@@ -279,8 +309,8 @@ Item {
   Controls.AbstractButton {
     id: closeButton
 
-    visible: root.editVisuals
-    enabled: root.editVisuals
+    visible: root.editVisuals && !root.ghostedOut
+    enabled: root.editVisuals && !root.ghostedOut
     x: root.width - 14
     y: -14
     width: 22

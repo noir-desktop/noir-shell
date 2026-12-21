@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
@@ -116,6 +117,22 @@ Scope {
     WeatherWidget {
       anchors.fill: parent
     }
+  }
+
+  function componentForCard(cardId: string): Component {
+    if (cardId === "clock") {
+      return clockComponent;
+    }
+    if (cardId === "system") {
+      return systemComponent;
+    }
+    if (cardId === "weather") {
+      return weatherComponent;
+    }
+    const service = PluginHost.nativeFor(cardId);
+    return (service !== null && service !== undefined && service.widgetComponent !== undefined)
+      ? service.widgetComponent
+      : null;
   }
 
   Variants {
@@ -367,84 +384,99 @@ Scope {
         }
       }
 
-      // Drop target on another output while dragging: dashed primary
-      // outline, top-left output pill and centered "Drop here" text.
+      // Live cross-monitor drag ghost following the pointer on the target output.
       Item {
-        anchors.fill: parent
-        anchors.margins: 8
-        visible: win.editMode && WidgetEditor.dropTargetName === win.modelData.name
+        id: dragGhostItem
+
+        readonly property var ghost: WidgetEditor.dragGhost
+        readonly property bool active: win.editMode && ghost !== null && ghost.targetScreen === win.modelData.name
+
+        visible: active
+        x: active ? ghost.x : 0
+        y: active ? ghost.y : 0
+        width: active ? ghost.width : 0
+        height: active ? ghost.height : 0
+        z: 10
 
         Rectangle {
+          id: ghostShadowSource
+
           anchors.fill: parent
-          radius: 12
-          color: Qt.alpha(Theme.surface, 0.8)
+          visible: false
+          radius: Ui.Tokens.radiusCard
+          color: Theme.elevated
+        }
+
+        MultiEffect {
+          anchors.fill: parent
+          source: ghostShadowSource
+          autoPaddingEnabled: true
+          shadowEnabled: true
+          shadowColor: "black"
+          shadowOpacity: 0.6
+          shadowBlur: 1.0
+          shadowVerticalOffset: 20
+        }
+
+        Loader {
+          anchors.fill: parent
+          sourceComponent: dragGhostItem.active ? root.componentForCard(dragGhostItem.ghost.cardId) : null
         }
 
         Shape {
-          id: dropShape
+          id: ghostOutline
 
           anchors.fill: parent
+          anchors.margins: -3
+          z: 1
 
           ShapePath {
             strokeColor: Theme.primary
             strokeWidth: 2
             strokeStyle: ShapePath.DashLine
-            dashPattern: [6, 4]
+            dashPattern: [5, 4]
             fillColor: "transparent"
-            startX: 1 + 11
+            startX: 1 + 18
             startY: 1
 
-            PathLine { x: dropShape.width - 1 - 11; y: 1 }
-            PathArc { x: dropShape.width - 1; y: 1 + 11; radiusX: 11; radiusY: 11 }
-            PathLine { x: dropShape.width - 1; y: dropShape.height - 1 - 11 }
-            PathArc { x: dropShape.width - 1 - 11; y: dropShape.height - 1; radiusX: 11; radiusY: 11 }
-            PathLine { x: 1 + 11; y: dropShape.height - 1 }
-            PathArc { x: 1; y: dropShape.height - 1 - 11; radiusX: 11; radiusY: 11 }
-            PathLine { x: 1; y: 1 + 11 }
-            PathArc { x: 1 + 11; y: 1; radiusX: 11; radiusY: 11 }
+            PathLine { x: ghostOutline.width - 1 - 18; y: 1 }
+            PathArc { x: ghostOutline.width - 1; y: 1 + 18; radiusX: 18; radiusY: 18 }
+            PathLine { x: ghostOutline.width - 1; y: ghostOutline.height - 1 - 18 }
+            PathArc { x: ghostOutline.width - 1 - 18; y: ghostOutline.height - 1; radiusX: 18; radiusY: 18 }
+            PathLine { x: 1 + 18; y: ghostOutline.height - 1 }
+            PathArc { x: 1; y: ghostOutline.height - 1 - 18; radiusX: 18; radiusY: 18 }
+            PathLine { x: 1; y: 1 + 18 }
+            PathArc { x: 1 + 18; y: 1; radiusX: 18; radiusY: 18 }
           }
         }
 
         Rectangle {
-          x: 12
-          y: 10
-          width: dropChipRow.implicitWidth + 20
-          height: 24
-          radius: 12
+          x: 16
+          y: -11
+          width: 32
+          height: 16
+          radius: 8
+          z: 2
           color: Theme.primary
 
-          Row {
-            id: dropChipRow
-
+          Grid {
             anchors.centerIn: parent
-            spacing: 6
+            columns: 3
+            rows: 2
+            rowSpacing: 3
+            columnSpacing: 3
 
-            Ui.Icon {
-              anchors.verticalCenter: parent.verticalCenter
-              width: 12
-              height: 12
-              name: "monitor"
-              tint: Theme.onPrimary
-            }
+            Repeater {
+              model: 6
 
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              color: Theme.onPrimary
-              font.family: "Inter"
-              font.pixelSize: 12
-              font.weight: Font.Medium
-              text: win.modelData.name
+              Rectangle {
+                width: 4
+                height: 4
+                radius: 2
+                color: Theme.onPrimary
+              }
             }
           }
-        }
-
-        Text {
-          anchors.centerIn: parent
-          color: Theme.primary
-          font.family: "Inter"
-          font.pixelSize: 14
-          font.weight: Font.Medium
-          text: qsTr("Drop here")
         }
       }
 
@@ -591,86 +623,6 @@ Scope {
           y: pluginCard.liveRect.y - (pluginWin.editMode ? 14 : 0)
           width: pluginCard.liveRect.width + (pluginWin.editMode ? 14 : 0)
           height: pluginCard.liveRect.height + (pluginWin.editMode ? 18 : 0)
-        }
-      }
-
-      // Drop target on another output while dragging.
-      Item {
-        anchors.fill: parent
-        anchors.margins: 8
-        visible: pluginWin.editMode && WidgetEditor.dropTargetName === pluginWin.modelData.screen.name
-
-        Rectangle {
-          anchors.fill: parent
-          radius: 12
-          color: Qt.alpha(Theme.surface, 0.8)
-        }
-
-        Shape {
-          id: pluginDropShape
-
-          anchors.fill: parent
-
-          ShapePath {
-            strokeColor: Theme.primary
-            strokeWidth: 2
-            strokeStyle: ShapePath.DashLine
-            dashPattern: [6, 4]
-            fillColor: "transparent"
-            startX: 1 + 11
-            startY: 1
-
-            PathLine { x: pluginDropShape.width - 1 - 11; y: 1 }
-            PathArc { x: pluginDropShape.width - 1; y: 1 + 11; radiusX: 11; radiusY: 11 }
-            PathLine { x: pluginDropShape.width - 1; y: pluginDropShape.height - 1 - 11 }
-            PathArc { x: pluginDropShape.width - 1 - 11; y: pluginDropShape.height - 1; radiusX: 11; radiusY: 11 }
-            PathLine { x: 1 + 11; y: pluginDropShape.height - 1 }
-            PathArc { x: 1; y: pluginDropShape.height - 1 - 11; radiusX: 11; radiusY: 11 }
-            PathLine { x: 1; y: 1 + 11 }
-            PathArc { x: 1 + 11; y: 1; radiusX: 11; radiusY: 11 }
-          }
-        }
-
-        Rectangle {
-          x: 12
-          y: 10
-          width: pluginDropChipRow.implicitWidth + 20
-          height: 24
-          radius: 12
-          color: Theme.primary
-
-          Row {
-            id: pluginDropChipRow
-
-            anchors.centerIn: parent
-            spacing: 6
-
-            Ui.Icon {
-              anchors.verticalCenter: parent.verticalCenter
-              width: 12
-              height: 12
-              name: "monitor"
-              tint: Theme.onPrimary
-            }
-
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              color: Theme.onPrimary
-              font.family: "Inter"
-              font.pixelSize: 12
-              font.weight: Font.Medium
-              text: pluginWin.modelData.screen.name
-            }
-          }
-        }
-
-        Text {
-          anchors.centerIn: parent
-          color: Theme.primary
-          font.family: "Inter"
-          font.pixelSize: 14
-          font.weight: Font.Medium
-          text: qsTr("Drop here")
         }
       }
 
