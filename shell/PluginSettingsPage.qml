@@ -29,18 +29,24 @@ Item {
     PluginSettings.set(root.pluginId, key, value);
   }
 
+  function isList(value): bool {
+    return !!value && typeof value !== "string" && typeof value.length === "number";
+  }
+
   function enumModel(field): var {
-    if (!field || field.type !== "enum" || !Array.isArray(field.options)) {
+    if (!field || field.type !== "enum" || !root.isList(field.options)) {
       return [];
     }
-    return field.options.map(option => ({
-      name: option.label,
-      value: option.value
-    }));
+    const out = [];
+    for (let i = 0; i < field.options.length; i++) {
+      const option = field.options[i];
+      out.push({ name: option.label, value: option.value });
+    }
+    return out;
   }
 
   function enumCurrentLabel(field): string {
-    if (!field || field.type !== "enum" || !Array.isArray(field.options)) {
+    if (!field || field.type !== "enum" || !root.isList(field.options)) {
       return "";
     }
     const current = root.fieldValue(field);
@@ -53,7 +59,7 @@ Item {
   }
 
   function enumValueForLabel(field, label: string): string {
-    if (!field || field.type !== "enum" || !Array.isArray(field.options)) {
+    if (!field || field.type !== "enum" || !root.isList(field.options)) {
       return "";
     }
     for (let i = 0; i < field.options.length; i++) {
