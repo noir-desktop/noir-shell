@@ -6,6 +6,21 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.12.0](https://github.com/noir-desktop/noir-shell/compare/v0.11.0...v0.12.0) (2026-12-21)
+
+
+### Features
+
+* **shell:** hide wallpaper and desktop widgets while game mode is on ([fca1d01](https://github.com/noir-desktop/noir-shell/commit/fca1d014f3d664672a2e849a06a5b93abbc96bae))
+
+
+### Performance Improvements
+
+* **metrics:** sample only while a bar item, card or panel reads the values ([337c9a0](https://github.com/noir-desktop/noir-shell/commit/337c9a09f1752aade731c1587178a19e97a666c6))
+* **wallpaper:** decode at output size and release the hidden image ([494df67](https://github.com/noir-desktop/noir-shell/commit/494df676e48fdafd0a2b0f831ff464b21f6447fd))
+* **widgets:** blur the card shadow from a content-free twin ([7a58a1a](https://github.com/noir-desktop/noir-shell/commit/7a58a1ae86e5c7070832a2c227e66368dbd6f6ea))
+* **widgets:** stop the System card from requesting the process list ([0f045c7](https://github.com/noir-desktop/noir-shell/commit/0f045c7aec567c251a2dcace2d9d9f2830799350))
+
 ## [0.11.0](https://github.com/noir-desktop/noir-shell/compare/v0.10.1...v0.11.0) (2026-12-19)
 
 
