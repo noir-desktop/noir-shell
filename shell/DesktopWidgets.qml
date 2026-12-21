@@ -85,7 +85,7 @@ Scope {
       if (placed === null) {
         continue;
       }
-      out.push({ id: ids[i], name: info.name, screen: placed.screen,
+      out.push({ id: ids[i], name: info.name, icon: info.icon || "", screen: placed.screen,
         x: placed.x, y: placed.y, width: size.width, height: size.height });
     }
     return out;
@@ -208,9 +208,9 @@ Scope {
       WlrLayershell.namespace: "noir-shell-widgets"
       WlrLayershell.keyboardFocus: win.editMode ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-      // The mask stays empty outside edit mode except for the music
-      // controls: musicMask holds the seek and button rects of the music
-      // card on this output, so every other click reaches the desktop.
+      // The mask stays empty outside edit mode except for interactive
+      // card controls (music buttons/seek and calendar month buttons),
+      // so every other click reaches the desktop.
       mask: Region {
         Region {
           x: win.toolbarRect.x
@@ -249,28 +249,40 @@ Scope {
           height: win.cardRect4.height
         }
         Region {
-          x: win.musicRect0.x
-          y: win.musicRect0.y
-          width: win.musicRect0.width
-          height: win.musicRect0.height
+          x: win.interactiveRect0.x
+          y: win.interactiveRect0.y
+          width: win.interactiveRect0.width
+          height: win.interactiveRect0.height
         }
         Region {
-          x: win.musicRect1.x
-          y: win.musicRect1.y
-          width: win.musicRect1.width
-          height: win.musicRect1.height
+          x: win.interactiveRect1.x
+          y: win.interactiveRect1.y
+          width: win.interactiveRect1.width
+          height: win.interactiveRect1.height
         }
         Region {
-          x: win.musicRect2.x
-          y: win.musicRect2.y
-          width: win.musicRect2.width
-          height: win.musicRect2.height
+          x: win.interactiveRect2.x
+          y: win.interactiveRect2.y
+          width: win.interactiveRect2.width
+          height: win.interactiveRect2.height
         }
         Region {
-          x: win.musicRect3.x
-          y: win.musicRect3.y
-          width: win.musicRect3.width
-          height: win.musicRect3.height
+          x: win.interactiveRect3.x
+          y: win.interactiveRect3.y
+          width: win.interactiveRect3.width
+          height: win.interactiveRect3.height
+        }
+        Region {
+          x: win.interactiveRect4.x
+          y: win.interactiveRect4.y
+          width: win.interactiveRect4.width
+          height: win.interactiveRect4.height
+        }
+        Region {
+          x: win.interactiveRect5.x
+          y: win.interactiveRect5.y
+          width: win.interactiveRect5.width
+          height: win.interactiveRect5.height
         }
       }
 
@@ -282,27 +294,32 @@ Scope {
       readonly property var cardRect2: win.editRectFor(2)
       readonly property var cardRect3: win.editRectFor(3)
       readonly property var cardRect4: win.editRectFor(4)
-      // Music card on this output in window coordinates, or null while
-      // editing, hidden, or placed on another output.
-      readonly property var musicCard: {
+      readonly property var interactiveMask: {
         if (win.editMode || !win.group) {
-          return null;
+          return [];
         }
+        const out = [];
         const cards = win.group.cards;
         for (let i = 0; i < cards.length; i++) {
-          if (cards[i].id === "music") {
-            return cards[i];
+          const rects = WidgetsLogic.interactiveRects(cards[i].id,
+            { x: cards[i].x - win.group.bounds.x, y: cards[i].y - win.group.bounds.y });
+          for (let j = 0; j < rects.length; j++) {
+            out.push(rects[j]);
           }
         }
-        return null;
+        return out;
       }
-      readonly property var musicMask: WidgetsLogic.interactiveRects("music",
-        win.musicCard === null ? null
-          : { x: win.musicCard.x - win.group.bounds.x, y: win.musicCard.y - win.group.bounds.y })
-      readonly property var musicRect0: win.musicMask.length > 0 ? win.musicMask[0] : { x: 0, y: 0, width: 0, height: 0 }
-      readonly property var musicRect1: win.musicMask.length > 1 ? win.musicMask[1] : { x: 0, y: 0, width: 0, height: 0 }
-      readonly property var musicRect2: win.musicMask.length > 2 ? win.musicMask[2] : { x: 0, y: 0, width: 0, height: 0 }
-      readonly property var musicRect3: win.musicMask.length > 3 ? win.musicMask[3] : { x: 0, y: 0, width: 0, height: 0 }
+      function interactiveRectAt(index: int): var {
+        return index < win.interactiveMask.length
+          ? win.interactiveMask[index]
+          : { x: 0, y: 0, width: 0, height: 0 };
+      }
+      readonly property var interactiveRect0: win.interactiveRectAt(0)
+      readonly property var interactiveRect1: win.interactiveRectAt(1)
+      readonly property var interactiveRect2: win.interactiveRectAt(2)
+      readonly property var interactiveRect3: win.interactiveRectAt(3)
+      readonly property var interactiveRect4: win.interactiveRectAt(4)
+      readonly property var interactiveRect5: win.interactiveRectAt(5)
 
       // Card slots expand around the card in edit mode for the -3 px
       // outline, the top-left grip tab and the top-right close button.
@@ -740,6 +757,20 @@ Scope {
         }
       }
 
+      Component {
+        id: pluginCardWrapper
+
+        WidgetCard {
+          title: pluginWin.modelData.name
+          iconName: pluginWin.modelData.icon
+
+          Loader {
+            width: parent.width
+            sourceComponent: pluginWin.serviceOk ? pluginWin.service.widgetComponent : null
+          }
+        }
+      }
+
       WidgetFrame {
         id: pluginCard
 
@@ -761,7 +792,7 @@ Scope {
         surfaceConfigured: pluginWin.surfaceConfigured
         fadeMs: pluginWin.animMs
         risePx: pluginWin.risePx
-        content: pluginWin.serviceOk ? pluginWin.service.widgetComponent : null
+        content: pluginWin.serviceOk ? pluginCardWrapper : null
       }
     }
   }
