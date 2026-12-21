@@ -1233,4 +1233,70 @@ TestCase {
     const badPath = ConfigModule.setConfigValue("{}", ["plugins", "enabled", "local.counter", "x"], true);
     verify(!badPath.ok);
   }
+
+  function test_widget_size_defaults() {
+    for (const input of ["{}", '{"widgets":{}}']) {
+      const config = ConfigModule.parseConfig(input);
+      verify(config.valid);
+      compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114 });
+      compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 128 });
+      compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 100 });
+      compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264 });
+      compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224 });
+      compare(config.widgetStyle.clock, { background: "solid", opacity: 0.6, scale: 1 });
+      compare(config.widgetStyle.music, { background: "solid", opacity: 0.6, scale: 1 });
+    }
+  }
+
+  function test_widget_size_values() {
+    const config = ConfigModule.parseConfig('{"widgets":{"layout":{"music":{"width":400,"height":300}}}}');
+    verify(config.valid);
+    compare(config.widgetLayout.music.width, 400);
+    compare(config.widgetLayout.music.height, 300);
+    compare(config.widgetLayout.music.x, 1080);
+    const bad = ConfigModule.parseConfig('{"widgets":{"layout":{"music":{"width":1000}}}}');
+    verify(!bad.valid);
+    compare(bad.widgetLayout.music.width, 340);
+    const badType = ConfigModule.parseConfig('{"widgets":{"layout":{"clock":{"height":"tall"}}}}');
+    verify(!badType.valid);
+    compare(badType.widgetLayout.clock.height, 114);
+  }
+
+  function test_widget_style_values() {
+    const config = ConfigModule.parseConfig('{"widgets":{"style":{"clock":{"background":"translucent","opacity":0.5,"scale":1.25}}}}');
+    verify(config.valid);
+    compare(config.widgetStyle.clock, { background: "translucent", opacity: 0.5, scale: 1.25 });
+    for (const raw of ['{"background":"glass"}', '{"opacity":0.1}', '{"opacity":2}', '{"scale":3}', '{"scale":"big"}']) {
+      const bad = ConfigModule.parseConfig('{"widgets":{"style":{"clock":' + raw + "}}}");
+      verify(!bad.valid);
+      compare(bad.widgetStyle.clock, { background: "solid", opacity: 0.6, scale: 1 });
+    }
+  }
+
+  function test_widget_plugin_size_and_style() {
+    const config = ConfigModule.parseConfig('{"widgets":{"layout":{"local.cava":{"monitor":"","x":10,"y":20,"width":400,"height":240}},"style":{"local.cava":{"background":"none","opacity":0.6,"scale":1.5}}}}');
+    verify(config.valid);
+    compare(config.widgetLayout["local.cava"], { monitor: "", x: 10, y: 20, width: 400, height: 240 });
+    compare(config.widgetStyle["local.cava"], { background: "none", opacity: 0.6, scale: 1.5 });
+    // Without saved keys the plugin card carries no size and the default style.
+    const bare = ConfigModule.parseConfig('{"widgets":{"layout":{"local.cava":{"monitor":"","x":10,"y":20}}}}');
+    verify(bare.valid);
+    verify(!("width" in bare.widgetLayout["local.cava"]));
+    verify(!("height" in bare.widgetLayout["local.cava"]));
+  }
+
+  function test_set_config_value_widget_style_path() {
+    const res = ConfigModule.setConfigValue("{}", ["widgets", "style", "local.cava", "background"], "translucent");
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.widgetStyle["local.cava"].background, "translucent");
+    const builtin = ConfigModule.setConfigValue("{}", ["widgets", "style", "clock", "scale"], 1.25);
+    verify(builtin.ok);
+    verify(ConfigModule.parseConfig(builtin.text).valid);
+    const badLeaf = ConfigModule.setConfigValue("{}", ["widgets", "style", "clock", "tint"], "red");
+    verify(!badLeaf.ok);
+    const badLayoutLeaf = ConfigModule.setConfigValue("{}", ["widgets", "layout", "clock", "tint"], 1);
+    verify(!badLayoutLeaf.ok);
+  }
 }

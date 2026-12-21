@@ -1,4 +1,5 @@
 .pragma library
+.import "widgetlimits.js" as WidgetLimits
 
 // Pure widget geometry and visibility helpers for the desktop widgets.
 // No compositor access; tested by tst_widgets.qml.
@@ -36,19 +37,6 @@ var CALENDAR_CONTROL_RECTS = {
     today: { x: 184, y: 16, width: 56, height: 28 }
 };
 
-var INTERACTIVE_CONTROLS = {
-    music: [
-        MUSIC_CONTROL_RECTS.seekHit,
-        MUSIC_CONTROL_RECTS.previous,
-        MUSIC_CONTROL_RECTS.playPause,
-        MUSIC_CONTROL_RECTS.next
-    ],
-    calendar: [
-        CALENDAR_CONTROL_RECTS.previous,
-        CALENDAR_CONTROL_RECTS.next
-    ]
-};
-
 function originXY(origin) {
     var ox = 0;
     var oy = 0;
@@ -78,24 +66,92 @@ function cardRects(origin) {
     };
 }
 
+// Control rectangles at an unscaled card size, in card coordinates.
+// The formulas reproduce MUSIC_CONTROL_RECTS and
+// CALENDAR_CONTROL_RECTS at the default sizes (music 340 x 224,
+// calendar 320 x 264): the calendar month buttons stay on the right
+// edge, the music seek bar and buttons stay anchored to the bottom edge
+// and the horizontal center.
+function baseRects(cardId, w, h) {
+    if (cardId === "calendar") {
+        return [
+            { x: w - 76, y: 16, width: 28, height: 28 },
+            { x: w - 44, y: 16, width: 28, height: 28 }
+        ];
+    }
+    return [
+        { x: 17, y: h - 105, width: w - 34, height: 16 },
+        { x: w / 2 - 78, y: h - 56, width: 36, height: 36 },
+        { x: w / 2 - 22, y: h - 60, width: 44, height: 44 },
+        { x: w / 2 + 42, y: h - 56, width: 36, height: 36 }
+    ];
+}
+
+function baseTodayRect(w) {
+    return { x: w - 136, y: 16, width: 56, height: 28 };
+}
+
 // Input mask for one built-in card in surface coordinates: the card
 // place plus the interactive control offsets for music and calendar,
 // empty for every other card so clicks reach the desktop. A nonzero
 // calendarOffset adds the Today button, shown only off the current month.
-function interactiveRects(cardId, origin, calendarOffset) {
-    var controls = INTERACTIVE_CONTROLS[cardId];
-    if (!controls || origin === null || origin === undefined
-            || typeof origin !== "object") {
+// The optional size ({width, height}) is the live card size and scale is
+// the content scale: rectangles are computed at the unscaled card size
+// w' = (w-32)/scale + 32 (the 16 px content slot padding on each side)
+// and then mapped about the slot origin, so the mask and the scaled
+// pixels agree. Without a size the default card size is used, and a
+// number in the size slot keeps working as the legacy calendarOffset.
+function interactiveRects(cardId, origin, size, scale, calendarOffset) {
+    if (origin === null || origin === undefined || typeof origin !== "object") {
         return [];
     }
+    if (cardId !== "music" && cardId !== "calendar") {
+        return [];
+    }
+    var offset = calendarOffset;
+    var cardSize = size;
+    if (typeof size === "number") {
+        offset = size;
+        cardSize = null;
+    }
+    var fallback = DEFAULT_LAYOUT[cardId];
+    var w = fallback.width;
+    var h = fallback.height;
+    if (cardSize !== null && cardSize !== undefined && typeof cardSize === "object") {
+        if (typeof cardSize.width === "number" && isFinite(cardSize.width)) {
+            w = cardSize.width;
+        }
+        if (typeof cardSize.height === "number" && isFinite(cardSize.height)) {
+            h = cardSize.height;
+        }
+    }
+    var s = 1;
+    if (typeof scale === "number" && isFinite(scale) && scale > 0) {
+        s = scale;
+    }
+    var wu = (w - 32) / s + 32;
+    var hu = (h - 32) / s + 32;
+    var rects = baseRects(cardId, wu, hu);
     var o = originXY(origin);
     var out = [];
-    for (var i = 0; i < controls.length; i++) {
-        out.push(shifted(controls[i], o.x, o.y));
+    for (var i = 0; i < rects.length; i++) {
+        var r = rects[i];
+        out.push({
+            x: o.x + 16 + (r.x - 16) * s,
+            y: o.y + 16 + (r.y - 16) * s,
+            width: r.width * s,
+            height: r.height * s
+        });
     }
-    if (cardId === "calendar" && calendarOffset !== 0
-            && calendarOffset !== undefined && calendarOffset !== null) {
-        out.push(shifted(CALENDAR_CONTROL_RECTS.today, o.x, o.y));
+    if (cardId === "calendar" && offset !== 0
+            && offset !== undefined && offset !== null) {
+        var today = baseTodayRect(wu);
+        out.push({
+            x: o.x + 16 + (today.x - 16) * s,
+            y: o.y + 16 + (today.y - 16) * s,
+            width: today.width * s,
+            height: today.height * s
+        });
     }
     return out;
 }
@@ -140,6 +196,41 @@ function clampPosition(x, y, cardWidth, cardHeight, areaWidth, areaHeight) {
         x: maxX < 0 ? 0 : Math.min(Math.max(x, 0), maxX),
         y: maxY < 0 ? 0 : Math.min(Math.max(y, 0), maxY)
     };
+}
+
+// Fit a saved size inside the usable area of its output without moving
+// the card: first limited by the room right and below the position,
+// then by the card limits. The minimum wins when the area is smaller.
+function clampSize(cardId, width, height, x, y, areaW, areaH) {
+    var limits = WidgetLimits.sizeLimits(cardId);
+    var w = width;
+    var h = height;
+    if (typeof w !== "number" || !isFinite(w)) {
+        w = limits.minWidth;
+    }
+    if (typeof h !== "number" || !isFinite(h)) {
+        h = limits.minHeight;
+    }
+    w = Math.min(w, areaW - x);
+    h = Math.min(h, areaH - y);
+    w = Math.min(Math.max(w, limits.minWidth), limits.maxWidth);
+    h = Math.min(Math.max(h, limits.minHeight), limits.maxHeight);
+    return { width: w, height: h };
+}
+
+// Grow or shrink a card from its right edge, bottom edge or corner.
+// The top-left corner stays fixed; each touched dimension snaps to
+// 8 px and the result fits the area through clampSize.
+function resizeCard(card, edge, dx, dy, area) {
+    var w = card.width;
+    var h = card.height;
+    if (edge === "right" || edge === "corner") {
+        w = snap(card.width + dx);
+    }
+    if (edge === "bottom" || edge === "corner") {
+        h = snap(card.height + dy);
+    }
+    return clampSize(card.id, w, h, card.x, card.y, area.width, area.height);
 }
 
 function usablePosition(globalX, globalY, screen, insets, cardWidth, cardHeight) {

@@ -47,25 +47,51 @@ Singleton {
   }
 
   // Plain objects are not storable config values, so reset writes
-  // every leaf on its own path in a single atomic batch.
+  // every leaf on its own path in a single atomic batch: position, size
+  // and style of the five built-in cards.
   function reset(): void {
     root.pendingKey = null;
     Config.setKeys([
       { path: ["widgets", "layout", "clock", "monitor"], value: "" },
       { path: ["widgets", "layout", "clock", "x"], value: 32 },
       { path: ["widgets", "layout", "clock", "y"], value: 86 },
+      { path: ["widgets", "layout", "clock", "width"], value: 320 },
+      { path: ["widgets", "layout", "clock", "height"], value: 114 },
+      { path: ["widgets", "style", "clock", "background"], value: "solid" },
+      { path: ["widgets", "style", "clock", "opacity"], value: 0.6 },
+      { path: ["widgets", "style", "clock", "scale"], value: 1 },
       { path: ["widgets", "layout", "system", "monitor"], value: "" },
       { path: ["widgets", "layout", "system", "x"], value: 376 },
       { path: ["widgets", "layout", "system", "y"], value: 86 },
+      { path: ["widgets", "layout", "system", "width"], value: 336 },
+      { path: ["widgets", "layout", "system", "height"], value: 128 },
+      { path: ["widgets", "style", "system", "background"], value: "solid" },
+      { path: ["widgets", "style", "system", "opacity"], value: 0.6 },
+      { path: ["widgets", "style", "system", "scale"], value: 1 },
       { path: ["widgets", "layout", "weather", "monitor"], value: "" },
       { path: ["widgets", "layout", "weather", "x"], value: 32 },
       { path: ["widgets", "layout", "weather", "y"], value: 282 },
+      { path: ["widgets", "layout", "weather", "width"], value: 320 },
+      { path: ["widgets", "layout", "weather", "height"], value: 100 },
+      { path: ["widgets", "style", "weather", "background"], value: "solid" },
+      { path: ["widgets", "style", "weather", "opacity"], value: 0.6 },
+      { path: ["widgets", "style", "weather", "scale"], value: 1 },
       { path: ["widgets", "layout", "calendar", "monitor"], value: "" },
       { path: ["widgets", "layout", "calendar", "x"], value: 736 },
       { path: ["widgets", "layout", "calendar", "y"], value: 86 },
+      { path: ["widgets", "layout", "calendar", "width"], value: 320 },
+      { path: ["widgets", "layout", "calendar", "height"], value: 264 },
+      { path: ["widgets", "style", "calendar", "background"], value: "solid" },
+      { path: ["widgets", "style", "calendar", "opacity"], value: 0.6 },
+      { path: ["widgets", "style", "calendar", "scale"], value: 1 },
       { path: ["widgets", "layout", "music", "monitor"], value: "" },
       { path: ["widgets", "layout", "music", "x"], value: 1080 },
-      { path: ["widgets", "layout", "music", "y"], value: 86 }
+      { path: ["widgets", "layout", "music", "y"], value: 86 },
+      { path: ["widgets", "layout", "music", "width"], value: 340 },
+      { path: ["widgets", "layout", "music", "height"], value: 224 },
+      { path: ["widgets", "style", "music", "background"], value: "solid" },
+      { path: ["widgets", "style", "music", "opacity"], value: 0.6 },
+      { path: ["widgets", "style", "music", "scale"], value: 1 }
     ]);
   }
 

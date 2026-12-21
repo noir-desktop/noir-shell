@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../shell/lib/config.js" as ConfigModule
+import "../shell/lib/widgetlimits.js" as WidgetLimits
 import "../shell/lib/widgets.js" as Widgets
 
 TestCase {
@@ -137,18 +138,18 @@ TestCase {
   function test_layout_defaults() {
     const config = ConfigModule.parseConfig('{"widgets":{}}');
     compare(config.valid, true);
-    compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86 });
-    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86 });
-    compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282 });
-    compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86 });
-    compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86 });
+    compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 128 });
+    compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 100 });
+    compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264 });
+    compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224 });
   }
 
   function test_layout_values() {
     const config = ConfigModule.parseConfig('{"widgets":{"layout":{"clock":{"monitor":"DP-1","x":100,"y":40}}}}');
     compare(config.valid, true);
-    compare(config.widgetLayout.clock, { monitor: "DP-1", x: 100, y: 40 });
-    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86 });
+    compare(config.widgetLayout.clock, { monitor: "DP-1", x: 100, y: 40, width: 320, height: 114 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 128 });
   }
 
   function test_layout_bad_values() {
@@ -335,5 +336,61 @@ TestCase {
     compare(Widgets.percentText(NaN), "--%");
     compare(Widgets.percentText(Infinity), "--%");
     compare(Widgets.percentText("23"), "--%");
+  }
+
+  function test_widget_limits_cover_defaults() {
+    for (const id of Widgets.CARD_IDS) {
+      const limits = WidgetLimits.SIZE_LIMITS[id];
+      verify(limits !== undefined);
+      const fallback = Widgets.DEFAULT_LAYOUT[id];
+      verify(fallback.width >= limits.minWidth && fallback.width <= limits.maxWidth);
+      verify(fallback.height >= limits.minHeight && fallback.height <= limits.maxHeight);
+    }
+    compare(WidgetLimits.STYLE_DEFAULTS, { background: "solid", opacity: 0.6, scale: 1 });
+  }
+
+  function test_clamp_size() {
+    compare(Widgets.clampSize("clock", 400, 200, 32, 86, 1920, 1080), { width: 400, height: 200 });
+    // Past the output edge the card shrinks to fit without moving;
+    // the minimum wins when the room is smaller than the limits.
+    compare(Widgets.clampSize("clock", 400, 200, 1700, 900, 1920, 1080), { width: 240, height: 180 });
+    // Below the minimum the minimum wins even when the area is smaller.
+    compare(Widgets.clampSize("clock", 100, 50, 0, 0, 1920, 1080), { width: 240, height: 96 });
+    compare(Widgets.clampSize("clock", 400, 200, 0, 0, 100, 60), { width: 240, height: 96 });
+    // Plugin ids use the plugin range.
+    compare(Widgets.clampSize("local.cava", 100, 90, 0, 0, 1920, 1080), { width: 200, height: 120 });
+    compare(Widgets.clampSize("local.cava", 900, 900, 0, 0, 1920, 1080), { width: 640, height: 800 });
+  }
+
+  function test_resize_card() {
+    const area = { width: 1920, height: 1080 };
+    const card = { id: "clock", x: 32, y: 86, width: 320, height: 114 };
+    compare(Widgets.resizeCard(card, "right", 17, 0, area), { width: 336, height: 114 });
+    compare(Widgets.resizeCard(card, "bottom", 0, 20, area), { width: 320, height: 136 });
+    compare(Widgets.resizeCard(card, "corner", 17, 20, area), { width: 336, height: 136 });
+    // Shrinking past the minimum stops at the limits.
+    compare(Widgets.resizeCard(card, "corner", -500, -500, area), { width: 240, height: 96 });
+    // Growing past the output edge stops inside the area, and the
+    // minimum wins when the room is smaller than the limits.
+    const edge = { id: "clock", x: 1700, y: 900, width: 200, height: 100 };
+    compare(Widgets.resizeCard(edge, "corner", 500, 500, area), { width: 240, height: 180 });
+  }
+
+  function test_interactive_rects_sized() {
+    // A resized calendar keeps the buttons on the right edge.
+    compare(Widgets.interactiveRects("calendar", { x: 0, y: 0 }, { width: 400, height: 300 }, 1), [
+      { x: 324, y: 16, width: 28, height: 28 },
+      { x: 356, y: 16, width: 28, height: 28 }
+    ]);
+    // A resized music card keeps the seek bar and buttons anchored.
+    const music = Widgets.interactiveRects("music", { x: 0, y: 0 }, { width: 400, height: 300 }, 1);
+    compare(music[0], { x: 17, y: 195, width: 366, height: 16 });
+    compare(music[1], { x: 122, y: 244, width: 36, height: 36 });
+    compare(music[2], { x: 178, y: 240, width: 44, height: 44 });
+    compare(music[3], { x: 242, y: 244, width: 36, height: 36 });
+    // Scale 2 doubles every rectangle about the 16 px content slot origin.
+    const scaled = Widgets.interactiveRects("music", { x: 1080, y: 86 }, { width: 340, height: 224 }, 2);
+    compare(scaled[0], { x: 1098, y: 116, width: 304, height: 32 });
+    compare(scaled[2], { x: 1206, y: 206, width: 88, height: 88 });
   }
 }

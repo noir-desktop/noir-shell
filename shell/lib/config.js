@@ -1,6 +1,8 @@
 .pragma library
 .import "barlayout.js" as BarLayout
 .import "plugins.js" as PluginsLogic
+.import "widgetlimits.js" as WidgetLimits
+.import "widgets.js" as WidgetsLogic
 .import "session.js" as SessionLogic
 .import "updates.js" as UpdatesLogic
 .import "visualizer.js" as VisualizerLogic
@@ -548,49 +550,107 @@ function parseConfig(text) {
       return {
         monitor: { value: fallback.monitor, valid: false },
         x: { value: fallback.x, valid: false },
-        y: { value: fallback.y, valid: false }
+        y: { value: fallback.y, valid: false },
+        width: { value: fallback.width, valid: false },
+        height: { value: fallback.height, valid: false }
       };
     }
     return {
       monitor: validated(fields.monitor, fallback.monitor, isLayoutMonitor),
       x: validated(fields.x, fallback.x, isLayoutCoordinate),
-      y: validated(fields.y, fallback.y, isLayoutCoordinate)
+      y: validated(fields.y, fallback.y, isLayoutCoordinate),
+      width: validated(fields.width, fallback.width, value => WidgetLimits.isLayoutWidth(card, value)),
+      height: validated(fields.height, fallback.height, value => WidgetLimits.isLayoutHeight(card, value))
     };
   }
-  const layoutClock = layoutEntry("clock", { monitor: "", x: 32, y: 86 });
-  const layoutSystem = layoutEntry("system", { monitor: "", x: 376, y: 86 });
-  const layoutWeather = layoutEntry("weather", { monitor: "", x: 32, y: 282 });
-  const layoutCalendar = layoutEntry("calendar", { monitor: "", x: 736, y: 86 });
-  const layoutMusic = layoutEntry("music", { monitor: "", x: 1080, y: 86 });
-  const widgetLayout = {
-    clock: { monitor: layoutClock.monitor.value, x: layoutClock.x.value, y: layoutClock.y.value },
-    system: { monitor: layoutSystem.monitor.value, x: layoutSystem.x.value, y: layoutSystem.y.value },
-    weather: { monitor: layoutWeather.monitor.value, x: layoutWeather.x.value, y: layoutWeather.y.value },
-    calendar: { monitor: layoutCalendar.monitor.value, x: layoutCalendar.x.value, y: layoutCalendar.y.value },
-    music: { monitor: layoutMusic.monitor.value, x: layoutMusic.x.value, y: layoutMusic.y.value }
-  };
+  function layoutFallback(card) {
+    const sized = WidgetsLogic.DEFAULT_LAYOUT[card];
+    return { monitor: "", x: sized.x, y: sized.y, width: sized.width, height: sized.height };
+  }
+  const widgetLayout = {};
+  let widgetLayoutValid = layoutValid;
+  for (let i = 0; i < WidgetsLogic.CARD_IDS.length; i++) {
+    const card = WidgetsLogic.CARD_IDS[i];
+    const entry = layoutEntry(card, layoutFallback(card));
+    widgetLayout[card] = {
+      monitor: entry.monitor.value,
+      x: entry.x.value,
+      y: entry.y.value,
+      width: entry.width.value,
+      height: entry.height.value
+    };
+    widgetLayoutValid = widgetLayoutValid && entry.monitor.valid && entry.x.valid
+      && entry.y.valid && entry.width.valid && entry.height.valid;
+  }
   // Plugin widget cards keep their own layout entries under their plugin
-  // id; unknown keys stay ignored so typos never place a card.
-  let pluginLayoutValid = true;
+  // id; unknown keys stay ignored so typos never place a card. The parser
+  // cannot know the service size, so width and height stay out of the
+  // entry when the keys are missing.
   for (const layoutKey in layoutRaw) {
-    if (layoutKey === "clock" || layoutKey === "system" || layoutKey === "weather"
-        || layoutKey === "calendar" || layoutKey === "music") {
+    if (WidgetsLogic.CARD_IDS.indexOf(layoutKey) !== -1) {
       continue;
     }
     if (!PluginsLogic.isPluginId(layoutKey)) {
       continue;
     }
     const entry = layoutEntry(layoutKey, { monitor: "", x: 32, y: 86 });
-    widgetLayout[layoutKey] = { monitor: entry.monitor.value, x: entry.x.value, y: entry.y.value };
-    pluginLayoutValid = pluginLayoutValid && entry.monitor.valid && entry.x.valid && entry.y.valid;
+    const placed = { monitor: entry.monitor.value, x: entry.x.value, y: entry.y.value };
+    if (entry.width.value !== undefined) {
+      placed.width = entry.width.value;
+    }
+    if (entry.height.value !== undefined) {
+      placed.height = entry.height.value;
+    }
+    widgetLayout[layoutKey] = placed;
+    widgetLayoutValid = widgetLayoutValid && entry.monitor.valid && entry.x.valid
+      && entry.y.valid && entry.width.valid && entry.height.valid;
   }
-  const widgetLayoutValid = layoutValid
-    && layoutClock.monitor.valid && layoutClock.x.valid && layoutClock.y.valid
-    && layoutSystem.monitor.valid && layoutSystem.x.valid && layoutSystem.y.valid
-    && layoutWeather.monitor.valid && layoutWeather.x.valid && layoutWeather.y.valid
-    && layoutCalendar.monitor.valid && layoutCalendar.x.valid && layoutCalendar.y.valid
-    && layoutMusic.monitor.valid && layoutMusic.x.valid && layoutMusic.y.valid
-    && pluginLayoutValid;
+  const styleSection = widgetsRaw.style;
+  const styleValid = styleSection === undefined || isPlainObject(styleSection);
+  const styleRaw = styleValid && styleSection ? styleSection : {};
+  function styleEntry(card) {
+    const raw = styleRaw[card];
+    const fields = raw === undefined || (styleValid && isPlainObject(raw)) ? raw || {} : null;
+    if (fields === null) {
+      return {
+        background: { value: WidgetLimits.STYLE_DEFAULTS.background, valid: false },
+        opacity: { value: WidgetLimits.STYLE_DEFAULTS.opacity, valid: false },
+        scale: { value: WidgetLimits.STYLE_DEFAULTS.scale, valid: false }
+      };
+    }
+    return {
+      background: validated(fields.background, WidgetLimits.STYLE_DEFAULTS.background, WidgetLimits.isBackground),
+      opacity: validated(fields.opacity, WidgetLimits.STYLE_DEFAULTS.opacity, WidgetLimits.isOpacity),
+      scale: validated(fields.scale, WidgetLimits.STYLE_DEFAULTS.scale, WidgetLimits.isScale)
+    };
+  }
+  const widgetStyle = {};
+  let widgetStyleValid = styleValid;
+  for (let s = 0; s < WidgetsLogic.CARD_IDS.length; s++) {
+    const card = WidgetsLogic.CARD_IDS[s];
+    const entry = styleEntry(card);
+    widgetStyle[card] = {
+      background: entry.background.value,
+      opacity: entry.opacity.value,
+      scale: entry.scale.value
+    };
+    widgetStyleValid = widgetStyleValid && entry.background.valid && entry.opacity.valid && entry.scale.valid;
+  }
+  for (const styleKey in styleRaw) {
+    if (WidgetsLogic.CARD_IDS.indexOf(styleKey) !== -1) {
+      continue;
+    }
+    if (!PluginsLogic.isPluginId(styleKey)) {
+      continue;
+    }
+    const entry = styleEntry(styleKey);
+    widgetStyle[styleKey] = {
+      background: entry.background.value,
+      opacity: entry.opacity.value,
+      scale: entry.scale.value
+    };
+    widgetStyleValid = widgetStyleValid && entry.background.valid && entry.opacity.valid && entry.scale.valid;
+  }
   // The desktop membership list: widget-surface plugin ids placed as cards.
   // Syntactically valid ids of uninstalled plugins stay listed so a
   // reinstall restores the card; anything else invalidates the list.
@@ -726,6 +786,7 @@ function parseConfig(text) {
     widgetCalendar: widgetCalendar.value,
     widgetMusic: widgetMusic.value,
     widgetLayout: widgetLayout,
+    widgetStyle: widgetStyle,
     widgetsPlugins: widgetsPlugins.value,
     visualizerEnabled: visualizerEnabled.value,
     visualizerBar: visualizerBar.value,
@@ -736,7 +797,7 @@ function parseConfig(text) {
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
     pluginsEnabled: pluginsEnabled,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetStyleValid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }
@@ -761,9 +822,17 @@ function isPluginTogglePath(path) {
 // Plugin widget cards keep their positions under their own id, which
 // carries a dot the segment rule rejects, so the id segment is skipped
 // here exactly like the toggle path above (the leaf stays validated).
+// Style entries live next to the layout under widgets.style with the
+// same id rule and their own leaf allowlist.
 function isWidgetLayoutPath(path) {
   return Array.isArray(path) && path.length === 4
     && path[0] === "widgets" && path[1] === "layout"
+    && PluginsLogic.isPluginId(path[2]);
+}
+
+function isWidgetStylePath(path) {
+  return Array.isArray(path) && path.length === 4
+    && path[0] === "widgets" && path[1] === "style"
     && PluginsLogic.isPluginId(path[2]);
 }
 
@@ -801,11 +870,21 @@ function setConfigValue(text, path, value) {
   }
   var pluginToggle = isPluginTogglePath(path);
   var widgetLayout = isWidgetLayoutPath(path);
+  var widgetStyle = isWidgetStylePath(path);
   for (var i = 0; i < path.length; i++) {
-    if ((pluginToggle || widgetLayout) && i === 2) {
+    if ((pluginToggle || widgetLayout || widgetStyle) && i === 2) {
       continue;
     }
     if (!isConfigSegment(path[i])) {
+      return fail();
+    }
+  }
+  // Layout and style entries only accept their known leaves, for plugin
+  // ids and built-in card ids alike; anything else is rejected.
+  if (path.length === 4 && path[0] === "widgets"
+      && (path[1] === "layout" || path[1] === "style")) {
+    var allowed = path[1] === "layout" ? WidgetLimits.LAYOUT_LEAVES : WidgetLimits.STYLE_LEAVES;
+    if (allowed.indexOf(path[3]) === -1) {
       return fail();
     }
   }
