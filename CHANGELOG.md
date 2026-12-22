@@ -6,6 +6,35 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.18.0](https://github.com/noir-desktop/noir-shell/compare/v0.17.0...v0.18.0) (2026-12-22)
+
+
+### Features
+
+* **plugins:** omit widget plugins from settings sidebar ([80d1b09](https://github.com/noir-desktop/noir-shell/commit/80d1b099c7c98ce6db219cd5b6250921f2c8f6d0))
+* **widgets:** apply background, opacity and scale on cards ([845ba9a](https://github.com/noir-desktop/noir-shell/commit/845ba9a0ffad178f743af5354c8ff4b6f3589532))
+* **widgets:** customize clock and weather display ([828ae72](https://github.com/noir-desktop/noir-shell/commit/828ae72111f7ad9175cd7ae5a8285164286c9e0e))
+* **widgets:** parse card size and style in the config ([de03247](https://github.com/noir-desktop/noir-shell/commit/de03247630ea9abdf6d814c2829ca1f6dc1e06e5))
+* **widgets:** per-card settings popover with gear button ([8a143f9](https://github.com/noir-desktop/noir-shell/commit/8a143f9e1830b15d6af424d61fd867e9e0dc5639))
+* **widgets:** remove fixed width and height ceilings ([f6e2ac5](https://github.com/noir-desktop/noir-shell/commit/f6e2ac55c121d1a2c0f973d879dba5bd0425fb39))
+* **widgets:** render cards at the saved size ([a12f873](https://github.com/noir-desktop/noir-shell/commit/a12f8732d6e0ba3900650ffc7d316e3002d3f5f2))
+* **widgets:** render plugin settings inside widget popover ([fc1691a](https://github.com/noir-desktop/noir-shell/commit/fc1691a4838974125b1306ee0d01ecd424121566))
+* **widgets:** resize cards in edit mode ([8d922b7](https://github.com/noir-desktop/noir-shell/commit/8d922b7741a8bed048469e83d2b91463220d8447))
+* **widgets:** share system display settings with panel ([78f5745](https://github.com/noir-desktop/noir-shell/commit/78f57450cc9ef9bb71eb55eff8c1bdb813886d62))
+* **widgets:** snap to alignment guides while dragging and resizing ([444566e](https://github.com/noir-desktop/noir-shell/commit/444566eb93557cb0abeb5c5ec900e4512cf32201))
+
+
+### Bug Fixes
+
+* **widgets:** arrange every widget on reset ([384974b](https://github.com/noir-desktop/noir-shell/commit/384974b0ef711b1090b1f4e38abe80ae58cdf562))
+* **widgets:** dismiss settings popover on outside click ([a37e8a1](https://github.com/noir-desktop/noir-shell/commit/a37e8a161585eaa59cd7a853e12b5bd82cd5309f))
+* **widgets:** fill plugin card content area ([9680a4b](https://github.com/noir-desktop/noir-shell/commit/9680a4b6852b705fea6a570961751c672104bef3))
+* **widgets:** fit clock font to actual time text ([d2e312d](https://github.com/noir-desktop/noir-shell/commit/d2e312d5068e74ad0317da4a3c0aca182d0523db))
+* **widgets:** fit system and weather default content ([2bb1dfb](https://github.com/noir-desktop/noir-shell/commit/2bb1dfb379fad3df73145ade2d3e6f3cba91f874))
+* **widgets:** keep content visible when background is none ([947752d](https://github.com/noir-desktop/noir-shell/commit/947752df242f85d33330a2a2c2367762f17a9c95))
+* **widgets:** render transparent card shadow on viewport ([79beaca](https://github.com/noir-desktop/noir-shell/commit/79beacaa2689616585e20222032658e9dc564abf))
+* **widgets:** scale clock and weather fonts with card size ([8651e51](https://github.com/noir-desktop/noir-shell/commit/8651e51e1281cfd4eb49788caf55ec68b915df29))
+
 ## [0.17.0](https://github.com/noir-desktop/noir-shell/compare/v0.16.0...v0.17.0) (2026-12-21)
 
 
