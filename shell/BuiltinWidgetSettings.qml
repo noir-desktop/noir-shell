@@ -107,7 +107,7 @@ ColumnLayout {
   }
 
   FieldLabel {
-    text: qsTr("Font size")
+    text: qsTr("Font scale")
   }
 
   RowLayout {
@@ -117,7 +117,7 @@ ColumnLayout {
     Ui.PanelPill {
       label: "-"
       enabled: root.settings.fontSize > WidgetLimits.FONT_SIZE_MIN
-      Accessible.name: qsTr("Decrease font size")
+      Accessible.name: qsTr("Decrease font scale")
       onClicked: root.save("fontSize", Math.max(WidgetLimits.FONT_SIZE_MIN, root.settings.fontSize - 2))
     }
 
@@ -127,14 +127,15 @@ ColumnLayout {
       color: Theme.foreground
       font.family: "JetBrains Mono"
       font.pixelSize: 13
-      text: root.settings.fontSize + " px"
-      Accessible.name: qsTr("Font size %1 pixels").arg(root.settings.fontSize)
+      readonly property int percent: Math.round(root.settings.fontSize / (WidgetLimits.DISPLAY_DEFAULTS[root.cardId] || WidgetLimits.DISPLAY_DEFAULTS.clock).fontSize * 100)
+      text: percent + "%"
+      Accessible.name: qsTr("Font scale %1 percent").arg(percent)
     }
 
     Ui.PanelPill {
       label: "+"
       enabled: root.settings.fontSize < WidgetLimits.FONT_SIZE_MAX
-      Accessible.name: qsTr("Increase font size")
+      Accessible.name: qsTr("Increase font scale")
       onClicked: root.save("fontSize", Math.min(WidgetLimits.FONT_SIZE_MAX, root.settings.fontSize + 2))
     }
   }

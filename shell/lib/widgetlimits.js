@@ -40,6 +40,13 @@ function isDisplaySetting(cardId, key, value) {
     return typeof value === "boolean";
 }
 
+// Scale the preferred font at the default card size to the space available
+// on the current card. The fit mode handles the final text measurement.
+function responsiveFontSize(preferred, width, height, referenceWidth, referenceHeight) {
+    var ratio = Math.min(width / referenceWidth, height / referenceHeight);
+    return Math.max(12, Math.round(preferred * ratio));
+}
+
 // Real config ranges behind the popover sliders (0..1 maps onto these).
 var OPACITY_MIN = 0.2;
 var OPACITY_MAX = 0.95;

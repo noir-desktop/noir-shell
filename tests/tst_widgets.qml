@@ -442,6 +442,15 @@ TestCase {
     verify(!WidgetLimits.isScale("1"));
   }
 
+  function test_responsive_widget_font_has_no_fixed_ceiling() {
+    compare(WidgetLimits.responsiveFontSize(44, 288, 56, 288, 56), 44);
+    compare(WidgetLimits.responsiveFontSize(44, 576, 112, 288, 56), 88);
+    compare(WidgetLimits.responsiveFontSize(32, 360, 180, 180, 60), 64);
+    compare(WidgetLimits.responsiveFontSize(44, 600, 280, 288, 56), 92);
+    compare(WidgetLimits.responsiveFontSize(32, 90, 30, 180, 60), 16);
+    compare(WidgetLimits.responsiveFontSize(44, 0, 0, 288, 56), 12);
+  }
+
   function test_widget_limits_cover_defaults() {
     for (const id of Widgets.CARD_IDS) {
       const limits = WidgetLimits.SIZE_LIMITS[id];

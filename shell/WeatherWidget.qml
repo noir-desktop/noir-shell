@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 import "lib/weather.js" as WeatherLogic
+import "lib/widgetlimits.js" as WidgetLimits
+import "lib/widgets.js" as WidgetsLogic
 import "ui" as Ui
 
 // Desktop Weather card at the Paper position: temperature, condition,
@@ -86,7 +88,11 @@ WidgetCard {
         Layout.maximumHeight: parent.height
         color: Theme.foreground
         font.family: "JetBrains Mono"
-        font.pixelSize: root.display.fontSize
+        font.pixelSize: WidgetLimits.responsiveFontSize(
+          root.display.fontSize, Layout.maximumWidth * root.contentScale, parent.height * root.contentScale,
+          (WidgetsLogic.DEFAULT_LAYOUT.weather.width - 32) * (details.visible ? 0.62 : 1),
+          WidgetsLogic.DEFAULT_LAYOUT.weather.height - 32
+            - (rangeRow.visible ? rangeRow.implicitHeight + 12 : 0))
         fontSizeMode: Text.Fit
         minimumPixelSize: 12
         font.weight: Font.Medium
