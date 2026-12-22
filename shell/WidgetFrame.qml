@@ -5,6 +5,7 @@ import QtQuick.Shapes
 import Quickshell
 import "lib/frame.js" as FrameLogic
 import "lib/widgets.js" as WidgetsLogic
+import "lib/widgetsidebar.js" as SidebarLogic
 import "ui" as Ui
 
 // One interactive desktop widget card shared by the built-in cards and by
@@ -480,6 +481,29 @@ Item {
         ? parent.y + mouse.y - grabDY
         : gy - area.y - area.insets.top - grabDY;
       const drop = guidedMove(ux, uy, targetName, area.areaW, area.areaH, mouse.modifiers);
+      // Releasing over the sidebar strip docks the card instead of saving
+      // a position. The check runs on the unclamped drop point: clamping
+      // keeps wide cards from ever centering inside the strip.
+      const host = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
+      const hostName = host !== null ? host.name : "";
+      const pluginIds = Config.widgetsPlugins || [];
+      const allIds = WidgetsLogic.CARD_IDS.slice();
+      for (let i = 0; i < pluginIds.length; i++) {
+        allIds.push(pluginIds[i]);
+      }
+      const dockOrder = SidebarLogic.dockDropOrder(
+        drop, { width: root.width, height: root.height },
+        targetName, hostName,
+        { width: area.areaW, height: area.areaH },
+        Config.widgetSidebarEdge, allIds, Config.widgetLayout);
+      if (dockOrder >= 0) {
+        parent.dragPos = null;
+        Config.setKeys([
+          { path: ["widgets", "layout", root.cardId, "docked"], value: true },
+          { path: ["widgets", "layout", root.cardId, "dock_order"], value: dockOrder }
+        ]);
+        return;
+      }
       const pos = WidgetsLogic.clampPosition(drop.x, drop.y, root.width, root.height, area.areaW, area.areaH);
       const changed = targetName !== root.screenName || pos.x !== root.savedX || pos.y !== root.savedY;
       if (!changed) {

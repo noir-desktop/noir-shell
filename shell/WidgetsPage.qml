@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import Qt5Compat.GraphicalEffects
+import "lib/widgets.js" as WidgetsLogic
+import "lib/widgetsidebar.js" as SidebarLogic
 import "ui" as Ui
 
 // Widgets settings page: one list for every widget, built-in or plugin.
@@ -74,6 +76,30 @@ Item {
     root.saveError = false;
     root.pendingSave = true;
     Config.setKey(["widgets", "plugins"], Config.widgetsPlugins.filter(name => name !== id));
+  }
+
+  function isDocked(id: string): bool {
+    const layout = Config.widgetLayout[id];
+    return layout !== undefined && layout.docked === true;
+  }
+
+  function setDocked(id: string, docked: bool): void {
+    root.saveError = false;
+    root.pendingSave = true;
+    if (!docked) {
+      Config.setKey(["widgets", "layout", id, "docked"], false);
+      return;
+    }
+    const ids = WidgetsLogic.CARD_IDS.slice();
+    const plugins = Config.widgetsPlugins || [];
+    for (let i = 0; i < plugins.length; i++) {
+      ids.push(plugins[i]);
+    }
+    const order = SidebarLogic.nextDockOrder(ids, Config.widgetLayout);
+    Config.setKeys([
+      { path: ["widgets", "layout", id, "docked"], value: true },
+      { path: ["widgets", "layout", id, "dock_order"], value: order }
+    ]);
   }
 
   Column {
@@ -338,6 +364,147 @@ Item {
                 removeWidget(modelData.id);
               }
             }
+          }
+        }
+      }
+    }
+
+    SettingsCard {
+      width: parent.width
+      title: qsTr("Widget sidebar")
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Sidebar edge")
+        description: qsTr("Screen edge the sidebar slides from")
+
+        Row {
+          spacing: 8
+
+          Ui.PanelPill {
+            label: qsTr("Right")
+            accentBorder: Config.widgetSidebarEdge !== "left"
+            Accessible.name: qsTr("Sidebar on the right")
+            onClicked: {
+              root.saveError = false;
+              root.pendingSave = true;
+              Config.setKey(["widgets", "sidebar", "edge"], "right");
+            }
+          }
+
+          Ui.PanelPill {
+            label: qsTr("Left")
+            accentBorder: Config.widgetSidebarEdge === "left"
+            Accessible.name: qsTr("Sidebar on the left")
+            onClicked: {
+              root.saveError = false;
+              root.pendingSave = true;
+              Config.setKey(["widgets", "sidebar", "edge"], "left");
+            }
+          }
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Clock")
+        description: isDocked("clock") ? qsTr("Shown in the sidebar") : qsTr("Shown on the desktop")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.Toggle {
+          checked: isDocked("clock")
+          enabled: Config.widgetsEnabled
+          Accessible.name: qsTr("Show Clock in sidebar")
+          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+          onToggled: setDocked("clock", checked)
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Weather")
+        description: isDocked("weather") ? qsTr("Shown in the sidebar") : qsTr("Shown on the desktop")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.Toggle {
+          checked: isDocked("weather")
+          enabled: Config.widgetsEnabled
+          Accessible.name: qsTr("Show Weather in sidebar")
+          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+          onToggled: setDocked("weather", checked)
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("System metrics")
+        description: isDocked("system") ? qsTr("Shown in the sidebar") : qsTr("Shown on the desktop")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.Toggle {
+          checked: isDocked("system")
+          enabled: Config.widgetsEnabled
+          Accessible.name: qsTr("Show System metrics in sidebar")
+          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+          onToggled: setDocked("system", checked)
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Calendar")
+        description: isDocked("calendar") ? qsTr("Shown in the sidebar") : qsTr("Shown on the desktop")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.Toggle {
+          checked: isDocked("calendar")
+          enabled: Config.widgetsEnabled
+          Accessible.name: qsTr("Show Calendar in sidebar")
+          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+          onToggled: setDocked("calendar", checked)
+        }
+      }
+
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Music player")
+        description: isDocked("music") ? qsTr("Shown in the sidebar") : qsTr("Shown on the desktop")
+        enabled: Config.widgetsEnabled
+        opacity: enabled ? 1 : 0.45
+
+        Ui.Toggle {
+          checked: isDocked("music")
+          enabled: Config.widgetsEnabled
+          Accessible.name: qsTr("Show Music player in sidebar")
+          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+          onToggled: setDocked("music", checked)
+        }
+      }
+
+      Repeater {
+        model: PluginHost.allWidgetPlugins
+
+        delegate: SettingsRow {
+          required property var modelData
+
+          readonly property bool onDesktop: Config.widgetsPlugins.indexOf(modelData.id) !== -1
+
+          width: parent.width
+          label: modelData.name
+          description: isDocked(modelData.id) ? qsTr("Shown in the sidebar") : qsTr("Shown on the desktop")
+          enabled: Config.widgetsEnabled && onDesktop
+          opacity: enabled ? 1 : 0.45
+
+          Ui.Toggle {
+            checked: isDocked(modelData.id)
+            enabled: Config.widgetsEnabled && onDesktop
+            Accessible.name: qsTr("Show %1 in sidebar").arg(modelData.name)
+            Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+            onToggled: setDocked(modelData.id, checked)
           }
         }
       }

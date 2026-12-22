@@ -1,5 +1,7 @@
 import QtQuick
 import QtTest
+import "../shell/lib/config.js" as ConfigModule
+import "../shell/lib/widgets.js" as Widgets
 import "../shell/lib/widgetsidebar.js" as Sidebar
 
 TestCase {
@@ -90,5 +92,44 @@ TestCase {
 
   function test_sidebar_card_size_clamps_to_limits() {
     compare(Sidebar.sidebarCardSize("calendar", 100, 344), { width: 344, height: 240 });
+  }
+
+  function test_dock_drop_order() {
+    var area = { width: 1920, height: 1080 };
+    var layout = { music: { docked: true, dock_order: 2 } };
+    // Card center inside the right-edge strip docks at the next order.
+    compare(Sidebar.dockDropOrder({ x: 1700, y: 500 }, { width: 320, height: 200 },
+      "DP-1", "DP-1", area, "right", ["music", "clock"], layout), 3);
+    // Same drop on another output saves a position.
+    compare(Sidebar.dockDropOrder({ x: 1700, y: 500 }, { width: 320, height: 200 },
+      "DP-2", "DP-1", area, "right", ["music", "clock"], layout), -1);
+    // Drop outside the strip on the host output saves a position.
+    compare(Sidebar.dockDropOrder({ x: 100, y: 100 }, { width: 320, height: 200 },
+      "DP-1", "DP-1", area, "right", ["music", "clock"], layout), -1);
+    // Left edge mirrors the strip; the check runs on the unclamped drop
+    // point, since clamping keeps wide cards from ever centering inside.
+    compare(Sidebar.dockDropOrder({ x: -64, y: 500 }, { width: 320, height: 200 },
+      "DP-1", "DP-1", area, "left", ["music"], {}), 1);
+  }
+
+  function test_reset_undocks_every_card() {
+    var entries = Widgets.resetEntries(["clock", "system"], {}, [{ monitor: "", width: 1852, height: 1012 }]);
+    var docked = entries.filter(function (entry) {
+      return entry.path[3] === "docked";
+    });
+    verify(docked.length > 0);
+    for (var i = 0; i < docked.length; i++) {
+      compare(docked[i].value, false);
+    }
+    var orders = entries.filter(function (entry) {
+      return entry.path[3] === "dock_order";
+    });
+    verify(orders.length > 0);
+    for (var j = 0; j < orders.length; j++) {
+      compare(orders[j].value, 0);
+    }
+    var result = ConfigModule.setConfigValues("{}", entries);
+    verify(result.ok);
+    verify(ConfigModule.parseConfig(result.text).valid);
   }
 }

@@ -129,6 +129,20 @@ function contentWidthOf(contentWidth) {
         ? contentWidth : SIDEBAR_CONTENT_WIDTH;
 }
 
+// Dock order for a drop released at pos with size on the target output,
+// or -1 when the drop saves a position instead. Docks only when the
+// target output hosts the sidebar and the card center is in the strip.
+function dockDropOrder(pos, size, targetName, hostName, area, edge, allIds, layout) {
+    if (targetName !== hostName) {
+        return -1;
+    }
+    var zone = dropZone({ width: area.width, height: area.height }, edge, 96);
+    if (!hitsDropZone({ x: pos.x, y: pos.y, width: size.width, height: size.height }, zone)) {
+        return -1;
+    }
+    return nextDockOrder(allIds, layout);
+}
+
 // Card size inside the sidebar: content width 344 at the saved height,
 // passed through clampSize so only the card limits apply. A missing or
 // non-numeric saved height falls back to the built-in default, or to the
