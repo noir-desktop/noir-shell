@@ -48,9 +48,11 @@ Panel {
     readonly property string uuid: modelData.uuid
     readonly property string op: VpnState.pendingOps[uuid] ?? ""
     readonly property string rowError: VpnState.rowErrors[uuid] ?? ""
+    readonly property string rowHint: VpnState.rowHints[uuid] ?? ""
     readonly property string action: op !== "" ? "none" : VpnLogic.actionFor(modelData)
     readonly property bool isConnected: modelData.state === "connected"
-    readonly property string failureText: rowError === "connect" ? qsTr("Could not connect")
+    readonly property string failureText: rowHint === "operator" ? qsTr("Needs Tailscale operator permission")
+      : rowError === "connect" ? qsTr("Could not connect")
       : rowError === "disconnect" ? qsTr("Could not disconnect") : ""
     readonly property string rowStatus: op !== ""
       ? (op === "disconnect" ? qsTr("Disconnecting...") : qsTr("Connecting..."))
@@ -222,6 +224,18 @@ Panel {
       onClicked: {
         VpnState.openSettings();
         root.open = false;
+      }
+    }
+  }
+
+  Connections {
+    target: VpnState
+
+    // The panel closes on activation, so a failed settings command
+    // reopens it with the error pill visible instead of failing silently.
+    function onSettingsFailed(): void {
+      if (!root.open) {
+        root.open = true;
       }
     }
   }

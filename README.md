@@ -45,7 +45,7 @@ Open the Wi-Fi item to switch the radio on or off and connect to or disconnect f
 
 ### VPN
 
-Open the **VPN** button in the Wi-Fi panel footer to list the NetworkManager VPN profiles. Connect to or disconnect from a profile from its row; the list reloads when the panel opens, every five seconds while it stays open, and after each connect or disconnect. The header toggle turns the VPN off (disconnecting every active profile) and back on. Use **VPN settings** to create, edit or import profiles.
+Open the **VPN** button in the Wi-Fi panel footer to list the NetworkManager VPN profiles. Connect to or disconnect from a profile from its row; the list reloads when the panel opens, every five seconds while it stays open, and after each connect or disconnect. A **Tailscale** row appears when the Tailscale daemon answers, with **Connect** running `tailscale up` and **Disconnect** running `tailscale down`. Those two commands need root or a one-time operator grant: run `sudo tailscale up --operator=$USER` once, then the panel switches Tailscale without sudo. The header toggle turns the VPN off (disconnecting every active profile, Tailscale included) and back on. Use **VPN settings** to create, edit or import profiles. It opens `vpn.settings_command` (`nm-connection-editor` from the `network-manager-applet` package by default); when that program is missing the panel reopens with the error state instead of failing silently.
 
 ### Brightness
 
@@ -453,7 +453,7 @@ The About page runs `xdg-open` on the configuration folder and `wl-copy` for dia
 
 The Wi-Fi panel talks to the local NetworkManager service through the Quickshell Networking module. The shell does not log network names. The Wi-Fi settings button runs `wifi.settings_command` through `setsid` with fixed arguments and no shell.
 
-The VPN panel lists NetworkManager VPN profiles with `nmcli -t -f NAME,UUID,TYPE connection show`, reads the active state with `nmcli -t -f UUID,TYPE,STATE connection show --active`, and connects or disconnects with `nmcli connection up uuid <uuid>` or `nmcli connection down uuid <uuid>`, all with fixed arguments and no shell. A profile enters an argument only as a validated UUID, never by name; the shell logs the program base name and the profile count, never a profile name, UUID or path. The VPN settings button runs `vpn.settings_command` through `setsid` with fixed arguments and no shell.
+The VPN panel lists NetworkManager VPN profiles with `nmcli -t -f NAME,UUID,TYPE connection show`, reads the active state with `nmcli -t -f UUID,TYPE,STATE connection show --active`, and connects or disconnects with `nmcli connection up uuid <uuid>` or `nmcli connection down uuid <uuid>`, all with fixed arguments and no shell. It reads the Tailscale state with `tailscale status --json` (a missing binary or a stopped daemon only hides the row) and switches it with `tailscale up` or `tailscale down`, also with fixed arguments and no shell. A profile enters an argument only as a validated UUID, never by name; the shell logs the program base name and the profile count, never a profile name, UUID or path. The VPN settings button runs `vpn.settings_command` through `setsid` with fixed arguments and no shell.
 
 The shell talks to MPRIS players over the D-Bus session bus through the Quickshell module. It can play, pause, skip, seek and set the volume of any player. It shows player-supplied text as plain text. It loads a cover-art image from a `file:` or `https:` URL that the player reports, and rejects other schemes.
 

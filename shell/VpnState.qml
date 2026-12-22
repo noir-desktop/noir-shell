@@ -7,11 +7,13 @@ import "lib/vpn.js" as VpnLogic
 
 // Shared VPN state. Lists the NetworkManager VPN profiles through nmcli
 // (Quickshell.Networking exposes Wi-Fi only, so there is no native VPN
-// API), merges them with the active map and exposes the connect and
-// disconnect actions. The master toggle is session state: turning it off
-// disconnects every active VPN profile. The settings process belongs here
-// so it outlives the panel. No process starts until a panel asks for a
-// refresh, and the poll timer runs only while a panel keeps it alive.
+// API), merges them with the active map, adds the Tailscale entry from
+// `tailscale status --json`, and exposes the connect and disconnect
+// actions (`tailscale up` and `tailscale down` for the Tailscale row).
+// The master toggle is session state: turning it off disconnects every
+// active VPN profile. The settings process belongs here so it outlives
+// the panel. No process starts until a panel asks for a refresh, and the
+// poll timer runs only while a panel keeps it alive.
 Singleton {
   id: root
 
@@ -23,11 +25,13 @@ Singleton {
   property bool settingsError: false
   property var pendingOps: ({})
   property var rowErrors: ({})
+  property var rowHints: ({})
   property bool polling: false
   property bool refreshing: false
   property bool queued: false
 
   property string profilesText: ""
+  property string activeText: ""
 
   function refresh(): void {
     if (root.refreshing) {
@@ -58,7 +62,18 @@ Singleton {
       failService();
       return;
     }
-    finishRefresh(VpnLogic.mergeProfiles(VpnLogic.parseProfiles(root.profilesText), VpnLogic.parseActive(text)));
+    root.activeText = text;
+    tailscaleProcess.command = ["tailscale", "status", "--json"];
+    tailscaleProcess.running = true;
+  }
+
+  function handleTailscaleOutput(exitCode: int, text: string): void {
+    const tailscale = exitCode === 0
+      ? VpnLogic.parseTailscaleStatus(text)
+      : { available: false, connected: false, name: "Tailscale" };
+    finishRefresh(VpnLogic.mergeTailscale(
+      VpnLogic.mergeProfiles(VpnLogic.parseProfiles(root.profilesText), VpnLogic.parseActive(root.activeText)),
+      tailscale));
   }
 
   function finishRefresh(merged: var): void {
@@ -111,12 +126,14 @@ Singleton {
   }
 
   function clearRowError(uuid: string): void {
-    if (root.rowErrors[uuid] === undefined) {
-      return;
-    }
     const next = Object.assign({}, root.rowErrors);
     delete next[uuid];
     root.rowErrors = next;
+    if (root.rowHints[uuid] !== undefined) {
+      const hints = Object.assign({}, root.rowHints);
+      delete hints[uuid];
+      root.rowHints = hints;
+    }
   }
 
   function connect(uuid: string): void {
@@ -128,7 +145,8 @@ Singleton {
   }
 
   function runOp(uuid: string, kind: string): void {
-    if (!VpnLogic.isValidUuid(uuid) || root.pendingOps[uuid] !== undefined) {
+    const tailscale = VpnLogic.isTailscaleId(uuid);
+    if ((!tailscale && !VpnLogic.isValidUuid(uuid)) || root.pendingOps[uuid] !== undefined) {
       return;
     }
     const pending = Object.assign({}, root.pendingOps);
@@ -136,14 +154,20 @@ Singleton {
     root.pendingOps = pending;
     clearRowError(uuid);
     console.log("noir-shell: vpn " + kind);
-    const child = opRunner.createObject(root, { profileUuid: uuid, opKind: kind });
-    child.command = kind === "connect"
-      ? ["nmcli", "connection", "up", "uuid", uuid]
-      : ["nmcli", "connection", "down", "uuid", uuid];
+    const err = opErrCollector.createObject(root, {});
+    const child = opRunner.createObject(root, { profileUuid: uuid, opKind: kind, errOut: err });
+    child.stderr = err;
+    if (tailscale) {
+      child.command = kind === "connect" ? ["tailscale", "up"] : ["tailscale", "down"];
+    } else {
+      child.command = kind === "connect"
+        ? ["nmcli", "connection", "up", "uuid", uuid]
+        : ["nmcli", "connection", "down", "uuid", uuid];
+    }
     child.running = true;
   }
 
-  function handleOpOutput(exitCode: int, uuid: string, kind: string): void {
+  function handleOpOutput(exitCode: int, uuid: string, kind: string, stderr: string): void {
     const pending = Object.assign({}, root.pendingOps);
     delete pending[uuid];
     root.pendingOps = pending;
@@ -151,10 +175,22 @@ Singleton {
       const errors = Object.assign({}, root.rowErrors);
       errors[uuid] = kind;
       root.rowErrors = errors;
-      console.log("noir-shell: vpn " + kind + " failed");
+      if (VpnLogic.isTailscaleId(uuid) && VpnLogic.tailscaleFailureHint(stderr) === "operator") {
+        const hints = Object.assign({}, root.rowHints);
+        hints[uuid] = "operator";
+        root.rowHints = hints;
+        console.log("noir-shell: vpn tailscale needs operator");
+      } else {
+        console.log("noir-shell: vpn " + kind + " failed");
+      }
       return;
     }
     root.refresh();
+  }
+
+  property Component opErrCollector: Component {
+    StdioCollector {
+    }
   }
 
   function openSettings(): void {
@@ -165,8 +201,13 @@ Singleton {
     Process {
       required property string profileUuid
       required property string opKind
+      required property StdioCollector errOut
 
-      onExited: exitCode => root.handleOpOutput(exitCode, profileUuid, opKind)
+      onExited: exitCode => {
+        root.handleOpOutput(exitCode, profileUuid, opKind, errOut.text);
+        errOut.destroy();
+        destroy();
+      }
     }
   }
 
@@ -192,6 +233,17 @@ Singleton {
     onExited: exitCode => root.handleActiveOutput(exitCode, activeOut.text)
   }
 
+  StdioCollector {
+    id: tailscaleOut
+  }
+
+  Process {
+    id: tailscaleProcess
+
+    stdout: tailscaleOut
+    onExited: exitCode => root.handleTailscaleOutput(exitCode, tailscaleOut.text)
+  }
+
   SettingsCommand {
     id: settingsCommand
 
@@ -200,10 +252,12 @@ Singleton {
     onSucceeded: {
       settingsErrorTimer.stop();
       root.settingsError = false;
+      root.settingsSucceeded();
     }
-    onFailed: {
+    onFailed: program => {
       root.settingsError = true;
       settingsErrorTimer.restart();
+      root.settingsFailed(program);
     }
   }
 

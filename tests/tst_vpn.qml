@@ -78,6 +78,45 @@ TestCase {
     compare(Vpn.panelState({ enabled: true, failed: false, loaded: true, count: 2 }), "list");
   }
 
+  function test_parse_tailscale_running() {
+    const text = '{"BackendState":"Running","Self":{"HostName":"cachyos","Online":true}}';
+    const tailscale = Vpn.parseTailscaleStatus(text);
+    compare(tailscale.available, true);
+    compare(tailscale.connected, true);
+    compare(tailscale.name, "Tailscale");
+  }
+
+  function test_parse_tailscale_stopped_and_bad_input() {
+    const stopped = Vpn.parseTailscaleStatus('{"BackendState":"Stopped","Self":{"HostName":"cachyos"}}');
+    compare(stopped.available, true);
+    compare(stopped.connected, false);
+    compare(Vpn.parseTailscaleStatus(""), {available: false, connected: false, name: "Tailscale"});
+    compare(Vpn.parseTailscaleStatus("failed to connect to local tailscaled"), {available: false, connected: false, name: "Tailscale"});
+    compare(Vpn.parseTailscaleStatus(null).available, false);
+  }
+
+  function test_merge_tailscale_appends_and_sorts() {
+    const profiles = [{ name: "zebra", uuid: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", type: "vpn" }];
+    const withUp = Vpn.mergeTailscale(Vpn.mergeProfiles(profiles, {}),
+      {available: true, connected: true, name: "Tailscale"});
+    compare(withUp.map(p => p.uuid), ["tailscale", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"]);
+    compare(withUp[0].state, "connected");
+    const down = Vpn.mergeTailscale(Vpn.mergeProfiles(profiles, {}),
+      {available: true, connected: false, name: "Tailscale"});
+    compare(down.map(p => p.name), ["Tailscale", "zebra"]);
+    compare(Vpn.mergeTailscale(profiles, {available: false}), profiles);
+    compare(Vpn.isTailscaleId("tailscale"), true);
+    compare(Vpn.isTailscaleId("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"), false);
+  }
+
+  function test_tailscale_failure_hint() {
+    compare(Vpn.tailscaleFailureHint("Error: changing settings via the CLI requires root or an operator"), "operator");
+    compare(Vpn.tailscaleFailureHint("failed to connect: permission denied"), "operator");
+    compare(Vpn.tailscaleFailureHint("Connection reset by peer"), "");
+    compare(Vpn.tailscaleFailureHint(""), "");
+    compare(Vpn.tailscaleFailureHint(null), "");
+  }
+
   function test_is_valid_uuid() {
     compare(Vpn.isValidUuid("11111111-2222-3333-4444-555555555555"), true);
     compare(Vpn.isValidUuid("11111111-2222-3333-4444-55555555555"), false);

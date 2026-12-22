@@ -7,6 +7,69 @@ function isValidUuid(value) {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
+var TAILSCALE_ID = "tailscale";
+var TAILSCALE_NAME = "Tailscale";
+
+function isTailscaleId(value) {
+  return value === TAILSCALE_ID;
+}
+
+// Classifies a `tailscale up`/`tailscale down` stderr. The common case is
+// a missing operator grant (writes need root or --operator); anything
+// else stays a generic failure. Matching is English-only: tailscaled
+// does not localize its errors.
+function tailscaleFailureHint(stderr) {
+  if (typeof stderr !== "string" || stderr === "") {
+    return "";
+  }
+  if (/operator|without sudo|permission denied|must be root|requires root/i.test(stderr)) {
+    return "operator";
+  }
+  return "";
+}
+
+// Parses `tailscale status --json`. Anything unparsable (a missing binary,
+// a stopped daemon) means Tailscale is unavailable, never an error.
+function parseTailscaleStatus(text) {
+  var empty = { available: false, connected: false, name: TAILSCALE_NAME };
+  if (typeof text !== "string" || text === "") {
+    return empty;
+  }
+  var parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    return empty;
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return empty;
+  }
+  return {
+    available: true,
+    connected: parsed.BackendState === "Running",
+    name: TAILSCALE_NAME
+  };
+}
+
+// Adds the Tailscale entry to an already merged list and re-sorts it.
+// An unavailable Tailscale leaves the list untouched.
+function mergeTailscale(merged, tailscale) {
+  if (!tailscale || tailscale.available !== true) {
+    return merged;
+  }
+  var next = (merged || []).concat([{
+    name: TAILSCALE_NAME,
+    uuid: TAILSCALE_ID,
+    type: "tailscale",
+    state: tailscale.connected ? "connected" : "ready"
+  }]);
+  next.sort(function (a, b) {
+    return (orderOf(a.state) - orderOf(b.state))
+      || a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+  });
+  return next;
+}
+
 // A terse nmcli field escapes a colon as \: and a backslash as \\.
 function unescapeField(text) {
   var out = "";
