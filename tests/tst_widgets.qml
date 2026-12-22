@@ -75,8 +75,8 @@ TestCase {
   function test_card_rects() {
     const rects = Widgets.cardRects({ x: 10, y: 20 });
     compare(rects.clock, { x: 42, y: 106, width: 320, height: 114 });
-    compare(rects.system, { x: 386, y: 106, width: 336, height: 128 });
-    compare(rects.weather, { x: 42, y: 302, width: 320, height: 100 });
+    compare(rects.system, { x: 386, y: 106, width: 336, height: 144 });
+    compare(rects.weather, { x: 42, y: 302, width: 320, height: 120 });
     compare(rects.calendar, { x: 746, y: 106, width: 320, height: 264 });
     compare(rects.music, { x: 1090, y: 106, width: 340, height: 224 });
     const zero = Widgets.cardRects({ x: 0, y: 0 });
@@ -139,8 +139,8 @@ TestCase {
     const config = ConfigModule.parseConfig('{"widgets":{}}');
     compare(config.valid, true);
     compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114 });
-    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 128 });
-    compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 100 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144 });
+    compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 120 });
     compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264 });
     compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224 });
   }
@@ -149,7 +149,7 @@ TestCase {
     const config = ConfigModule.parseConfig('{"widgets":{"layout":{"clock":{"monitor":"DP-1","x":100,"y":40}}}}');
     compare(config.valid, true);
     compare(config.widgetLayout.clock, { monitor: "DP-1", x: 100, y: 40, width: 320, height: 114 });
-    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 128 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144 });
   }
 
   function test_layout_bad_values() {
@@ -357,6 +357,13 @@ TestCase {
       compare(config.widgetStyle[id], WidgetLimits.STYLE_DEFAULTS);
     }
     compare(Widgets.resetEntries(visible, defaults, areas), Widgets.resetEntries(visible, defaults, areas));
+  }
+
+  function test_reset_restores_heights_for_system_and_weather() {
+    const previous = '{"widgets":{"layout":{"system":{"height":128},"weather":{"height":100}}}}';
+    const config = resetConfig(["system", "weather"], {}, [{ monitor: "", width: 1852, height: 1012 }], previous);
+    compare(config.widgetLayout.system.height, 144);
+    compare(config.widgetLayout.weather.height, 120);
   }
 
   function test_reset_uses_other_outputs_when_primary_is_full() {

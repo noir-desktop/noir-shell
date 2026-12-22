@@ -12,8 +12,8 @@ function isScreenList(screens) {
 
 var DEFAULT_LAYOUT = {
     clock: { x: 32, y: 86, width: 320, height: 114 },
-    system: { x: 376, y: 86, width: 336, height: 128 },
-    weather: { x: 32, y: 282, width: 320, height: 100 },
+    system: { x: 376, y: 86, width: 336, height: 144 },
+    weather: { x: 32, y: 282, width: 320, height: 120 },
     calendar: { x: 736, y: 86, width: 320, height: 264 },
     music: { x: 1080, y: 86, width: 340, height: 224 }
 };

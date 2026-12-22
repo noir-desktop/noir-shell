@@ -1239,8 +1239,8 @@ TestCase {
       const config = ConfigModule.parseConfig(input);
       verify(config.valid);
       compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114 });
-      compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 128 });
-      compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 100 });
+      compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144 });
+      compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 120 });
       compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264 });
       compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224 });
       compare(config.widgetStyle.clock, { background: "solid", opacity: 0.6, scale: 1 });
