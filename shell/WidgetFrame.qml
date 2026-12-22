@@ -335,37 +335,6 @@ Item {
       border.width: 2
       border.color: Theme.primary
     }
-
-    // Six-dot grip tab straddling the top-left border; turns amber while dragging.
-    Rectangle {
-      visible: root.editVisuals
-      x: 16
-      y: -11
-      width: 32
-      height: 16
-      radius: 8
-      z: 2
-      color: root.isDragging ? Theme.primary : Theme.elevated
-
-      Grid {
-        anchors.centerIn: parent
-        columns: 3
-        rows: 2
-        rowSpacing: 3
-        columnSpacing: 3
-
-        Repeater {
-          model: 6
-
-          Rectangle {
-            width: 4
-            height: 4
-            radius: 2
-            color: root.isDragging ? Theme.onPrimary : Theme.mutedForeground
-          }
-        }
-      }
-    }
   }
 
   MouseArea {

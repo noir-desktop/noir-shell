@@ -846,43 +846,6 @@ PanelWindow {
                     }
                   }
 
-                  // Six-dot grip tab straddling the top-left border, like
-                  // the desktop cards; turns amber while dragging.
-                  Rectangle {
-                    id: gripTab
-
-                    visible: WidgetEditor.active
-                    x: 16
-                    y: -11
-                    width: 32
-                    height: 16
-                    radius: 8
-                    z: 2
-                    color: cardDelegate.isDragged ? Theme.primary : Theme.elevated
-
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Reorder %1 widget").arg(cardDelegate.cardId)
-
-                    Grid {
-                      anchors.centerIn: parent
-                      columns: 3
-                      rows: 2
-                      rowSpacing: 3
-                      columnSpacing: 3
-
-                      Repeater {
-                        model: 6
-
-                        Rectangle {
-                          width: 4
-                          height: 4
-                          radius: 2
-                          color: cardDelegate.isDragged ? Theme.onPrimary : Theme.mutedForeground
-                        }
-                      }
-                    }
-                  }
-
                   // Full-card drag surface in edit mode, matching desktop
                   // cards: dragging reorders inside the sidebar or pulls
                   // the card out onto the desktop.
