@@ -71,13 +71,18 @@ TestCase {
   function test_widget_surfaces() {
     var adapter = { apiVersion: 1, id: "counter", name: "Counter", version: "1", icon: "package" };
     compare(Plugins.validateManifest(Object.assign({}, adapter, { surfaces: ["widgets"] }), "counter").error, "invalid surfaces");
+    compare(Plugins.validateManifest(Object.assign({}, adapter, { surfaces: ["bar", "launcher", "widgets"] }), "counter").error, "invalid surfaces");
     var qmlBase = { apiVersion: 1, id: "widget", name: "Widget", version: "1", icon: "package", kind: "qml" };
     var only = Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["widgets"] }), "widget");
     verify(only.ok);
     var combo = Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["bar", "widgets"] }), "widget");
     verify(combo.ok);
-    compare(Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["launcher"] }), "widget").error, "invalid surfaces");
-    compare(Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["bar", "launcher", "widgets"] }), "widget").error, "invalid surfaces");
+    var launcherOnly = Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["launcher"] }), "widget");
+    verify(launcherOnly.ok);
+    var triple = Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["bar", "launcher", "widgets"] }), "widget");
+    verify(triple.ok);
+    compare(Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["bar", "bar", "widgets"] }), "widget").error, "invalid surfaces");
+    compare(Plugins.validateManifest(Object.assign({}, qmlBase, { surfaces: ["bar", "launcher", "widgets", "bar"] }), "widget").error, "invalid surfaces");
   }
 
   function test_manifest() {

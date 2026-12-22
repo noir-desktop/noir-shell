@@ -397,6 +397,25 @@ TestCase {
     compare(Widgets.widgetCardSize("wide", NaN), { width: 320, height: 200 });
   }
 
+  function test_plugin_keyboard_focus() {
+    compare(Widgets.pluginKeyboardFocus(false, false), "none");
+    compare(Widgets.pluginKeyboardFocus(false, undefined), "none");
+    compare(Widgets.pluginKeyboardFocus(false, 1), "none");
+    compare(Widgets.pluginKeyboardFocus(false, "true"), "none");
+    compare(Widgets.pluginKeyboardFocus(false, true), "ondemand");
+    compare(Widgets.pluginKeyboardFocus(true, false), "ondemand");
+    compare(Widgets.pluginKeyboardFocus(true, undefined), "ondemand");
+    compare(Widgets.pluginKeyboardFocus(true, true), "ondemand");
+  }
+
+  function test_plugin_layer() {
+    compare(Widgets.pluginLayer(false), "bottom");
+    compare(Widgets.pluginLayer(undefined), "bottom");
+    compare(Widgets.pluginLayer(0), "bottom");
+    compare(Widgets.pluginLayer("true"), "bottom");
+    compare(Widgets.pluginLayer(true), "top");
+  }
+
   function test_plugin_mask_rects() {
     const live = { x: 32, y: 86, width: 320, height: 152 };
     // Click-through unless the plugin asks for clicks.

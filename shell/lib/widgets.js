@@ -263,6 +263,28 @@ function interactiveRects(cardId, origin, size, scale, calendarOffset) {
     return out;
 }
 
+// Keyboard focus for one plugin widget card: on-demand while the card is
+// edited or when the service opts in with widgetKeyboard === true, so a
+// click on the card gives its text fields key presses; every other card
+// keeps the click-through behavior of today. Edit mode keeps its rule.
+function pluginKeyboardFocus(editMode, widgetKeyboard) {
+    if (editMode === true || widgetKeyboard === true) {
+        return "ondemand";
+    }
+    return "none";
+}
+
+// Layer fallback for cards whose compositor grants no on-demand focus to
+// a Bottom-layer surface: raise the typing card to Top while a text field
+// inside it has focus (the service sets widgetTyping true), back to
+// Bottom otherwise. Costs nothing when unused (default false).
+function pluginLayer(widgetTyping) {
+    if (widgetTyping === true) {
+        return "top";
+    }
+    return "bottom";
+}
+
 // Input mask for one plugin widget card in surface coordinates: empty
 // outside edit mode unless the plugin asks for clicks with
 // widgetInteractive === true, the card rectangle when it does, and the

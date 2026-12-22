@@ -131,7 +131,7 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
     if not 1 <= len(version) <= MAX_VERSION_LENGTH:
         return False, "invalid version"
     surfaces = manifest_surfaces(data)
-    if (not isinstance(surfaces, list) or not 1 <= len(surfaces) <= 2
+    if (not isinstance(surfaces, list) or not 1 <= len(surfaces) <= 3
             or any(surface not in ("bar", "launcher", "widgets") for surface in surfaces)
             or len(set(surfaces)) != len(surfaces)):
         return False, "invalid surfaces"
@@ -139,10 +139,10 @@ def validate_manifest(data: object, dir_name: str) -> tuple[bool, str]:
     if kind not in ("adapter", "qml"):
         return False, "invalid kind"
     # Widget cards render QML components, launcher rows query adapters:
-    # adapters never declare widgets, native plugins never declare launcher.
+    # adapters never declare widgets. A native plugin may declare
+    # launcher only when it also ships an executable run (checked at
+    # discovery: the error is "not executable" for a missing run).
     if kind != "qml" and "widgets" in surfaces:
-        return False, "invalid surfaces"
-    if kind == "qml" and "launcher" in surfaces:
         return False, "invalid surfaces"
     icon = data.get("icon")
     if not isinstance(icon, str) or not 1 <= len(icon) <= MAX_ICON_LENGTH \
@@ -260,12 +260,23 @@ def discover_plugins(plugins_dir: str, shell_dir: str | None = None) -> list[dic
             entries.append(record)
             continue
         kind = data.get("kind", "adapter")
-        entry_path = os.path.join(plugindir, "Plugin.qml") if kind == "qml" else run_path
-        required_access = os.R_OK if kind == "qml" else os.X_OK
-        if not _is_user_owned(entry_path) or not os.access(entry_path, required_access):
-            record["error"] = "invalid native entry" if kind == "qml" else "not executable"
-            entries.append(record)
-            continue
+        if kind == "qml":
+            entry_path = os.path.join(plugindir, "Plugin.qml")
+            if not _is_user_owned(entry_path) or not os.access(entry_path, os.R_OK):
+                record["error"] = "invalid native entry"
+                entries.append(record)
+                continue
+            if "launcher" in manifest_surfaces(data):
+                launcher_run = os.path.join(plugindir, "run")
+                if not _is_user_owned(launcher_run) or not os.access(launcher_run, os.X_OK):
+                    record["error"] = "not executable"
+                    entries.append(record)
+                    continue
+        else:
+            if not _is_user_owned(run_path) or not os.access(run_path, os.X_OK):
+                record["error"] = "not executable"
+                entries.append(record)
+                continue
         if record["id"] in seen:
             record["error"] = "duplicate id"
             entries.append(record)
@@ -611,7 +622,7 @@ def cmd_launcher(argv: list[str], action: str) -> int:
             return fail("invalid manifest")
     except (OSError, ValueError):
         return fail("invalid manifest")
-    if not isinstance(data, dict) or data.get("kind", "adapter") != "adapter":
+    if not isinstance(data, dict) or data.get("kind", "adapter") not in ("adapter", "qml"):
         return fail("surface not enabled")
     ok, error = validate_manifest(data, os.path.basename(os.path.normpath(directory)))
     if not ok:

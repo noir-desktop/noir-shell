@@ -43,6 +43,7 @@ class DiscoverTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             plugin = Path(tmp) / "counter"
             shutil.copytree(Path(FIXTURES) / "counter", plugin)
+            (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
             manifest = plugin / "manifest.json"
             base = json.loads(manifest.read_text())
             base.pop("refreshSeconds", None)
@@ -95,7 +96,7 @@ class DiscoverTest(unittest.TestCase):
             plugin = Path(tmp) / "widget"
             plugin.mkdir()
             (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
-            for surfaces, error in [(["widgets"], ""), (["bar", "widgets"], ""), (["launcher"], "invalid surfaces")]:
+            for surfaces, error in [(["widgets"], ""), (["bar", "widgets"], "")]:
                 with self.subTest(surfaces=surfaces):
                     (plugin / "manifest.json").write_text(json.dumps({
                         "apiVersion": 1, "id": "widget", "name": "Widget",
@@ -107,6 +108,30 @@ class DiscoverTest(unittest.TestCase):
                     self.assertEqual(record["ok"], not error)
                     if not error:
                         self.assertEqual(record["surfaces"], surfaces)
+
+    def test_native_launcher_requires_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "widget"
+            plugin.mkdir()
+            (plugin / "manifest.json").write_text(json.dumps({
+                "apiVersion": 1, "id": "widget", "name": "Widget",
+                "version": "1", "icon": "package", "kind": "qml",
+                "surfaces": ["bar", "launcher", "widgets"],
+            }))
+            (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
+            record = json.loads(run_helper("discover", "--dir", tmp).stdout)[0]
+            self.assertEqual(record["error"], "not executable")
+            self.assertFalse(record["ok"])
+            (plugin / "Plugin.qml").unlink()
+            record = json.loads(run_helper("discover", "--dir", tmp).stdout)[0]
+            self.assertEqual(record["error"], "invalid native entry")
+            (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
+            run = plugin / "run"
+            run.write_text("#!/bin/sh\necho '{\"items\": []}'\n")
+            run.chmod(0o755)
+            record = json.loads(run_helper("discover", "--dir", tmp).stdout)[0]
+            self.assertTrue(record["ok"], record)
+            self.assertEqual(record["surfaces"], ["bar", "launcher", "widgets"])
 
     def test_missing_icon_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -648,3 +673,34 @@ class DiscoverNoirUiLinkTest(unittest.TestCase):
             self.assertEqual(proc.stderr.decode().strip(), "error: " + error)
         proc = run_helper("launcher-query", "--dir", str(Path(FIXTURES) / "counter"), "--query", "", "--limit", "8")
         self.assertEqual(proc.stderr.decode().strip(), "error: surface not enabled")
+
+    def test_native_qml_launcher_query_and_activate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "launcher-counter"
+            shutil.copytree(Path(FIXTURES) / "launcher-counter", plugin)
+            manifest = json.loads((plugin / "manifest.json").read_text())
+            manifest["kind"] = "qml"
+            manifest["surfaces"] = ["bar", "launcher", "widgets"]
+            (plugin / "manifest.json").write_text(json.dumps(manifest))
+            (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
+            query = run_helper("launcher-query", "--dir", str(plugin), "--query", "cl", "--limit", "8")
+            self.assertEqual(query.returncode, 0, query.stderr)
+            self.assertEqual(json.loads(query.stdout)["items"][0]["title"], "cl:8:")
+            proc = run_helper("launcher-activate", "--dir", str(plugin), "--query", "cl",
+                              "--item-id", "counter", "--action-id", "open")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout), {"ok": True, "close": True})
+
+    def test_native_qml_without_launcher_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "widget"
+            plugin.mkdir()
+            (plugin / "manifest.json").write_text(json.dumps({
+                "apiVersion": 1, "id": "widget", "name": "Widget",
+                "version": "1", "icon": "package", "kind": "qml",
+                "surfaces": ["bar", "widgets"],
+            }))
+            (plugin / "Plugin.qml").write_text("import QtQuick\nQtObject {}\n")
+            proc = run_helper("launcher-query", "--dir", str(plugin), "--query", "", "--limit", "8")
+            self.assertEqual(proc.returncode, 1)
+            self.assertEqual(proc.stderr.decode().strip(), "error: surface not enabled")

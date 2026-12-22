@@ -207,7 +207,7 @@ function validateManifest(raw, dirName) {
         return { ok: false, error: "invalid version" };
     }
     var surfaces = manifestSurfaces(raw);
-    if (!Array.isArray(surfaces) || surfaces.length < 1 || surfaces.length > 2
+    if (!Array.isArray(surfaces) || surfaces.length < 1 || surfaces.length > 3
         || surfaces.some(function(surface, index) {
             return (surface !== "bar" && surface !== "launcher" && surface !== "widgets")
                 || surfaces.indexOf(surface) !== index;
@@ -218,11 +218,10 @@ function validateManifest(raw, dirName) {
         return { ok: false, error: "invalid kind" };
     }
     // Widget cards render QML components, launcher rows query adapters:
-    // adapters never declare widgets, native plugins never declare launcher.
+    // adapters never declare widgets. A native plugin may declare
+    // launcher only when it also ships an executable run (checked at
+    // discovery: the error is "not executable" for a missing run).
     if (raw.kind !== "qml" && surfaces.indexOf("widgets") !== -1) {
-        return { ok: false, error: "invalid surfaces" };
-    }
-    if (raw.kind === "qml" && surfaces.indexOf("launcher") !== -1) {
         return { ok: false, error: "invalid surfaces" };
     }
     // Shape only: the runner checks the icon against the shipped set.

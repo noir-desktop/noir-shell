@@ -1060,8 +1060,18 @@ Scope {
       implicitHeight: pluginWin.editMode ? pluginWin.areaHeight : pluginWin.modelData.height
       exclusionMode: ExclusionMode.Ignore
       color: "transparent"
-      WlrLayershell.layer: WlrLayer.Bottom
+      // Cards whose service sets widgetTyping while a text field has
+      // focus rise to Top when on-demand focus reaches no Bottom-layer
+      // surface; every other card stays on Bottom as today.
+      WlrLayershell.layer: pluginWin.serviceOk && pluginWin.service.widgetTyping === true
+        ? WlrLayer.Top : WlrLayer.Bottom
       WlrLayershell.namespace: "noir-shell-widgets"
+      // Cards whose service opts in with widgetKeyboard take on-demand
+      // focus so their fields receive typing; edit mode keeps its rule.
+      WlrLayershell.keyboardFocus: WidgetsLogic.pluginKeyboardFocus(
+        pluginWin.editMode,
+        pluginWin.serviceOk ? pluginWin.service.widgetKeyboard : false) === "ondemand"
+        ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
       // Mask rectangles come from the pure helper, not inline
       // arithmetic: a zero-size rect stands for the empty mask, the same
