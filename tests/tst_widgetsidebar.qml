@@ -190,4 +190,14 @@ TestCase {
     compare(Sidebar.reorderOffsets([100, 200, 150], 16, 0, 9), [0, 0, 0]);
     compare(Sidebar.reorderOffsets([], 16, 0, 0), []);
   }
+
+  function test_insert_offsets() {
+    // Inserting an incoming 120 px card with 24 px spacing at slot 1
+    // shifts items from index 1 onwards down by 144 px.
+    compare(Sidebar.insertOffsets([100, 200, 150], 24, 1, 120), [0, 144, 144]);
+    compare(Sidebar.insertOffsets([100, 200, 150], 24, 0, 120), [144, 144, 144]);
+    compare(Sidebar.insertOffsets([100, 200, 150], 24, 3, 120), [0, 0, 0]);
+    compare(Sidebar.insertOffsets([100, 200], 24, -1, 120), [0, 0]);
+    compare(Sidebar.insertOffsets([], 24, 0, 120), []);
+  }
 }

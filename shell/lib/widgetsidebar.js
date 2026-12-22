@@ -257,6 +257,23 @@ function reorderOffsets(heights, spacing, from, to) {
     return offsets;
 }
 
+// Per-item y offsets previewing an external card insertion at slot:
+// items at index >= slot shift down by incomingHeight + spacing.
+function insertOffsets(heights, spacing, slot, incomingHeight) {
+    var out = [];
+    if (!Array.isArray(heights)) {
+        return out;
+    }
+    var gap = typeof spacing === "number" && isFinite(spacing) && spacing >= 0 ? spacing : 0;
+    var h = typeof incomingHeight === "number" && isFinite(incomingHeight) && incomingHeight > 0
+        ? incomingHeight : 0;
+    var shift = Number.isInteger(slot) && slot >= 0 && slot <= heights.length && h > 0 ? h + gap : 0;
+    for (var i = 0; i < heights.length; i++) {
+        out.push(shift > 0 && i >= slot ? shift : 0);
+    }
+    return out;
+}
+
 // Card size inside the sidebar: content width 344 at the saved height,
 // passed through clampSize so only the card limits apply. A missing or
 // non-numeric saved height falls back to the built-in default, or to the

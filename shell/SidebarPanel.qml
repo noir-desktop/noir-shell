@@ -106,9 +106,73 @@ PanelWindow {
   property string pendingGripId: ""
   property string refocusId: ""
 
+  readonly property int cardSpacing: 24
   readonly property var cardHeights: root.shownIds.map(function (cardId) { return root.cardHeight(cardId); })
-  readonly property var dragOffsets: (root.dragId === "" || root.dragOut || root.dragFrom < 0 || root.dragTo < 0)
-    ? [] : SidebarLogic.reorderOffsets(root.cardHeights, 16, root.dragFrom, root.dragTo)
+  readonly property var externalDragRect: {
+    if (!root.panelDropActive) {
+      return null;
+    }
+    const ghost = WidgetEditor.dragGhost;
+    if (ghost !== null) {
+      return ghost;
+    }
+    const fc = WidgetEditor.focusedCard;
+    return fc !== null ? (WidgetEditor.cardRects[fc.id] || null) : null;
+  }
+  readonly property string externalDragId: {
+    if (!root.panelDropActive) {
+      return "";
+    }
+    const ghost = WidgetEditor.dragGhost;
+    if (ghost !== null) {
+      return ghost.cardId || "";
+    }
+    const fc = WidgetEditor.focusedCard;
+    return fc !== null ? (fc.id || "") : "";
+  }
+  readonly property real externalCardHeight: root.externalDragId !== "" ? root.cardHeight(root.externalDragId) : 160
+  readonly property int externalDropSlot: {
+    if (!root.panelDropActive || root.externalDragRect === null) {
+      return -1;
+    }
+    const centerY = root.externalDragRect.y + root.externalDragRect.height / 2;
+    const localY = centerY - root.rect.y - 16 - 44 - (WidgetEditor.active ? 16 : 0);
+    return SidebarLogic.insertIndexAt(root.cardHeights, root.cardSpacing, localY);
+  }
+  readonly property var dragOffsets: {
+    if (root.dragId !== "" && !root.dragOut && root.dragFrom >= 0 && root.dragTo >= 0) {
+      return SidebarLogic.reorderOffsets(root.cardHeights, root.cardSpacing, root.dragFrom, root.dragTo);
+    }
+    if (root.panelDropActive && root.externalDropSlot >= 0) {
+      return SidebarLogic.insertOffsets(root.cardHeights, root.cardSpacing, root.externalDropSlot, root.externalCardHeight);
+    }
+    return [];
+  }
+  readonly property int activePlaceholderSlot: (root.dragId !== "" && !root.dragOut && root.dragTo >= 0)
+    ? root.dragTo
+    : (root.panelDropActive && root.externalDropSlot >= 0 ? root.externalDropSlot : -1)
+  readonly property real activePlaceholderHeight: (root.dragId !== "" && !root.dragOut)
+    ? root.cardHeight(root.dragId)
+    : (root.panelDropActive ? root.externalCardHeight : 0)
+  readonly property real activePlaceholderY: {
+    if (root.activePlaceholderSlot < 0) {
+      return 0;
+    }
+    const pad = WidgetEditor.active ? 16 : 0;
+    let yPos = pad;
+    if (root.dragId !== "" && !root.dragOut && root.dragFrom >= 0) {
+      const order = SidebarLogic.moveIdTo(root.shownIds, root.dragFrom, root.dragTo);
+      const pos = order.indexOf(root.dragId);
+      for (let i = 0; i < pos; i++) {
+        yPos += root.cardHeight(order[i]) + root.cardSpacing;
+      }
+      return yPos;
+    }
+    for (let j = 0; j < root.activePlaceholderSlot && j < root.cardHeights.length; j++) {
+      yPos += root.cardHeights[j] + root.cardSpacing;
+    }
+    return yPos;
+  }
 
   // Display order with the dragged card moved to its drop slot.
   function droppedOrder(): var {
@@ -292,7 +356,7 @@ PanelWindow {
       if (next !== top) {
         cardScroller.contentY = next;
         root.dragCY += next - top;
-        root.dragTo = Math.min(SidebarLogic.insertIndexAt(root.cardHeights, 16, root.dragCY),
+        root.dragTo = Math.min(SidebarLogic.insertIndexAt(root.cardHeights, root.cardSpacing, root.dragCY),
           root.shownIds.length - 1);
       }
     }
@@ -499,21 +563,66 @@ PanelWindow {
           Flickable {
             id: cardScroller
 
-            width: parent.width
+            x: -10
+            width: parent.width + 20
             height: Math.max(0, parent.parent.height - y - 16)
-            topMargin: WidgetEditor.active ? 16 : 0
-            bottomMargin: WidgetEditor.active ? 16 : 0
             contentWidth: width
             contentHeight: cardsColumn.implicitHeight
             clip: !root.dragOut
             boundsBehavior: Flickable.StopAtBounds
             interactive: root.dragId === ""
 
+            // Dashed amber slot preview showing where the dragged card
+            // (internal reorder or incoming desktop card) will land.
+            Item {
+              id: dropPlaceholder
+
+              visible: root.activePlaceholderSlot >= 0 && root.activePlaceholderHeight > 0
+              x: 10
+              y: root.activePlaceholderY
+              width: 344
+              height: root.activePlaceholderHeight
+              z: 0
+
+              Behavior on y {
+                enabled: root.animate
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+              }
+
+              Shape {
+                anchors.fill: parent
+
+                ShapePath {
+                  readonly property real r: 16
+
+                  strokeColor: Theme.primary
+                  strokeWidth: 2
+                  strokeStyle: ShapePath.DashLine
+                  dashPattern: [5, 4]
+                  fillColor: Qt.alpha(Theme.primary, 0.08)
+                  startX: 1 + r
+                  startY: 1
+
+                  PathLine { x: dropPlaceholder.width - 1 - 16; y: 1 }
+                  PathArc { x: dropPlaceholder.width - 1; y: 1 + 16; radiusX: 16; radiusY: 16 }
+                  PathLine { x: dropPlaceholder.width - 1; y: dropPlaceholder.height - 1 - 16 }
+                  PathArc { x: dropPlaceholder.width - 1 - 16; y: dropPlaceholder.height - 1; radiusX: 16; radiusY: 16 }
+                  PathLine { x: 1 + 16; y: dropPlaceholder.height - 1 }
+                  PathArc { x: 1; y: dropPlaceholder.height - 1 - 16; radiusX: 16; radiusY: 16 }
+                  PathLine { x: 1; y: 1 + 16 }
+                  PathArc { x: 1 + 16; y: 1; radiusX: 16; radiusY: 16 }
+                }
+              }
+            }
+
             Column {
               id: cardsColumn
 
-              width: parent.width
-              spacing: 16
+              x: 10
+              width: 344
+              topPadding: WidgetEditor.active ? 16 : 0
+              bottomPadding: WidgetEditor.active ? 16 : 0
+              spacing: root.cardSpacing
 
               Repeater {
                 model: root.shownIds
@@ -556,16 +665,22 @@ PanelWindow {
                   readonly property int slotIndex: index
                   readonly property bool isDragged: root.dragId !== "" && root.dragId === cardDelegate.cardId
                   readonly property real slotOffset: {
-                    if (root.dragId === "" || root.dragOut || cardDelegate.isDragged) {
+                    if (cardDelegate.isDragged) {
                       return 0;
                     }
                     const offs = root.dragOffsets;
                     return cardDelegate.slotIndex < offs.length ? offs[cardDelegate.slotIndex] : 0;
                   }
+                  property real animatedOffset: cardDelegate.slotOffset
+
+                  Behavior on animatedOffset {
+                    enabled: root.animate && !cardDelegate.isDragged
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                  }
 
                   transform: Translate {
                     x: cardDelegate.isDragged && root.dragOut ? root.dragWX - root.pressWX : 0
-                    y: cardDelegate.isDragged ? root.dragWY - root.pressWY : cardDelegate.slotOffset
+                    y: cardDelegate.isDragged ? root.dragWY - root.pressWY : cardDelegate.animatedOffset
                   }
 
                   Accessible.role: Accessible.Grouping
@@ -688,7 +803,7 @@ PanelWindow {
                       root.pressWY = win.y;
                       root.dragWX = win.x;
                       root.dragWY = win.y;
-                      root.dragCY = content.y;
+                      root.dragCY = content.y - cardsColumn.topPadding;
                       root.pendingGripId = cardDelegate.cardId;
                     }
                     onPositionChanged: mouse => {
@@ -711,12 +826,12 @@ PanelWindow {
                       root.dragWX = win.x;
                       root.dragWY = win.y;
                       const content = dragMouse.mapToItem(cardsColumn, mouse.x, mouse.y);
-                      root.dragCY = content.y;
+                      root.dragCY = content.y - cardsColumn.topPadding;
                       root.dragOut = win.x < panel.x - 8 || win.x > panel.x + panel.width + 8
                         || win.y < panel.y - 8 || win.y > panel.y + panel.height + 8;
                       if (!root.dragOut) {
                         root.dragTo = Math.min(
-                          SidebarLogic.insertIndexAt(root.cardHeights, 16, content.y),
+                          SidebarLogic.insertIndexAt(root.cardHeights, root.cardSpacing, root.dragCY),
                           root.shownIds.length - 1);
                       }
                     }
@@ -736,7 +851,7 @@ PanelWindow {
                         return;
                       }
                       const slot = Math.min(
-                        SidebarLogic.insertIndexAt(root.cardHeights, 16, content.y),
+                        SidebarLogic.insertIndexAt(root.cardHeights, root.cardSpacing, content.y - cardsColumn.topPadding),
                         root.shownIds.length - 1);
                       if (slot !== from) {
                         Config.setKeys(SidebarLogic.dockOrderEntries(
