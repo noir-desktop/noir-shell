@@ -21,6 +21,110 @@ var DEFAULT_LAYOUT = {
 // Built-in card ids in settings and desktop order.
 var CARD_IDS = ["clock", "system", "weather", "calendar", "music"];
 
+// Reset keeps the built-in defaults when they fit. Place remaining cards
+// against the edges of occupied rectangles, filling the default output
+// before using others. Coordinates are relative to the usable area.
+function resetPositionFits(card, area, occupied, gap) {
+    return card.x >= 0 && card.y >= 0
+        && card.x + card.width <= area.width
+        && card.y + card.height <= area.height
+        && occupied.every(other =>
+            card.x + card.width + gap <= other.x
+            || other.x + other.width + gap <= card.x
+            || card.y + card.height + gap <= other.y
+            || other.y + other.height + gap <= card.y);
+}
+
+function nextResetPosition(size, area, occupied) {
+    var gap = 24;
+    var start = clampPosition(32, 86, size.width, size.height, area.width, area.height);
+    var xs = [start.x];
+    var ys = [start.y];
+    for (var i = 0; i < occupied.length; i++) {
+        xs.push(occupied[i].x + occupied[i].width + gap);
+        ys.push(occupied[i].y + occupied[i].height + gap);
+    }
+    xs.sort((a, b) => a - b);
+    ys.sort((a, b) => a - b);
+    for (var y of ys) {
+        for (var x of xs) {
+            var card = { x: x, y: y, width: size.width, height: size.height };
+            if (resetPositionFits(card, area, occupied, gap)) {
+                return card;
+            }
+        }
+    }
+    return null;
+}
+
+function resetEntries(visibleIds, pluginDefaults, areas) {
+    if (areas.length === 0) {
+        return [];
+    }
+
+    var layout = {};
+    var occupied = areas.map(() => []);
+    var pending = [];
+    for (var id of CARD_IDS) {
+        var fallback = DEFAULT_LAYOUT[id];
+        layout[id] = Object.assign({ monitor: "" }, fallback);
+        // Reset hidden cards too, but do not reserve desktop space for them.
+        if (visibleIds.indexOf(id) === -1) {
+            continue;
+        }
+        if (resetPositionFits(fallback, areas[0], occupied[0], 24)) {
+            occupied[0].push(fallback);
+        } else {
+            pending.push(id);
+        }
+    }
+    for (var pluginId of Object.keys(pluginDefaults)) {
+        var size = pluginDefaults[pluginId];
+        var limits = WidgetLimits.sizeLimits(pluginId);
+        layout[pluginId] = {
+            monitor: "",
+            x: 32,
+            y: 86,
+            width: Math.round(Math.max(limits.minWidth, Math.min(size.width, limits.maxWidth))),
+            height: Math.round(Math.max(limits.minHeight, Math.min(size.height, limits.maxHeight)))
+        };
+        pending.push(pluginId);
+    }
+
+    for (var pendingId of pending) {
+        var card = layout[pendingId];
+        var found = false;
+        for (var a = 0; a < areas.length; a++) {
+            var position = nextResetPosition(card, areas[a], occupied[a]);
+            if (position !== null) {
+                layout[pendingId] = Object.assign({ monitor: areas[a].monitor }, position);
+                occupied[a].push(position);
+                found = true;
+                break;
+            }
+        }
+        // A physically full desktop cannot fit every default-sized card.
+        // Keep overflow cards reachable, including on very small outputs.
+        if (!found) {
+            var last = areas[areas.length - 1];
+            var point = clampPosition(last.width, last.height, card.width, card.height,
+                last.width, last.height);
+            layout[pendingId] = Object.assign({}, card, point, { monitor: last.monitor });
+        }
+    }
+
+    var entries = [];
+    for (var cardId of Object.keys(layout)) {
+        for (var leaf of WidgetLimits.LAYOUT_LEAVES) {
+            entries.push({ path: ["widgets", "layout", cardId, leaf], value: layout[cardId][leaf] });
+        }
+        for (var style of WidgetLimits.STYLE_LEAVES) {
+            entries.push({ path: ["widgets", "style", cardId, style], value: WidgetLimits.STYLE_DEFAULTS[style] });
+        }
+    }
+    return entries;
+}
+
 // Music and calendar controls relative to the card top-left corner, in px.
 var MUSIC_CONTROL_RECTS = {
     seekHit: { x: 17, y: 119, width: 306, height: 16 },

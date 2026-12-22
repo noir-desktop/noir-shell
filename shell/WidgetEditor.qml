@@ -3,6 +3,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/frame.js" as FrameLogic
+import "lib/widgets.js" as WidgetsLogic
 
 // Edit mode for the desktop widgets. Runtime state only, never saved:
 // Done, Escape, widgets off or game mode ends edit mode and the surfaces
@@ -91,64 +93,47 @@ Singleton {
     }
   }
 
-  // Plain objects are not storable config values, so reset writes
-  // every leaf on its own path in a single atomic batch: position, size
-  // and style of the five built-in cards, plus size and style (never the
-  // position) of the plugin cards on the desktop.
+  // Restore geometry and style in one atomic config batch. The default
+  // output gets the original layout; extra cards use available space.
   function reset(): void {
     root.pendingKey = null;
     root.styleDraft = null;
-    const entries = [
-      { path: ["widgets", "layout", "clock", "monitor"], value: "" },
-      { path: ["widgets", "layout", "clock", "x"], value: 32 },
-      { path: ["widgets", "layout", "clock", "y"], value: 86 },
-      { path: ["widgets", "layout", "clock", "width"], value: 320 },
-      { path: ["widgets", "layout", "clock", "height"], value: 114 },
-      { path: ["widgets", "style", "clock", "background"], value: "solid" },
-      { path: ["widgets", "style", "clock", "opacity"], value: 0.6 },
-      { path: ["widgets", "style", "clock", "scale"], value: 1 },
-      { path: ["widgets", "layout", "system", "monitor"], value: "" },
-      { path: ["widgets", "layout", "system", "x"], value: 376 },
-      { path: ["widgets", "layout", "system", "y"], value: 86 },
-      { path: ["widgets", "layout", "system", "width"], value: 336 },
-      { path: ["widgets", "layout", "system", "height"], value: 128 },
-      { path: ["widgets", "style", "system", "background"], value: "solid" },
-      { path: ["widgets", "style", "system", "opacity"], value: 0.6 },
-      { path: ["widgets", "style", "system", "scale"], value: 1 },
-      { path: ["widgets", "layout", "weather", "monitor"], value: "" },
-      { path: ["widgets", "layout", "weather", "x"], value: 32 },
-      { path: ["widgets", "layout", "weather", "y"], value: 282 },
-      { path: ["widgets", "layout", "weather", "width"], value: 320 },
-      { path: ["widgets", "layout", "weather", "height"], value: 100 },
-      { path: ["widgets", "style", "weather", "background"], value: "solid" },
-      { path: ["widgets", "style", "weather", "opacity"], value: 0.6 },
-      { path: ["widgets", "style", "weather", "scale"], value: 1 },
-      { path: ["widgets", "layout", "calendar", "monitor"], value: "" },
-      { path: ["widgets", "layout", "calendar", "x"], value: 736 },
-      { path: ["widgets", "layout", "calendar", "y"], value: 86 },
-      { path: ["widgets", "layout", "calendar", "width"], value: 320 },
-      { path: ["widgets", "layout", "calendar", "height"], value: 264 },
-      { path: ["widgets", "style", "calendar", "background"], value: "solid" },
-      { path: ["widgets", "style", "calendar", "opacity"], value: 0.6 },
-      { path: ["widgets", "style", "calendar", "scale"], value: 1 },
-      { path: ["widgets", "layout", "music", "monitor"], value: "" },
-      { path: ["widgets", "layout", "music", "x"], value: 1080 },
-      { path: ["widgets", "layout", "music", "y"], value: 86 },
-      { path: ["widgets", "layout", "music", "width"], value: 340 },
-      { path: ["widgets", "layout", "music", "height"], value: 224 },
-      { path: ["widgets", "style", "music", "background"], value: "solid" },
-      { path: ["widgets", "style", "music", "opacity"], value: 0.6 },
-      { path: ["widgets", "style", "music", "scale"], value: 1 }
-    ];
-    for (const id in root.pluginDefaults) {
-      const size = root.pluginDefaults[id];
-      entries.push({ path: ["widgets", "layout", id, "width"], value: size.width });
-      entries.push({ path: ["widgets", "layout", id, "height"], value: size.height });
-      entries.push({ path: ["widgets", "style", id, "background"], value: "solid" });
-      entries.push({ path: ["widgets", "style", id, "opacity"], value: 0.6 });
-      entries.push({ path: ["widgets", "style", id, "scale"], value: 1 });
+    const primary = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
+    if (primary === null) {
+      return;
     }
-    Config.setKeys(entries);
+
+    const screens = [primary];
+    for (let i = 0; i < Quickshell.screens.length; i++) {
+      const screen = Quickshell.screens[i];
+      if (screen.name !== primary.name) {
+        screens.push(screen);
+      }
+    }
+    const frameArgs = {
+      style: Config.frameStyle,
+      layout: Config.barLayout,
+      singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
+        ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
+        : "bottom",
+      barHeight: Config.barHeight,
+      barHeightExplicit: Config.barHeightExplicit,
+      frameBorder: Config.frameBorder,
+      frameRadius: Config.frameRadius
+    };
+    const areas = screens.map((screen, index) => {
+      const area = FrameLogic.usableAreaFor(Quickshell.screens, screen.name, frameArgs);
+      return { monitor: index === 0 ? "" : screen.name, width: area.areaW, height: area.areaH };
+    });
+    const visible = WidgetsLogic.visibleCards({
+      enabled: Config.widgetsEnabled,
+      clock: Config.widgetClock,
+      system: Config.widgetSystem,
+      weather: Config.widgetWeather,
+      calendar: Config.widgetCalendar,
+      music: Config.widgetMusic
+    });
+    Config.setKeys(WidgetsLogic.resetEntries(visible, root.pluginDefaults, areas));
   }
 
   // One card back to its default size and style; the position stays.

@@ -301,6 +301,85 @@ TestCase {
     compare(placed.y, 752);
   }
 
+  function resetConfig(visible, defaults, areas, original) {
+    const entries = Widgets.resetEntries(visible, defaults, areas);
+    const result = ConfigModule.setConfigValues(original || '{}', entries);
+    verify(result.ok);
+    const config = ConfigModule.parseConfig(result.text);
+    verify(config.valid);
+    return config;
+  }
+
+  function verifyResetLayout(layout, ids, areas) {
+    for (let i = 0; i < ids.length; i++) {
+      const card = layout[ids[i]];
+      const area = areas.find(item => item.monitor === card.monitor);
+      verify(area !== undefined, ids[i]);
+      verify(card.x >= 0 && card.y >= 0, ids[i]);
+      verify(card.x + card.width <= area.width && card.y + card.height <= area.height, ids[i]);
+      for (let j = 0; j < i; j++) {
+        const other = layout[ids[j]];
+        if (card.monitor === other.monitor) {
+          verify(card.x + card.width <= other.x || other.x + other.width <= card.x
+            || card.y + card.height <= other.y || other.y + other.height <= card.y,
+            ids[i] + " overlaps " + ids[j]);
+        }
+      }
+    }
+  }
+
+  function test_reset_arranges_builtin_and_plugin_cards() {
+    const defaults = {
+      "local.pomodoro": { width: 272, height: 260 },
+      "local.usage": { width: 320, height: 164 },
+      "local.light": { width: 320, height: 120 },
+      "local.cava": { width: 340, height: 120 }
+    };
+    const areas = [{ monitor: "", width: 1852, height: 1012 }];
+    const visible = Widgets.CARD_IDS;
+    const previous = JSON.stringify({ widgets: {
+      plugins: Object.keys(defaults),
+      layout: {
+        "local.pomodoro": { monitor: "DP-2", x: 1500, y: 800, width: 400, height: 400 },
+        "local.usage": { monitor: "DP-2", x: 1500, y: 800, width: 400, height: 400 }
+      },
+      style: { "local.pomodoro": { background: "translucent", opacity: 0.8, scale: 1.2 } }
+    } });
+    const config = resetConfig(visible, defaults, areas, previous);
+    compare(config.widgetsPlugins, Object.keys(defaults));
+    verifyResetLayout(config.widgetLayout, visible.concat(Object.keys(defaults)), areas);
+    for (const id of visible) {
+      compare(config.widgetLayout[id], Object.assign({ monitor: "" }, Widgets.DEFAULT_LAYOUT[id]));
+    }
+    for (const id of Object.keys(defaults)) {
+      compare(config.widgetLayout[id].width, defaults[id].width);
+      compare(config.widgetLayout[id].height, defaults[id].height);
+      compare(config.widgetStyle[id], WidgetLimits.STYLE_DEFAULTS);
+    }
+    compare(Widgets.resetEntries(visible, defaults, areas), Widgets.resetEntries(visible, defaults, areas));
+  }
+
+  function test_reset_uses_other_outputs_when_primary_is_full() {
+    const areas = [
+      { monitor: "", width: 800, height: 600 },
+      { monitor: "DP-2", width: 800, height: 600 }
+    ];
+    const defaults = { "local.one": { width: 320, height: 200 }, "local.two": { width: 320, height: 200 } };
+    const config = resetConfig(Widgets.CARD_IDS, defaults, areas);
+    const ids = Widgets.CARD_IDS.concat(Object.keys(defaults));
+    verifyResetLayout(config.widgetLayout, ids, areas);
+    verify(ids.some(id => config.widgetLayout[id].monitor === "DP-2"));
+  }
+
+  function test_reset_ignores_hidden_cards_and_limits_plugin_sizes() {
+    const areas = [{ monitor: "", width: 400, height: 350 }];
+    const defaults = { "local.small": { width: 200, height: 80 } };
+    const config = resetConfig(["clock"], defaults, areas);
+    verifyResetLayout(config.widgetLayout, ["clock", "local.small"], areas);
+    compare(config.widgetLayout["local.small"].height, WidgetLimits.PLUGIN_SIZE_LIMITS.minHeight);
+    compare(config.widgetLayout.music, Object.assign({ monitor: "" }, Widgets.DEFAULT_LAYOUT.music));
+  }
+
   function test_widget_card_size_clamps_and_falls_back() {
     compare(Widgets.widgetCardSize(400, 240), { width: 400, height: 240 });
     compare(Widgets.widgetCardSize(undefined, undefined), { width: 320, height: 200 });
