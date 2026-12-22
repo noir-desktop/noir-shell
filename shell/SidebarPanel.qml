@@ -569,12 +569,37 @@ PanelWindow {
               visible: !WidgetEditor.active
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
+              iconName: "pencil"
               label: qsTr("Edit widgets")
               accentBorder: true
               Accessible.name: qsTr("Edit widgets")
               onClicked: {
                 WidgetSidebar.returnFocusItem = null;
                 WidgetEditor.edit();
+              }
+            }
+
+            Row {
+              visible: WidgetEditor.active
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: 8
+
+              Ui.PanelPill {
+                anchors.verticalCenter: parent.verticalCenter
+                iconName: "refresh-cw"
+                label: qsTr("Reset")
+                Accessible.name: qsTr("Reset widget layout")
+                onClicked: WidgetEditor.reset()
+              }
+
+              Ui.PanelPill {
+                anchors.verticalCenter: parent.verticalCenter
+                iconName: "check"
+                label: qsTr("Done")
+                accentBorder: true
+                Accessible.name: qsTr("Done editing widgets")
+                onClicked: WidgetEditor.done()
               }
             }
           }
