@@ -6,6 +6,20 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.20.0](https://github.com/noir-desktop/noir-shell/compare/v0.19.0...v0.20.0) (2026-12-22)
+
+
+### Features
+
+* **bar:** add bar clock/weather settings and custom clock format ([8671440](https://github.com/noir-desktop/noir-shell/commit/8671440936d0ed004adb61427ff6618978e80d5c))
+* **bar:** add right-click context menu with Hide and Settings ([dc70cfb](https://github.com/noir-desktop/noir-shell/commit/dc70cfbaea1e6aa5edc06aa2f3a5c66e0593061b))
+* **widgets:** add weather hourly card, responsive calendar and sidebar polish ([056e7c2](https://github.com/noir-desktop/noir-shell/commit/056e7c2db5b68e05021c287905b59e38f93ae8db))
+
+
+### Bug Fixes
+
+* **plugins:** hide disabled plugins from bar, widgets and configure ([cd5b683](https://github.com/noir-desktop/noir-shell/commit/cd5b683ac372a3c2693ef3c9ccb8a5d3b72620b2))
+
 ## [0.19.0](https://github.com/noir-desktop/noir-shell/compare/v0.18.0...v0.19.0) (2026-12-22)
 
 
