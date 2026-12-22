@@ -16,14 +16,26 @@ import "ui" as Ui
 PanelWindow {
   id: root
 
-  readonly property var activeScreens: WidgetSidebar.focusedOutput !== ""
-    ? Screens.select(Quickshell.screens, WidgetSidebar.focusedOutput)
+  readonly property var activeScreens: WidgetSidebar.activeOutput !== ""
+    ? Screens.select(Quickshell.screens, WidgetSidebar.activeOutput)
     : []
   readonly property var barScreen: root.activeScreens.length > 0
     ? root.activeScreens[0]
     : WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
-  onBarScreenChanged: WidgetSidebar.activeOutput = root.barScreen !== null ? root.barScreen.name : ""
-  Component.onCompleted: WidgetSidebar.activeOutput = root.barScreen !== null ? root.barScreen.name : ""
+  onBarScreenChanged: {
+    if (root.open) {
+      if (root.animate) {
+        panel.x = root.showX + root.hiddenDX;
+        panel.opacity = 0;
+        enterAnim.restart();
+      } else {
+        enterAnim.stop();
+        exitAnim.stop();
+        panel.x = root.showX;
+        panel.opacity = 1;
+      }
+    }
+  }
   readonly property string edge: Config.widgetSidebarEdge === "left" ? "left" : "right"
   readonly property var area: root.barScreen !== null ? FrameLogic.usableAreaFor(Quickshell.screens, root.barScreen.name, {
     style: Config.frameStyle,

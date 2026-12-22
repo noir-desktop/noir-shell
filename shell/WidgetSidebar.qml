@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/screens.js" as Screens
+import "lib/widgets.js" as WidgetsLogic
 
 // Runtime widget sidebar state. The sidebar stays hidden and slides over
 // the windows from the configured screen edge on demand. The open state
@@ -18,8 +19,21 @@ Singleton {
   property string activeOutput: ""
   property Item returnFocusItem: null
 
+  function resolveTargetOutput(): string {
+    if (root.focusedOutput !== "" && Screens.select(Quickshell.screens, root.focusedOutput).length > 0) {
+      return root.focusedOutput;
+    }
+    const fallback = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
+    return fallback !== null ? fallback.name : "";
+  }
+
   function toggle(): void {
     if (root.open) {
+      const target = root.resolveTargetOutput();
+      if (target !== "" && target !== root.activeOutput) {
+        root.activeOutput = target;
+        return;
+      }
       root.close();
     } else {
       root.requestOpen();
@@ -27,10 +41,16 @@ Singleton {
   }
 
   function requestOpen(): void {
-    if (root.open || !Config.widgetsEnabled) {
+    if (!Config.widgetsEnabled) {
       return;
     }
-    root.open = true;
+    const target = root.resolveTargetOutput();
+    if (target !== "") {
+      root.activeOutput = target;
+    }
+    if (!root.open) {
+      root.open = true;
+    }
   }
 
   function close(): void {
