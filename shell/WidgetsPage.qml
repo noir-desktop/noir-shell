@@ -326,30 +326,16 @@ Item {
           opacity: enabled ? 1 : 0.45
           errorText: root.activeError
 
-          Row {
-            spacing: 10
-
-            Ui.PanelPill {
-              visible: modelData.enabled && modelData.settings !== null && modelData.settings !== undefined
-              anchors.verticalCenter: parent.verticalCenter
-              iconName: "settings-2"
-              label: qsTr("Configure")
-              Accessible.name: qsTr("Configure %1").arg(modelData.name)
-              onClicked: SettingsPages.select("plugin-" + modelData.id)
-            }
-
-            Ui.Toggle {
-              anchors.verticalCenter: parent.verticalCenter
-              checked: onDesktop
-              enabled: Config.widgetsEnabled && modelData.available && (!modelData.enabled || modelData.hasWidget)
-              Accessible.name: modelData.name
-              Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-              onToggled: {
-                if (checked) {
-                  addWidget(modelData.id, modelData.enabled);
-                } else {
-                  removeWidget(modelData.id);
-                }
+          Ui.Toggle {
+            checked: onDesktop
+            enabled: Config.widgetsEnabled && modelData.available && (!modelData.enabled || modelData.hasWidget)
+            Accessible.name: modelData.name
+            Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
+            onToggled: {
+              if (checked) {
+                addWidget(modelData.id, modelData.enabled);
+              } else {
+                removeWidget(modelData.id);
               }
             }
           }

@@ -46,13 +46,13 @@ Singleton {
       if (page && page.id.indexOf("plugin-") === 0) {
         const id = page.id.slice(7);
         if (!root.localPlugins.some(item => item && item.id === id &&
-            item.ok && item.settingsFields)) {
+            Plugins.shouldRegisterSettingsPage(item))) {
           SettingsPages.unregister(page.id);
         }
       }
     }
     for (const item of root.localPlugins) {
-      if (!item || !item.ok || !item.settingsFields) {
+      if (!Plugins.shouldRegisterSettingsPage(item)) {
         continue;
       }
       const pageId = "plugin-" + item.id;
