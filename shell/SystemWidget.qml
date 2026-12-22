@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "lib/widgets.js" as WidgetsLogic
+import "lib/metrics.js" as MetricsLogic
 import "ui" as Ui
 
 // Desktop System card at the Paper position: CPU, Memory and Disk rows
@@ -17,7 +18,12 @@ WidgetCard {
 
   readonly property var cpuValue: Metrics.cpu
   readonly property var memoryValue: Metrics.memory !== null && Metrics.memory !== undefined ? Metrics.memory.percent : null
-  readonly property var diskValue: Metrics.disk !== null && Metrics.disk !== undefined ? Metrics.disk.percent : null
+  readonly property var visibleCards: MetricsLogic.visibleMetricIds({
+    cpu: Config.systemCardsCpu,
+    memory: Config.systemCardsMemory,
+    network: Config.systemCardsNetwork,
+    disk: Config.systemCardsDisk
+  })
   readonly property real animMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(Motion.fadeMs, "panel")
 
   function rowFraction(value: var): real {
@@ -45,7 +51,11 @@ WidgetCard {
 
   Column {
     width: parent.width
-    spacing: 24
+    spacing: Math.max(0, Math.min(24,
+      (parent.height - (cpuRow.visible ? cpuRow.implicitHeight : 0)
+        - (memoryRow.visible ? memoryRow.implicitHeight : 0)
+        - (networkRow.visible ? networkRow.implicitHeight : 0)
+        - (diskRow.visible ? diskRow.implicitHeight : 0)) / Math.max(1, root.visibleCards.length - 1)))
 
     component MetricRow: RowLayout {
       id: row
@@ -53,6 +63,10 @@ WidgetCard {
       property string iconName: ""
       property string label: ""
       property var value: null
+      property bool showBar: true
+      property real fraction: root.rowFraction(row.value)
+      property string valueText: WidgetsLogic.percentText(row.value)
+      property string valueDescription: row.valueText
 
       width: parent.width
       spacing: 10
@@ -77,12 +91,10 @@ WidgetCard {
         Accessible.name: row.label
       }
 
-      Item {
-        Layout.fillWidth: true
-      }
-
       Rectangle {
+        visible: row.showBar
         Layout.alignment: Qt.AlignVCenter
+        Layout.fillWidth: true
         Layout.preferredWidth: 116
         Layout.preferredHeight: 6
         radius: 3
@@ -92,7 +104,7 @@ WidgetCard {
           anchors.left: parent.left
           anchors.top: parent.top
           anchors.bottom: parent.bottom
-          width: Math.max(0, parent.width * root.rowFraction(row.value))
+          width: Math.max(0, parent.width * row.fraction)
           radius: 3
           color: Theme.mutedForeground
 
@@ -107,33 +119,71 @@ WidgetCard {
 
       Text {
         Layout.alignment: Qt.AlignVCenter
-        Layout.preferredWidth: 38
+        Layout.fillWidth: !row.showBar
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: Math.max(38, implicitWidth)
         horizontalAlignment: Text.AlignRight
+        elide: Text.ElideRight
         color: Theme.mutedForeground
         font.family: "JetBrains Mono"
         font.pixelSize: 12
-        text: WidgetsLogic.percentText(row.value)
+        text: row.valueText
         Accessible.role: Accessible.StaticText
-        Accessible.name: row.label + " " + WidgetsLogic.percentText(row.value)
+        Accessible.name: row.label + " " + row.valueDescription
       }
     }
 
     MetricRow {
+      id: cpuRow
+
+      visible: Config.systemCardsCpu
       iconName: "cpu"
       label: qsTr("CPU")
       value: root.cpuValue
     }
 
     MetricRow {
+      id: memoryRow
+
+      visible: Config.systemCardsMemory
       iconName: "memory-stick"
       label: qsTr("Memory")
       value: root.memoryValue
     }
 
     MetricRow {
+      id: networkRow
+
+      visible: Config.systemCardsNetwork
+      iconName: "arrow-down-up"
+      label: qsTr("Network")
+      showBar: false
+      readonly property string down: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.down) || "--" : "--"
+      readonly property string up: Metrics.network !== null ? MetricsLogic.formatRate(Metrics.network.up) || "--" : "--"
+      valueText: "↓ " + down + "  ↑ " + up
+      valueDescription: qsTr("Download %1, upload %2").arg(down).arg(up)
+    }
+
+    MetricRow {
+      id: diskRow
+
+      visible: Config.systemCardsDisk
       iconName: "hard-drive"
       label: qsTr("Disk")
-      value: root.diskValue
+      value: Metrics.disk !== null ? Metrics.disk.percent : null
+      fraction: MetricsLogic.diskBarFraction(Metrics.disk, Config.systemDiskMode)
+      valueText: MetricsLogic.formatDiskPrimary(Metrics.disk, Config.systemDiskMode) || "--"
+      valueDescription: Config.systemDiskMount + " " + valueText
+    }
+
+    Text {
+      visible: root.visibleCards.length === 0
+      width: parent.width
+      color: Theme.mutedForeground
+      font.family: "Inter"
+      font.pixelSize: 12
+      text: qsTr("No metrics selected")
+      Accessible.role: Accessible.StaticText
     }
   }
 }

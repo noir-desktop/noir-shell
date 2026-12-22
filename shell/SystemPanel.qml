@@ -30,25 +30,8 @@ Panel {
       network: Config.systemCardsNetwork,
       disk: Config.systemCardsDisk
     };
-    let count = 0;
-    let last = "";
-    for (const key of ["cpu", "memory", "network", "disk"]) {
-      if (on[key]) {
-        count++;
-        last = key;
-      }
-    }
-    return count % 2 === 1 && card === last;
-  }
-
-  function diskBarFraction(): real {
-    if (Metrics.disk === null || Metrics.disk === undefined || !(Metrics.disk.total > 0)) {
-      return 0;
-    }
-    if (Config.systemDiskMode === "free") {
-      return Math.max(0, Math.min(1, (Metrics.disk.total - Metrics.disk.used) / Metrics.disk.total));
-    }
-    return Math.max(0, Math.min(1, Metrics.disk.used / Metrics.disk.total));
+    const visible = MetricsLogic.visibleMetricIds(on);
+    return visible.length % 2 === 1 && card === visible[visible.length - 1];
   }
 
   function handleKey(event: var): void {
@@ -218,59 +201,6 @@ Panel {
     font.pixelSize: 12
   }
 
-  component PillButton: Controls.AbstractButton {
-    id: pill
-
-    property string label: ""
-    property bool selected: false
-    property int textAlignment: Text.AlignHCenter
-    property string iconName: ""
-
-    implicitWidth: 52
-    implicitHeight: 28
-    hoverEnabled: true
-    focusPolicy: Qt.StrongFocus
-    Keys.onReturnPressed: clicked()
-    Keys.onEnterPressed: clicked()
-
-    HoverHandler {
-      cursorShape: Qt.PointingHandCursor
-    }
-
-    contentItem: Item {
-      Ui.Icon {
-        visible: pill.iconName !== ""
-        anchors.left: parent.left
-        anchors.leftMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        width: 14
-        height: 14
-        name: pill.iconName
-        tint: pill.selected ? Theme.background : Theme.mutedForeground
-      }
-
-      Text {
-        anchors.fill: parent
-        anchors.leftMargin: pill.iconName !== "" ? 26 : 8
-        anchors.rightMargin: 8
-        horizontalAlignment: pill.textAlignment
-        verticalAlignment: Text.AlignVCenter
-        color: pill.selected ? Theme.background : Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 12
-        font.weight: Font.Medium
-        elide: Text.ElideRight
-        text: pill.label
-      }
-    }
-
-    background: Rectangle {
-      radius: 8
-      color: pill.selected ? Theme.primary : pill.hovered ? Theme.elevated : "transparent"
-      border.width: pill.visualFocus ? 2 : 0
-      border.color: Theme.primary
-    }
-  }
 
   ColumnLayout {
     width: root.contentWidth
@@ -351,7 +281,7 @@ Panel {
         }
 
         Bar {
-          fraction: root.diskBarFraction()
+          fraction: MetricsLogic.diskBarFraction(Metrics.disk, Config.systemDiskMode)
         }
 
         SecondaryLine {
@@ -371,157 +301,13 @@ Panel {
       border.width: 1
       border.color: Theme.border
 
-      ColumnLayout {
+      SystemDisplaySettings {
         id: settingsColumn
 
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 12
-        spacing: 8
-
-        Text {
-          Layout.fillWidth: true
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          font.weight: Font.Medium
-          text: qsTr("Display settings")
-          Accessible.role: Accessible.Heading
-          Accessible.name: text
-        }
-
-        Text {
-          Layout.fillWidth: true
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          text: qsTr("Disk")
-        }
-
-        Repeater {
-          model: Metrics.diskMounts
-
-          PillButton {
-            required property string modelData
-
-            Layout.fillWidth: true
-            label: modelData
-            textAlignment: Text.AlignLeft
-            selected: modelData === Config.systemDiskMount
-            Accessible.role: Accessible.RadioButton
-            Accessible.name: modelData
-            Accessible.checked: modelData === Config.systemDiskMount
-            onClicked: Config.setKey(["system", "disk", "mount"], modelData)
-          }
-        }
-
-        Text {
-          visible: Metrics.diskMounts.length === 0
-          Layout.fillWidth: true
-          color: Theme.mutedForeground
-          font.family: "JetBrains Mono"
-          font.pixelSize: 12
-          text: Metrics.disk !== null ? qsTr("Using %1").arg(Config.systemDiskMount) : qsTr("Disk list unavailable")
-        }
-
-        Text {
-          Layout.fillWidth: true
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          text: qsTr("Show disk as")
-        }
-
-        RowLayout {
-          Layout.fillWidth: true
-          spacing: 4
-
-          PillButton {
-            Layout.fillWidth: true
-            label: qsTr("Percent")
-            selected: Config.systemDiskMode === "percent"
-            Accessible.role: Accessible.RadioButton
-            Accessible.name: qsTr("Show disk as percent")
-            Accessible.checked: Config.systemDiskMode === "percent"
-            onClicked: Config.setKey(["system", "disk", "mode"], "percent")
-          }
-
-          PillButton {
-            Layout.fillWidth: true
-            label: qsTr("Used")
-            selected: Config.systemDiskMode === "used"
-            Accessible.role: Accessible.RadioButton
-            Accessible.name: qsTr("Show disk used bytes")
-            Accessible.checked: Config.systemDiskMode === "used"
-            onClicked: Config.setKey(["system", "disk", "mode"], "used")
-          }
-
-          PillButton {
-            Layout.fillWidth: true
-            label: qsTr("Free")
-            selected: Config.systemDiskMode === "free"
-            Accessible.role: Accessible.RadioButton
-            Accessible.name: qsTr("Show disk free bytes")
-            Accessible.checked: Config.systemDiskMode === "free"
-            onClicked: Config.setKey(["system", "disk", "mode"], "free")
-          }
-        }
-
-        Text {
-          Layout.fillWidth: true
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          text: qsTr("Cards")
-        }
-
-        GridLayout {
-          Layout.fillWidth: true
-          columns: 2
-          rowSpacing: 4
-          columnSpacing: 4
-
-          PillButton {
-            Layout.fillWidth: true
-            label: qsTr("CPU")
-            selected: Config.systemCardsCpu
-            Accessible.role: Accessible.CheckBox
-            Accessible.name: qsTr("CPU card")
-            Accessible.checked: Config.systemCardsCpu
-            onClicked: Config.setKey(["system", "cards", "cpu"], !Config.systemCardsCpu)
-          }
-
-          PillButton {
-            Layout.fillWidth: true
-            label: qsTr("Memory")
-            selected: Config.systemCardsMemory
-            Accessible.role: Accessible.CheckBox
-            Accessible.name: qsTr("Memory card")
-            Accessible.checked: Config.systemCardsMemory
-            onClicked: Config.setKey(["system", "cards", "memory"], !Config.systemCardsMemory)
-          }
-
-          PillButton {
-            Layout.fillWidth: true
-            label: qsTr("Network")
-            selected: Config.systemCardsNetwork
-            Accessible.role: Accessible.CheckBox
-            Accessible.name: qsTr("Network card")
-            Accessible.checked: Config.systemCardsNetwork
-            onClicked: Config.setKey(["system", "cards", "network"], !Config.systemCardsNetwork)
-          }
-
-          PillButton {
-            Layout.fillWidth: true
-            label: qsTr("Disk")
-            selected: Config.systemCardsDisk
-            Accessible.role: Accessible.CheckBox
-            Accessible.name: qsTr("Disk card")
-            Accessible.checked: Config.systemCardsDisk
-            onClicked: Config.setKey(["system", "cards", "disk"], !Config.systemCardsDisk)
-          }
-        }
       }
     }
 
@@ -557,7 +343,7 @@ Panel {
             text: qsTr("Top processes")
           }
 
-          PillButton {
+          SystemPillButton {
             id: cpuSortButton
 
             implicitWidth: 76
@@ -570,7 +356,7 @@ Panel {
             onClicked: Metrics.setProcessSort("cpu")
           }
 
-          PillButton {
+          SystemPillButton {
             id: rssSortButton
 
             implicitWidth: 76

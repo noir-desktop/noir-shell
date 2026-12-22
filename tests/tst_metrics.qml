@@ -85,6 +85,18 @@ TestCase {
     compare(MetricsLogic.formatDiskPrimary(null, "percent"), null);
   }
 
+  function test_shared_system_widget_display_settings() {
+    const disk = { used: 100, total: 400, percent: 25 };
+    compare(MetricsLogic.diskBarFraction(disk, "percent"), 0.25);
+    compare(MetricsLogic.diskBarFraction(disk, "used"), 0.25);
+    compare(MetricsLogic.diskBarFraction(disk, "free"), 0.75);
+    compare(MetricsLogic.diskBarFraction(null, "free"), 0);
+    compare(MetricsLogic.diskBarFraction({ used: 5, total: 0 }, "used"), 0);
+    compare(MetricsLogic.visibleMetricIds({ cpu: true, memory: false, network: true, disk: true }),
+      ["cpu", "network", "disk"]);
+    compare(MetricsLogic.visibleMetricIds({}), []);
+  }
+
   function test_select_disk() {
     var entries = [{ target: "/", used: 25, total: 100, percent: 25 }, { target: "/home", used: 50, total: 100, percent: 50 }];
     compare(MetricsLogic.selectDisk(entries, "/home").target, "/home");

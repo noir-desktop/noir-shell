@@ -354,7 +354,7 @@ FocusScope {
       }
 
       Rectangle {
-        visible: builtinSettings.active
+        visible: builtinSettings.active || systemSettings.active
         width: parent.width
         height: 1
         color: Theme.border
@@ -370,6 +370,17 @@ FocusScope {
           BuiltinWidgetSettings {
             cardId: root.cardId
           }
+        }
+      }
+
+      Loader {
+        id: systemSettings
+
+        width: parent.width
+        active: root.cardId === "system"
+        visible: active
+        sourceComponent: Component {
+          SystemDisplaySettings {}
         }
       }
 

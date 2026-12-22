@@ -208,6 +208,18 @@ function formatDiskPrimary(disk, mode) {
   return disk.percent + "%";
 }
 
+function diskBarFraction(disk, mode) {
+  if (!disk || toFiniteNumber(disk.used) === null || !(disk.total > 0)) {
+    return 0;
+  }
+  var fraction = mode === "free" ? (disk.total - disk.used) / disk.total : disk.used / disk.total;
+  return Math.max(0, Math.min(1, fraction));
+}
+
+function visibleMetricIds(flags) {
+  return ["cpu", "memory", "network", "disk"].filter(id => flags[id] === true);
+}
+
 function selectDisk(entries, mount) {
   if (!Array.isArray(entries)) {
     return null;
