@@ -1644,7 +1644,7 @@ Item {
     id: sidebarItem
 
     visible: bar.ownsItem("sidebar")
-    iconName: "panel-top"
+    iconSource: Qt.resolvedUrl(Config.widgetSidebarEdge === "left" ? "icons/panel-left.svg" : "icons/panel-right.svg")
     active: WidgetSidebar.open
     accessibleName: qsTr("Widget sidebar")
     Accessible.description: WidgetSidebar.open ? qsTr("Close the widget sidebar") : qsTr("Open the widget sidebar")
