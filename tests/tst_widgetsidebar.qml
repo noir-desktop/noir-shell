@@ -97,18 +97,17 @@ TestCase {
   function test_dock_drop_order() {
     var area = { width: 1920, height: 1080 };
     var layout = { music: { docked: true, dock_order: 2 } };
-    // Card center inside the right-edge strip docks at the next order.
-    compare(Sidebar.dockDropOrder({ x: 1700, y: 500 }, { width: 320, height: 200 },
+    // Card center inside the right-edge sidebar panel (1528..1904) docks at the next order.
+    compare(Sidebar.dockDropOrder({ x: 1450, y: 500 }, { width: 320, height: 200 },
       "DP-1", "DP-1", area, "right", ["music", "clock"], layout), 3);
     // Same drop on another output saves a position.
-    compare(Sidebar.dockDropOrder({ x: 1700, y: 500 }, { width: 320, height: 200 },
+    compare(Sidebar.dockDropOrder({ x: 1450, y: 500 }, { width: 320, height: 200 },
       "DP-2", "DP-1", area, "right", ["music", "clock"], layout), -1);
-    // Drop outside the strip on the host output saves a position.
+    // Drop outside the panel on the host output saves a position.
     compare(Sidebar.dockDropOrder({ x: 100, y: 100 }, { width: 320, height: 200 },
       "DP-1", "DP-1", area, "right", ["music", "clock"], layout), -1);
-    // Left edge mirrors the strip; the check runs on the unclamped drop
-    // point, since clamping keeps wide cards from ever centering inside.
-    compare(Sidebar.dockDropOrder({ x: -64, y: 500 }, { width: 320, height: 200 },
+    // Left edge mirrors the panel (16..392).
+    compare(Sidebar.dockDropOrder({ x: 40, y: 500 }, { width: 320, height: 200 },
       "DP-1", "DP-1", area, "left", ["music"], {}), 1);
   }
 
@@ -131,5 +130,64 @@ TestCase {
     var result = ConfigModule.setConfigValues("{}", entries);
     verify(result.ok);
     verify(ConfigModule.parseConfig(result.text).valid);
+  }
+
+  function test_move_id_to() {
+    compare(Sidebar.moveIdTo(["a", "b", "c"], 0, 2), ["b", "c", "a"]);
+    compare(Sidebar.moveIdTo(["a", "b", "c"], 2, 0), ["c", "a", "b"]);
+    compare(Sidebar.moveIdTo(["a", "b", "c"], 1, 1), ["a", "b", "c"]);
+    compare(Sidebar.moveIdTo(["a", "b", "c"], 0, 9), ["b", "c", "a"]);
+    compare(Sidebar.moveIdTo(["a", "b", "c"], 2, -4), ["c", "a", "b"]);
+    compare(Sidebar.moveIdTo(["a", "b", "c"], -1, 1), ["a", "b", "c"]);
+    compare(Sidebar.moveIdTo(["a", "b", "c"], 3, 0), ["a", "b", "c"]);
+    compare(Sidebar.moveIdTo([], 0, 0), []);
+  }
+
+  function test_move_id() {
+    compare(Sidebar.moveId(["a", "b", "c"], "b", 1), ["a", "c", "b"]);
+    compare(Sidebar.moveId(["a", "b", "c"], "b", -1), ["b", "a", "c"]);
+    compare(Sidebar.moveId(["a", "b", "c"], "a", -1), ["a", "b", "c"]);
+    compare(Sidebar.moveId(["a", "b", "c"], "c", 1), ["a", "b", "c"]);
+    compare(Sidebar.moveId(["a", "b", "c"], "x", 1), ["a", "b", "c"]);
+    compare(Sidebar.moveId(["a"], "a", 1), ["a"]);
+  }
+
+  function test_dock_order_entries() {
+    var entries = Sidebar.dockOrderEntries(["a", "b"]);
+    compare(entries.length, 2);
+    compare(entries[0].path, ["widgets", "layout", "a", "dock_order"]);
+    compare(entries[0].value, 1);
+    compare(entries[1].path, ["widgets", "layout", "b", "dock_order"]);
+    compare(entries[1].value, 2);
+    compare(Sidebar.dockOrderEntries([]), []);
+  }
+
+  function test_insert_index_at() {
+    var heights = [100, 200, 150];
+    compare(Sidebar.insertIndexAt(heights, 16, -10), 0);
+    compare(Sidebar.insertIndexAt(heights, 16, 50), 0);
+    compare(Sidebar.insertIndexAt(heights, 16, 107), 0);
+    compare(Sidebar.insertIndexAt(heights, 16, 108), 1);
+    compare(Sidebar.insertIndexAt(heights, 16, 200), 1);
+    compare(Sidebar.insertIndexAt(heights, 16, 323), 1);
+    compare(Sidebar.insertIndexAt(heights, 16, 324), 2);
+    compare(Sidebar.insertIndexAt(heights, 16, 400), 2);
+    compare(Sidebar.insertIndexAt(heights, 16, 481), 2);
+    compare(Sidebar.insertIndexAt(heights, 16, 482), 3);
+    compare(Sidebar.insertIndexAt(heights, 16, 900), 3);
+    compare(Sidebar.insertIndexAt([], 16, 50), 0);
+  }
+
+  function test_reorder_offsets() {
+    // Dragging the first card to the end shifts the siblings up by its
+    // height plus spacing; the dragged slot follows the pointer instead.
+    compare(Sidebar.reorderOffsets([100, 200, 150], 16, 0, 2), [0, -116, -116]);
+    // Dragging the last card to the top shifts the siblings down.
+    compare(Sidebar.reorderOffsets([100, 200, 150], 16, 2, 0), [166, 166, 0]);
+    // No move, no offsets; invalid slots never move anything.
+    compare(Sidebar.reorderOffsets([100, 200, 150], 16, 1, 1), [0, 0, 0]);
+    compare(Sidebar.reorderOffsets([100, 200, 150], 16, -1, 2), [0, 0, 0]);
+    compare(Sidebar.reorderOffsets([100, 200, 150], 16, 0, 9), [0, 0, 0]);
+    compare(Sidebar.reorderOffsets([], 16, 0, 0), []);
   }
 }

@@ -131,16 +131,130 @@ function contentWidthOf(contentWidth) {
 
 // Dock order for a drop released at pos with size on the target output,
 // or -1 when the drop saves a position instead. Docks only when the
-// target output hosts the sidebar and the card center is in the strip.
+// target output hosts the sidebar and the card center is inside the panel.
 function dockDropOrder(pos, size, targetName, hostName, area, edge, allIds, layout) {
     if (targetName !== hostName) {
         return -1;
     }
-    var zone = dropZone({ width: area.width, height: area.height }, edge, 96);
+    var zone = panelRect({ width: area.width, height: area.height }, edge, SIDEBAR_PANEL_WIDTH, SIDEBAR_MARGIN);
     if (!hitsDropZone({ x: pos.x, y: pos.y, width: size.width, height: size.height }, zone)) {
         return -1;
     }
     return nextDockOrder(allIds, layout);
+}
+
+// New order after moving the entry at from to index to (to clamped
+// into range); an out-of-range from returns a copy unchanged. Used to
+// preview a sidebar reorder and to persist it.
+function moveIdTo(ids, from, to) {
+    var out = Array.isArray(ids) ? ids.slice() : [];
+    if (!Number.isInteger(from) || from < 0 || from >= out.length) {
+        return out;
+    }
+    var target = !Number.isInteger(to) ? from : Math.max(0, Math.min(to, out.length - 1));
+    if (target === from) {
+        return out;
+    }
+    var moved = out.splice(from, 1)[0];
+    out.splice(target, 0, moved);
+    return out;
+}
+
+// Move id by dir slots, clamped; an unknown id returns a copy unchanged.
+// The keyboard path (Alt+Up/Down on a sidebar pin button) uses this.
+function moveId(ids, id, dir) {
+    var out = Array.isArray(ids) ? ids.slice() : [];
+    var from = out.indexOf(id);
+    if (from < 0 || !Number.isInteger(dir) || dir === 0) {
+        return out;
+    }
+    return moveIdTo(out, from, from + dir);
+}
+
+// Sequential dock_order entries for ids in display order, 1-based, so a
+// reorder persists as one setKeys batch.
+function dockOrderEntries(ids) {
+    var out = [];
+    if (!Array.isArray(ids)) {
+        return out;
+    }
+    for (var i = 0; i < ids.length; i++) {
+        out.push({ path: ["widgets", "layout", ids[i], "dock_order"], value: i + 1 });
+    }
+    return out;
+}
+
+// Insertion slot for a pointer at content height y over items with the
+// given heights and spacing: 0 to n, where n appends at the end. Slot
+// boundaries sit halfway through each gap, with the bottom edge of the
+// last item ending its own slot.
+function insertIndexAt(heights, spacing, y) {
+    if (!Array.isArray(heights) || heights.length === 0) {
+        return 0;
+    }
+    var gap = typeof spacing === "number" && isFinite(spacing) && spacing >= 0 ? spacing : 0;
+    var end = 0;
+    for (var i = 0; i < heights.length; i++) {
+        var h = typeof heights[i] === "number" && isFinite(heights[i]) && heights[i] > 0
+            ? heights[i] : 0;
+        end += h;
+        if (i < heights.length - 1) {
+            if (y < end + gap / 2) {
+                return i;
+            }
+        } else if (y < end) {
+            return i;
+        }
+        end += gap;
+    }
+    return heights.length;
+}
+
+// Per-item y offsets previewing a move from slot from to slot to: the
+// siblings between the slots shift by the dragged height plus spacing
+// and the dragged item reports 0 (it follows the pointer instead).
+// Anything invalid reports all zeros.
+function reorderOffsets(heights, spacing, from, to) {
+    var zeros = [];
+    if (!Array.isArray(heights)) {
+        return zeros;
+    }
+    for (var z = 0; z < heights.length; z++) {
+        zeros.push(0);
+    }
+    if (!Number.isInteger(from) || !Number.isInteger(to)
+            || from < 0 || from >= heights.length
+            || to < 0 || to >= heights.length || from === to) {
+        return zeros;
+    }
+    var gap = typeof spacing === "number" && isFinite(spacing) && spacing >= 0 ? spacing : 0;
+    var starts = [];
+    var acc = 0;
+    for (var i = 0; i < heights.length; i++) {
+        var h = typeof heights[i] === "number" && isFinite(heights[i]) && heights[i] > 0
+            ? heights[i] : 0;
+        starts.push(acc);
+        acc += h + gap;
+    }
+    var order = [];
+    for (var k = 0; k < heights.length; k++) {
+        order.push(k);
+    }
+    var moved = order.splice(from, 1)[0];
+    order.splice(to, 0, moved);
+    var offsets = [];
+    var cursor = 0;
+    var tops = [];
+    for (var t = 0; t < order.length; t++) {
+        tops[order[t]] = cursor;
+        var th = typeof heights[order[t]] === "number" && isFinite(heights[order[t]])
+            && heights[order[t]] > 0 ? heights[order[t]] : 0;
+        cursor += th + gap;
+    }
+    for (var m = 0; m < heights.length; m++) {
+        offsets.push(m === from ? 0 : tops[m] - starts[m]);
+    }
+    return offsets;
 }
 
 // Card size inside the sidebar: content width 344 at the saved height,
