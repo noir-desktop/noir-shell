@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "lib/frame.js" as FrameLogic
@@ -69,6 +70,77 @@ PanelWindow {
   }
   readonly property var shownIds: SidebarLogic.dockedIds(root.candidateIds, Config.widgetLayout)
 
+  // Sidebar edit state: drag-to-reorder and drag-out-to-desktop both
+  // start from the grip tab in edit mode. dragFrom/dragTo are slots in
+  // shownIds; the dragged card follows the pointer while the siblings
+  // preview the move through dragOffsets.
+  property string dragId: ""
+  property int dragFrom: -1
+  property int dragTo: -1
+  property bool dragOut: false
+  property real pressWX: 0
+  property real pressWY: 0
+  property real dragWX: 0
+  property real dragWY: 0
+  property real dragCY: 0
+  property string pendingGripId: ""
+  property string refocusId: ""
+
+  readonly property var cardHeights: root.shownIds.map(function (cardId) { return root.cardHeight(cardId); })
+  readonly property var dragOffsets: (root.dragId === "" || root.dragOut || root.dragFrom < 0 || root.dragTo < 0)
+    ? [] : SidebarLogic.reorderOffsets(root.cardHeights, 16, root.dragFrom, root.dragTo)
+
+  // Display order with the dragged card moved to its drop slot.
+  function droppedOrder(): var {
+    if (root.dragFrom < 0 || root.dragTo < 0 || root.dragFrom === root.dragTo) {
+      return root.shownIds.slice();
+    }
+    return SidebarLogic.moveIdTo(root.shownIds, root.dragFrom, root.dragTo);
+  }
+
+  function resetDrag(): void {
+    root.dragId = "";
+    root.dragFrom = -1;
+    root.dragTo = -1;
+    root.dragOut = false;
+    root.pendingGripId = "";
+    scrollTimer.stop();
+  }
+
+  // Keyboard reorder (Alt+Up/Down on a pin button): persist the move and
+  // hand focus back to the same card once the delegates rebuild.
+  function moveDocked(cardId: string, dir: int): void {
+    const next = SidebarLogic.moveId(root.shownIds, cardId, dir);
+    if (next.join(",") === root.shownIds.join(",")) {
+      return;
+    }
+    root.refocusId = cardId;
+    Config.setKeys(SidebarLogic.dockOrderEntries(next));
+  }
+
+  // Drop outside the panel: the card leaves the sidebar and lands on the
+  // desktop under the pointer, keeping its saved size.
+  function undockAt(cardId: string, wx: real, wy: real): void {
+    const left = root.area !== null ? root.area.insets.left : 0;
+    const top = root.area !== null ? root.area.insets.top : 0;
+    const layout = Config.widgetLayout[cardId];
+    const savedW = layout !== undefined && typeof layout.width === "number" ? layout.width : NaN;
+    const savedH = layout !== undefined && typeof layout.height === "number" ? layout.height : NaN;
+    const fallback = WidgetsLogic.DEFAULT_LAYOUT[cardId];
+    const w = isFinite(savedW) ? savedW : (fallback !== undefined ? fallback.width : 344);
+    const h = isFinite(savedH) ? savedH : (fallback !== undefined ? fallback.height : 200);
+    const areaW = root.area !== null ? root.area.areaW : 0;
+    const areaH = root.area !== null ? root.area.areaH : 0;
+    const pos = WidgetsLogic.clampPosition(wx - left - w / 2, wy - top - h / 2, w, h, areaW, areaH);
+    const name = root.barScreen !== null ? root.barScreen.name : "";
+    Config.setKeys([
+      { path: ["widgets", "layout", cardId, "monitor"], value: name },
+      { path: ["widgets", "layout", cardId, "x"], value: pos.x },
+      { path: ["widgets", "layout", cardId, "y"], value: pos.y },
+      { path: ["widgets", "layout", cardId, "docked"], value: false }
+    ]);
+  }
+
   function pluginInfo(cardId: string): var {
     const wanted = PluginHost.widgetPlugins;
     for (let i = 0; i < wanted.length; i++) {
@@ -122,15 +194,37 @@ PanelWindow {
   WlrLayershell.namespace: "noir-shell-sidebar"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
-  // The mask is the whole output while open (the transparent part is the
-  // click-outside backdrop) and empty while hidden.
+  // True while a desktop card is dragged over the open sidebar panel.
+  readonly property bool panelDropActive: {
+    if (!WidgetEditor.active || !WidgetEditor.dragging || root.dragId !== "" || root.barScreen === null) {
+      return false;
+    }
+    const ghost = WidgetEditor.dragGhost;
+    if (ghost !== null) {
+      return ghost.targetScreen === root.barScreen.name
+        && SidebarLogic.hitsDropZone(ghost, root.rect);
+    }
+    const fc = WidgetEditor.focusedCard;
+    if (fc !== null && fc.screen === root.barScreen.name) {
+      const live = WidgetEditor.cardRects[fc.id];
+      return live !== undefined && live.screen === root.barScreen.name
+        && SidebarLogic.hitsDropZone(live, root.rect);
+    }
+    return false;
+  }
+
+  // In edit mode the mask covers only the panel so desktop cards and the
+  // edit toolbar stay clickable, expanding to the whole screen only while
+  // dragging a card out of the sidebar. Outside edit mode the full-screen
+  // mask catches outside clicks to close the panel.
   readonly property bool maskActive: root.open || root.closing
+  readonly property bool maskFullScreen: root.maskActive && (!WidgetEditor.active || root.dragId !== "")
   mask: Region {
     Region {
-      x: 0
-      y: 0
-      width: root.maskActive && root.barScreen !== null ? root.barScreen.width : 0
-      height: root.maskActive && root.barScreen !== null ? root.barScreen.height : 0
+      x: !root.maskActive ? 0 : (root.maskFullScreen ? 0 : panel.x)
+      y: !root.maskActive ? 0 : (root.maskFullScreen ? 0 : panel.y)
+      width: !root.maskActive || root.barScreen === null ? 0 : (root.maskFullScreen ? root.barScreen.width : panel.width)
+      height: !root.maskActive || root.barScreen === null ? 0 : (root.maskFullScreen ? root.barScreen.height : panel.height)
     }
   }
 
@@ -140,7 +234,54 @@ PanelWindow {
     }
   }
 
+  Connections {
+    target: WidgetEditor
+
+    function onActiveChanged(): void {
+      if (!WidgetEditor.active) {
+        root.resetDrag();
+      }
+    }
+  }
+
+  // Edge autoscroll while a reorder drag nears the viewport top or
+  // bottom; the drop slot follows the pointer under the scrolling list.
+  Timer {
+    id: scrollTimer
+
+    interval: 50
+    repeat: true
+    onTriggered: {
+      if (root.dragId === "" || root.dragOut) {
+        return;
+      }
+      const limit = Math.max(0, cardScroller.contentHeight - cardScroller.height);
+      if (limit <= 0) {
+        return;
+      }
+      const local = cardScroller.mapFromItem(keyScope, root.dragWX, root.dragWY);
+      const edge = 48;
+      const step = 24;
+      const top = cardScroller.contentY;
+      let next = top;
+      if (local.y < edge) {
+        next = Math.max(0, top - step);
+      } else if (local.y > cardScroller.height - edge) {
+        next = Math.min(limit, top + step);
+      }
+      if (next !== top) {
+        cardScroller.contentY = next;
+        root.dragCY += next - top;
+        root.dragTo = Math.min(SidebarLogic.insertIndexAt(root.cardHeights, 16, root.dragCY),
+          root.shownIds.length - 1);
+      }
+    }
+  }
+
   onOpenChanged: {
+    if (!root.open) {
+      root.resetDrag();
+    }
     if (root.open) {
       root.closing = false;
       if (root.animate) {
@@ -251,9 +392,12 @@ PanelWindow {
       }
     }
 
-    // Transparent backdrop: a click outside the panel closes it.
+    // Transparent backdrop: a click outside the panel closes it (disabled
+    // in edit mode so desktop cards remain interactive).
     MouseArea {
       anchors.fill: parent
+      visible: !WidgetEditor.active
+      enabled: !WidgetEditor.active
       onClicked: WidgetSidebar.close()
     }
 
@@ -269,8 +413,8 @@ PanelWindow {
         anchors.fill: parent
         radius: Ui.Tokens.radiusCard
         color: Theme.elevated
-        border.width: 1
-        border.color: Theme.border
+        border.width: root.panelDropActive ? 2 : 1
+        border.color: root.panelDropActive ? Theme.primary : Theme.border
       }
 
       Loader {
@@ -319,6 +463,7 @@ PanelWindow {
             Ui.PanelPill {
               id: editPill
 
+              visible: !WidgetEditor.active
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
               label: qsTr("Edit widgets")
@@ -326,19 +471,23 @@ PanelWindow {
               Accessible.name: qsTr("Edit widgets")
               onClicked: {
                 WidgetSidebar.returnFocusItem = null;
-                WidgetSidebar.close();
                 WidgetEditor.edit();
               }
             }
           }
 
           Flickable {
+            id: cardScroller
+
             width: parent.width
             height: Math.max(0, parent.parent.height - y - 16)
+            topMargin: WidgetEditor.active ? 16 : 0
+            bottomMargin: WidgetEditor.active ? 16 : 0
             contentWidth: width
             contentHeight: cardsColumn.implicitHeight
-            clip: true
+            clip: !root.dragOut
             boundsBehavior: Flickable.StopAtBounds
+            interactive: root.dragId === ""
 
             Column {
               id: cardsColumn
@@ -382,12 +531,199 @@ PanelWindow {
 
                   width: 344
                   height: root.cardHeight(cardId)
+                  z: cardDelegate.isDragged ? 5 : 0
+
+                  readonly property int slotIndex: index
+                  readonly property bool isDragged: root.dragId !== "" && root.dragId === cardDelegate.cardId
+                  readonly property real slotOffset: {
+                    if (root.dragId === "" || root.dragOut || cardDelegate.isDragged) {
+                      return 0;
+                    }
+                    const offs = root.dragOffsets;
+                    return cardDelegate.slotIndex < offs.length ? offs[cardDelegate.slotIndex] : 0;
+                  }
+
+                  transform: Translate {
+                    x: cardDelegate.isDragged && root.dragOut ? root.dragWX - root.pressWX : 0
+                    y: cardDelegate.isDragged ? root.dragWY - root.pressWY : cardDelegate.slotOffset
+                  }
 
                   Accessible.role: Accessible.Grouping
                   Accessible.name: cardId + qsTr(" widget")
 
+                  function reportCardLive(): void {
+                    if (!WidgetEditor.active || root.barScreen === null) {
+                      return;
+                    }
+                    const pos = cardDelegate.mapToItem(keyScope, 0, 0);
+                    const left = root.area !== null ? root.area.insets.left : 0;
+                    const top = root.area !== null ? root.area.insets.top : 0;
+                    WidgetEditor.setCardLive(cardDelegate.cardId, {
+                      screen: root.barScreen.name,
+                      x: pos.x - left,
+                      y: pos.y - top,
+                      width: cardDelegate.width,
+                      height: cardDelegate.height
+                    });
+                  }
+
                   HoverHandler {
                     id: cardHover
+                  }
+
+                  // Edit outline matching desktop cards: dotted gray at rest,
+                  // dashed amber while dragging.
+                  Shape {
+                    id: outlineShape
+
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    visible: WidgetEditor.active
+                    z: 1
+
+                    ShapePath {
+                      readonly property real r: 18
+
+                      strokeColor: cardDelegate.isDragged ? Theme.primary : Theme.outline
+                      strokeWidth: 2
+                      strokeStyle: ShapePath.DashLine
+                      dashPattern: cardDelegate.isDragged ? [5, 4] : [1, 3]
+                      fillColor: "transparent"
+                      startX: 1 + r
+                      startY: 1
+
+                      PathLine { x: outlineShape.width - 1 - 18; y: 1 }
+                      PathArc { x: outlineShape.width - 1; y: 1 + 18; radiusX: 18; radiusY: 18 }
+                      PathLine { x: outlineShape.width - 1; y: outlineShape.height - 1 - 18 }
+                      PathArc { x: outlineShape.width - 1 - 18; y: outlineShape.height - 1; radiusX: 18; radiusY: 18 }
+                      PathLine { x: 1 + 18; y: outlineShape.height - 1 }
+                      PathArc { x: 1; y: outlineShape.height - 1 - 18; radiusX: 18; radiusY: 18 }
+                      PathLine { x: 1; y: 1 + 18 }
+                      PathArc { x: 1 + 18; y: 1; radiusX: 18; radiusY: 18 }
+                    }
+                  }
+
+                  // Six-dot grip tab straddling the top-left border, like
+                  // the desktop cards; turns amber while dragging.
+                  Rectangle {
+                    id: gripTab
+
+                    visible: WidgetEditor.active
+                    x: 16
+                    y: -11
+                    width: 32
+                    height: 16
+                    radius: 8
+                    z: 2
+                    color: cardDelegate.isDragged ? Theme.primary : Theme.elevated
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Reorder %1 widget").arg(cardDelegate.cardId)
+
+                    Grid {
+                      anchors.centerIn: parent
+                      columns: 3
+                      rows: 2
+                      rowSpacing: 3
+                      columnSpacing: 3
+
+                      Repeater {
+                        model: 6
+
+                        Rectangle {
+                          width: 4
+                          height: 4
+                          radius: 2
+                          color: cardDelegate.isDragged ? Theme.onPrimary : Theme.mutedForeground
+                        }
+                      }
+                    }
+                  }
+
+                  // Full-card drag surface in edit mode, matching desktop
+                  // cards: dragging reorders inside the sidebar or pulls
+                  // the card out onto the desktop.
+                  MouseArea {
+                    id: dragMouse
+
+                    anchors.fill: parent
+                    z: 2
+                    hoverEnabled: true
+                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    preventStealing: true
+                    visible: WidgetEditor.active
+                    enabled: WidgetEditor.active
+                      && (root.dragId === "" || root.dragId === cardDelegate.cardId)
+
+                    onPressed: mouse => {
+                      if (root.pendingGripId !== "" && root.pendingGripId !== cardDelegate.cardId) {
+                        return;
+                      }
+                      if (root.dragId !== "" && root.dragId !== cardDelegate.cardId) {
+                        return;
+                      }
+                      const win = dragMouse.mapToItem(keyScope, mouse.x, mouse.y);
+                      const content = dragMouse.mapToItem(cardsColumn, mouse.x, mouse.y);
+                      root.pressWX = win.x;
+                      root.pressWY = win.y;
+                      root.dragWX = win.x;
+                      root.dragWY = win.y;
+                      root.dragCY = content.y;
+                      root.pendingGripId = cardDelegate.cardId;
+                    }
+                    onPositionChanged: mouse => {
+                      if (root.pendingGripId !== cardDelegate.cardId
+                        && root.dragId !== cardDelegate.cardId) {
+                        return;
+                      }
+                      const win = dragMouse.mapToItem(keyScope, mouse.x, mouse.y);
+                      if (root.dragId === "") {
+                        const dx = win.x - root.pressWX;
+                        const dy = win.y - root.pressWY;
+                        if (Math.sqrt(dx * dx + dy * dy) < 8) {
+                          return;
+                        }
+                        root.dragId = cardDelegate.cardId;
+                        root.dragFrom = cardDelegate.slotIndex;
+                        root.dragTo = cardDelegate.slotIndex;
+                        scrollTimer.start();
+                      }
+                      root.dragWX = win.x;
+                      root.dragWY = win.y;
+                      const content = dragMouse.mapToItem(cardsColumn, mouse.x, mouse.y);
+                      root.dragCY = content.y;
+                      root.dragOut = win.x < panel.x - 8 || win.x > panel.x + panel.width + 8
+                        || win.y < panel.y - 8 || win.y > panel.y + panel.height + 8;
+                      if (!root.dragOut) {
+                        root.dragTo = Math.min(
+                          SidebarLogic.insertIndexAt(root.cardHeights, 16, content.y),
+                          root.shownIds.length - 1);
+                      }
+                    }
+                    onReleased: mouse => {
+                      const active = root.dragId === cardDelegate.cardId;
+                      const wasOut = root.dragOut;
+                      const win = dragMouse.mapToItem(keyScope, mouse.x, mouse.y);
+                      const content = dragMouse.mapToItem(cardsColumn, mouse.x, mouse.y);
+                      const id = cardDelegate.cardId;
+                      const from = root.dragFrom;
+                      root.resetDrag();
+                      if (!active) {
+                        return;
+                      }
+                      if (wasOut) {
+                        root.undockAt(id, win.x, win.y);
+                        return;
+                      }
+                      const slot = Math.min(
+                        SidebarLogic.insertIndexAt(root.cardHeights, 16, content.y),
+                        root.shownIds.length - 1);
+                      if (slot !== from) {
+                        Config.setKeys(SidebarLogic.dockOrderEntries(
+                          SidebarLogic.moveIdTo(root.shownIds, from, slot)));
+                      }
+                    }
+                    onCanceled: root.resetDrag()
                   }
 
                   Loader {
@@ -437,6 +773,94 @@ PanelWindow {
                     value: cardDelegate.cardId
                   }
 
+                  // Gear button left of the close button in edit mode, matching
+                  // desktop cards; opens the card settings popover.
+                  Controls.AbstractButton {
+                    id: gearButton
+
+                    visible: WidgetEditor.active && !cardDelegate.isDragged
+                    enabled: WidgetEditor.active && !cardDelegate.isDragged
+                    x: cardDelegate.width - 40
+                    y: -14
+                    width: 22
+                    height: 22
+                    z: 3
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Card settings")
+
+                    HoverHandler {
+                      cursorShape: Qt.PointingHandCursor
+                    }
+
+                    background: Rectangle {
+                      radius: 11
+                      color: gearButton.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1)) : Theme.elevated
+                      border.width: gearButton.visualFocus ? 2 : 1
+                      border.color: gearButton.visualFocus ? Theme.primary : Theme.border
+                    }
+
+                    contentItem: Item {
+                      Ui.Icon {
+                        anchors.centerIn: parent
+                        width: 12
+                        height: 12
+                        name: "settings"
+                        tint: Theme.foreground
+                      }
+                    }
+
+                    onClicked: {
+                      if (root.barScreen !== null) {
+                        cardDelegate.reportCardLive();
+                        WidgetEditor.togglePopover(root.barScreen.name, cardDelegate.cardId);
+                      }
+                    }
+                  }
+
+                  // Close button straddling the top-right corner in edit
+                  // mode, like the desktop cards; it removes the widget
+                  // (it comes back from Settings).
+                  Controls.AbstractButton {
+                    id: closeButton
+
+                    visible: WidgetEditor.active && !cardDelegate.isDragged
+                    enabled: WidgetEditor.active && !cardDelegate.isDragged
+                    x: cardDelegate.width - 14
+                    y: -14
+                    width: 22
+                    height: 22
+                    z: 3
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Remove %1 widget").arg(cardDelegate.cardId)
+
+                    HoverHandler {
+                      cursorShape: Qt.PointingHandCursor
+                    }
+
+                    background: Rectangle {
+                      radius: 11
+                      color: closeButton.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1)) : Theme.elevated
+                      border.width: closeButton.visualFocus ? 2 : 1
+                      border.color: closeButton.visualFocus ? Theme.primary : Theme.border
+                    }
+
+                    contentItem: Item {
+                      Ui.Icon {
+                        anchors.centerIn: parent
+                        width: 12
+                        height: 12
+                        name: "x"
+                        tint: Theme.foreground
+                      }
+                    }
+
+                    onClicked: WidgetEditor.removeCard(cardDelegate.cardId)
+                  }
+
                   Controls.AbstractButton {
                     id: pinButton
 
@@ -447,11 +871,31 @@ PanelWindow {
                     width: 28
                     height: 28
                     z: 2
-                    visible: cardHover.hovered || hovered || visualFocus
+                    visible: !WidgetEditor.active && (cardHover.hovered || hovered || visualFocus)
                     hoverEnabled: true
                     focusPolicy: Qt.StrongFocus
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Undock %1 widget").arg(cardDelegate.cardId)
+
+                    Component.onCompleted: {
+                      if (root.refocusId === cardDelegate.cardId) {
+                        root.refocusId = "";
+                        pinButton.forceActiveFocus();
+                      }
+                    }
+
+                    Keys.onPressed: event => {
+                      if ((event.modifiers & Qt.AltModifier) === 0) {
+                        return;
+                      }
+                      if (event.key === Qt.Key_Up) {
+                        root.moveDocked(cardDelegate.cardId, -1);
+                        event.accepted = true;
+                      } else if (event.key === Qt.Key_Down) {
+                        root.moveDocked(cardDelegate.cardId, 1);
+                        event.accepted = true;
+                      }
+                    }
 
                     HoverHandler {
                       cursorShape: Qt.PointingHandCursor

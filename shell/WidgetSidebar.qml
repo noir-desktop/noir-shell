@@ -7,7 +7,8 @@ import Quickshell.Io
 // Runtime widget sidebar state. The sidebar stays hidden and slides over
 // the windows from the configured screen edge on demand. The open state
 // lives only in memory: a shell restart hides it. Opening does nothing
-// while widgets are off; game mode, widgets off and edit mode close it.
+// while widgets are off; game mode and widgets off close it. Edit mode
+// leaves it open so docked cards stay reachable while arranging the rest.
 Singleton {
   id: root
 
@@ -71,6 +72,8 @@ Singleton {
 
     function onActiveChanged(): void {
       if (WidgetEditor.active) {
+        root.requestOpen();
+      } else {
         root.close();
       }
     }

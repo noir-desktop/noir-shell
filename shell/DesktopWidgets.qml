@@ -258,33 +258,6 @@ Scope {
       readonly property int areaWidth: win.modelData.width - win.frameGeom.insets.left - win.frameGeom.insets.right
       readonly property int areaHeight: win.modelData.height - win.frameGeom.insets.top - win.frameGeom.insets.bottom
       readonly property bool isDefaultOutput: win.modelData.name === root.defaultScreenName
-      // The sidebar lives on the bar output: only that output shows the
-      // edit-mode drop zone, a 96 px strip on the configured edge.
-      readonly property bool isSidebarHost: win.modelData.name === root.defaultScreenName
-      readonly property var dropZoneRect: SidebarLogic.dropZone(
-        { width: win.areaWidth, height: win.areaHeight }, Config.widgetSidebarEdge, 96)
-      // Center of the card being dragged, in this output's usable
-      // coordinates: the ghost rect while crossing outputs, the live rect
-      // while dragging inside this output.
-      readonly property var dragCenter: {
-        if (!WidgetEditor.dragging) {
-          return null;
-        }
-        const ghost = WidgetEditor.dragGhost;
-        if (ghost !== null && ghost.targetScreen === win.modelData.name) {
-          return { x: ghost.x + ghost.width / 2, y: ghost.y + ghost.height / 2 };
-        }
-        const fc = WidgetEditor.focusedCard;
-        if (fc !== null && fc.screen === win.modelData.name) {
-          const live = WidgetEditor.cardRects[fc.id];
-          if (live !== undefined && live.screen === win.modelData.name) {
-            return { x: live.x + live.width / 2, y: live.y + live.height / 2 };
-          }
-        }
-        return null;
-      }
-      readonly property bool zoneActive: win.dragCenter !== null && SidebarLogic.hitsDropZone(
-        { x: win.dragCenter.x - 1, y: win.dragCenter.y - 1, width: 2, height: 2 }, win.dropZoneRect)
       readonly property bool surfaceConfigured: win.width === win.implicitWidth && win.height === win.implicitHeight
       readonly property bool useEditLayout: win.editMode ? win.surfaceConfigured : !win.surfaceConfigured
 
@@ -881,80 +854,6 @@ Scope {
             accentBorder: true
             Accessible.name: qsTr("Done editing widgets")
             onClicked: WidgetEditor.done()
-          }
-        }
-      }
-
-      // Sidebar drop zone in edit mode: a 96 px strip on the sidebar
-      // edge of the output that hosts the sidebar. Visual only; the card
-      // drag already running carries the input. Releasing a card with its
-      // center inside docks it instead of saving a position.
-      Item {
-        id: sidebarDropZone
-
-        visible: win.editMode && win.surfaceConfigured && win.isSidebarHost
-        x: win.dropZoneRect.x
-        y: win.dropZoneRect.y
-        width: win.dropZoneRect.width
-        height: win.dropZoneRect.height
-        z: 5
-
-        Accessible.role: Accessible.Grouping
-        Accessible.name: qsTr("Sidebar drop zone")
-        Accessible.description: qsTr("Drop here to dock the widget")
-
-        Shape {
-          anchors.fill: parent
-
-          ShapePath {
-            strokeColor: win.zoneActive ? Theme.primary : Theme.outline
-            strokeWidth: 2
-            strokeStyle: win.zoneActive ? ShapePath.SolidLine : ShapePath.DashLine
-            dashPattern: win.zoneActive ? [] : [1, 3]
-            fillColor: win.zoneActive ? Qt.alpha(Theme.primary, 0.12) : "transparent"
-            startX: 1 + 16
-            startY: 1
-
-            PathLine { x: sidebarDropZone.width - 1 - 16; y: 1 }
-            PathArc { x: sidebarDropZone.width - 1; y: 1 + 16; radiusX: 16; radiusY: 16 }
-            PathLine { x: sidebarDropZone.width - 1; y: sidebarDropZone.height - 1 - 16 }
-            PathArc { x: sidebarDropZone.width - 1 - 16; y: sidebarDropZone.height - 1; radiusX: 16; radiusY: 16 }
-            PathLine { x: 1 + 16; y: sidebarDropZone.height - 1 }
-            PathArc { x: 1; y: sidebarDropZone.height - 1 - 16; radiusX: 16; radiusY: 16 }
-            PathLine { x: 1; y: 1 + 16 }
-            PathArc { x: 1 + 16; y: 1; radiusX: 16; radiusY: 16 }
-          }
-        }
-
-        Column {
-          anchors.centerIn: parent
-          spacing: 4
-
-          Ui.Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 20
-            height: 20
-            name: "layout-grid"
-            tint: win.zoneActive ? Theme.primary : Theme.mutedForeground
-          }
-
-          Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: win.zoneActive ? Theme.primary : Theme.mutedForeground
-            font.family: "Inter"
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-            textFormat: Text.PlainText
-            text: qsTr("Sidebar")
-          }
-
-          Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: win.zoneActive ? Theme.primary : Theme.mutedForeground
-            font.family: "Inter"
-            font.pixelSize: 12
-            textFormat: Text.PlainText
-            text: win.zoneActive ? qsTr("Drop to dock") : qsTr("%1 docked").arg(root.dockedCount)
           }
         }
       }
