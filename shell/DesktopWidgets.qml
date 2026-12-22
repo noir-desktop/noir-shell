@@ -972,7 +972,7 @@ Scope {
           iconName: pluginWin.modelData.icon
 
           Loader {
-            width: parent.width
+            anchors.fill: parent
             sourceComponent: pluginWin.serviceOk ? pluginWin.service.widgetComponent : null
           }
         }
