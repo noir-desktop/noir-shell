@@ -192,7 +192,8 @@ Item {
               Ui.PanelPill {
                 id: configurePill
 
-                visible: pluginRow.modelData.settings !== null &&
+                visible: pluginRow.modelData.enabled &&
+                  pluginRow.modelData.settings !== null &&
                   pluginRow.modelData.settings !== undefined
                 anchors.right: pluginToggle.left
                 anchors.rightMargin: 8

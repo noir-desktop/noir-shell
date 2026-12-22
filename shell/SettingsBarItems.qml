@@ -292,7 +292,7 @@ Item {
         id: groupSection
 
         required property var modelData
-        readonly property var itemsList: (root.activeGroups[modelData.key] || []).filter(id => !id.startsWith("local.") || !!PluginHost.entryFor(id))
+        readonly property var itemsList: BarLayout.filterEnabledBarItems(root.activeGroups[modelData.key] || [], PluginHost.barEnabledIds)
 
         width: parent.width
         spacing: 4

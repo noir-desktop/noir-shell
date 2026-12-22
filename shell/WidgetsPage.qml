@@ -361,7 +361,7 @@ Item {
       }
 
       Repeater {
-        model: PluginHost.allWidgetPlugins
+        model: PluginHost.allWidgetPlugins.filter(item => item.enabled)
 
         delegate: SettingsRow {
           required property var modelData

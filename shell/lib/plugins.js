@@ -173,15 +173,11 @@ function manifestSurfaces(raw) {
     return raw.surfaces === undefined ? ["bar"] : raw.surfaces;
 }
 
-// Plugins with the widgets surface configure their settings inside the
-// widget popover in edit mode, so only non-widget plugins register a
-// page in the Settings sidebar.
+// Every valid plugin with settingsFields registers a page in the
+// Settings sidebar so "Configure" and bar-item Settings work for all
+// surfaces, including widgets.
 function shouldRegisterSettingsPage(item) {
-    if (!item || !item.ok || !item.settingsFields) {
-        return false;
-    }
-    var surfaces = Array.isArray(item.surfaces) ? item.surfaces : [];
-    return surfaces.indexOf("widgets") === -1;
+    return Boolean(item && item.ok && item.settingsFields);
 }
 
 function validateManifest(raw, dirName) {

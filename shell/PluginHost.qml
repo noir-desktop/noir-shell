@@ -46,13 +46,14 @@ Singleton {
       if (page && page.id.indexOf("plugin-") === 0) {
         const id = page.id.slice(7);
         if (!root.localPlugins.some(item => item && item.id === id &&
+            root.isEnabled(item.id) &&
             Plugins.shouldRegisterSettingsPage(item))) {
           SettingsPages.unregister(page.id);
         }
       }
     }
     for (const item of root.localPlugins) {
-      if (!Plugins.shouldRegisterSettingsPage(item)) {
+      if (!root.isEnabled(item.id) || !Plugins.shouldRegisterSettingsPage(item)) {
         continue;
       }
       const pageId = "plugin-" + item.id;
@@ -389,6 +390,7 @@ Singleton {
       effectiveUpdates = updates;
     }
     syncNativePlugins();
+    syncPluginPages();
     refreshEntries();
   }
 

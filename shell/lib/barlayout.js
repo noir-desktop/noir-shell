@@ -90,6 +90,16 @@ function collectGroupItems(rawGroup, seen) {
   return result;
 }
 
+function filterEnabledBarItems(items, enabledLocalIds) {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  var enabled = Array.isArray(enabledLocalIds) ? enabledLocalIds : [];
+  return items.filter(function (id) {
+    return !Plugins.isLocalId(id) || enabled.indexOf(id) !== -1;
+  });
+}
+
 function normalizeSingleLayout(raw, localIds) {
   var defaults = defaultSingleLayout();
   var out = { leading: [], center: [], trailing: [] };
@@ -509,11 +519,17 @@ function settingsPageForItem(itemId, pages) {
   if (itemId === "battery") {
     return "power";
   }
+  if (itemId === "clock") {
+    return "clock";
+  }
+  if (itemId === "weather") {
+    return "weather";
+  }
   if (itemId === "sidebar") {
     return "widgets";
   }
-  if (typeof itemId === "string" && (Plugins.isLocalId(itemId) || itemId === "weather" || itemId === "updates")) {
-    var pluginKey = Plugins.isLocalId(itemId) ? itemId : (itemId === "weather" ? "local.weather" : "local.arch-updates");
+  if (typeof itemId === "string" && (Plugins.isLocalId(itemId) || itemId === "updates")) {
+    var pluginKey = Plugins.isLocalId(itemId) ? itemId : "local.arch-updates";
     var candidate = "plugin-" + pluginKey;
     if (Array.isArray(pages)) {
       for (var i = 0; i < pages.length; i++) {

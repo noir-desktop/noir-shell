@@ -243,7 +243,7 @@ TestCase {
     verify(!Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: null, surfaces: ["bar"] }));
     verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["bar"] }));
     verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["bar", "launcher"] }));
-    verify(!Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["widgets"] }));
-    verify(!Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["bar", "widgets"] }));
+    verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["widgets"] }));
+    verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["bar", "widgets"] }));
   }
 }

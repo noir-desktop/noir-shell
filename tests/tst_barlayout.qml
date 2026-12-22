@@ -257,6 +257,16 @@ TestCase {
     compare(BarLayout.settingsPageForItem("battery", pages), "power");
     compare(BarLayout.settingsPageForItem("sidebar", pages), "widgets");
     compare(BarLayout.settingsPageForItem("settings", pages), "");
-    compare(BarLayout.settingsPageForItem("clock", pages), "bar");
+    compare(BarLayout.settingsPageForItem("clock", pages), "clock");
+    compare(BarLayout.settingsPageForItem("weather", pages), "weather");
+  }
+
+  function test_disabled_local_plugins_filtered_from_bar_list() {
+    var filtered = BarLayout.filterEnabledBarItems(
+      ["launcher", "local.tasks", "local.disabled"],
+      ["local.tasks"]
+    );
+    compare(filtered, ["launcher", "local.tasks"]);
+    compare(BarLayout.filterEnabledBarItems(null, ["local.tasks"]), []);
   }
 }
