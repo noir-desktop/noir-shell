@@ -322,18 +322,21 @@ PanelWindow {
     return false;
   }
 
-  // In edit mode the mask covers only the panel so desktop cards and the
-  // edit toolbar stay clickable, expanding to the whole screen only while
-  // dragging a card out of the sidebar. Outside edit mode the full-screen
-  // mask catches outside clicks to close the panel.
+  // In edit mode the mask covers only the header and docked cards so
+  // desktop cards behind empty sidebar space remain clickable, expanding
+  // to the whole screen only while dragging a card out of the sidebar.
+  // Outside edit mode the full-screen mask catches outside clicks.
   readonly property bool maskActive: root.open || root.closing
   readonly property bool maskFullScreen: root.maskActive && (!WidgetEditor.active || root.dragId !== "")
+  readonly property int editMaskHeight: root.shownIds.length === 0
+    ? 64
+    : Math.min(panel.height, Math.round(60 + root.cardsTotalHeight + 32))
   mask: Region {
     Region {
       x: !root.maskActive ? 0 : (root.maskFullScreen ? 0 : panel.x)
       y: !root.maskActive ? 0 : (root.maskFullScreen ? 0 : panel.y)
       width: !root.maskActive || root.barScreen === null ? 0 : (root.maskFullScreen ? root.barScreen.width : panel.width)
-      height: !root.maskActive || root.barScreen === null ? 0 : (root.maskFullScreen ? root.barScreen.height : panel.height)
+      height: !root.maskActive || root.barScreen === null ? 0 : (root.maskFullScreen ? root.barScreen.height : root.editMaskHeight)
     }
   }
 
