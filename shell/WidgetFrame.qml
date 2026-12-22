@@ -500,10 +500,15 @@ Item {
         Config.widgetSidebarEdge, allIds, Config.widgetLayout);
       if (dockOrder >= 0) {
         parent.dragPos = null;
-        Config.setKeys([
-          { path: ["widgets", "layout", root.cardId, "docked"], value: true },
-          { path: ["widgets", "layout", root.cardId, "dock_order"], value: dockOrder }
-        ]);
+        if (WidgetSidebar.externalDropSlot >= 0) {
+          Config.setKeys(SidebarLogic.insertDockOrderEntries(
+            WidgetSidebar.externalShownIds, root.cardId, WidgetSidebar.externalDropSlot));
+        } else {
+          Config.setKeys([
+            { path: ["widgets", "layout", root.cardId, "docked"], value: true },
+            { path: ["widgets", "layout", root.cardId, "dock_order"], value: dockOrder }
+          ]);
+        }
         return;
       }
       const pos = WidgetsLogic.clampPosition(drop.x, drop.y, root.width, root.height, area.areaW, area.areaH);

@@ -17,6 +17,8 @@ Singleton {
   property bool open: false
   property string focusedOutput: ""
   property string activeOutput: ""
+  property int externalDropSlot: -1
+  property var externalShownIds: []
   property Item returnFocusItem: null
 
   function resolveTargetOutput(): string {

@@ -184,6 +184,16 @@ function dockOrderEntries(ids) {
     return out;
 }
 
+// Config batch that docks newCardId at slot (0..shownIds.length) and
+// rewrites sequential dock_order for all cards so it lands at that slot.
+function insertDockOrderEntries(shownIds, newCardId, slot) {
+    var list = Array.isArray(shownIds) ? shownIds.filter(function (id) { return id !== newCardId; }) : [];
+    var idx = Number.isInteger(slot) ? Math.max(0, Math.min(slot, list.length)) : list.length;
+    list.splice(idx, 0, newCardId);
+    var entries = [{ path: ["widgets", "layout", newCardId, "docked"], value: true }];
+    return entries.concat(dockOrderEntries(list));
+}
+
 // Insertion slot for a pointer at content height y over items with the
 // given heights and spacing: 0 to n, where n appends at the end. Slot
 // boundaries sit halfway through each gap, with the bottom edge of the

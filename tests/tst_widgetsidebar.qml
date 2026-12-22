@@ -200,4 +200,18 @@ TestCase {
     compare(Sidebar.insertOffsets([100, 200], 24, -1, 120), [0, 0]);
     compare(Sidebar.insertOffsets([], 24, 0, 120), []);
   }
+
+  function test_insert_dock_order_entries() {
+    var entries = Sidebar.insertDockOrderEntries(["a", "b", "c"], "new", 1);
+    // new goes to slot 1: order becomes a(1), new(2), b(3), c(4) + docked=true for new
+    var map = {};
+    for (var i = 0; i < entries.length; i++) {
+      map[entries[i].path.join(".")] = entries[i].value;
+    }
+    compare(map["widgets.layout.new.docked"], true);
+    compare(map["widgets.layout.a.dock_order"], 1);
+    compare(map["widgets.layout.new.dock_order"], 2);
+    compare(map["widgets.layout.b.dock_order"], 3);
+    compare(map["widgets.layout.c.dock_order"], 4);
+  }
 }

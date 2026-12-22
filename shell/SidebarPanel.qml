@@ -156,9 +156,14 @@ PanelWindow {
       return -1;
     }
     const centerY = root.externalDragRect.y + root.externalDragRect.height / 2;
-    const localY = centerY - root.rect.y - 16 - 44 - (WidgetEditor.active ? 16 : 0);
+    const localY = centerY - root.rect.y - 16 - 44 - (WidgetEditor.active ? 16 : 0) + root.scrollerContentY;
     return SidebarLogic.insertIndexAt(root.cardHeights, root.cardSpacing, localY);
   }
+  property real scrollerContentY: 0
+  onExternalDropSlotChanged: WidgetSidebar.externalDropSlot = root.externalDropSlot
+  onPanelDropActiveChanged: WidgetSidebar.externalDropSlot = root.panelDropActive ? root.externalDropSlot : -1
+  onShownIdsChanged: WidgetSidebar.externalShownIds = root.shownIds
+  Component.onCompleted: WidgetSidebar.externalShownIds = root.shownIds
   readonly property var dragOffsets: {
     if (root.dragId !== "" && !root.dragOut && root.dragFrom >= 0 && root.dragTo >= 0) {
       return SidebarLogic.reorderOffsets(root.cardHeights, root.cardSpacing, root.dragFrom, root.dragTo);
@@ -223,8 +228,8 @@ PanelWindow {
   }
 
   // Drop outside the panel: the card leaves the sidebar and lands on the
-  // desktop under the pointer, keeping its saved size.
-  function undockAt(cardId: string, wx: real, wy: real): void {
+  // desktop at its exact dragged top-left coordinates, keeping its saved size.
+  function undockAt(cardId: string, cardX: real, cardY: real): void {
     const left = root.area !== null ? root.area.insets.left : 0;
     const top = root.area !== null ? root.area.insets.top : 0;
     const layout = Config.widgetLayout[cardId];
@@ -235,12 +240,12 @@ PanelWindow {
     const h = isFinite(savedH) ? savedH : (fallback !== undefined ? fallback.height : 200);
     const areaW = root.area !== null ? root.area.areaW : 0;
     const areaH = root.area !== null ? root.area.areaH : 0;
-    const pos = WidgetsLogic.clampPosition(wx - left - w / 2, wy - top - h / 2, w, h, areaW, areaH);
+    const pos = WidgetsLogic.clampPosition(cardX - left, cardY - top, w, h, areaW, areaH);
     const name = root.barScreen !== null ? root.barScreen.name : "";
     Config.setKeys([
       { path: ["widgets", "layout", cardId, "monitor"], value: name },
-      { path: ["widgets", "layout", cardId, "x"], value: pos.x },
-      { path: ["widgets", "layout", cardId, "y"], value: pos.y },
+      { path: ["widgets", "layout", cardId, "x"], value: Math.round(pos.x) },
+      { path: ["widgets", "layout", cardId, "y"], value: Math.round(pos.y) },
       { path: ["widgets", "layout", cardId, "docked"], value: false }
     ]);
   }
@@ -688,6 +693,7 @@ PanelWindow {
             clip: !root.dragOut
             boundsBehavior: Flickable.StopAtBounds
             interactive: root.dragId === ""
+            onContentYChanged: root.scrollerContentY = contentY
 
             Item {
               id: cardsContainer
@@ -936,7 +942,7 @@ PanelWindow {
                     onReleased: mouse => {
                       const active = root.dragId === cardDelegate.cardId;
                       const wasOut = root.dragOut;
-                      const win = dragMouse.mapToItem(keyScope, mouse.x, mouse.y);
+                      const cardPos = cardDelegate.mapToItem(keyScope, 0, 0);
                       const id = cardDelegate.cardId;
                       const from = root.dragFrom;
                       const slot = Math.min(
@@ -948,7 +954,7 @@ PanelWindow {
                         return;
                       }
                       if (wasOut) {
-                        root.undockAt(id, win.x, win.y);
+                        root.undockAt(id, cardPos.x, cardPos.y);
                         return;
                       }
                       if (slot !== from) {
