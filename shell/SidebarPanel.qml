@@ -629,6 +629,7 @@ PanelWindow {
                 delegate: Item {
                   id: cardDelegate
 
+                  required property int index
                   required property string modelData
 
                   readonly property string cardId: modelData
@@ -661,7 +662,7 @@ PanelWindow {
                   height: root.cardHeight(cardId)
                   z: cardDelegate.isDragged ? 5 : 1
 
-                  readonly property int slotIndex: index
+                  readonly property int slotIndex: cardDelegate.index
                   readonly property bool isDragged: root.dragId !== "" && root.dragId === cardDelegate.cardId
                   readonly property real slotOffset: {
                     if (cardDelegate.isDragged) {
@@ -670,7 +671,11 @@ PanelWindow {
                     const offs = root.dragOffsets;
                     return cardDelegate.slotIndex < offs.length ? offs[cardDelegate.slotIndex] : 0;
                   }
-                  readonly property real targetY: root.cardBaseY(cardDelegate.slotIndex) + cardDelegate.slotOffset
+                  readonly property real targetY: {
+                    const _heights = root.cardHeights;
+                    const _pad = cardsContainer.topPad;
+                    return root.cardBaseY(cardDelegate.slotIndex) + cardDelegate.slotOffset;
+                  }
                   property real dragStartY: 0
 
                   x: cardDelegate.isDragged && root.dragOut ? root.dragWX - root.pressWX : 0
