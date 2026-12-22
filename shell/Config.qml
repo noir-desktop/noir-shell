@@ -91,6 +91,7 @@ Singleton {
   readonly property bool widgetMusic: settings.widgetMusic
   readonly property var widgetLayout: settings.widgetLayout
   readonly property var widgetStyle: settings.widgetStyle
+  readonly property var widgetSettings: settings.widgetSettings
   readonly property var widgetsPlugins: settings.widgetsPlugins
 
   signal saveFailed()

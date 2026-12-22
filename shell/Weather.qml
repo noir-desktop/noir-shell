@@ -13,6 +13,7 @@ Singleton {
   property int openPanels: 0
   property string state: "unconfigured"
   property var data: null
+  property string dataUnits: Config.weatherUnits
   property var lastUpdateMs: null
   property bool refreshFailed: false
   property bool inFlight: false
@@ -100,7 +101,8 @@ Singleton {
     if (inFlight) {
       return;
     }
-    const url = WeatherLogic.forecastUrl({latitude: loc.latitude, longitude: loc.longitude}, Config.weatherUnits);
+    const requestUnits = Config.weatherUnits;
+    const url = WeatherLogic.forecastUrl({latitude: loc.latitude, longitude: loc.longitude}, requestUnits);
     if (url === null) {
       state = "error";
       return;
@@ -155,6 +157,7 @@ Singleton {
         }
         return;
       }
+      root.dataUnits = requestUnits;
       root.data = parsed;
       root.lastUpdateMs = Date.now();
       root.refreshFailed = false;

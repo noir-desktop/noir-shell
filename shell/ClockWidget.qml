@@ -11,13 +11,15 @@ WidgetCard {
   iconName: "moon"
   anchors.fill: parent
 
+  readonly property var display: Config.widgetSettings.clock
+
   SystemClock {
     id: clock
 
-    precision: SystemClock.Minutes
+    precision: root.display.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
   }
 
-  readonly property string timeText: CalendarLogic.formatBarTime(clock.date, Qt.locale(), 0)
+  readonly property string timeText: CalendarLogic.formatWidgetTime(clock.date, Qt.locale(), root.display.format, root.display.showSeconds)
   readonly property string dateText: {
     const locale = Qt.locale();
     const day = locale.standaloneDayName(clock.date.getDay(), Locale.LongFormat);
@@ -27,13 +29,17 @@ WidgetCard {
 
   Column {
     width: parent.width
+    height: parent.height
     spacing: 10
 
     Text {
       width: parent.width
+      height: Math.max(0, parent.height - (dateLabel.visible ? dateLabel.implicitHeight + parent.spacing : 0))
       color: Theme.foreground
       font.family: "JetBrains Mono"
-      font.pixelSize: 44
+      font.pixelSize: root.display.fontSize
+      fontSizeMode: Text.Fit
+      minimumPixelSize: 12
       font.weight: Font.Medium
       text: root.timeText
       Accessible.role: Accessible.StaticText
@@ -41,6 +47,9 @@ WidgetCard {
     }
 
     Text {
+      id: dateLabel
+
+      visible: root.display.showDate
       width: parent.width
       color: Theme.mutedForeground
       font.family: "Inter"

@@ -354,6 +354,26 @@ FocusScope {
       }
 
       Rectangle {
+        visible: builtinSettings.active
+        width: parent.width
+        height: 1
+        color: Theme.border
+      }
+
+      Loader {
+        id: builtinSettings
+
+        width: parent.width
+        active: root.cardId === "clock" || root.cardId === "weather"
+        visible: active
+        sourceComponent: Component {
+          BuiltinWidgetSettings {
+            cardId: root.cardId
+          }
+        }
+      }
+
+      Rectangle {
         visible: root.hasPluginSettings
         width: parent.width
         height: 1

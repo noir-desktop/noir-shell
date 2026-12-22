@@ -57,6 +57,15 @@ TestCase {
     compare(text, "15:42");
   }
 
+  function test_widget_time_formats() {
+    const date = new Date(2026, 11, 12, 15, 42, 7);
+    compare(CalendarLogic.formatWidgetTime(date, Qt.locale("en_US"), "24h", true), "15:42:07");
+    compare(CalendarLogic.formatWidgetTime(date, Qt.locale("pt_BR"), "12h", false), "3:42 PM");
+    compare(CalendarLogic.formatWidgetTime(date, Qt.locale("en_US"), "12h", true), "3:42:07 PM");
+    compare(CalendarLogic.formatWidgetTime(date, Qt.locale("pt_BR"), "auto", true), "15:42:07");
+    compare(CalendarLogic.formatWidgetTime(new Date(2026, 11, 12, 0, 5), Qt.locale("en_US"), "12h", false), "12:05 AM");
+  }
+
   function test_bar_date_en_us() {
     const date = new Date(2026, 11, 12, 15, 42);
     compare(CalendarLogic.formatBarDate(date, Qt.locale("en_US")), "Sat, Dec 12");

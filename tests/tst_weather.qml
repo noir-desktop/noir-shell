@@ -4,6 +4,14 @@ import "../shell/lib/weather.js" as Weather
 
 TestCase {
   name: "WeatherLogic"
+  function test_widget_temperature_units() {
+    compare(Weather.convertTemperature(25, "metric", "imperial"), 77);
+    compare(Weather.convertTemperature(77, "imperial", "metric"), 25);
+    compare(Weather.convertTemperature(-40, "imperial", "metric"), -40);
+    compare(Weather.convertTemperature(23, "metric", "auto"), 23);
+    compare(Weather.convertTemperature(null, "metric", "imperial"), null);
+  }
+
   function test_forecast_url() {
     compare(Weather.forecastUrl({latitude: -23.55, longitude: -46.63}, "metric"), "https://api.open-meteo.com/v1/forecast?latitude=-23.55&longitude=-46.63&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day,uv_index&hourly=temperature_2m,weather_code,is_day&timezone=auto&forecast_days=2");
     compare(Weather.forecastUrl({latitude: -23.55, longitude: -46.63}, "imperial"), "https://api.open-meteo.com/v1/forecast?latitude=-23.55&longitude=-46.63&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,wind_speed_10m,weather_code,is_day,uv_index&hourly=temperature_2m,weather_code,is_day&timezone=auto&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph");

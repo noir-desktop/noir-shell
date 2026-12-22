@@ -1,0 +1,141 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import "lib/widgetlimits.js" as WidgetLimits
+import "ui" as Ui
+
+ColumnLayout {
+  id: root
+
+  required property string cardId
+  readonly property var settings: Config.widgetSettings[root.cardId] || WidgetLimits.DISPLAY_DEFAULTS.clock
+  readonly property bool isClock: root.cardId === "clock"
+
+  spacing: 8
+
+  function save(key: string, value: var): void {
+    Config.setKey(["widgets", "settings", root.cardId, key], value);
+  }
+
+  component FieldLabel: Text {
+    color: Theme.mutedForeground
+    font.family: "Inter"
+    font.pixelSize: 12
+    font.weight: Font.Medium
+  }
+
+  component ToggleRow: RowLayout {
+    id: row
+
+    required property string label
+    required property string settingKey
+
+    Layout.fillWidth: true
+    spacing: 8
+
+    FieldLabel {
+      Layout.fillWidth: true
+      text: row.label
+    }
+
+    Ui.Toggle {
+      checked: root.settings[row.settingKey] === true
+      Accessible.name: row.label
+      onToggled: root.save(row.settingKey, checked)
+    }
+  }
+
+  FieldLabel {
+    text: root.isClock ? qsTr("Time format") : qsTr("Temperature units")
+    Accessible.role: Accessible.Heading
+  }
+
+  RowLayout {
+    Layout.fillWidth: true
+    spacing: 4
+
+    Repeater {
+      model: root.isClock
+        ? [{ label: qsTr("Auto"), value: "auto" }, { label: qsTr("12h"), value: "12h" }, { label: qsTr("24h"), value: "24h" }]
+        : [{ label: qsTr("Auto"), value: "auto" }, { label: "°C", value: "metric" }, { label: "°F", value: "imperial" }]
+
+      Ui.PanelPill {
+        id: option
+
+        required property var modelData
+        readonly property string settingKey: root.isClock ? "format" : "units"
+
+        Layout.fillWidth: true
+        label: option.modelData.label
+        accentBorder: root.settings[option.settingKey] === option.modelData.value
+        Accessible.role: Accessible.RadioButton
+        Accessible.checked: accentBorder
+        onClicked: root.save(option.settingKey, option.modelData.value)
+      }
+    }
+  }
+
+  ToggleRow {
+    visible: root.isClock
+    label: qsTr("Show date")
+    settingKey: "showDate"
+  }
+
+  ToggleRow {
+    visible: root.isClock
+    label: qsTr("Show seconds")
+    settingKey: "showSeconds"
+  }
+
+  ToggleRow {
+    visible: !root.isClock
+    label: qsTr("Show location")
+    settingKey: "showLocation"
+  }
+
+  ToggleRow {
+    visible: !root.isClock
+    label: qsTr("Show condition")
+    settingKey: "showCondition"
+  }
+
+  ToggleRow {
+    visible: !root.isClock
+    label: qsTr("Show high / low")
+    settingKey: "showRange"
+  }
+
+  FieldLabel {
+    text: qsTr("Font size")
+  }
+
+  RowLayout {
+    Layout.fillWidth: true
+    spacing: 8
+
+    Ui.PanelPill {
+      label: "-"
+      enabled: root.settings.fontSize > WidgetLimits.FONT_SIZE_MIN
+      Accessible.name: qsTr("Decrease font size")
+      onClicked: root.save("fontSize", Math.max(WidgetLimits.FONT_SIZE_MIN, root.settings.fontSize - 2))
+    }
+
+    Text {
+      Layout.fillWidth: true
+      horizontalAlignment: Text.AlignHCenter
+      color: Theme.foreground
+      font.family: "JetBrains Mono"
+      font.pixelSize: 13
+      text: root.settings.fontSize + " px"
+      Accessible.name: qsTr("Font size %1 pixels").arg(root.settings.fontSize)
+    }
+
+    Ui.PanelPill {
+      label: "+"
+      enabled: root.settings.fontSize < WidgetLimits.FONT_SIZE_MAX
+      Accessible.name: qsTr("Increase font size")
+      onClicked: root.save("fontSize", Math.min(WidgetLimits.FONT_SIZE_MAX, root.settings.fontSize + 2))
+    }
+  }
+}

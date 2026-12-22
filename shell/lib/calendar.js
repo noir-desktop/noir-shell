@@ -43,6 +43,22 @@ function formatBarTime(date, locale, mode) {
   return date.toLocaleTimeString(locale, locale.timeFormat(Qml.Locale.ShortFormat));
 }
 
+function formatWidgetTime(date, locale, mode, seconds) {
+  Date.timeZoneUpdated();
+  const suffix = seconds ? ":ss" : "";
+  if (mode === "12h") {
+    return Qt.formatTime(date, "h:mm" + suffix + " AP");
+  }
+  if (mode === "24h") {
+    return Qt.formatTime(date, "HH:mm" + suffix);
+  }
+  let format = locale.timeFormat(Qml.Locale.ShortFormat);
+  if (seconds && format.indexOf("s") === -1) {
+    format = format.replace(/m+/, "$&:ss");
+  }
+  return date.toLocaleTimeString(locale, format);
+}
+
 function formatBarDate(date, locale, mode) {
   Date.timeZoneUpdated();
   if (mode === 1) {

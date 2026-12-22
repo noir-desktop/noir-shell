@@ -16,6 +16,30 @@ var PLUGIN_SIZE_LIMITS = { minWidth: 200, maxWidth: 640, minHeight: 120, maxHeig
 
 var STYLE_DEFAULTS = { background: "solid", opacity: 0.6, scale: 1 };
 
+var DISPLAY_DEFAULTS = {
+    clock: { format: "auto", showDate: true, showSeconds: false, fontSize: 44 },
+    weather: { units: "auto", showLocation: true, showCondition: true, showRange: true, fontSize: 32 }
+};
+var FONT_SIZE_MIN = 16;
+var FONT_SIZE_MAX = 72;
+
+function isDisplaySetting(cardId, key, value) {
+    if (!Object.prototype.hasOwnProperty.call(DISPLAY_DEFAULTS, cardId)
+            || !Object.prototype.hasOwnProperty.call(DISPLAY_DEFAULTS[cardId], key)) {
+        return false;
+    }
+    if (key === "fontSize") {
+        return Number.isInteger(value) && value >= FONT_SIZE_MIN && value <= FONT_SIZE_MAX;
+    }
+    if (key === "format") {
+        return ["auto", "12h", "24h"].indexOf(value) !== -1;
+    }
+    if (key === "units") {
+        return ["auto", "metric", "imperial"].indexOf(value) !== -1;
+    }
+    return typeof value === "boolean";
+}
+
 // Real config ranges behind the popover sliders (0..1 maps onto these).
 var OPACITY_MIN = 0.2;
 var OPACITY_MAX = 0.95;

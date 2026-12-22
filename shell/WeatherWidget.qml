@@ -13,7 +13,8 @@ WidgetCard {
   iconName: "cloud-sun"
   anchors.fill: parent
 
-  readonly property var units: WeatherLogic.unitLabels(Config.weatherUnits)
+  readonly property var display: Config.widgetSettings.weather
+  readonly property var units: WeatherLogic.unitLabels(root.display.units === "auto" ? Weather.dataUnits : root.display.units)
   readonly property var current: Weather.data !== null && Weather.data !== undefined ? Weather.data.current : null
   readonly property var hours: Weather.data !== null && Weather.data !== undefined && Array.isArray(Weather.data.hours) ? Weather.data.hours : []
   readonly property bool hasData: root.current !== null && root.current !== undefined
@@ -47,7 +48,7 @@ WidgetCard {
     if (typeof value !== "number" || !isFinite(value)) {
       return "--";
     }
-    return WeatherLogic.formatDegrees(value) + " " + root.units.temperature;
+    return WeatherLogic.formatDegrees(WeatherLogic.convertTemperature(value, Weather.dataUnits, root.display.units)) + " " + root.units.temperature;
   }
 
   function demand(on: bool): void {
@@ -70,18 +71,24 @@ WidgetCard {
 
   Column {
     width: parent.width
+    height: parent.height
     spacing: 12
     visible: Weather.state === "ready" && root.hasData
 
     RowLayout {
       width: parent.width
+      height: Math.max(0, parent.height - (rangeRow.visible ? rangeRow.implicitHeight + parent.spacing : 0))
       spacing: 12
 
       Text {
         Layout.alignment: Qt.AlignVCenter
+        Layout.maximumWidth: details.visible ? Math.max(0, parent.width * 0.62) : parent.width
+        Layout.maximumHeight: parent.height
         color: Theme.foreground
         font.family: "JetBrains Mono"
-        font.pixelSize: 32
+        font.pixelSize: root.display.fontSize
+        fontSizeMode: Text.Fit
+        minimumPixelSize: 12
         font.weight: Font.Medium
         text: root.hasData ? root.tempLabel(root.current.temperature) : "--"
         Accessible.role: Accessible.StaticText
@@ -89,11 +96,15 @@ WidgetCard {
       }
 
       Column {
+        id: details
+
+        visible: root.display.showCondition || root.display.showLocation
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignVCenter
         spacing: 2
 
         Text {
+          visible: root.display.showCondition
           width: parent.width
           color: Theme.foreground
           font.family: "Inter"
@@ -106,6 +117,7 @@ WidgetCard {
         }
 
         Text {
+          visible: root.display.showLocation
           width: parent.width
           color: Theme.mutedForeground
           font.family: "Inter"
@@ -119,6 +131,9 @@ WidgetCard {
     }
 
     Row {
+      id: rangeRow
+
+      visible: root.display.showRange
       width: parent.width
       spacing: 16
 

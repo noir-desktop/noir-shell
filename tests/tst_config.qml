@@ -1234,6 +1234,37 @@ TestCase {
     verify(!badPath.ok);
   }
 
+  function test_builtin_widget_settings() {
+    const defaults = ConfigModule.parseConfig("{}");
+    compare(defaults.widgetSettings.clock, { format: "auto", showDate: true, showSeconds: false, fontSize: 44 });
+    compare(defaults.widgetSettings.weather, { units: "auto", showLocation: true, showCondition: true, showRange: true, fontSize: 32 });
+    const entries = [
+      { path: ["widgets", "settings", "clock", "format"], value: "24h" },
+      { path: ["widgets", "settings", "clock", "showSeconds"], value: true },
+      { path: ["widgets", "settings", "clock", "showDate"], value: false },
+      { path: ["widgets", "settings", "clock", "fontSize"], value: 52 },
+      { path: ["widgets", "settings", "weather", "units"], value: "imperial" },
+      { path: ["widgets", "settings", "weather", "showLocation"], value: false },
+      { path: ["widgets", "settings", "weather", "showCondition"], value: false },
+      { path: ["widgets", "settings", "weather", "showRange"], value: false },
+      { path: ["widgets", "settings", "weather", "fontSize"], value: 40 }
+    ];
+    const saved = ConfigModule.setConfigValues("{}", entries);
+    verify(saved.ok);
+    const config = ConfigModule.parseConfig(saved.text);
+    verify(config.valid);
+    compare(config.widgetSettings.clock, { format: "24h", showDate: false, showSeconds: true, fontSize: 52 });
+    compare(config.widgetSettings.weather, { units: "imperial", showLocation: false, showCondition: false, showRange: false, fontSize: 40 });
+    compare(config.weatherUnits, defaults.weatherUnits);
+    const invalid = ConfigModule.parseConfig('{"widgets":{"settings":{"clock":{"fontSize":500,"showDate":"yes"},"weather":{"units":"kelvin"}}}}');
+    verify(!invalid.valid);
+    compare(invalid.widgetSettings.clock, defaults.widgetSettings.clock);
+    compare(invalid.widgetSettings.weather, defaults.widgetSettings.weather);
+    verify(!ConfigModule.parseConfig('{"widgets":{"settings":false}}').valid);
+    verify(!ConfigModule.setConfigValue("{}", ["widgets","settings","clock","fontSize"], 500).ok);
+    verify(!ConfigModule.setConfigValue("{}", ["widgets","settings","weather","unknown"], true).ok);
+  }
+
   function test_widget_size_defaults() {
     for (const input of ["{}", '{"widgets":{}}']) {
       const config = ConfigModule.parseConfig(input);

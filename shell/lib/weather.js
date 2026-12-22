@@ -130,6 +130,16 @@ function iconName(code, isDay) {
   return "cloud";
 }
 
+function convertTemperature(value, sourceUnits, targetUnits) {
+  if (!isFiniteNumber(value)) {
+    return null;
+  }
+  if (targetUnits === "auto" || sourceUnits === targetUnits) {
+    return value;
+  }
+  return targetUnits === "imperial" ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
+}
+
 function unitLabels(units) {
   if (units === "imperial") {
     return {temperature: "°F", wind: "mph", pressure: "hPa"};
