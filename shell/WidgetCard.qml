@@ -68,32 +68,34 @@ Item {
     color: root.bgMode === "translucent" ? Qt.alpha(Theme.elevated, root.bgOpacity) : Theme.elevated
     border.width: root.bgMode === "none" ? 0 : 1
     border.color: Theme.border
+  }
 
-    // Viewport in chrome coordinates; anything the scale pushes past the
-    // card edge is clipped and the user resolves it by enlarging.
+  // Viewport in chrome coordinates, sibling to card so bgMode "none"
+  // hides the card fill/border without hiding the content slot.
+  // Anything the scale pushes past the card edge is clipped and the
+  // user resolves it by enlarging.
+  Item {
+    id: viewPort
+
+    anchors.fill: parent
+    anchors.margins: 16
+    clip: true
+
     Item {
-      id: viewPort
+      id: contentSlot
 
-      anchors.fill: parent
-      anchors.margins: 16
-      clip: true
-
-      Item {
-        id: contentSlot
-
-        width: viewPort.width / root.contentScale
-        height: viewPort.height / root.contentScale
-        scale: root.contentScale
-        transformOrigin: Item.TopLeft
-        layer.enabled: root.contentShadow
-        layer.effect: MultiEffect {
-          autoPaddingEnabled: true
-          shadowEnabled: true
-          shadowColor: "black"
-          shadowOpacity: 0.7
-          shadowBlur: 0.5
-          shadowVerticalOffset: 1
-        }
+      width: viewPort.width / root.contentScale
+      height: viewPort.height / root.contentScale
+      scale: root.contentScale
+      transformOrigin: Item.TopLeft
+      layer.enabled: root.contentShadow
+      layer.effect: MultiEffect {
+        autoPaddingEnabled: true
+        shadowEnabled: true
+        shadowColor: "black"
+        shadowOpacity: 0.7
+        shadowBlur: 0.5
+        shadowVerticalOffset: 1
       }
     }
   }
