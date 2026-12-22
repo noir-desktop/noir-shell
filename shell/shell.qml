@@ -23,6 +23,8 @@ ShellRoot {
 
   DesktopWidgets {}
 
+  SidebarPanel {}
+
   Variants {
     model: root.barScreens
 

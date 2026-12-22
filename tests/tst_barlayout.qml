@@ -213,6 +213,20 @@ TestCase {
     compare(fourEntries[0].path[2], "four");
   }
 
+  function test_sidebar_item_in_defaults() {
+    verify(BarLayout.ITEM_IDS.indexOf("sidebar") !== -1);
+    compare(BarLayout.ITEM_LABELS.sidebar, "Widget sidebar");
+    var single = BarLayout.defaultSingleLayout();
+    compare(single.trailing[single.trailing.indexOf("sidebar") + 1], "plugins");
+    var four = BarLayout.defaultFourLayout();
+    var topTrailing = four.top.trailing;
+    compare(topTrailing[topTrailing.indexOf("sidebar") - 1], "notifications");
+    // Saved layouts without the item gain it at the default spot.
+    var restored = BarLayout.normalizeSingleLayout({ leading: [], center: [], trailing: [] });
+    verify(restored.trailing.indexOf("sidebar") !== -1);
+    verify(BarLayout.isKnownItem("sidebar"));
+  }
+
   function test_hidden_items_toggle_and_normalize() {
     compare(BarLayout.normalizeHiddenItems(undefined).length, 0);
     compare(BarLayout.normalizeHiddenItems(["weather", "weather", "unknown"]).length, 1);

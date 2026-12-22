@@ -20,6 +20,7 @@ var ITEM_IDS = [
   "weather",
   "notifications",
   "updates",
+  "sidebar",
   "plugins",
   "settings",
   "session"
@@ -40,7 +41,7 @@ function defaultSingleLayout() {
     trailing: [
       "metrics", "tray", "wallpaper",
       "brightness", "wifi", "battery", "bluetooth", "audio",
-      "weather", "notifications", "updates", "plugins", "settings", "session"
+      "weather", "notifications", "updates", "sidebar", "plugins", "settings", "session"
     ]
   };
 }
@@ -50,7 +51,7 @@ function defaultFourLayout() {
     top: {
       leading: ["launcher", "workspaces"],
       center: ["clock"],
-      trailing: ["brightness", "bluetooth", "wifi", "battery", "audio", "weather", "notifications"]
+      trailing: ["brightness", "bluetooth", "wifi", "battery", "audio", "weather", "notifications", "sidebar"]
     },
     bottom: {
       leading: ["settings", "wallpaper", "metrics"],
@@ -395,6 +396,7 @@ var ITEM_LABELS = {
   weather: "Weather",
   notifications: "Notifications",
   updates: "Updates",
+  sidebar: "Widget sidebar",
   plugins: "Plugins",
   settings: "Settings",
   session: "Session"

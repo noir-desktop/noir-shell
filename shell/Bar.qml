@@ -99,6 +99,7 @@ Item {
     case "updates": return updatesItem;
     case "settings": return settingsItem;
     case "session": return sessionItem;
+    case "sidebar": return sidebarItem;
     default: return bar.pluginBarItems[itemId] || null;
     }
   }
@@ -126,7 +127,8 @@ Item {
       notifications: bar.ownsItem("notifications") && !bar.isItemHidden("notifications"),
       updates: bar.ownsItem("updates") && !bar.isItemHidden("updates") && PluginHost.effectiveUpdates,
       settings: bar.ownsItem("settings") && !bar.isItemHidden("settings"),
-      session: bar.ownsItem("session") && !bar.isItemHidden("session")
+      session: bar.ownsItem("session") && !bar.isItemHidden("session"),
+      sidebar: bar.ownsItem("sidebar") && !bar.isItemHidden("sidebar")
     };
     for (const id of PluginHost.barEnabledIds) {
       visibleItems[id] = bar.ownsItem(id) && !bar.isItemHidden(id);
@@ -158,7 +160,8 @@ Item {
     { item: notificationItem, key: "notifications" },
     { item: updatesItem, key: "updates" },
     { item: settingsItem, key: "settings" },
-    { item: sessionItem, key: "session" }
+    { item: sessionItem, key: "session" },
+    { item: sidebarItem, key: "sidebar" }
   ].concat(Object.keys(bar.pluginBarItems).map(id => ({ item: bar.pluginBarItems[id], key: id })))
 
   function closeContentPanels(): void {
@@ -383,6 +386,8 @@ Item {
       });
     case "settings":
       return TooltipLogic.settingsRows();
+    case "sidebar":
+      return { rows: [{ label: qsTr("Widget sidebar"), value: WidgetSidebar.open ? qsTr("Close sidebar") : qsTr("Open sidebar") }] };
     default: {
       const entry = PluginHost.entryFor(key);
       if (entry && entry.source === "local") {
@@ -1634,6 +1639,21 @@ Item {
         sessionMenu.open = !sessionMenu.open;
       }
     }
+
+  BarItem {
+    id: sidebarItem
+
+    visible: bar.ownsItem("sidebar")
+    iconName: "layout-grid"
+    active: WidgetSidebar.open
+    accessibleName: qsTr("Widget sidebar")
+    Accessible.description: WidgetSidebar.open ? qsTr("Close the widget sidebar") : qsTr("Open the widget sidebar")
+    onClicked: {
+      bar.closeAllPanels();
+      WidgetSidebar.returnFocusItem = sidebarItem;
+      WidgetSidebar.toggle();
+    }
+  }
 
   BarItem {
     id: settingsItem
