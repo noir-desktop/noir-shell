@@ -4,6 +4,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "lib/frame.js" as FrameLogic
+import "lib/screens.js" as Screens
 import "lib/widgets.js" as WidgetsLogic
 import "lib/widgetsidebar.js" as SidebarLogic
 import "ui" as Ui
@@ -15,7 +16,14 @@ import "ui" as Ui
 PanelWindow {
   id: root
 
-  readonly property var barScreen: WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
+  readonly property var activeScreens: WidgetSidebar.focusedOutput !== ""
+    ? Screens.select(Quickshell.screens, WidgetSidebar.focusedOutput)
+    : []
+  readonly property var barScreen: root.activeScreens.length > 0
+    ? root.activeScreens[0]
+    : WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
+  onBarScreenChanged: WidgetSidebar.activeOutput = root.barScreen !== null ? root.barScreen.name : ""
+  Component.onCompleted: WidgetSidebar.activeOutput = root.barScreen !== null ? root.barScreen.name : ""
   readonly property string edge: Config.widgetSidebarEdge === "left" ? "left" : "right"
   readonly property var area: root.barScreen !== null ? FrameLogic.usableAreaFor(Quickshell.screens, root.barScreen.name, {
     style: Config.frameStyle,

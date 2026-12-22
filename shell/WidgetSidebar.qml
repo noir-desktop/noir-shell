@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/screens.js" as Screens
 
 // Runtime widget sidebar state. The sidebar stays hidden and slides over
 // the windows from the configured screen edge on demand. The open state
@@ -13,6 +14,8 @@ Singleton {
   id: root
 
   property bool open: false
+  property string focusedOutput: ""
+  property string activeOutput: ""
   property Item returnFocusItem: null
 
   function toggle(): void {
@@ -75,6 +78,20 @@ Singleton {
         root.requestOpen();
       } else {
         root.close();
+      }
+    }
+  }
+
+  Process {
+    running: true
+    command: ["umbriel", "subscribe", "workspaces"]
+
+    stdout: SplitParser {
+      onRead: data => {
+        const output = Screens.focusedOutput(data);
+        if (output !== "") {
+          root.focusedOutput = output;
+        }
       }
     }
   }

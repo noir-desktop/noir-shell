@@ -485,7 +485,9 @@ Item {
       // a position. The check runs on the unclamped drop point: clamping
       // keeps wide cards from ever centering inside the strip.
       const host = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
-      const hostName = host !== null ? host.name : "";
+      const hostName = WidgetSidebar.activeOutput !== ""
+        ? WidgetSidebar.activeOutput
+        : (host !== null ? host.name : "");
       const pluginIds = Config.widgetsPlugins || [];
       const allIds = WidgetsLogic.CARD_IDS.slice();
       for (let i = 0; i < pluginIds.length; i++) {
