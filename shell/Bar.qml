@@ -1644,7 +1644,7 @@ Item {
     id: sidebarItem
 
     visible: bar.ownsItem("sidebar")
-    iconName: "layout-grid"
+    iconName: "panel-top"
     active: WidgetSidebar.open
     accessibleName: qsTr("Widget sidebar")
     Accessible.description: WidgetSidebar.open ? qsTr("Close the widget sidebar") : qsTr("Open the widget sidebar")
