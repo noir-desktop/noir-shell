@@ -1,18 +1,17 @@
 .pragma library
 
-// Size limits and style defaults shared by config.js and widgets.js.
-// Width and height are integers in px; every default size in
-// widgets.js DEFAULT_LAYOUT sits inside its range.
+// Minimum card sizes and style defaults shared by config.js and widgets.js.
+// Maximum rendered dimensions come from the usable area of each output.
 var SIZE_LIMITS = {
-    clock: { minWidth: 240, maxWidth: 640, minHeight: 96, maxHeight: 400 },
-    weather: { minWidth: 240, maxWidth: 640, minHeight: 88, maxHeight: 400 },
-    system: { minWidth: 280, maxWidth: 640, minHeight: 112, maxHeight: 560 },
-    calendar: { minWidth: 280, maxWidth: 640, minHeight: 240, maxHeight: 560 },
-    music: { minWidth: 300, maxWidth: 640, minHeight: 208, maxHeight: 560 }
+    clock: { minWidth: 240, minHeight: 96 },
+    weather: { minWidth: 240, minHeight: 88 },
+    system: { minWidth: 280, minHeight: 112 },
+    calendar: { minWidth: 280, minHeight: 240 },
+    music: { minWidth: 300, minHeight: 208 }
 };
 
 // Plugin cards follow the widgetCardSize range in widgets.js.
-var PLUGIN_SIZE_LIMITS = { minWidth: 200, maxWidth: 640, minHeight: 120, maxHeight: 800 };
+var PLUGIN_SIZE_LIMITS = { minWidth: 200, minHeight: 120 };
 
 var STYLE_DEFAULTS = { background: "solid", opacity: 0.6, scale: 1 };
 
@@ -64,12 +63,12 @@ function sizeLimits(cardId) {
 
 function isLayoutWidth(cardId, value) {
     var limits = sizeLimits(cardId);
-    return Number.isInteger(value) && value >= limits.minWidth && value <= limits.maxWidth;
+    return Number.isSafeInteger(value) && value >= limits.minWidth;
 }
 
 function isLayoutHeight(cardId, value) {
     var limits = sizeLimits(cardId);
-    return Number.isInteger(value) && value >= limits.minHeight && value <= limits.maxHeight;
+    return Number.isSafeInteger(value) && value >= limits.minHeight;
 }
 
 function isBackground(value) {

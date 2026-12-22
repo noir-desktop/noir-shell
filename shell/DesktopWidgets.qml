@@ -44,14 +44,12 @@ Scope {
       const placed = WidgetsLogic.placement(layout, id, Quickshell.screens, Config.barMonitor);
       if (placed !== null) {
         const fallback = WidgetsLogic.DEFAULT_LAYOUT[id];
-        out.push({
-          id: id,
-          screen: placed.screen,
-          x: placed.x,
-          y: placed.y,
+        const size = {
           width: layout && typeof layout.width === "number" ? layout.width : fallback.width,
           height: layout && typeof layout.height === "number" ? layout.height : fallback.height
-        });
+        };
+        const fitted = WidgetsLogic.fitWidgetPlacement(id, placed, size, root.frameGeometry(placed.screen).insets);
+        out.push(Object.assign({ id: id }, fitted));
       }
     }
     return out;
@@ -61,7 +59,7 @@ Scope {
     const picked = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
     return picked !== null ? picked.name : "";
   }
-  function pluginFrameGeometry(screen): var {
+  function frameGeometry(screen): var {
     return FrameLogic.computeInsets({
       screenWidth: screen.width,
       screenHeight: screen.height,
@@ -113,9 +111,10 @@ Scope {
       if (placed === null) {
         continue;
       }
-      const bounded = WidgetsLogic.clampPluginPlacement(placed, size, root.pluginFrameGeometry(placed.screen).insets);
-      out.push({ id: ids[i], name: info.name, icon: info.icon || "", screen: bounded.screen,
-        x: bounded.x, y: bounded.y, width: size.width, height: size.height });
+      const insets = root.frameGeometry(placed.screen).insets;
+      const bounded = WidgetsLogic.clampPluginPlacement(placed, size, insets);
+      const fitted = WidgetsLogic.fitWidgetPlacement(ids[i], bounded, size, insets);
+      out.push(Object.assign({ id: ids[i], name: info.name, icon: info.icon || "" }, fitted));
     }
     return out;
   }
@@ -927,7 +926,7 @@ Scope {
         value: CavaSpectrum.widgetEligible ? CavaSpectrum.frame : []
         when: pluginWin.wantsSpectrum
       }
-      readonly property var frameGeom: root.pluginFrameGeometry(pluginWin.modelData.screen)
+      readonly property var frameGeom: root.frameGeometry(pluginWin.modelData.screen)
       readonly property int areaWidth: pluginWin.modelData.screen.width - pluginWin.frameGeom.insets.left - pluginWin.frameGeom.insets.right
       readonly property int areaHeight: pluginWin.modelData.screen.height - pluginWin.frameGeom.insets.top - pluginWin.frameGeom.insets.bottom
       readonly property bool surfaceConfigured: pluginWin.width === pluginWin.implicitWidth && pluginWin.height === pluginWin.implicitHeight

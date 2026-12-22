@@ -390,7 +390,10 @@ TestCase {
   function test_widget_card_size_clamps_and_falls_back() {
     compare(Widgets.widgetCardSize(400, 240), { width: 400, height: 240 });
     compare(Widgets.widgetCardSize(undefined, undefined), { width: 320, height: 200 });
-    compare(Widgets.widgetCardSize(0, 10000), { width: 200, height: 800 });
+    compare(Widgets.widgetCardSize(0, 10000), { width: 200, height: 10000 });
+    compare(Widgets.widgetCardSize(1800, 1200), { width: 1800, height: 1200 });
+    compare(Widgets.widgetCardSize(100, 80), { width: 200, height: 120 });
+    compare(Widgets.widgetCardSize(Infinity, 1e100), { width: 320, height: 200 });
     compare(Widgets.widgetCardSize("wide", NaN), { width: 320, height: 200 });
   }
 
@@ -456,8 +459,8 @@ TestCase {
       const limits = WidgetLimits.SIZE_LIMITS[id];
       verify(limits !== undefined);
       const fallback = Widgets.DEFAULT_LAYOUT[id];
-      verify(fallback.width >= limits.minWidth && fallback.width <= limits.maxWidth);
-      verify(fallback.height >= limits.minHeight && fallback.height <= limits.maxHeight);
+      verify(WidgetLimits.isLayoutWidth(id, fallback.width));
+      verify(WidgetLimits.isLayoutHeight(id, fallback.height));
     }
     compare(WidgetLimits.STYLE_DEFAULTS, { background: "solid", opacity: 0.6, scale: 1 });
   }
@@ -472,7 +475,30 @@ TestCase {
     compare(Widgets.clampSize("clock", 400, 200, 0, 0, 100, 60), { width: 240, height: 96 });
     // Plugin ids use the plugin range.
     compare(Widgets.clampSize("local.cava", 100, 90, 0, 0, 1920, 1080), { width: 200, height: 120 });
-    compare(Widgets.clampSize("local.cava", 900, 900, 0, 0, 1920, 1080), { width: 640, height: 800 });
+    compare(Widgets.clampSize("local.cava", 900, 900, 0, 0, 1920, 1080), { width: 900, height: 900 });
+    compare(Widgets.clampSize("clock", 1600, 900, 32, 86, 1920, 1080), { width: 1600, height: 900 });
+  }
+
+  function test_large_widget_surfaces_fit_smaller_output() {
+    const screen = { name: "DP-1", width: 1280, height: 720 };
+    const insets = { left: 20, top: 20, right: 20, bottom: 20 };
+    const saved = { screen: screen, x: 32, y: 86 };
+    const size = { width: 2000, height: 1000 };
+    const native = Widgets.fitWidgetPlacement("clock", saved, size, insets);
+    compare(native, { screen: screen, x: 32, y: 86, width: 1208, height: 594 });
+    const plugin = Widgets.fitWidgetPlacement("local.cava",
+      Widgets.clampPluginPlacement(saved, size, insets), size, insets);
+    compare(plugin, { screen: screen, x: 0, y: 0, width: 1240, height: 680 });
+    const grouped = Widgets.groupByScreen([Object.assign({ id: "clock" }, native)]);
+    compare(grouped["DP-1"].bounds, { x: 32, y: 86, width: 1208, height: 594 });
+    compare(size, { width: 2000, height: 1000 });
+  }
+
+  function test_reset_keeps_large_plugin_default_size() {
+    const defaults = { "local.large": { width: 1000, height: 950 } };
+    const config = resetConfig([], defaults, [{ monitor: "", width: 1920, height: 1200 }]);
+    compare(config.widgetLayout["local.large"].width, 1000);
+    compare(config.widgetLayout["local.large"].height, 950);
   }
 
   function test_resize_card() {
@@ -481,6 +507,7 @@ TestCase {
     compare(Widgets.resizeCard(card, "right", 17, 0, area), { width: 336, height: 114 });
     compare(Widgets.resizeCard(card, "bottom", 0, 20, area), { width: 320, height: 136 });
     compare(Widgets.resizeCard(card, "corner", 17, 20, area), { width: 336, height: 136 });
+    compare(Widgets.resizeCard(card, "corner", 2000, 2000, area), { width: 1888, height: 994 });
     // Shrinking past the minimum stops at the limits.
     compare(Widgets.resizeCard(card, "corner", -500, -500, area), { width: 240, height: 96 });
     // An unknown edge leaves the size alone.

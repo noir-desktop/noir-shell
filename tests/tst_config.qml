@@ -1285,7 +1285,13 @@ TestCase {
     compare(config.widgetLayout.music.width, 400);
     compare(config.widgetLayout.music.height, 300);
     compare(config.widgetLayout.music.x, 1080);
-    const bad = ConfigModule.parseConfig('{"widgets":{"layout":{"music":{"width":1000}}}}');
+    const large = ConfigModule.parseConfig('{"widgets":{"layout":{"music":{"width":1800,"height":1000},"local.cava":{"width":1200,"height":900}}}}');
+    verify(large.valid);
+    compare(large.widgetLayout.music.width, 1800);
+    compare(large.widgetLayout.music.height, 1000);
+    compare(large.widgetLayout["local.cava"].width, 1200);
+    compare(large.widgetLayout["local.cava"].height, 900);
+    const bad = ConfigModule.parseConfig('{"widgets":{"layout":{"music":{"width":299}}}}');
     verify(!bad.valid);
     compare(bad.widgetLayout.music.width, 340);
     const badType = ConfigModule.parseConfig('{"widgets":{"layout":{"clock":{"height":"tall"}}}}');

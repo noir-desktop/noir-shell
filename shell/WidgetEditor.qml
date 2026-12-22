@@ -137,7 +137,7 @@ Singleton {
   }
 
   // One card back to its default size and style; the position stays.
-  function resetCard(cardId: string, defaultWidth: int, defaultHeight: int): void {
+  function resetCard(cardId: string, defaultWidth: real, defaultHeight: real): void {
     root.flushKeys();
     if (root.styleDraft !== null && root.styleDraft.id === cardId) {
       root.styleDraft = null;

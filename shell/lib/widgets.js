@@ -85,8 +85,8 @@ function resetEntries(visibleIds, pluginDefaults, areas) {
             monitor: "",
             x: 32,
             y: 86,
-            width: Math.round(Math.max(limits.minWidth, Math.min(size.width, limits.maxWidth))),
-            height: Math.round(Math.max(limits.minHeight, Math.min(size.height, limits.maxHeight)))
+            width: Math.round(Math.max(limits.minWidth, size.width)),
+            height: Math.round(Math.max(limits.minHeight, size.height))
         };
         pending.push(pluginId);
     }
@@ -317,8 +317,8 @@ function clampSize(cardId, width, height, x, y, areaW, areaH) {
     }
     w = Math.min(w, areaW - x);
     h = Math.min(h, areaH - y);
-    w = Math.min(Math.max(w, limits.minWidth), limits.maxWidth);
-    h = Math.min(Math.max(h, limits.minHeight), limits.maxHeight);
+    w = Math.max(w, limits.minWidth);
+    h = Math.max(h, limits.minHeight);
     return { width: w, height: h };
 }
 
@@ -510,15 +510,25 @@ function clampPluginPlacement(placed, size, insets) {
     return { screen: screen, x: point.x, y: point.y };
 }
 
-// Card size a plugin widget declares; clamped to a sane card range with
-// a fallback when the service omits or mangles the numbers.
+// Fit the rendered surface before grouping or allocating a layer window.
+// Keep the saved layout intact when an output changes size.
+function fitWidgetPlacement(cardId, placed, size, insets) {
+    var screen = placed.screen;
+    var areaW = screen.width - insets.left - insets.right;
+    var areaH = screen.height - insets.top - insets.bottom;
+    var limits = WidgetLimits.sizeLimits(cardId);
+    var point = clampPosition(placed.x, placed.y, limits.minWidth, limits.minHeight, areaW, areaH);
+    var fitted = clampSize(cardId, size.width, size.height, point.x, point.y, areaW, areaH);
+    return { screen: screen, x: point.x, y: point.y, width: fitted.width, height: fitted.height };
+}
+
+// Card size a plugin widget declares. Apply the minimum and reject
+// non-representable numbers; the output controls the maximum rendered size.
 function widgetCardSize(width, height) {
-    var w = typeof width === "number" && isFinite(width) ? width : 320;
-    var h = typeof height === "number" && isFinite(height) ? height : 200;
-    return {
-        width: Math.min(Math.max(w, 200), 640),
-        height: Math.min(Math.max(h, 80), 800)
-    };
+    var w = typeof width === "number" && Number.isSafeInteger(Math.round(width)) ? Math.round(width) : 320;
+    var h = typeof height === "number" && Number.isSafeInteger(Math.round(height)) ? Math.round(height) : 200;
+    return { width: Math.max(w, WidgetLimits.PLUGIN_SIZE_LIMITS.minWidth),
+        height: Math.max(h, WidgetLimits.PLUGIN_SIZE_LIMITS.minHeight) };
 }
 
 function groupByScreen(items) {
