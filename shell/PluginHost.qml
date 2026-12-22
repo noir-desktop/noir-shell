@@ -185,7 +185,17 @@ Singleton {
   }
 
   function activateLauncher(id, itemId, actionId, query, onResult): void {
-    runLauncher("activate", id, { query: query, itemId: itemId, actionId: actionId }, onResult);
+    runLauncher("activate", id, { query: query, itemId: itemId, actionId: actionId }, result => {
+      if (result && result.ok) {
+        const service = root.nativeFor(id);
+        if (service && typeof service.refresh === "function") {
+          service.refresh();
+        }
+      }
+      if (onResult) {
+        onResult(result);
+      }
+    });
   }
 
   function runLauncher(kind, id, args, onResult): void {
