@@ -140,7 +140,7 @@ Item {
     return Boolean(bar.itemVisibilityMap[itemId]);
   }
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open
-    || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || batteryPanel.open
+    || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || vpnPanel.open || batteryPanel.open
     || updatesPanel.open || bar.anyPluginPanelOpen() || sessionMenu.open || systemPanel.open
     || notificationPanel.open || itemMenu.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
@@ -175,7 +175,7 @@ Item {
     const panels = [
       clockPanel, mediaPanel, weatherPanel, settingsPanel,
       audioPanel, bluetoothPanel, brightnessPanel,
-      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel,
+      wifiPanel, vpnPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel,
       itemMenu
     ];
     let closedAny = false;
@@ -273,6 +273,7 @@ Item {
     bluetoothPanel.closeNow();
     brightnessPanel.closeNow();
     wifiPanel.closeNow();
+    vpnPanel.closeNow();
     batteryPanel.closeNow();
     sessionMenu.closeNow();
     systemPanel.closeNow();
@@ -816,6 +817,7 @@ Item {
       Accessible.description: bar.launcherError ? qsTr("The launcher could not start") : qsTr("Open the launcher")
       onClicked: {
         wifiPanel.closeNow();
+        vpnPanel.closeNow();
         trayPanelLoader.item?.closeNow();
         updatesPanel.closeNow();
         trayMenuLoader.item?.closeNow();
@@ -1730,6 +1732,17 @@ Item {
 
   WifiPanel {
     id: wifiPanel
+    barWindow: bar
+    barEdge: bar.edge
+    trigger: wifiItem
+    onVpnRequested: {
+      bar.closeOthers("vpn");
+      bar.openWithSwitchDelay(vpnPanel);
+    }
+  }
+
+  VpnPanel {
+    id: vpnPanel
     barWindow: bar
     barEdge: bar.edge
     trigger: wifiItem

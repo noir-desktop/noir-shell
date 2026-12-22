@@ -43,6 +43,10 @@ Applied positions are sent in one `wlr-randr` transaction with a 15-second **Kee
 
 Open the Wi-Fi item to switch the radio on or off and connect to or disconnect from networks. The panel groups connected, saved and available networks. It keeps the available network list current while open. The scan indicator ends after ten seconds. Use **Wi-Fi settings** to enter a password for a new secured network.
 
+### VPN
+
+Open the **VPN** button in the Wi-Fi panel footer to list the NetworkManager VPN profiles. Connect to or disconnect from a profile from its row; the list reloads when the panel opens, every five seconds while it stays open, and after each connect or disconnect. The header toggle turns the VPN off (disconnecting every active profile) and back on. Use **VPN settings** to create, edit or import profiles.
+
 ### Brightness
 
 The bar shows a brightness item at the left of the right group. Open it to change each display with its own slider and to switch the night light on or off. The internal display writes through logind, external displays use DDC/CI, and unsupported displays stay disabled with a reason. `ddcutil` and `wlsunset` are optional runtime dependencies.
@@ -237,6 +241,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `plugins.enabled` | `{}` | Per-plugin toggles keyed by full plugin ID (`weather`, `updates`, `local.<id>`); an explicit boolean wins, otherwise built-ins default to on and personal plugins to off |
 | `audio.settings_command` | `["pavucontrol"]` | Mixer command run from the Audio panel's "Audio settings" button |
 | `wifi.settings_command` | `["nm-connection-editor"]` | Wi-Fi settings command, a non-empty array of non-empty strings |
+| `vpn.settings_command` | `["nm-connection-editor"]` | VPN settings command run from the VPN panel's "VPN settings" button, a non-empty array of non-empty strings |
 | `bluetooth.settings_command` | `["blueman-manager"]` | Bluetooth manager command run from the Bluetooth panel's "Bluetooth settings" button |
 | `brightness.night_light.temperature` | `4000` | Night light color temperature in kelvin, an integer from 1000 to 6500 |
 | `brightness.night_light.sunrise` | `"06:30"` | Night light sunrise in `HH:MM` 24 h |
@@ -447,6 +452,8 @@ The launcher and the Audio and Bluetooth settings buttons run their configured c
 The About page runs `xdg-open` on the configuration folder and `wl-copy` for diagnostics, both with fixed arguments and without a shell.
 
 The Wi-Fi panel talks to the local NetworkManager service through the Quickshell Networking module. The shell does not log network names. The Wi-Fi settings button runs `wifi.settings_command` through `setsid` with fixed arguments and no shell.
+
+The VPN panel lists NetworkManager VPN profiles with `nmcli -t -f NAME,UUID,TYPE connection show`, reads the active state with `nmcli -t -f UUID,TYPE,STATE connection show --active`, and connects or disconnects with `nmcli connection up uuid <uuid>` or `nmcli connection down uuid <uuid>`, all with fixed arguments and no shell. A profile enters an argument only as a validated UUID, never by name; the shell logs the program base name and the profile count, never a profile name, UUID or path. The VPN settings button runs `vpn.settings_command` through `setsid` with fixed arguments and no shell.
 
 The shell talks to MPRIS players over the D-Bus session bus through the Quickshell module. It can play, pause, skip, seek and set the volume of any player. It shows player-supplied text as plain text. It loads a cover-art image from a `file:` or `https:` URL that the player reports, and rejects other schemes.
 

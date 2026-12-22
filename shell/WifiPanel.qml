@@ -28,6 +28,8 @@ Panel {
   property var pendingOps: new Map()
   property var failures: new Map()
 
+  signal vpnRequested()
+
   trailing: Ui.Toggle {
     checked: root.radioOn
     enabled: root.available && WifiState.hardwareEnabled
@@ -565,9 +567,8 @@ Panel {
         iconName: "shield"
         label: qsTr("VPN")
         Layout.preferredHeight: 28
-        enabled: false
-        opacity: 0.5
-        Accessible.description: qsTr("The VPN panel is not available yet")
+        Accessible.description: qsTr("Open the VPN panel")
+        onClicked: root.vpnRequested()
       }
     }
   }

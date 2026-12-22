@@ -38,6 +38,7 @@ Singleton {
   readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand
   readonly property list<string> bluetoothSettingsCommand: settings.bluetoothSettingsCommand
   readonly property list<string> wifiSettingsCommand: settings.wifiSettingsCommand
+  readonly property list<string> vpnSettingsCommand: settings.vpnSettingsCommand
   readonly property var sessionCommands: settings.sessionCommands
   readonly property bool barMedia: settings.media
   readonly property bool visualizerEnabled: settings.visualizerEnabled

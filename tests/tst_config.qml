@@ -25,6 +25,25 @@ TestCase {
     }
   }
 
+  function test_vpn_settings_command() {
+    for (const input of ["", "invalid", "{}", '{"vpn":{}}']) {
+      compare(ConfigModule.parseConfig(input).vpnSettingsCommand, ["nm-connection-editor"]);
+    }
+    const config = ConfigModule.parseConfig('{"vpn":{"settings_command":["editor","--vpn"]}}');
+    compare(config.vpnSettingsCommand, ["editor", "--vpn"]);
+    compare(config.valid, true);
+  }
+
+  function test_invalid_vpn_config_preserves_other_keys() {
+    for (const vpn of [false, null, [], {settings_command: []}, {settings_command: [""]},
+                        {settings_command: [42]}, {settings_command: "editor"}]) {
+      const config = ConfigModule.parseConfig(JSON.stringify({vpn: vpn, wifi: {settings_command: ["editor"]}}));
+      compare(config.vpnSettingsCommand, ["nm-connection-editor"]);
+      compare(config.wifiSettingsCommand, ["editor"]);
+      compare(config.valid, false);
+    }
+  }
+
   function test_tray_defaults() {
     for (const input of ["", "invalid", "{}", '{"bar":{}}']) {
       const config = ConfigModule.parseConfig(input);
