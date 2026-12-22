@@ -53,7 +53,7 @@ var SCALE_MIN = 0.75;
 var SCALE_MAX = 1.5;
 
 var BACKGROUNDS = ["solid", "translucent", "none"];
-var LAYOUT_LEAVES = ["monitor", "x", "y", "width", "height"];
+var LAYOUT_LEAVES = ["monitor", "x", "y", "width", "height", "docked", "dock_order"];
 var STYLE_LEAVES = ["background", "opacity", "scale"];
 
 function sizeLimits(cardId) {

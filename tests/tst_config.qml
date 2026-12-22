@@ -1269,11 +1269,11 @@ TestCase {
     for (const input of ["{}", '{"widgets":{}}']) {
       const config = ConfigModule.parseConfig(input);
       verify(config.valid);
-      compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114 });
-      compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144 });
-      compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 120 });
-      compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264 });
-      compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224 });
+      compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114, docked: false, dockOrder: 0 });
+      compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144, docked: false, dockOrder: 0 });
+      compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 120, docked: false, dockOrder: 0 });
+      compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264, docked: false, dockOrder: 0 });
+      compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224, docked: false, dockOrder: 0 });
       compare(config.widgetStyle.clock, { background: "solid", opacity: 0.6, scale: 1 });
       compare(config.widgetStyle.music, { background: "solid", opacity: 0.6, scale: 1 });
     }
@@ -1313,7 +1313,7 @@ TestCase {
   function test_widget_plugin_size_and_style() {
     const config = ConfigModule.parseConfig('{"widgets":{"layout":{"local.cava":{"monitor":"","x":10,"y":20,"width":400,"height":240}},"style":{"local.cava":{"background":"none","opacity":0.6,"scale":1.5}}}}');
     verify(config.valid);
-    compare(config.widgetLayout["local.cava"], { monitor: "", x: 10, y: 20, width: 400, height: 240 });
+    compare(config.widgetLayout["local.cava"], { monitor: "", x: 10, y: 20, width: 400, height: 240, docked: false, dockOrder: 0 });
     compare(config.widgetStyle["local.cava"], { background: "none", opacity: 0.6, scale: 1.5 });
     // Without saved keys the plugin card carries no size and the default style.
     const bare = ConfigModule.parseConfig('{"widgets":{"layout":{"local.cava":{"monitor":"","x":10,"y":20}}}}');
@@ -1335,5 +1335,65 @@ TestCase {
     verify(!badLeaf.ok);
     const badLayoutLeaf = ConfigModule.setConfigValue("{}", ["widgets", "layout", "clock", "tint"], 1);
     verify(!badLayoutLeaf.ok);
+  }
+
+  function test_widget_sidebar_edge_defaults() {
+    for (const input of ["", "invalid", "{}", '{"widgets":{}}', '{"widgets":{"sidebar":{}}}']) {
+      compare(ConfigModule.parseConfig(input).widgetSidebarEdge, "right");
+    }
+    for (const input of ["{}", '{"widgets":{}}', '{"widgets":{"sidebar":{}}}']) {
+      verify(ConfigModule.parseConfig(input).valid);
+    }
+  }
+
+  function test_widget_sidebar_edge_values() {
+    const left = ConfigModule.parseConfig('{"widgets":{"sidebar":{"edge":"left"}}}');
+    compare(left.widgetSidebarEdge, "left");
+    verify(left.valid);
+    for (const edge of ["top", "RIGHT", "", 42, null]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({ widgets: { sidebar: { edge: edge } } }));
+      compare(bad.widgetSidebarEdge, "right");
+      verify(!bad.valid);
+    }
+    const badSection = ConfigModule.parseConfig('{"widgets":{"sidebar":false}}');
+    compare(badSection.widgetSidebarEdge, "right");
+    verify(!badSection.valid);
+  }
+
+  function test_widget_sidebar_edge_path() {
+    const res = ConfigModule.setConfigValue("{}", ["widgets", "sidebar", "edge"], "left");
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.widgetSidebarEdge, "left");
+    verify(!ConfigModule.setConfigValue("{}", ["widgets", "sidebar", "side"], "left").ok);
+    verify(!ConfigModule.setConfigValue("{}", ["widgets", "sidebar", "edge", "extra"], "left").ok);
+  }
+
+  function test_widget_layout_docked_values() {
+    const config = ConfigModule.parseConfig('{"widgets":{"layout":{"music":{"docked":true,"dock_order":3}}}}');
+    verify(config.valid);
+    compare(config.widgetLayout.music.docked, true);
+    compare(config.widgetLayout.music.dockOrder, 3);
+    for (const order of ["3", 3.5, -1, 1000, null]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({ widgets: { layout: { music: { dock_order: order } } } }));
+      compare(bad.widgetLayout.music.dockOrder, 0);
+      verify(!bad.valid);
+    }
+    const badDocked = ConfigModule.parseConfig('{"widgets":{"layout":{"music":{"docked":"yes"}}}}');
+    compare(badDocked.widgetLayout.music.docked, false);
+    verify(!badDocked.valid);
+  }
+
+  function test_set_config_value_widget_dock_path() {
+    const docked = ConfigModule.setConfigValue("{}", ["widgets", "layout", "music", "docked"], true);
+    verify(docked.ok);
+    verify(ConfigModule.parseConfig(docked.text).valid);
+    const order = ConfigModule.setConfigValue("{}", ["widgets", "layout", "music", "dock_order"], 3);
+    verify(order.ok);
+    verify(ConfigModule.parseConfig(order.text).valid);
+    const plugin = ConfigModule.setConfigValue("{}", ["widgets", "layout", "local.cava", "docked"], true);
+    verify(plugin.ok);
+    verify(ConfigModule.parseConfig(plugin.text).valid);
   }
 }

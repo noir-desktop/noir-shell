@@ -67,7 +67,7 @@ function resetEntries(visibleIds, pluginDefaults, areas) {
     var pending = [];
     for (var id of CARD_IDS) {
         var fallback = DEFAULT_LAYOUT[id];
-        layout[id] = Object.assign({ monitor: "" }, fallback);
+        layout[id] = Object.assign({ monitor: "", docked: false, dock_order: 0 }, fallback);
         // Reset hidden cards too, but do not reserve desktop space for them.
         if (visibleIds.indexOf(id) === -1) {
             continue;
@@ -86,7 +86,9 @@ function resetEntries(visibleIds, pluginDefaults, areas) {
             x: 32,
             y: 86,
             width: Math.round(Math.max(limits.minWidth, size.width)),
-            height: Math.round(Math.max(limits.minHeight, size.height))
+            height: Math.round(Math.max(limits.minHeight, size.height)),
+            docked: false,
+            dock_order: 0
         };
         pending.push(pluginId);
     }
@@ -97,7 +99,8 @@ function resetEntries(visibleIds, pluginDefaults, areas) {
         for (var a = 0; a < areas.length; a++) {
             var position = nextResetPosition(card, areas[a], occupied[a]);
             if (position !== null) {
-                layout[pendingId] = Object.assign({ monitor: areas[a].monitor }, position);
+                layout[pendingId] = Object.assign(
+                    { monitor: areas[a].monitor, docked: false, dock_order: 0 }, position);
                 occupied[a].push(position);
                 found = true;
                 break;

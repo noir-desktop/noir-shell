@@ -138,18 +138,18 @@ TestCase {
   function test_layout_defaults() {
     const config = ConfigModule.parseConfig('{"widgets":{}}');
     compare(config.valid, true);
-    compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114 });
-    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144 });
-    compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 120 });
-    compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264 });
-    compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224 });
+    compare(config.widgetLayout.clock, { monitor: "", x: 32, y: 86, width: 320, height: 114, docked: false, dockOrder: 0 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144, docked: false, dockOrder: 0 });
+    compare(config.widgetLayout.weather, { monitor: "", x: 32, y: 282, width: 320, height: 120, docked: false, dockOrder: 0 });
+    compare(config.widgetLayout.calendar, { monitor: "", x: 736, y: 86, width: 320, height: 264, docked: false, dockOrder: 0 });
+    compare(config.widgetLayout.music, { monitor: "", x: 1080, y: 86, width: 340, height: 224, docked: false, dockOrder: 0 });
   }
 
   function test_layout_values() {
     const config = ConfigModule.parseConfig('{"widgets":{"layout":{"clock":{"monitor":"DP-1","x":100,"y":40}}}}');
     compare(config.valid, true);
-    compare(config.widgetLayout.clock, { monitor: "DP-1", x: 100, y: 40, width: 320, height: 114 });
-    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144 });
+    compare(config.widgetLayout.clock, { monitor: "DP-1", x: 100, y: 40, width: 320, height: 114, docked: false, dockOrder: 0 });
+    compare(config.widgetLayout.system, { monitor: "", x: 376, y: 86, width: 336, height: 144, docked: false, dockOrder: 0 });
   }
 
   function test_layout_bad_values() {
@@ -349,7 +349,7 @@ TestCase {
     compare(config.widgetsPlugins, Object.keys(defaults));
     verifyResetLayout(config.widgetLayout, visible.concat(Object.keys(defaults)), areas);
     for (const id of visible) {
-      compare(config.widgetLayout[id], Object.assign({ monitor: "" }, Widgets.DEFAULT_LAYOUT[id]));
+      compare(config.widgetLayout[id], Object.assign({ monitor: "", docked: false, dockOrder: 0 }, Widgets.DEFAULT_LAYOUT[id]));
     }
     for (const id of Object.keys(defaults)) {
       compare(config.widgetLayout[id].width, defaults[id].width);
@@ -384,7 +384,7 @@ TestCase {
     const config = resetConfig(["clock"], defaults, areas);
     verifyResetLayout(config.widgetLayout, ["clock", "local.small"], areas);
     compare(config.widgetLayout["local.small"].height, WidgetLimits.PLUGIN_SIZE_LIMITS.minHeight);
-    compare(config.widgetLayout.music, Object.assign({ monitor: "" }, Widgets.DEFAULT_LAYOUT.music));
+    compare(config.widgetLayout.music, Object.assign({ monitor: "", docked: false, dockOrder: 0 }, Widgets.DEFAULT_LAYOUT.music));
   }
 
   function test_widget_card_size_clamps_and_falls_back() {

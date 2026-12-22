@@ -78,6 +78,16 @@ function isBarLayout(value) {
   return typeof value === "string" && BAR_LAYOUTS.indexOf(value) !== -1;
 }
 
+var SIDEBAR_EDGES = ["right", "left"];
+
+function isSidebarEdge(value) {
+  return typeof value === "string" && SIDEBAR_EDGES.indexOf(value) !== -1;
+}
+
+function isDockOrder(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 999;
+}
+
 var OSD_POSITIONS = ["top", "center", "bottom"];
 var DEFAULT_OSD_POSITION = "bottom";
 
@@ -396,6 +406,7 @@ function defaultSettings(valid, themeValid) {
     widgetCalendar: false,
     widgetMusic: false,
     widgetSettings: parseWidgetSettings(undefined).value,
+    widgetSidebarEdge: "right",
     widgetsPlugins: [],
     visualizerEnabled: false,
     visualizerBar: true,
@@ -562,6 +573,12 @@ function parseConfig(text) {
     ? validated(widgetsRaw.music, false, isBoolean)
     : { value: false, valid: false };
   const widgetSettings = parseWidgetSettings(widgetsRaw.settings);
+  const sidebarSection = widgetsRaw.sidebar;
+  const sidebarValid = sidebarSection === undefined || isPlainObject(sidebarSection);
+  const sidebarRaw = sidebarValid && sidebarSection ? sidebarSection : {};
+  const widgetSidebarEdge = sidebarValid
+    ? validated(sidebarRaw.edge, "right", isSidebarEdge)
+    : { value: "right", valid: false };
   const layoutSection = widgetsRaw.layout;
   const layoutValid = layoutSection === undefined || isPlainObject(layoutSection);
   const layoutRaw = layoutValid && layoutSection ? layoutSection : {};
@@ -574,7 +591,9 @@ function parseConfig(text) {
         x: { value: fallback.x, valid: false },
         y: { value: fallback.y, valid: false },
         width: { value: fallback.width, valid: false },
-        height: { value: fallback.height, valid: false }
+        height: { value: fallback.height, valid: false },
+        docked: { value: false, valid: false },
+        dockOrder: { value: 0, valid: false }
       };
     }
     return {
@@ -582,7 +601,9 @@ function parseConfig(text) {
       x: validated(fields.x, fallback.x, isLayoutCoordinate),
       y: validated(fields.y, fallback.y, isLayoutCoordinate),
       width: validated(fields.width, fallback.width, value => WidgetLimits.isLayoutWidth(card, value)),
-      height: validated(fields.height, fallback.height, value => WidgetLimits.isLayoutHeight(card, value))
+      height: validated(fields.height, fallback.height, value => WidgetLimits.isLayoutHeight(card, value)),
+      docked: validated(fields.docked, false, isBoolean),
+      dockOrder: validated(fields.dock_order, 0, isDockOrder)
     };
   }
   function layoutFallback(card) {
@@ -599,10 +620,13 @@ function parseConfig(text) {
       x: entry.x.value,
       y: entry.y.value,
       width: entry.width.value,
-      height: entry.height.value
+      height: entry.height.value,
+      docked: entry.docked.value,
+      dockOrder: entry.dockOrder.value
     };
     widgetLayoutValid = widgetLayoutValid && entry.monitor.valid && entry.x.valid
-      && entry.y.valid && entry.width.valid && entry.height.valid;
+      && entry.y.valid && entry.width.valid && entry.height.valid
+      && entry.docked.valid && entry.dockOrder.valid;
   }
   // Plugin widget cards keep their own layout entries under their plugin
   // id; unknown keys stay ignored so typos never place a card. The parser
@@ -616,7 +640,13 @@ function parseConfig(text) {
       continue;
     }
     const entry = layoutEntry(layoutKey, { monitor: "", x: 32, y: 86 });
-    const placed = { monitor: entry.monitor.value, x: entry.x.value, y: entry.y.value };
+    const placed = {
+      monitor: entry.monitor.value,
+      x: entry.x.value,
+      y: entry.y.value,
+      docked: entry.docked.value,
+      dockOrder: entry.dockOrder.value
+    };
     if (entry.width.value !== undefined) {
       placed.width = entry.width.value;
     }
@@ -625,7 +655,8 @@ function parseConfig(text) {
     }
     widgetLayout[layoutKey] = placed;
     widgetLayoutValid = widgetLayoutValid && entry.monitor.valid && entry.x.valid
-      && entry.y.valid && entry.width.valid && entry.height.valid;
+      && entry.y.valid && entry.width.valid && entry.height.valid
+      && entry.docked.valid && entry.dockOrder.valid;
   }
   const styleSection = widgetsRaw.style;
   const styleValid = styleSection === undefined || isPlainObject(styleSection);
@@ -810,6 +841,7 @@ function parseConfig(text) {
     widgetLayout: widgetLayout,
     widgetStyle: widgetStyle,
     widgetSettings: widgetSettings.value,
+    widgetSidebarEdge: widgetSidebarEdge.value,
     widgetsPlugins: widgetsPlugins.value,
     visualizerEnabled: visualizerEnabled.value,
     visualizerBar: visualizerBar.value,
@@ -820,7 +852,7 @@ function parseConfig(text) {
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
     pluginsEnabled: pluginsEnabled,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetStyleValid && widgetSettings.valid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetStyleValid && widgetSettings.valid && sidebarValid && widgetSidebarEdge.valid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }
@@ -912,6 +944,12 @@ function setConfigValue(text, path, value) {
       && (path[1] === "layout" || path[1] === "style")) {
     var allowed = path[1] === "layout" ? WidgetLimits.LAYOUT_LEAVES : WidgetLimits.STYLE_LEAVES;
     if (allowed.indexOf(path[3]) === -1) {
+      return fail();
+    }
+  }
+  // The sidebar section holds only the edge setting.
+  if (path.length >= 2 && path[0] === "widgets" && path[1] === "sidebar") {
+    if (!(path.length === 3 && path[2] === "edge")) {
       return fail();
     }
   }

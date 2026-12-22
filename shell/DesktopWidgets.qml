@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Wayland
 import "lib/frame.js" as FrameLogic
 import "lib/widgets.js" as WidgetsLogic
+import "lib/widgetsidebar.js" as SidebarLogic
 import "ui" as Ui
 
 // Desktop widget surfaces: one Bottom-layer window per output that holds
@@ -36,10 +37,12 @@ Scope {
     music: Config.widgetMusic
   })
   readonly property var visibleIds: WidgetsLogic.visibleCards(root.cardFlags)
+  // Docked cards live only in the sidebar, never on the desktop.
+  readonly property var desktopVisibleIds: SidebarLogic.desktopIds(root.visibleIds, Config.widgetLayout)
   readonly property var placements: {
     const out = [];
-    for (let i = 0; i < root.visibleIds.length; i++) {
-      const id = root.visibleIds[i];
+    for (let i = 0; i < root.desktopVisibleIds.length; i++) {
+      const id = root.desktopVisibleIds[i];
       const layout = Config.widgetLayout[id];
       const placed = WidgetsLogic.placement(layout, id, Quickshell.screens, Config.barMonitor);
       if (placed !== null) {
@@ -84,7 +87,7 @@ Scope {
     const synced = PluginHost.nativeServices;
     const wanted = PluginHost.widgetPlugins;
     const out = [];
-    const ids = Config.widgetsPlugins;
+    const ids = SidebarLogic.desktopIds(Config.widgetsPlugins, Config.widgetLayout);
     for (let i = 0; i < ids.length; i++) {
       let info = null;
       for (let j = 0; j < wanted.length; j++) {
