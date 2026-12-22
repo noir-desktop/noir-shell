@@ -131,9 +131,10 @@ function contentWidthOf(contentWidth) {
 
 // Dock order for a drop released at pos with size on the target output,
 // or -1 when the drop saves a position instead. Docks only when the
-// target output hosts the sidebar and the card center is inside the panel.
-function dockDropOrder(pos, size, targetName, hostName, area, edge, allIds, layout) {
-    if (targetName !== hostName) {
+// sidebar is open, the target output hosts the sidebar and the card
+// center is inside the panel.
+function dockDropOrder(pos, size, targetName, hostName, area, edge, allIds, layout, sidebarOpen) {
+    if (!sidebarOpen || targetName !== hostName) {
         return -1;
     }
     var zone = panelRect({ width: area.width, height: area.height }, edge, SIDEBAR_PANEL_WIDTH, SIDEBAR_MARGIN);

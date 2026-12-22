@@ -466,7 +466,7 @@ Item {
         drop, { width: root.width, height: root.height },
         targetName, hostName,
         { width: area.areaW, height: area.areaH },
-        Config.widgetSidebarEdge, allIds, Config.widgetLayout);
+        Config.widgetSidebarEdge, allIds, Config.widgetLayout, WidgetSidebar.open);
       if (dockOrder >= 0) {
         parent.dragPos = null;
         if (WidgetSidebar.externalDropSlot >= 0) {

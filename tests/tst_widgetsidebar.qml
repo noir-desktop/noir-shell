@@ -97,18 +97,21 @@ TestCase {
   function test_dock_drop_order() {
     var area = { width: 1920, height: 1080 };
     var layout = { music: { docked: true, dock_order: 2 } };
-    // Card center inside the right-edge sidebar panel (1528..1904) docks at the next order.
+    // Card center inside the right-edge sidebar panel (1528..1904) docks when sidebar is open.
     compare(Sidebar.dockDropOrder({ x: 1450, y: 500 }, { width: 320, height: 200 },
-      "DP-1", "DP-1", area, "right", ["music", "clock"], layout), 3);
+      "DP-1", "DP-1", area, "right", ["music", "clock"], layout, true), 3);
+    // Same drop while the sidebar is closed saves a desktop position instead of docking.
+    compare(Sidebar.dockDropOrder({ x: 1450, y: 500 }, { width: 320, height: 200 },
+      "DP-1", "DP-1", area, "right", ["music", "clock"], layout, false), -1);
     // Same drop on another output saves a position.
     compare(Sidebar.dockDropOrder({ x: 1450, y: 500 }, { width: 320, height: 200 },
-      "DP-2", "DP-1", area, "right", ["music", "clock"], layout), -1);
+      "DP-2", "DP-1", area, "right", ["music", "clock"], layout, true), -1);
     // Drop outside the panel on the host output saves a position.
     compare(Sidebar.dockDropOrder({ x: 100, y: 100 }, { width: 320, height: 200 },
-      "DP-1", "DP-1", area, "right", ["music", "clock"], layout), -1);
+      "DP-1", "DP-1", area, "right", ["music", "clock"], layout, true), -1);
     // Left edge mirrors the panel (16..392).
     compare(Sidebar.dockDropOrder({ x: 40, y: 500 }, { width: 320, height: 200 },
-      "DP-1", "DP-1", area, "left", ["music"], {}), 1);
+      "DP-1", "DP-1", area, "left", ["music"], {}, true), 1);
   }
 
   function test_reset_undocks_every_card() {
