@@ -805,10 +805,6 @@ PanelWindow {
                     });
                   }
 
-                  HoverHandler {
-                    id: cardHover
-                  }
-
                   // Edit outline matching desktop cards: dotted gray at rest,
                   // dashed amber while dragging.
                   Shape {
@@ -1096,66 +1092,6 @@ PanelWindow {
                     }
 
                     onClicked: WidgetEditor.removeCard(cardDelegate.cardId)
-                  }
-
-                  Controls.AbstractButton {
-                    id: pinButton
-
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.topMargin: 8
-                    anchors.rightMargin: 8
-                    width: 28
-                    height: 28
-                    z: 2
-                    visible: !WidgetEditor.active && (cardHover.hovered || hovered || visualFocus)
-                    hoverEnabled: true
-                    focusPolicy: Qt.StrongFocus
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Undock %1 widget").arg(cardDelegate.cardId)
-
-                    Component.onCompleted: {
-                      if (root.refocusId === cardDelegate.cardId) {
-                        root.refocusId = "";
-                        pinButton.forceActiveFocus();
-                      }
-                    }
-
-                    Keys.onPressed: event => {
-                      if ((event.modifiers & Qt.AltModifier) === 0) {
-                        return;
-                      }
-                      if (event.key === Qt.Key_Up) {
-                        root.moveDocked(cardDelegate.cardId, -1);
-                        event.accepted = true;
-                      } else if (event.key === Qt.Key_Down) {
-                        root.moveDocked(cardDelegate.cardId, 1);
-                        event.accepted = true;
-                      }
-                    }
-
-                    HoverHandler {
-                      cursorShape: Qt.PointingHandCursor
-                    }
-
-                    background: Rectangle {
-                      radius: 8
-                      color: pinButton.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1)) : Theme.elevated
-                      border.width: pinButton.visualFocus ? 2 : 1
-                      border.color: pinButton.visualFocus ? Theme.primary : Theme.border
-                    }
-
-                    contentItem: Item {
-                      Ui.Icon {
-                        anchors.centerIn: parent
-                        width: 14
-                        height: 14
-                        name: "pin"
-                        tint: Theme.foreground
-                      }
-                    }
-
-                    onClicked: Config.setKey(["widgets", "layout", cardDelegate.cardId, "docked"], false)
                   }
                 }
               }
