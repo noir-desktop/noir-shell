@@ -80,6 +80,15 @@ Item {
     anchors.fill: parent
     anchors.margins: 16
     clip: true
+    layer.enabled: root.contentShadow
+    layer.effect: MultiEffect {
+      autoPaddingEnabled: true
+      shadowEnabled: true
+      shadowColor: "black"
+      shadowOpacity: 0.7
+      shadowBlur: 0.5
+      shadowVerticalOffset: 1
+    }
 
     Item {
       id: contentSlot
@@ -88,15 +97,6 @@ Item {
       height: viewPort.height / root.contentScale
       scale: root.contentScale
       transformOrigin: Item.TopLeft
-      layer.enabled: root.contentShadow
-      layer.effect: MultiEffect {
-        autoPaddingEnabled: true
-        shadowEnabled: true
-        shadowColor: "black"
-        shadowOpacity: 0.7
-        shadowBlur: 0.5
-        shadowVerticalOffset: 1
-      }
     }
   }
 }
