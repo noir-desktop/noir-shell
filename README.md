@@ -355,6 +355,7 @@ After=graphical-session.target
 [Service]
 Type=simple
 ExecStart=/usr/bin/qs -n -c noir-shell
+KillMode=process
 Restart=on-failure
 [Install]
 WantedBy=graphical-session.target

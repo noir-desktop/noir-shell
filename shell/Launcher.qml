@@ -31,7 +31,7 @@ Singleton {
     }
     const program = root.baseName(command[0]);
     const child = processComponent.createObject(root, {
-      command: ["setsid"].concat(command)
+      command: ["systemd-run", "--user", "--scope", "--quiet"].concat(command)
     });
     console.log("noir-shell: launcher run " + program);
     child.program = program;
