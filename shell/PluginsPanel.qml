@@ -23,7 +23,7 @@ Panel {
 
   panelId: "plugins:" + pluginId
   contentWidth: nativeService && nativeService.panelWidth > 0 ? nativeService.panelWidth : 380
-  title: pluginName
+  title: root.nativeService && root.nativeService.panelShowsHeader ? "" : pluginName
 
   onOpenChanged: {
     if (open) {
