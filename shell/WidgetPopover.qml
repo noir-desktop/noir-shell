@@ -87,6 +87,8 @@ FocusScope {
     root.scaleDirty = false;
     root.syncSliders();
   }
+  onLiveOpacityChanged: root.syncSliders()
+  onLiveScaleChanged: root.syncSliders()
 
   Connections {
     target: Config
