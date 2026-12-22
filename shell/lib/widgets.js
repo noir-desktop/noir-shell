@@ -57,6 +57,45 @@ function nextResetPosition(size, area, occupied) {
     return null;
 }
 
+// First free grid cell for a newly added card, top-first then
+// leftmost, in layout coordinates. layout is Config.widgetLayout;
+// builtinIds and pluginIds are the ids already on the desktop;
+// pluginSizes maps plugin ids to {width, height} for entries that
+// carry no size. Docked cards live in the sidebar, and entries
+// without a known size reserve nothing. Returns {x, y} or null
+// when the area cannot fit the card.
+function nextCardSpot(size, layout, builtinIds, pluginIds, pluginSizes, area) {
+    var occupied = [];
+    var ids = (Array.isArray(builtinIds) ? builtinIds : [])
+        .concat(Array.isArray(pluginIds) ? pluginIds : []);
+    for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        var entry = layout ? layout[id] : undefined;
+        if (entry !== null && typeof entry === "object" && entry.docked === true) {
+            continue;
+        }
+        var fallback = DEFAULT_LAYOUT[id];
+        var x = entry && typeof entry.x === "number" ? entry.x
+            : (fallback ? fallback.x : null);
+        var y = entry && typeof entry.y === "number" ? entry.y
+            : (fallback ? fallback.y : null);
+        var rect = null;
+        if (entry && typeof entry.width === "number" && typeof entry.height === "number") {
+            rect = { width: entry.width, height: entry.height };
+        } else if (fallback) {
+            rect = { width: fallback.width, height: fallback.height };
+        } else if (pluginSizes && pluginSizes[id]) {
+            rect = pluginSizes[id];
+        }
+        if (x === null || y === null || rect === null) {
+            continue;
+        }
+        occupied.push({ x: x, y: y, width: rect.width, height: rect.height });
+    }
+    var position = nextResetPosition(size, area, occupied);
+    return position === null ? null : { x: position.x, y: position.y };
+}
+
 function resetEntries(visibleIds, pluginDefaults, areas) {
     if (areas.length === 0) {
         return [];

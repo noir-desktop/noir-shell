@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import Qt5Compat.GraphicalEffects
+import Quickshell
+import "lib/frame.js" as FrameLogic
 import "lib/widgets.js" as WidgetsLogic
 import "ui" as Ui
 
@@ -37,6 +39,54 @@ Item {
   // Every widget in one list, built-in or plugin: the toggles above
   // show or hide the built-in cards, the rows below add plugin
   // widgets to the desktop and remove them again.
+  // A new card takes the first free grid cell at the top, next to
+  // the cards already on the desktop; the old stacked corner is
+  // only the fallback when the usable area is unknown or full.
+  function nextFreeSpot(id: string): var {
+    const service = PluginHost.nativeFor(id);
+    const size = WidgetsLogic.widgetCardSize(
+      service ? service.widgetWidth : undefined,
+      service ? service.widgetHeight : undefined);
+    const primary = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
+    if (primary === null) {
+      return null;
+    }
+    const frameArgs = {
+      style: Config.frameStyle,
+      layout: Config.barLayout,
+      singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
+        ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
+        : "bottom",
+      barHeight: Config.barHeight,
+      barHeightExplicit: Config.barHeightExplicit,
+      frameBorder: Config.frameBorder,
+      frameRadius: Config.frameRadius
+    };
+    const usable = FrameLogic.usableAreaFor(Quickshell.screens, primary.name, frameArgs);
+    if (usable === null) {
+      return null;
+    }
+    const builtinIds = WidgetsLogic.visibleCards({
+      enabled: Config.widgetsEnabled,
+      clock: Config.widgetClock,
+      system: Config.widgetSystem,
+      weather: Config.widgetWeather,
+      calendar: Config.widgetCalendar,
+      music: Config.widgetMusic
+    });
+    const pluginSizes = {};
+    for (let i = 0; i < Config.widgetsPlugins.length; i++) {
+      const other = PluginHost.nativeFor(Config.widgetsPlugins[i]);
+      if (other && typeof other.widgetWidth === "number"
+          && typeof other.widgetHeight === "number") {
+        pluginSizes[Config.widgetsPlugins[i]] =
+          WidgetsLogic.widgetCardSize(other.widgetWidth, other.widgetHeight);
+      }
+    }
+    return WidgetsLogic.nextCardSpot(size, Config.widgetLayout, builtinIds,
+      Config.widgetsPlugins, pluginSizes, { width: usable.areaW, height: usable.areaH });
+  }
+
   function addWidget(id: string, isEnabled: bool): void {
     if (Config.widgetsPlugins.indexOf(id) !== -1) {
       return;
@@ -59,11 +109,12 @@ Item {
     }
     root.saveError = false;
     root.pendingSave = true;
+    const spot = nextFreeSpot(id);
     const entries = [
       { path: ["widgets", "plugins"], value: Config.widgetsPlugins.concat([id]) },
       { path: ["widgets", "layout", id, "monitor"], value: "" },
-      { path: ["widgets", "layout", id, "x"], value: 32 },
-      { path: ["widgets", "layout", id, "y"], value: 86 + n * 236 }
+      { path: ["widgets", "layout", id, "x"], value: spot !== null ? spot.x : 32 },
+      { path: ["widgets", "layout", id, "y"], value: spot !== null ? spot.y : 86 + n * 236 }
     ];
     if (!isEnabled) {
       entries.push({ path: ["plugins", "enabled", id], value: true });

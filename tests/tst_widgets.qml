@@ -387,6 +387,41 @@ TestCase {
     compare(config.widgetLayout.music, Object.assign({ monitor: "", docked: false, dockOrder: 0 }, Widgets.DEFAULT_LAYOUT.music));
   }
 
+  function test_next_card_spot_takes_first_free_top_cell() {
+    const area = { width: 1852, height: 1012 };
+    const layout = {
+      clock: { monitor: "", x: 32, y: 86, width: 320, height: 114, docked: false },
+      system: { monitor: "", x: 376, y: 86, width: 336, height: 144, docked: false }
+    };
+    const spot = Widgets.nextCardSpot({ width: 344, height: 420 }, layout, ["clock", "system"], [], {}, area);
+    compare(spot, { x: 736, y: 86 });
+  }
+
+  function test_next_card_spot_starts_top_left_on_empty_desktop() {
+    const area = { width: 1852, height: 1012 };
+    const spot = Widgets.nextCardSpot({ width: 344, height: 420 }, {}, [], [], {}, area);
+    compare(spot, { x: 32, y: 86 });
+  }
+
+  function test_next_card_spot_skips_docked_and_sizeless_entries() {
+    const area = { width: 1852, height: 1012 };
+    const layout = {
+      clock: { monitor: "", x: 32, y: 86, width: 320, height: 114, docked: true },
+      "local.old": { monitor: "", x: 32, y: 86 }
+    };
+    const spot = Widgets.nextCardSpot({ width: 344, height: 420 }, layout, ["clock"], ["local.old"], {}, area);
+    compare(spot, { x: 32, y: 86 });
+  }
+
+  function test_next_card_spot_returns_null_when_full() {
+    const area = { width: 400, height: 300 };
+    const layout = {
+      clock: { monitor: "", x: 32, y: 86, width: 320, height: 114, docked: false }
+    };
+    const spot = Widgets.nextCardSpot({ width: 344, height: 420 }, layout, ["clock"], [], {}, area);
+    verify(spot === null);
+  }
+
   function test_widget_card_size_clamps_and_falls_back() {
     compare(Widgets.widgetCardSize(400, 240), { width: 400, height: 240 });
     compare(Widgets.widgetCardSize(undefined, undefined), { width: 320, height: 200 });
