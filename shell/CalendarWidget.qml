@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Layouts
 import Quickshell
 import "lib/calendar.js" as CalendarLogic
 import "ui" as Ui
@@ -36,13 +37,13 @@ WidgetCard {
 
   Accessible.name: root.monthTitle
 
-  Column {
-    width: parent.width
+  ColumnLayout {
+    anchors.fill: parent
     spacing: 8
 
     Item {
-      width: parent.width
-      height: 28
+      Layout.fillWidth: true
+      Layout.preferredHeight: 28
 
       Text {
         anchors.left: parent.left
@@ -154,57 +155,69 @@ WidgetCard {
       }
     }
 
-    Grid {
-      anchors.horizontalCenter: parent.horizontalCenter
-      columns: 7
-      columnSpacing: 12
-      rowSpacing: 2
+    Item {
+      id: gridBox
 
-      Repeater {
-        model: 7
+      readonly property real colGap: Math.max(4, (width - 7 * 28) / 6)
+      readonly property real rowGap: Math.max(2, (height - 16 - 6 * 28) / 6)
 
-        Text {
-          required property int index
+      Layout.fillWidth: true
+      Layout.fillHeight: true
 
-          readonly property int weekday: (root.locale.firstDayOfWeek + index) % 7
-          width: 28
-          height: 16
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          font.weight: Font.Medium
-          horizontalAlignment: Text.AlignHCenter
-          verticalAlignment: Text.AlignVCenter
-          text: CalendarLogic.twoLetterDayName(root.locale, weekday)
-        }
-      }
+      Grid {
+        anchors.fill: parent
+        columns: 7
+        columnSpacing: gridBox.colGap
+        rowSpacing: gridBox.rowGap
 
-      Repeater {
-        model: 42
-
-        Rectangle {
-          required property int index
-
-          readonly property var cell: root.weeks[Math.floor(index / 7)][index % 7]
-          readonly property bool current: CalendarLogic.isSameDay(cell, root.today)
-          width: 28
-          height: 28
-          radius: 14
-          color: current ? Theme.primary : "transparent"
+        Repeater {
+          model: 7
 
           Text {
-            anchors.centerIn: parent
-            color: parent.current ? Theme.onPrimary
-              : parent.cell.inMonth ? Theme.foreground : Theme.faintForeground
-            font.family: "JetBrains Mono"
+            required property int index
+
+            readonly property int weekday: (root.locale.firstDayOfWeek + index) % 7
+            width: 28
+            height: 16
+            color: Theme.mutedForeground
+            font.family: "Inter"
             font.pixelSize: 12
-            text: root.locale.toString(parent.cell.day)
-            Accessible.role: Accessible.StaticText
-            Accessible.name: {
-              const cell = parent.cell;
-              const label = CalendarLogic.calendarDate(cell.year, cell.month, cell.day)
-                .toLocaleDateString(root.locale, Locale.LongFormat);
-              return parent.current ? qsTr("Today, %1").arg(label) : label;
+            font.weight: Font.Medium
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            text: CalendarLogic.twoLetterDayName(root.locale, weekday)
+          }
+        }
+
+        Repeater {
+          model: 42
+
+          Rectangle {
+            id: dayCell
+
+            required property int index
+
+            readonly property var cell: root.weeks[Math.floor(index / 7)][index % 7]
+            readonly property bool current: CalendarLogic.isSameDay(cell, root.today)
+            width: 28
+            height: 28
+            radius: 14
+            color: dayCell.current ? Theme.primary : "transparent"
+
+            Text {
+              anchors.centerIn: parent
+              color: dayCell.current ? Theme.onPrimary
+                : dayCell.cell.inMonth ? Theme.foreground : Theme.faintForeground
+              font.family: "JetBrains Mono"
+              font.pixelSize: 12
+              text: root.locale.toString(dayCell.cell.day)
+              Accessible.role: Accessible.StaticText
+              Accessible.name: {
+                const cell = dayCell.cell;
+                const label = CalendarLogic.calendarDate(cell.year, cell.month, cell.day)
+                  .toLocaleDateString(root.locale, Locale.LongFormat);
+                return dayCell.current ? qsTr("Today, %1").arg(label) : label;
+              }
             }
           }
         }

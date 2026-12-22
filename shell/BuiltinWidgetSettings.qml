@@ -106,6 +106,12 @@ ColumnLayout {
     settingKey: "showRange"
   }
 
+  ToggleRow {
+    visible: !root.isClock
+    label: qsTr("Show hourly forecast")
+    settingKey: "showHourly"
+  }
+
   FieldLabel {
     text: qsTr("Font scale")
   }

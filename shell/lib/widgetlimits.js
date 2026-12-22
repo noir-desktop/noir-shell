@@ -17,7 +17,7 @@ var STYLE_DEFAULTS = { background: "solid", opacity: 0.6, scale: 1 };
 
 var DISPLAY_DEFAULTS = {
     clock: { format: "auto", showDate: true, showSeconds: false, fontSize: 44 },
-    weather: { units: "auto", showLocation: true, showCondition: true, showRange: true, fontSize: 32 }
+    weather: { units: "auto", showLocation: true, showCondition: true, showRange: true, showHourly: false, fontSize: 32 }
 };
 var FONT_SIZE_MIN = 16;
 var FONT_SIZE_MAX = 72;

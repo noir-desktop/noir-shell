@@ -1111,4 +1111,67 @@ Scope {
       }
     }
   }
+
+  // Top-centered Reset / Done pill while editing widgets (outside the sidebar).
+  PanelWindow {
+    id: editBarWin
+
+    readonly property var targetScreen: WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
+    readonly property var area: targetScreen ? FrameLogic.usableAreaFor(Quickshell.screens, targetScreen.name, {
+      style: Config.frameStyle,
+      layout: Config.barLayout,
+      singleEdge: Config.barEdge,
+      barHeight: Config.barHeight,
+      barHeightExplicit: Config.barHeightExplicit,
+      frameBorder: Config.frameBorder,
+      frameRadius: Config.frameRadius
+    }) : null
+
+    screen: targetScreen
+    visible: WidgetEditor.active && targetScreen !== null
+    anchors.top: true
+    margins.top: area ? area.insets.top + 12 : 12
+    implicitWidth: editBarPill.implicitWidth
+    implicitHeight: editBarPill.implicitHeight
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "noir-shell-widgets-editbar"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    Rectangle {
+      id: editBarPill
+
+      implicitWidth: editBarRow.implicitWidth + 16
+      implicitHeight: editBarRow.implicitHeight + 12
+      radius: Ui.Tokens.radiusPill
+      color: Theme.elevated
+      border.width: 1
+      border.color: Theme.border
+
+      Row {
+        id: editBarRow
+
+        anchors.centerIn: parent
+        spacing: 8
+
+        Ui.PanelPill {
+          anchors.verticalCenter: parent.verticalCenter
+          iconName: "refresh-cw"
+          label: qsTr("Reset")
+          Accessible.name: qsTr("Reset widget layout")
+          onClicked: WidgetEditor.reset()
+        }
+
+        Ui.PanelPill {
+          anchors.verticalCenter: parent.verticalCenter
+          iconName: "check"
+          label: qsTr("Done")
+          accentBorder: true
+          Accessible.name: qsTr("Done editing widgets")
+          onClicked: WidgetEditor.done()
+        }
+      }
+    }
+  }
 }

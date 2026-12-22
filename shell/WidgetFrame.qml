@@ -640,12 +640,12 @@ Item {
     }
 
     contentItem: Item {
-      Ui.Icon {
+      Rectangle {
         anchors.centerIn: parent
-        width: 12
-        height: 12
-        name: "x"
-        tint: Theme.foreground
+        width: 10
+        height: 2
+        radius: 1
+        color: Theme.foreground
       }
     }
 

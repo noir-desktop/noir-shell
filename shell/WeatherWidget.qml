@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import "lib/weather.js" as WeatherLogic
@@ -5,15 +7,28 @@ import "lib/widgetlimits.js" as WidgetLimits
 import "lib/widgets.js" as WidgetsLogic
 import "ui" as Ui
 
-// Desktop Weather card at the Paper position: temperature, condition,
-// location and high/low values. Registers weather demand only while it
-// is visible and releases it when hidden.
-WidgetCard {
+// Desktop Weather widget: current weather card and, when enabled, a
+// separate hourly forecast card below it (matching WeatherTab and the
+// two-card layout without nested card chrome).
+Item {
   id: root
 
-  title: qsTr("Weather")
-  iconName: "cloud-sun"
+  property string title: qsTr("Weather")
+  property string iconName: "cloud-sun"
+  property var cardStyle: WidgetLimits.STYLE_DEFAULTS
+  property string cardId: "weather"
   anchors.fill: parent
+
+  readonly property string bgMode: root.cardStyle && root.cardStyle.background
+    ? root.cardStyle.background : "solid"
+  readonly property real bgOpacity: root.cardStyle && typeof root.cardStyle.opacity === "number"
+    ? root.cardStyle.opacity : 0.6
+  readonly property real contentScale: root.cardStyle && typeof root.cardStyle.scale === "number"
+    ? root.cardStyle.scale : 1
+  readonly property color cardFill: root.bgMode === "none"
+    ? "transparent"
+    : (root.bgMode === "translucent" ? Qt.alpha(Theme.elevated, root.bgOpacity) : Theme.elevated)
+  readonly property int cardBorderWidth: root.bgMode === "none" ? 0 : 1
 
   readonly property var display: Config.widgetSettings.weather
   readonly property var units: WeatherLogic.unitLabels(root.display.units === "auto" ? Weather.dataUnits : root.display.units)
@@ -22,9 +37,12 @@ WidgetCard {
   readonly property bool hasData: root.current !== null && root.current !== undefined
   readonly property bool failedWithoutData: !root.hasData && (Weather.state === "error" || Weather.refreshFailed)
 
+  Accessible.role: Accessible.Grouping
+  Accessible.name: root.title
+
   function highTemp(): var {
-    var high = root.hasData ? root.current.temperature : null;
-    for (var i = 0; i < root.hours.length; i++) {
+    let high = root.hasData ? root.current.temperature : null;
+    for (let i = 0; i < root.hours.length; i++) {
       if (root.hours[i] && typeof root.hours[i].temperature === "number" && isFinite(root.hours[i].temperature)) {
         if (high === null || root.hours[i].temperature > high) {
           high = root.hours[i].temperature;
@@ -35,8 +53,8 @@ WidgetCard {
   }
 
   function lowTemp(): var {
-    var low = root.hasData ? root.current.temperature : null;
-    for (var j = 0; j < root.hours.length; j++) {
+    let low = root.hasData ? root.current.temperature : null;
+    for (let j = 0; j < root.hours.length; j++) {
       if (root.hours[j] && typeof root.hours[j].temperature === "number" && isFinite(root.hours[j].temperature)) {
         if (low === null || root.hours[j].temperature < low) {
           low = root.hours[j].temperature;
@@ -57,133 +75,215 @@ WidgetCard {
     Weather.setPanelOpen(on);
   }
 
-  onVisibleChanged: {
-    demand(visible);
-  }
-
+  onVisibleChanged: demand(visible)
   Component.onCompleted: {
     if (visible) {
       demand(true);
     }
   }
+  Component.onDestruction: demand(false)
 
-  Component.onDestruction: {
-    demand(false);
-  }
+  ColumnLayout {
+    anchors.fill: parent
+    spacing: 8
 
-  Column {
-    width: parent.width
-    height: parent.height
-    spacing: 12
-    visible: Weather.state === "ready" && root.hasData
+    // Primary card: current temperature, condition, location, High/Low, and icon.
+    Rectangle {
+      id: topCard
 
-    RowLayout {
-      width: parent.width
-      height: Math.max(0, parent.height - (rangeRow.visible ? rangeRow.implicitHeight + parent.spacing : 0))
-      spacing: 12
+      Layout.fillWidth: true
+      Layout.fillHeight: true
+      Layout.minimumHeight: 64
+      radius: Ui.Tokens.radiusCard
+      color: root.cardFill
+      border.width: root.cardBorderWidth
+      border.color: Theme.border
+      clip: true
 
-      Text {
-        Layout.alignment: Qt.AlignVCenter
-        Layout.maximumWidth: details.visible ? Math.max(0, parent.width * 0.62) : parent.width
-        Layout.maximumHeight: parent.height
-        color: Theme.foreground
-        font.family: "JetBrains Mono"
-        font.pixelSize: WidgetLimits.responsiveFontSize(
-          root.display.fontSize, Layout.maximumWidth * root.contentScale, parent.height * root.contentScale,
-          (WidgetsLogic.DEFAULT_LAYOUT.weather.width - 32) * (details.visible ? 0.62 : 1),
-          WidgetsLogic.DEFAULT_LAYOUT.weather.height - 32
-            - (rangeRow.visible ? rangeRow.implicitHeight + 12 : 0))
-        fontSizeMode: Text.Fit
-        minimumPixelSize: 12
-        font.weight: Font.Medium
-        text: root.hasData ? root.tempLabel(root.current.temperature) : "--"
-        Accessible.role: Accessible.StaticText
-        Accessible.name: root.hasData ? root.tempLabel(root.current.temperature) : ""
+      ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 16
+        spacing: 6
+        visible: Weather.state === "ready" && root.hasData
+
+        RowLayout {
+          Layout.fillWidth: true
+          Layout.fillHeight: true
+          spacing: 12
+
+          ColumnLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: 2
+
+            Text {
+              Layout.fillWidth: true
+              color: Theme.foreground
+              font.family: "JetBrains Mono"
+              font.pixelSize: Math.max(36, Math.round(root.display.fontSize * 1.25 * root.contentScale))
+              fontSizeMode: Text.HorizontalFit
+              minimumPixelSize: 20
+              font.weight: Font.Medium
+              text: root.hasData ? root.tempLabel(root.current.temperature) : "--"
+              Accessible.role: Accessible.StaticText
+              Accessible.name: root.hasData ? root.tempLabel(root.current.temperature) : ""
+            }
+
+            RowLayout {
+              Layout.fillWidth: true
+              visible: root.display.showCondition || root.display.showLocation
+              spacing: 4
+
+              Text {
+                Layout.fillWidth: true
+                color: Theme.mutedForeground
+                font.family: "Inter"
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+                text: {
+                  if (!root.hasData) return "";
+                  const parts = [];
+                  if (root.display.showCondition) {
+                    parts.push(WeatherLogic.conditionText(root.current.code));
+                  }
+                  if (root.display.showLocation) {
+                    parts.push(WeatherLogic.locationLabel(Config.weatherLocation));
+                  }
+                  return parts.join(" · ");
+                }
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+              }
+            }
+          }
+
+          Ui.Icon {
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: 44
+            Layout.preferredHeight: 44
+            name: root.hasData ? WeatherLogic.iconName(root.current.code, root.current.isDay) : "cloud"
+            tint: Theme.foreground
+          }
+        }
+
+        Row {
+          id: rangeRow
+
+          visible: root.display.showRange
+          Layout.fillWidth: true
+          spacing: 16
+
+          Text {
+            color: Theme.mutedForeground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 12
+            text: root.hasData ? qsTr("High %1").arg(root.tempLabel(root.highTemp())) : ""
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+          }
+
+          Text {
+            color: Theme.mutedForeground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 12
+            text: root.hasData ? qsTr("Low %1").arg(root.tempLabel(root.lowTemp())) : ""
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+          }
+        }
       }
 
-      Column {
-        id: details
+      Text {
+        anchors.centerIn: parent
+        width: parent.width - 32
+        color: Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        wrapMode: Text.WordWrap
+        visible: Weather.state === "unconfigured"
+        text: qsTr("Set a weather location")
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTr("Set a weather location")
+      }
 
-        visible: root.display.showCondition || root.display.showLocation
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignVCenter
-        spacing: 2
-
-        Text {
-          visible: root.display.showCondition
-          width: parent.width
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 12
-          font.weight: Font.Medium
-          text: root.hasData ? WeatherLogic.conditionText(root.current.code) : ""
-          elide: Text.ElideRight
-          Accessible.role: Accessible.StaticText
-          Accessible.name: root.hasData ? WeatherLogic.conditionText(root.current.code) : ""
-        }
-
-        Text {
-          visible: root.display.showLocation
-          width: parent.width
-          color: Theme.mutedForeground
-          font.family: "Inter"
-          font.pixelSize: 12
-          text: root.hasData ? WeatherLogic.locationLabel(Config.weatherLocation) : ""
-          elide: Text.ElideRight
-          Accessible.role: Accessible.StaticText
-          Accessible.name: root.hasData ? WeatherLogic.locationLabel(Config.weatherLocation) : ""
-        }
+      Text {
+        anchors.centerIn: parent
+        width: parent.width - 32
+        color: Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        wrapMode: Text.WordWrap
+        visible: root.failedWithoutData
+        text: qsTr("Weather unavailable")
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTr("Weather unavailable")
       }
     }
 
-    Row {
-      id: rangeRow
+    // Separate second card for the hourly forecast.
+    Rectangle {
+      id: hourlyCard
 
-      visible: root.display.showRange
-      width: parent.width
-      spacing: 16
+      visible: Weather.state === "ready" && root.hasData && root.display.showHourly === true && root.hours.length > 0
+      Layout.fillWidth: true
+      Layout.preferredHeight: 88
+      radius: Ui.Tokens.radiusCard
+      color: root.cardFill
+      border.width: root.cardBorderWidth
+      border.color: Theme.border
+      clip: true
 
-      Text {
-        color: Theme.mutedForeground
-        font.family: "JetBrains Mono"
-        font.pixelSize: 12
-        text: root.hasData ? qsTr("High %1").arg(root.tempLabel(root.highTemp())) : ""
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
-      }
+      RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        anchors.topMargin: 10
+        anchors.bottomMargin: 10
+        spacing: 4
 
-      Text {
-        color: Theme.mutedForeground
-        font.family: "JetBrains Mono"
-        font.pixelSize: 12
-        text: root.hasData ? qsTr("Low %1").arg(root.tempLabel(root.lowTemp())) : ""
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
+        Repeater {
+          model: root.hours
+
+          ColumnLayout {
+            id: hourCol
+
+            required property var modelData
+            Layout.fillWidth: true
+            spacing: 4
+            Accessible.role: Accessible.StaticText
+            Accessible.name: modelData.temperature !== null
+              ? modelData.time + ", " + root.tempLabel(modelData.temperature) + ", " + WeatherLogic.conditionText(modelData.code)
+              : modelData.time
+
+            Text {
+              Layout.alignment: Qt.AlignHCenter
+              color: Theme.mutedForeground
+              font.family: "JetBrains Mono"
+              font.pixelSize: 11
+              text: hourCol.modelData.time
+            }
+
+            Ui.Icon {
+              Layout.alignment: Qt.AlignHCenter
+              Layout.preferredWidth: 18
+              Layout.preferredHeight: 18
+              name: WeatherLogic.iconName(hourCol.modelData.code, hourCol.modelData.isDay)
+              tint: Theme.foreground
+            }
+
+            Text {
+              Layout.alignment: Qt.AlignHCenter
+              color: Theme.foreground
+              font.family: "JetBrains Mono"
+              font.pixelSize: 13
+              text: hourCol.modelData.temperature !== null
+                ? WeatherLogic.formatTemperature(WeatherLogic.convertTemperature(hourCol.modelData.temperature, Weather.dataUnits, root.display.units))
+                : "--"
+            }
+          }
+        }
       }
     }
-  }
-
-  Text {
-    width: parent.width
-    color: Theme.mutedForeground
-    font.family: "Inter"
-    font.pixelSize: 12
-    wrapMode: Text.WordWrap
-    visible: Weather.state === "unconfigured"
-    text: qsTr("Set a weather location")
-    Accessible.role: Accessible.StaticText
-    Accessible.name: qsTr("Set a weather location")
-  }
-
-  Text {
-    width: parent.width
-    color: Theme.mutedForeground
-    font.family: "Inter"
-    font.pixelSize: 12
-    wrapMode: Text.WordWrap
-    visible: root.failedWithoutData
-    text: qsTr("Weather unavailable")
-    Accessible.role: Accessible.StaticText
-    Accessible.name: qsTr("Weather unavailable")
   }
 }

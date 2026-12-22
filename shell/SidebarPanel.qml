@@ -108,7 +108,7 @@ PanelWindow {
   property string pendingGripId: ""
   property string refocusId: ""
 
-  readonly property int cardSpacing: 24
+  readonly property int cardSpacing: WidgetEditor.active ? 24 : 12
   readonly property var cardHeights: root.shownIds.map(function (cardId) { return root.cardHeight(cardId); })
   readonly property real cardsTotalHeight: {
     let h = 0;
@@ -659,30 +659,6 @@ PanelWindow {
                 WidgetEditor.edit();
               }
             }
-
-            Row {
-              visible: WidgetEditor.active
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              spacing: 8
-
-              Ui.PanelPill {
-                anchors.verticalCenter: parent.verticalCenter
-                iconName: "refresh-cw"
-                label: qsTr("Reset")
-                Accessible.name: qsTr("Reset widget layout")
-                onClicked: WidgetEditor.reset()
-              }
-
-              Ui.PanelPill {
-                anchors.verticalCenter: parent.verticalCenter
-                iconName: "check"
-                label: qsTr("Done")
-                accentBorder: true
-                Accessible.name: qsTr("Done editing widgets")
-                onClicked: WidgetEditor.done()
-              }
-            }
           }
 
           Flickable {
@@ -765,8 +741,10 @@ PanelWindow {
                     when: wantsSpectrum
                   }
 
+                  property int resizeLiveH: -1
+
                   width: 344
-                  height: root.cardHeight(cardId)
+                  height: resizeLiveH > 0 ? resizeLiveH : root.cardHeight(cardId)
                   z: cardDelegate.isDragged ? 5 : 1
 
                   readonly property int slotIndex: cardDelegate.index
@@ -1054,16 +1032,71 @@ PanelWindow {
                     }
 
                     contentItem: Item {
-                      Ui.Icon {
+                      Rectangle {
                         anchors.centerIn: parent
-                        width: 12
-                        height: 12
-                        name: "x"
-                        tint: Theme.foreground
+                        width: 10
+                        height: 2
+                        radius: 1
+                        color: Theme.foreground
                       }
                     }
 
                     onClicked: WidgetEditor.removeCard(cardDelegate.cardId)
+                  }
+
+                  // Bottom-edge vertical resize handle in edit mode.
+                  MouseArea {
+                    id: resizeHandle
+
+                    property real startWY: 0
+                    property int startH: 0
+
+                    visible: WidgetEditor.active && !cardDelegate.isDragged
+                    enabled: WidgetEditor.active && !cardDelegate.isDragged
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: -5
+                    height: 12
+                    z: 4
+                    hoverEnabled: true
+                    preventStealing: true
+                    cursorShape: Qt.SizeVerCursor
+
+                    onPressed: mouse => {
+                      startWY = mapToItem(cardsContainer, 0, mouse.y).y;
+                      startH = cardDelegate.height;
+                      cardDelegate.resizeLiveH = startH;
+                      mouse.accepted = true;
+                    }
+
+                    onPositionChanged: mouse => {
+                      if (!pressed) {
+                        return;
+                      }
+                      const curWY = mapToItem(cardsContainer, 0, mouse.y).y;
+                      const nextH = SidebarLogic.sidebarCardSize(cardDelegate.cardId, Math.round(startH + (curWY - startWY)), 344).height;
+                      cardDelegate.resizeLiveH = nextH;
+                    }
+
+                    onReleased: {
+                      const finalH = cardDelegate.resizeLiveH;
+                      cardDelegate.resizeLiveH = -1;
+                      if (finalH > 0 && finalH !== startH) {
+                        Config.setKey(["widgets", "layout", cardDelegate.cardId, "height"], finalH);
+                      }
+                    }
+
+                    onCanceled: cardDelegate.resizeLiveH = -1
+
+                    Rectangle {
+                      anchors.centerIn: parent
+                      width: 32
+                      height: 4
+                      radius: 2
+                      color: resizeHandle.containsMouse || resizeHandle.pressed ? Theme.primary : Theme.mutedForeground
+                      opacity: resizeHandle.containsMouse || resizeHandle.pressed ? 1.0 : 0.65
+                    }
                   }
                 }
               }
