@@ -41,12 +41,15 @@ FocusScope {
   readonly property real liveScale: root.draft !== null ? root.draft.scale
     : (root.cfg && typeof root.cfg.scale === "number" ? root.cfg.scale : WidgetLimits.STYLE_DEFAULTS.scale)
 
+  property bool opacityDirty: false
+  property bool scaleDirty: false
+
   function toOpacity(real: real): real {
     return (real - WidgetLimits.OPACITY_MIN) / (WidgetLimits.OPACITY_MAX - WidgetLimits.OPACITY_MIN);
   }
 
   function fromOpacity(v: real): real {
-    return WidgetLimits.OPACITY_MIN + v * (WidgetLimits.OPACITY_MAX - WidgetLimits.OPACITY_MIN);
+    return Math.round((WidgetLimits.OPACITY_MIN + v * (WidgetLimits.OPACITY_MAX - WidgetLimits.OPACITY_MIN)) * 100) / 100;
   }
 
   function toScale(real: real): real {
@@ -54,7 +57,7 @@ FocusScope {
   }
 
   function fromScale(v: real): real {
-    return WidgetLimits.SCALE_MIN + v * (WidgetLimits.SCALE_MAX - WidgetLimits.SCALE_MIN);
+    return Math.round((WidgetLimits.SCALE_MIN + v * (WidgetLimits.SCALE_MAX - WidgetLimits.SCALE_MIN)) * 100) / 100;
   }
 
   function defaultSize(): var {
@@ -70,16 +73,20 @@ FocusScope {
   }
 
   function syncSliders(): void {
-    if (!opacitySlider.pressed) {
+    if (!opacitySlider.pressed && !root.opacityDirty) {
       opacitySlider.value = root.toOpacity(root.liveOpacity);
     }
-    if (!scaleSlider.pressed) {
+    if (!scaleSlider.pressed && !root.scaleDirty) {
       scaleSlider.value = root.toScale(root.liveScale);
     }
   }
 
   Component.onCompleted: root.syncSliders()
-  onCardIdChanged: root.syncSliders()
+  onCardIdChanged: {
+    root.opacityDirty = false;
+    root.scaleDirty = false;
+    root.syncSliders();
+  }
 
   Connections {
     target: Config
@@ -91,13 +98,16 @@ FocusScope {
       const draft = (WidgetEditor.styleDraft !== null && WidgetEditor.styleDraft.id === root.cardId)
         ? WidgetEditor.styleDraft : null;
       if (draft !== null && cfg !== undefined && cfg !== null
-          && cfg.opacity === draft.opacity && cfg.scale === draft.scale) {
+          && Math.abs(cfg.opacity - draft.opacity) < 0.001
+          && Math.abs(cfg.scale - draft.scale) < 0.001) {
         WidgetEditor.styleDraft = null;
       }
       root.syncSliders();
     }
 
     function onSaveFailed(): void {
+      root.opacityDirty = false;
+      root.scaleDirty = false;
       WidgetEditor.styleDraft = null;
       root.syncSliders();
     }
@@ -127,6 +137,17 @@ FocusScope {
   }
 
   function commitLeaf(leaf: string, sliderValue: real): void {
+    if (leaf === "opacity") {
+      if (!root.opacityDirty) {
+        return;
+      }
+      root.opacityDirty = false;
+    } else if (leaf === "scale") {
+      if (!root.scaleDirty) {
+        return;
+      }
+      root.scaleDirty = false;
+    }
     const real = leaf === "opacity" ? root.fromOpacity(sliderValue) : root.fromScale(sliderValue);
     const cfg = Config.widgetStyle[root.cardId];
     const saved = cfg !== undefined && cfg !== null && typeof cfg[leaf] === "number" ? cfg[leaf] : null;
@@ -231,7 +252,10 @@ FocusScope {
       enabled: root.bg === "translucent"
       accessibleName: qsTr("Opacity")
       accessibleDescription: Math.round(root.fromOpacity(value) * 100) + " %"
-      onMoved: root.pushDraft()
+      onMoved: {
+        root.opacityDirty = true;
+        root.pushDraft();
+      }
       onPressedChanged: {
         if (!pressed) {
           root.commitLeaf("opacity", value);
@@ -259,7 +283,10 @@ FocusScope {
       width: parent.width
       accessibleName: qsTr("Scale")
       accessibleDescription: (Math.round(root.fromScale(value) * 100) / 100) + " x"
-      onMoved: root.pushDraft()
+      onMoved: {
+        root.scaleDirty = true;
+        root.pushDraft();
+      }
       onPressedChanged: {
         if (!pressed) {
           root.commitLeaf("scale", value);

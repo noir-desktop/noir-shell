@@ -70,7 +70,6 @@ Singleton {
 
   function closePopover(): void {
     root.popoverFor = null;
-    root.styleDraft = null;
   }
 
   function setCardLive(cardId: string, rect: var): void {
