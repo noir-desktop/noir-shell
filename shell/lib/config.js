@@ -338,6 +338,14 @@ function parseWidgetSettings(raw) {
   return { value: settings, valid: valid };
 }
 
+function isBarClockFormat(value) {
+  return value === "auto" || value === "12h" || value === "24h";
+}
+
+function isBarClockCustomFormat(value) {
+  return typeof value === "string" && value.length <= 48;
+}
+
 function defaultSettings(valid, themeValid) {
   return {
     height: DEFAULT_HEIGHT,
@@ -348,6 +356,10 @@ function defaultSettings(valid, themeValid) {
     barItemsSingle: BarLayout.defaultSingleLayout(),
     barItemsFour: BarLayout.defaultFourLayout(),
     barHiddenItems: [],
+    barClockFormat: "auto",
+    barClockShowDate: true,
+    barClockShowSeconds: false,
+    barClockCustomFormat: "",
     frameStyle: DEFAULT_FRAME_STYLE,
     frameRadius: DEFAULT_FRAME_RADIUS,
     frameBorder: DEFAULT_FRAME_BORDER,
@@ -459,6 +471,10 @@ function parseConfig(text) {
     }
   }
   const barHiddenItems = barHiddenValid ? BarLayout.normalizeHiddenItems(barHiddenRaw) : [];
+  const barClockFormat = validated(barValid ? parsed.bar?.clock_format : undefined, "auto", isBarClockFormat);
+  const barClockShowDate = validated(barValid ? parsed.bar?.clock_show_date : undefined, true, isBoolean);
+  const barClockShowSeconds = validated(barValid ? parsed.bar?.clock_show_seconds : undefined, false, isBoolean);
+  const barClockCustomFormat = validated(barValid ? parsed.bar?.clock_custom_format : undefined, "", isBarClockCustomFormat);
   const frameSection = parsed.frame;
   const frameValid = frameSection === undefined || isPlainObject(frameSection);
   const frameRaw = frameValid && frameSection ? frameSection : {};
@@ -780,6 +796,10 @@ function parseConfig(text) {
     barItemsSingle: barItemsSingle,
     barItemsFour: barItemsFour,
     barHiddenItems: barHiddenItems,
+    barClockFormat: barClockFormat.value,
+    barClockShowDate: barClockShowDate.value,
+    barClockShowSeconds: barClockShowSeconds.value,
+    barClockCustomFormat: barClockCustomFormat.value,
     frameStyle: frameStyle.value,
     frameRadius: frameRadius.value,
     frameBorder: frameBorder.value,
@@ -852,7 +872,7 @@ function parseConfig(text) {
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
     pluginsEnabled: pluginsEnabled,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetStyleValid && widgetSettings.valid && sidebarValid && widgetSidebarEdge.valid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && barClockFormat.valid && barClockShowDate.valid && barClockShowSeconds.valid && barClockCustomFormat.valid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetStyleValid && widgetSettings.valid && sidebarValid && widgetSidebarEdge.valid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }

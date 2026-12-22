@@ -21,6 +21,10 @@ Singleton {
   readonly property var barItemsSingle: settings.barItemsSingle
   readonly property var barItemsFour: settings.barItemsFour
   readonly property var barHiddenItems: settings.barHiddenItems
+  readonly property string barClockFormat: settings.barClockFormat
+  readonly property bool barClockShowDate: settings.barClockShowDate
+  readonly property bool barClockShowSeconds: settings.barClockShowSeconds
+  readonly property string barClockCustomFormat: settings.barClockCustomFormat
   readonly property string frameStyle: settings.frameStyle
   readonly property int frameRadius: settings.frameRadius
   readonly property int frameBorder: settings.frameBorder

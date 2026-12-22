@@ -1237,7 +1237,7 @@ TestCase {
   function test_builtin_widget_settings() {
     const defaults = ConfigModule.parseConfig("{}");
     compare(defaults.widgetSettings.clock, { format: "auto", showDate: true, showSeconds: false, fontSize: 44 });
-    compare(defaults.widgetSettings.weather, { units: "auto", showLocation: true, showCondition: true, showRange: true, fontSize: 32 });
+    compare(defaults.widgetSettings.weather, { units: "auto", showLocation: true, showCondition: true, showRange: true, showHourly: false, fontSize: 32 });
     const entries = [
       { path: ["widgets", "settings", "clock", "format"], value: "24h" },
       { path: ["widgets", "settings", "clock", "showSeconds"], value: true },
@@ -1247,6 +1247,7 @@ TestCase {
       { path: ["widgets", "settings", "weather", "showLocation"], value: false },
       { path: ["widgets", "settings", "weather", "showCondition"], value: false },
       { path: ["widgets", "settings", "weather", "showRange"], value: false },
+      { path: ["widgets", "settings", "weather", "showHourly"], value: true },
       { path: ["widgets", "settings", "weather", "fontSize"], value: 40 }
     ];
     const saved = ConfigModule.setConfigValues("{}", entries);
@@ -1254,7 +1255,7 @@ TestCase {
     const config = ConfigModule.parseConfig(saved.text);
     verify(config.valid);
     compare(config.widgetSettings.clock, { format: "24h", showDate: false, showSeconds: true, fontSize: 52 });
-    compare(config.widgetSettings.weather, { units: "imperial", showLocation: false, showCondition: false, showRange: false, fontSize: 40 });
+    compare(config.widgetSettings.weather, { units: "imperial", showLocation: false, showCondition: false, showRange: false, showHourly: true, fontSize: 40 });
     compare(config.weatherUnits, defaults.weatherUnits);
     const invalid = ConfigModule.parseConfig('{"widgets":{"settings":{"clock":{"fontSize":500,"showDate":"yes"},"weather":{"units":"kelvin"}}}}');
     verify(!invalid.valid);
@@ -1395,5 +1396,26 @@ TestCase {
     const plugin = ConfigModule.setConfigValue("{}", ["widgets", "layout", "local.cava", "docked"], true);
     verify(plugin.ok);
     verify(ConfigModule.parseConfig(plugin.text).valid);
+  }
+
+  function test_bar_clock_settings() {
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.barClockFormat, "auto");
+    compare(def.barClockShowDate, true);
+    compare(def.barClockShowSeconds, false);
+    compare(def.barClockCustomFormat, "");
+    verify(def.valid);
+
+    const custom = ConfigModule.parseConfig('{"bar":{"clock_format":"24h","clock_show_date":false,"clock_show_seconds":true,"clock_custom_format":"HH:mm DD/MM/YYYY"}}');
+    compare(custom.barClockFormat, "24h");
+    compare(custom.barClockShowDate, false);
+    compare(custom.barClockShowSeconds, true);
+    compare(custom.barClockCustomFormat, "HH:mm DD/MM/YYYY");
+    verify(custom.valid);
+
+    const bad = ConfigModule.parseConfig('{"bar":{"clock_format":"99h","clock_show_date":"yes"}}');
+    compare(bad.barClockFormat, "auto");
+    compare(bad.barClockShowDate, true);
+    verify(!bad.valid);
   }
 }

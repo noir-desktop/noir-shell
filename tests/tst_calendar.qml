@@ -99,4 +99,14 @@ TestCase {
     compare(CalendarLogic.isoWeek(jan1), 1);
     compare(CalendarLogic.dayOfYear(jan1), 1);
   }
+
+  function test_custom_clock_format_tokens() {
+    const dt = new Date(2026, 11, 22, 16, 7, 5);
+    compare(CalendarLogic.formatCustomClock(dt, "HH:mm DD/MM/YYYY"), "16:07 22/12/2026");
+    compare(CalendarLogic.formatCustomClock(dt, "hh:mm:ss"), "04:07:05");
+    compare(CalendarLogic.formatCustomClock(dt, "DD/MM/YY"), "22/12/26");
+    compare(CalendarLogic.formatCustomClock(dt, ""), "");
+    verify(CalendarLogic.patternHasSeconds("HH:mm:ss"));
+    verify(!CalendarLogic.patternHasSeconds("HH:mm DD/MM/YYYY"));
+  }
 }

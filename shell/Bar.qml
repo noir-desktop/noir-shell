@@ -582,7 +582,9 @@ Item {
 
   SystemClock {
     id: clock
-    precision: SystemClock.Minutes
+    precision: Config.barClockShowSeconds || CalendarLogic.patternHasSeconds(Config.barClockCustomFormat)
+      ? SystemClock.Seconds
+      : SystemClock.Minutes
   }
 
   property bool launcherError: false
@@ -591,7 +593,7 @@ Item {
   property bool sessionError: false
   property string sessionFailedAction: ""
   function openSettings(pageId: string, returnFocusItem: var): void {
-    if (bar.fourBar && !bar.ownsItem("settings") && bar.outputCoordinator) {
+    if (bar.fourBar && !bar.ownsItem("settings") && !returnFocusItem && bar.outputCoordinator) {
       bar.outputCoordinator.openSettingsOnOutput(pageId, returnFocusItem);
       return;
     }
@@ -600,7 +602,9 @@ Item {
     }
     settingsPanel.returnFocusTarget = returnFocusItem ? returnFocusItem : null;
     if (!settingsPanel.open) {
-      openPanel("settings", null);
+      openPanel("settings", returnFocusItem ? returnFocusItem : null);
+    } else if (returnFocusItem) {
+      settingsPanel.trigger = returnFocusItem;
     }
   }
 
@@ -1242,10 +1246,11 @@ Item {
   BarItem {
     id: clockItem
 
-    property int formatMode: 0
-    readonly property string clockTime: CalendarLogic.formatBarTime(clock.date, Qt.locale(), formatMode)
-    readonly property string clockDate: CalendarLogic.formatBarDate(clock.date, Qt.locale(), formatMode)
-    readonly property string clockText: clockTime + "  " + clockDate
+    readonly property string activePattern: Config.barClockCustomFormat.trim() !== ""
+      ? Config.barClockCustomFormat.trim()
+      : CalendarLogic.defaultBarPattern(Qt.locale(), Config.barClockFormat, Config.barClockShowDate, Config.barClockShowSeconds)
+    readonly property string clockTime: CalendarLogic.formatCustomClock(clock.date, activePattern)
+    readonly property string clockText: clockTime
 
     leftPadding: bar.vertical ? 0 : 8
     rightPadding: bar.vertical ? 0 : 8
@@ -1279,20 +1284,14 @@ Item {
         }
 
         Text {
+          visible: bar.vertical
           Layout.alignment: Qt.AlignCenter
           color: Theme.foreground
-          font.family: bar.vertical ? "JetBrains Mono" : "Inter"
+          font.family: "JetBrains Mono"
           font.pixelSize: 13
-          text: bar.vertical ? Qt.formatTime(clock.date, "mm") : clockItem.clockDate
+          text: Qt.formatTime(clock.date, "mm")
         }
       }
-    }
-
-    MouseArea {
-      anchors.fill: parent
-      acceptedButtons: Qt.MiddleButton
-      cursorShape: Qt.PointingHandCursor
-      onClicked: clockItem.formatMode = (clockItem.formatMode + 1) % 3
     }
   }
 

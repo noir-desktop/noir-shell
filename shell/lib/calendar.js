@@ -59,6 +59,69 @@ function formatWidgetTime(date, locale, mode, seconds) {
   return date.toLocaleTimeString(locale, format);
 }
 
+function pad2(n) {
+  return n < 10 ? "0" + n : String(n);
+}
+
+function patternHasSeconds(pattern) {
+  return typeof pattern === "string" && /(^|[^A-Za-z])s{1,2}([^A-Za-z]|$)/.test(pattern);
+}
+
+function defaultBarPattern(locale, format, showDate, showSeconds) {
+  var is12h = format === "12h";
+  if (format !== "12h" && format !== "24h" && locale && typeof locale.timeFormat === "function") {
+    var tf = locale.timeFormat(Qml.Locale.ShortFormat);
+    is12h = /ap|a/i.test(tf);
+  }
+  var timePart = is12h
+    ? (showSeconds ? "hh:mm:ss AP" : "hh:mm AP")
+    : (showSeconds ? "HH:mm:ss" : "HH:mm");
+  return showDate ? timePart + " DD/MM/YYYY" : timePart;
+}
+
+function formatCustomClock(date, pattern) {
+  if (typeof pattern !== "string" || pattern.trim() === "") {
+    return "";
+  }
+  Date.timeZoneUpdated();
+  var h24 = date.getHours();
+  var h12 = h24 % 12;
+  if (h12 === 0) h12 = 12;
+  var m = date.getMinutes();
+  var s = date.getSeconds();
+  var day = date.getDate();
+  var mon = date.getMonth() + 1;
+  var year = date.getFullYear();
+  var ap = h24 < 12 ? "AM" : "PM";
+  var tokens = {
+    YYYY: String(year),
+    yyyy: String(year),
+    YY: String(year).slice(-2),
+    yy: String(year).slice(-2),
+    MM: pad2(mon),
+    M: String(mon),
+    DD: pad2(day),
+    dd: pad2(day),
+    D: String(day),
+    d: String(day),
+    HH: pad2(h24),
+    H: String(h24),
+    hh: pad2(h12),
+    h: String(h12),
+    mm: pad2(m),
+    m: String(m),
+    ss: pad2(s),
+    s: String(s),
+    AP: ap,
+    A: ap,
+    ap: ap.toLowerCase(),
+    a: ap.toLowerCase()
+  };
+  return pattern.replace(/YYYY|yyyy|YY|yy|MM|M|DD|dd|D|d|HH|H|hh|h|mm|m|ss|s|AP|ap|A|a/g, function (tok) {
+    return tokens[tok];
+  });
+}
+
 function formatBarDate(date, locale, mode) {
   Date.timeZoneUpdated();
   if (mode === 1) {
