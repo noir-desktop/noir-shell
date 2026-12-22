@@ -284,12 +284,6 @@ Scope {
       // so every other click reaches the desktop.
       mask: Region {
         Region {
-          x: win.toolbarRect.x
-          y: win.toolbarRect.y
-          width: win.toolbarRect.width
-          height: win.toolbarRect.height
-        }
-        Region {
           x: win.cardRect0.x
           y: win.cardRect0.y
           width: win.cardRect0.width
@@ -363,9 +357,6 @@ Scope {
         }
       }
 
-      readonly property var toolbarRect: (win.editMode && toolbar.visible)
-        ? { x: toolbar.x, y: toolbar.y, width: toolbar.width, height: toolbar.height }
-        : { x: 0, y: 0, width: 0, height: 0 }
       readonly property var cardRect0: win.editRectFor(0)
       readonly property var cardRect1: win.editRectFor(1)
       readonly property var cardRect2: win.editRectFor(2)
@@ -803,58 +794,6 @@ Scope {
           width: modelData.orientation === "v" ? 1 : modelData.to - modelData.from
           height: modelData.orientation === "v" ? modelData.to - modelData.from : 1
           z: 20
-        }
-      }
-
-      // Toolbar pill on the default widget output while editing.
-      Item {
-        id: toolbar
-
-        visible: win.editMode && win.surfaceConfigured && win.isDefaultOutput
-        anchors.top: parent.top
-        anchors.topMargin: 16
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: toolbarRow.implicitWidth + 32
-        height: 44
-
-        Rectangle {
-          anchors.fill: parent
-          radius: 22
-          color: Theme.elevated
-          border.width: 1
-          border.color: Theme.border
-        }
-
-        Row {
-          id: toolbarRow
-
-          anchors.centerIn: parent
-          spacing: 12
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 14
-            text: qsTr("Editing widgets")
-          }
-
-          Ui.PanelPill {
-            anchors.verticalCenter: parent.verticalCenter
-            iconName: "refresh-cw"
-            label: qsTr("Reset")
-            Accessible.name: qsTr("Reset widget layout")
-            onClicked: WidgetEditor.reset()
-          }
-
-          Ui.PanelPill {
-            anchors.verticalCenter: parent.verticalCenter
-            iconName: "check"
-            label: qsTr("Done")
-            accentBorder: true
-            Accessible.name: qsTr("Done editing widgets")
-            onClicked: WidgetEditor.done()
-          }
         }
       }
 
