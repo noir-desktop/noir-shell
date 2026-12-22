@@ -17,6 +17,9 @@ import "lib/vpn.js" as VpnLogic
 Singleton {
   id: root
 
+  signal settingsSucceeded()
+  signal settingsFailed(string program)
+
   property bool vpnEnabled: true
   property string status: "loading"
   property var profiles: []
