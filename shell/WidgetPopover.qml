@@ -22,8 +22,15 @@ FocusScope {
   required property real areaW
   required property real areaH
 
+  readonly property var service: PluginHost.nativeFor(root.cardId)
+  readonly property bool hasCustomSettings: root.service !== null && root.service !== undefined
+    && root.service.widgetSettingsComponent !== undefined && root.service.widgetSettingsComponent !== null
+  readonly property bool hasManifestSettings: (PluginSettings.fieldsById[root.cardId] || []).length > 0
+  readonly property bool hasPluginSettings: root.hasCustomSettings || root.hasManifestSettings
+  readonly property real maxBodyHeight: Math.max(240, root.areaH - 48)
+
   width: 264
-  height: popColumn.implicitHeight + 32
+  height: Math.min(popColumn.implicitHeight + 32, root.maxBodyHeight)
 
   readonly property var cfg: Config.widgetStyle[root.cardId]
   readonly property string bg: root.cfg && root.cfg.background ? root.cfg.background : "solid"
@@ -72,6 +79,7 @@ FocusScope {
   }
 
   Component.onCompleted: root.syncSliders()
+  onCardIdChanged: root.syncSliders()
 
   Connections {
     target: Config
@@ -152,12 +160,19 @@ FocusScope {
     border.color: Theme.border
   }
 
-  Column {
-    id: popColumn
-
+  Flickable {
     anchors.fill: parent
     anchors.margins: 16
-    spacing: 10
+    clip: true
+    contentWidth: width
+    contentHeight: popColumn.implicitHeight
+    boundsBehavior: Flickable.StopAtBounds
+
+    Column {
+      id: popColumn
+
+      width: parent.width
+      spacing: 10
 
     Text {
       color: Theme.mutedForeground
@@ -328,13 +343,34 @@ FocusScope {
       }
     }
 
-    Ui.PanelPill {
-      iconName: "refresh-cw"
-      label: qsTr("Reset card")
-      Accessible.name: qsTr("Reset card")
-      onClicked: {
-        const d = root.defaultSize();
-        WidgetEditor.resetCard(root.cardId, d.width, d.height);
+      Ui.PanelPill {
+        iconName: "refresh-cw"
+        label: qsTr("Reset card")
+        Accessible.name: qsTr("Reset card")
+        onClicked: {
+          const d = root.defaultSize();
+          WidgetEditor.resetCard(root.cardId, d.width, d.height);
+        }
+      }
+
+      Rectangle {
+        visible: root.hasPluginSettings
+        width: parent.width
+        height: 1
+        color: Theme.border
+      }
+
+      Loader {
+        visible: root.hasCustomSettings
+        width: parent.width
+        sourceComponent: root.hasCustomSettings ? root.service.widgetSettingsComponent : null
+      }
+
+      PluginSettingsFields {
+        visible: !root.hasCustomSettings && root.hasManifestSettings
+        width: parent.width
+        pluginId: root.cardId
+        compact: true
       }
     }
   }
