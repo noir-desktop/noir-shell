@@ -6,6 +6,42 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.19.0](https://github.com/noir-desktop/noir-shell/compare/v0.18.0...v0.19.0) (2026-12-22)
+
+
+### Features
+
+* **plugins:** allow native plugins on three surfaces with launcher ([1e015c3](https://github.com/noir-desktop/noir-shell/commit/1e015c3bb226aecf266fe2099c00e554a260b603))
+* **widgets:** add sidebar dock config and pure sidebar helpers ([f733637](https://github.com/noir-desktop/noir-shell/commit/f73363709e3ab9a249ddaffb2155f1e2277c112f)), closes [#89](https://github.com/noir-desktop/noir-shell/issues/89)
+* **widgets:** add sidebar window, IPC target and bar item ([671de01](https://github.com/noir-desktop/noir-shell/commit/671de014b5dcc13379c6f08fd0e54c18b3a77ed8)), closes [#89](https://github.com/noir-desktop/noir-shell/issues/89)
+* **widgets:** dock cards into the sidebar by drag, key and settings ([09751d4](https://github.com/noir-desktop/noir-shell/commit/09751d40edbb157b6ec998c67d0e0fd82001fde4)), closes [#89](https://github.com/noir-desktop/noir-shell/issues/89)
+* **widgets:** show pencil icon and reset/done pills in sidebar header ([253fdf4](https://github.com/noir-desktop/noir-shell/commit/253fdf4b639fdd5b8d3fa6b6e56f4abdfabc7e7c))
+
+
+### Bug Fixes
+
+* **plugins:** hide panel header when native plugin draws its own ([edc68d3](https://github.com/noir-desktop/noir-shell/commit/edc68d3a872c19cf992adb1e943b7a817c93f626))
+* **widgets:** animate all cards directly and match shell blur, opacity and radius ([5a87ef4](https://github.com/noir-desktop/noir-shell/commit/5a87ef490af59442ea89ca9cd391fe4b44c70912))
+* **widgets:** animate sidebar reorder, show drop slot and unclip edit chrome ([eac69af](https://github.com/noir-desktop/noir-shell/commit/eac69af5d1ec1f4f31754c4a4775944735792a5a))
+* **widgets:** declare required index on sidebar card delegate ([f3dff1f](https://github.com/noir-desktop/noir-shell/commit/f3dff1f800727cefd76190b49356bc9b637a280a))
+* **widgets:** do not dock cards when sidebar is closed ([d1379df](https://github.com/noir-desktop/noir-shell/commit/d1379df7ac1ae2e534c361eb8b093a4138cc5ae6))
+* **widgets:** dock desktop cards into open sidebar panel ([42493c9](https://github.com/noir-desktop/noir-shell/commit/42493c9b59a32fef70caf5871b30a2752dff3a88))
+* **widgets:** keep open sidebar fixed on opened output ([8134c31](https://github.com/noir-desktop/noir-shell/commit/8134c31b91842475dcd0b2b013c3e6e19b36ada8))
+* **widgets:** open sidebar on focused output ([66d3aee](https://github.com/noir-desktop/noir-shell/commit/66d3aee2d1b0fff86b1efc6bfefde2487e58c6ca))
+* **widgets:** pass clicks through empty sidebar space in edit mode ([b38d63e](https://github.com/noir-desktop/noir-shell/commit/b38d63e828ad0bc57252cd2f1b09ef3eb9478f4b))
+* **widgets:** persist card opacity and scale without reverting on blur ([f291a51](https://github.com/noir-desktop/noir-shell/commit/f291a5107322d107bb3fcacb30098c64019a55fb))
+* **widgets:** preserve exact drop position on dock and undock ([779c531](https://github.com/noir-desktop/noir-shell/commit/779c531225418e672bfeb5d865dab8c5a17e31e5))
+* **widgets:** put newly added cards in the first free grid cell ([e847d6b](https://github.com/noir-desktop/noir-shell/commit/e847d6bcf80d89efc9ee0a249c91d6a3730c6491))
+* **widgets:** remove floating edit toolbar from desktop ([cd11377](https://github.com/noir-desktop/noir-shell/commit/cd11377fa8c3bd2c4a82e3b8e3f06ca50ba9c038))
+* **widgets:** remove pin button from sidebar cards outside edit mode ([b5dcab4](https://github.com/noir-desktop/noir-shell/commit/b5dcab42530205bcf8f6bcd443537832b886717e))
+* **widgets:** remove six-dot grip tab from edit mode cards ([e384f88](https://github.com/noir-desktop/noir-shell/commit/e384f88762ba9fce99da3a7b5710874abe165be8))
+* **widgets:** render pencil.svg in sidebar edit button ([a0f9aa9](https://github.com/noir-desktop/noir-shell/commit/a0f9aa99221e0a76134d6fd5b80404cfb6451f0e))
+* **widgets:** sync popover sliders when liveOpacity or liveScale changes ([ea16d01](https://github.com/noir-desktop/noir-shell/commit/ea16d0138b70007e1067275359d38305d7bd5510))
+* **widgets:** unify sidebar edit mode with desktop card controls ([658bc0b](https://github.com/noir-desktop/noir-shell/commit/658bc0bd063c11675c6884bbbcb344ecccb1a171))
+* **widgets:** unify widgets settings page and update docs ([9c4c02b](https://github.com/noir-desktop/noir-shell/commit/9c4c02b1d40786ace8f96597d18ac4f258b105af))
+* **widgets:** use panel-top icon for sidebar bar item ([e3e2770](https://github.com/noir-desktop/noir-shell/commit/e3e2770b94d16414a3aaa977c81bace6b0412aff))
+* **widgets:** use vertical panel-right/panel-left icons for sidebar bar item ([0fd4833](https://github.com/noir-desktop/noir-shell/commit/0fd48331bc52ea9b172183affb18994a16da192b))
+
 ## [0.18.0](https://github.com/noir-desktop/noir-shell/compare/v0.17.0...v0.18.0) (2026-12-22)
 
 
