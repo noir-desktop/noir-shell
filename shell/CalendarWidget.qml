@@ -84,16 +84,16 @@ WidgetCard {
             anchors.fill: parent
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: Theme.foreground
+            color: Theme.onPrimary
             font.family: "Inter"
             font.pixelSize: 13
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             text: qsTr("Today")
           }
 
           background: Rectangle {
             radius: 6
-            color: parent.down ? Theme.border : parent.hovered ? Theme.surface : "transparent"
+            color: parent.down ? Qt.darker(Theme.primary, 1.1) : parent.hovered ? Qt.lighter(Theme.primary, 1.08) : Theme.primary
           }
         }
 
