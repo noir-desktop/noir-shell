@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Shapes
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import "lib/frame.js" as FrameLogic
@@ -563,16 +564,88 @@ PanelWindow {
               }
             }
 
-            Ui.PanelPill {
+            Controls.AbstractButton {
               id: editPill
 
               visible: !WidgetEditor.active
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              iconName: "pencil"
-              label: qsTr("Edit widgets")
-              accentBorder: true
+              leftPadding: 12
+              rightPadding: 12
+              implicitWidth: implicitContentWidth + leftPadding + rightPadding
+              implicitHeight: 30
+              focusPolicy: Qt.StrongFocus
+              hoverEnabled: true
+              Accessible.role: Accessible.Button
               Accessible.name: qsTr("Edit widgets")
+
+              HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+              }
+
+              Keys.onPressed: event => {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                  clicked();
+                  event.accepted = true;
+                }
+              }
+
+              contentItem: Row {
+                spacing: 6
+
+                Item {
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: 14
+                  height: 14
+
+                  Image {
+                    id: pencilSource
+
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectFit
+                    sourceSize.width: 14
+                    sourceSize.height: 14
+                    smooth: true
+                    source: Qt.resolvedUrl("icons/pencil.svg")
+                    visible: false
+                  }
+
+                  Rectangle {
+                    id: pencilTint
+
+                    anchors.fill: parent
+                    color: Theme.foreground
+                    visible: false
+                  }
+
+                  OpacityMask {
+                    anchors.fill: parent
+                    source: pencilTint
+                    maskSource: pencilSource
+                    visible: pencilSource.status === Image.Ready
+                  }
+                }
+
+                Text {
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: Theme.foreground
+                  font.family: "Inter"
+                  font.pixelSize: 12
+                  font.weight: Font.Medium
+                  textFormat: Text.PlainText
+                  text: qsTr("Edit widgets")
+                }
+              }
+
+              background: Rectangle {
+                radius: Ui.Tokens.radiusPill
+                color: editPill.down ? Theme.neutral
+                  : editPill.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1))
+                  : Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.05))
+                border.width: editPill.visualFocus ? 2 : 1
+                border.color: Theme.primary
+              }
+
               onClicked: {
                 WidgetSidebar.returnFocusItem = null;
                 WidgetEditor.edit();
