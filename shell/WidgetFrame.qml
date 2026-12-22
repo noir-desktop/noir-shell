@@ -79,6 +79,17 @@ Item {
     : (root.pendingSize !== null ? root.pendingSize : WidgetsLogic.clampSize(
       root.cardId, root.cardW, root.cardH, root.savedX, root.savedY, root.areaW, root.areaH))
   readonly property var liveRect: ({ x: root.liveX, y: root.liveY, width: root.fittedSize.width, height: root.fittedSize.height })
+  // Live style: the popover draft wins while a slider drags so the
+  // card updates before the release commits it to the config.
+  readonly property var baseStyle: root.style && typeof root.style === "object" ? root.style : null
+  readonly property var liveStyle: (WidgetEditor.styleDraft !== null && WidgetEditor.styleDraft.id === root.cardId)
+    ? {
+      background: root.baseStyle && root.baseStyle.background ? root.baseStyle.background : "solid",
+      opacity: WidgetEditor.styleDraft.opacity,
+      scale: WidgetEditor.styleDraft.scale
+    }
+    : root.style
+
   // The instantiated card content (a CalendarWidget for the calendar
   // card): surfaces read live display state off it for the input mask.
   // The card id and its style object reach the content through bindings,
@@ -88,7 +99,7 @@ Item {
   Binding {
     target: contentLoader.item
     property: "cardStyle"
-    value: root.style
+    value: root.liveStyle
   }
 
   Binding {
@@ -560,6 +571,47 @@ Item {
     onCanceled: root.cancelResize()
   }
 
+  // Gear button left of the close button; opens the card settings
+  // popover on any output, with no key handling needed.
+  Controls.AbstractButton {
+    id: gearButton
+
+    visible: root.editVisuals && !root.ghostedOut
+    enabled: root.editVisuals && !root.ghostedOut
+    x: root.width - 40
+    y: -14
+    width: 22
+    height: 22
+    z: 3
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Card settings")
+
+    HoverHandler {
+      cursorShape: Qt.PointingHandCursor
+    }
+
+    background: Rectangle {
+      radius: 11
+      color: gearButton.hovered ? root.selectionColor : Theme.elevated
+      border.width: gearButton.visualFocus ? 2 : 1
+      border.color: gearButton.visualFocus ? Theme.primary : (gearButton.hovered ? Theme.outline : Theme.border)
+    }
+
+    contentItem: Item {
+      Ui.Icon {
+        anchors.centerIn: parent
+        width: 12
+        height: 12
+        name: "settings"
+        tint: Theme.foreground
+      }
+    }
+
+    onClicked: WidgetEditor.togglePopover(root.screenName, root.cardId)
+  }
+
   // Close button straddling the top-right corner; removes the widget
   // from the desktop (it comes back from Settings -> Widgets).
   Controls.AbstractButton {
@@ -599,5 +651,42 @@ Item {
     }
 
     onClicked: WidgetEditor.removeCard(root.cardId)
+  }
+
+  // One open popover at a time, tracked on WidgetEditor so the gear on
+  // another card moves it and Escape or edit-mode end closes it.
+  readonly property bool popoverOpen: WidgetEditor.popoverFor !== null
+    && WidgetEditor.popoverFor.screen === root.screenName && WidgetEditor.popoverFor.id === root.cardId
+  // Popover placement in area coordinates (the window matches them in
+  // edit mode), rendered frame-relative; the windows read popoverRect
+  // for the input mask.
+  readonly property var popPlace: WidgetsLogic.popoverPlacement(
+    { x: root.liveX, y: root.liveY, width: root.width, height: root.height },
+    { width: popover.width, height: popover.height },
+    { width: root.areaW, height: root.areaH })
+  readonly property var popoverRect: (root.popoverOpen && popover.visible)
+    ? { x: popover.x + root.x, y: popover.y + root.y, width: popover.width, height: popover.height }
+    : { x: 0, y: 0, width: 0, height: 0 }
+
+  onPopoverOpenChanged: {
+    if (root.popoverOpen) {
+      popover.forceActiveFocus();
+    }
+  }
+
+  WidgetPopover {
+    id: popover
+
+    visible: root.popoverOpen && root.editVisuals && !root.ghostedOut
+    x: root.popPlace.x - root.liveX
+    y: root.popPlace.y - root.liveY
+    z: 6
+    cardId: root.cardId
+    liveW: root.width
+    liveH: root.height
+    savedX: root.savedX
+    savedY: root.savedY
+    areaW: root.areaW
+    areaH: root.areaH
   }
 }

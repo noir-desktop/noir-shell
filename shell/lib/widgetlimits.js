@@ -16,6 +16,12 @@ var PLUGIN_SIZE_LIMITS = { minWidth: 200, maxWidth: 640, minHeight: 120, maxHeig
 
 var STYLE_DEFAULTS = { background: "solid", opacity: 0.6, scale: 1 };
 
+// Real config ranges behind the popover sliders (0..1 maps onto these).
+var OPACITY_MIN = 0.2;
+var OPACITY_MAX = 0.95;
+var SCALE_MIN = 0.75;
+var SCALE_MAX = 1.5;
+
 var BACKGROUNDS = ["solid", "translucent", "none"];
 var LAYOUT_LEAVES = ["monitor", "x", "y", "width", "height"];
 var STYLE_LEAVES = ["background", "opacity", "scale"];
@@ -40,9 +46,9 @@ function isBackground(value) {
 }
 
 function isOpacity(value) {
-    return typeof value === "number" && isFinite(value) && value >= 0.2 && value <= 0.95;
+    return typeof value === "number" && isFinite(value) && value >= OPACITY_MIN && value <= OPACITY_MAX;
 }
 
 function isScale(value) {
-    return typeof value === "number" && isFinite(value) && value >= 0.75 && value <= 1.5;
+    return typeof value === "number" && isFinite(value) && value >= SCALE_MIN && value <= SCALE_MAX;
 }

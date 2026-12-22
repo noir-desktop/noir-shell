@@ -310,6 +310,23 @@ function alignGuides(rect, active, others, area, threshold) {
     return out;
 }
 
+// Card settings popover rectangle: under the card and left-aligned
+// with it, above it when there is no room below, clamped inside the
+// area. above tells which side won; when neither side fits the popover
+// is clamped below.
+function popoverPlacement(card, popoverSize, area) {
+    var x = Math.min(Math.max(card.x, 0), Math.max(area.width - popoverSize.width, 0));
+    var below = card.y + card.height + 8;
+    if (below + popoverSize.height <= area.height) {
+        return { x: x, y: below, above: false };
+    }
+    var abovePos = card.y - 8 - popoverSize.height;
+    if (abovePos >= 0) {
+        return { x: x, y: abovePos, above: true };
+    }
+    return { x: x, y: Math.max(Math.min(below, area.height - popoverSize.height), 0), above: false };
+}
+
 // Grow or shrink a card from its right edge, bottom edge or corner.
 // The top-left corner stays fixed; each touched dimension snaps to
 // 8 px and the result fits the area through clampSize.

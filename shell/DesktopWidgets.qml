@@ -120,7 +120,37 @@ Scope {
     return out;
   }
 
+  // Service-declared default sizes of the plugin cards on the desktop,
+  // pushed to WidgetEditor for the popover and reset (which cannot see
+  // the services themselves).
+  readonly property var pluginSizeDefaults: {
+    const defaults = {};
+    const wanted = PluginHost.widgetPlugins;
+    const ids = Config.widgetsPlugins;
+    for (let i = 0; i < ids.length; i++) {
+      let ok = false;
+      for (let j = 0; j < wanted.length; j++) {
+        if (wanted[j].id === ids[i] && wanted[j].hasWidget) {
+          ok = true;
+          break;
+        }
+      }
+      if (!ok) {
+        continue;
+      }
+      const service = PluginHost.nativeFor(ids[i]);
+      if (service === null || service === undefined || service.widgetComponent === undefined) {
+        continue;
+      }
+      defaults[ids[i]] = WidgetsLogic.widgetCardSize(service.widgetWidth, service.widgetHeight);
+    }
+    return defaults;
+  }
+
+  onPluginSizeDefaultsChanged: WidgetEditor.pluginDefaults = root.pluginSizeDefaults
+
   Component.onCompleted: {
+    WidgetEditor.pluginDefaults = root.pluginSizeDefaults;
     if (root.visibleIds.length > 0) {
       console.log("noir-shell: widgets on " + root.visibleIds.length);
     }
@@ -319,6 +349,12 @@ Scope {
           width: win.interactiveRect6.width
           height: win.interactiveRect6.height
         }
+        Region {
+          x: win.popoverRect.x
+          y: win.popoverRect.y
+          width: win.popoverRect.width
+          height: win.popoverRect.height
+        }
       }
 
       readonly property var toolbarRect: (win.editMode && toolbar.visible)
@@ -329,6 +365,26 @@ Scope {
       readonly property var cardRect2: win.editRectFor(2)
       readonly property var cardRect3: win.editRectFor(3)
       readonly property var cardRect4: win.editRectFor(4)
+      // Open card popover rectangle in window coordinates for the mask;
+      // zero when no popover is open on this output.
+      readonly property var popoverRect: {
+        const zero = { x: 0, y: 0, width: 0, height: 0 };
+        if (!win.editMode || !win.group) {
+          return zero;
+        }
+        for (let i = 0; i < cardsRepeater.count; i++) {
+          const frame = cardsRepeater.itemAt(i);
+          if (frame !== null && frame.popoverOpen) {
+            return {
+              x: frame.popoverRect.x,
+              y: frame.popoverRect.y,
+              width: frame.popoverRect.width,
+              height: frame.popoverRect.height
+            };
+          }
+        }
+        return zero;
+      }
       // The calendar's Today button shows only off the current month, so
       // its mask slot follows the live CalendarWidget monthOffset.
       function calendarOffset(): int {
@@ -514,6 +570,16 @@ Scope {
         WidgetEditor.focusedCard = { screen: next.screen, id: next.id };
       }
 
+      // G opens or closes the focused card's popover and moves focus
+      // into it; the popover's own Escape closes it first.
+      function togglePopoverForFocused(): void {
+        const fc = WidgetEditor.focusedCard;
+        if (fc === null) {
+          return;
+        }
+        WidgetEditor.togglePopover(fc.screen, fc.id);
+      }
+
       function moveFocusedToScreen(): void {
         const fc = WidgetEditor.focusedCard;
         if (fc === null) {
@@ -606,6 +672,9 @@ Scope {
             event.accepted = true;
           } else if (event.key === Qt.Key_M) {
             win.moveFocusedToScreen();
+            event.accepted = true;
+          } else if (event.key === Qt.Key_G) {
+            win.togglePopoverForFocused();
             event.accepted = true;
           }
         }
@@ -901,7 +970,24 @@ Scope {
           width: pluginWin.pluginMaskRect.width
           height: pluginWin.pluginMaskRect.height
         }
+        Region {
+          x: pluginWin.pluginPopoverRect.x
+          y: pluginWin.pluginPopoverRect.y
+          width: pluginWin.pluginPopoverRect.width
+          height: pluginWin.pluginPopoverRect.height
+        }
       }
+
+      // Open card popover rectangle in window coordinates for the mask;
+      // zero when this card has no popover open.
+      readonly property var pluginPopoverRect: pluginCard.popoverOpen
+        ? {
+          x: pluginCard.popoverRect.x,
+          y: pluginCard.popoverRect.y,
+          width: pluginCard.popoverRect.width,
+          height: pluginCard.popoverRect.height
+        }
+        : { x: 0, y: 0, width: 0, height: 0 }
 
       // Same alignment guides as the built-in window, for drags and
       // resizes of this card.

@@ -444,6 +444,23 @@ TestCase {
     ]);
   }
 
+  function test_popover_placement() {
+    const area = { width: 1920, height: 1080 };
+    const size = { width: 264, height: 380 };
+    // Room below: under the card, left-aligned.
+    compare(Widgets.popoverPlacement({ x: 32, y: 86, width: 320, height: 114 }, size, area),
+      { x: 32, y: 208, above: false });
+    // No room below: above the card.
+    compare(Widgets.popoverPlacement({ x: 32, y: 800, width: 320, height: 200 }, size, area),
+      { x: 32, y: 412, above: true });
+    // Clamped inside the area on the right edge.
+    compare(Widgets.popoverPlacement({ x: 1800, y: 86, width: 200, height: 114 }, size, area),
+      { x: 1656, y: 208, above: false });
+    // Neither side fits: clamped below.
+    compare(Widgets.popoverPlacement({ x: 0, y: 400, width: 320, height: 400 },
+      { width: 264, height: 1000 }, area), { x: 0, y: 80, above: false });
+  }
+
   function test_align_guides_resize_only_moving_edge() {
     const area = { width: 1920, height: 1080 };
     // A right-edge resize lets only the moving edge snap: the fixed

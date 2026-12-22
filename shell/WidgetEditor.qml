@@ -28,6 +28,16 @@ Singleton {
   // Alignment guides per output ({screen: [guides]}), drawn by the
   // windows while a pointer drag or resize is in flight.
   property var guides: ({})
+  // Open card settings popover ({screen, id}) or null; one at a time.
+  property var popoverFor: null
+  // In-flight opacity and scale from the popover sliders ({id, opacity,
+  // scale} with real values); the frames preview it until the release
+  // commits it to the config.
+  property var styleDraft: null
+  // Default sizes of the plugin cards on the desktop ({id: {width,
+  // height}} from the services); the popover and reset read them back
+  // because this singleton cannot see the services itself.
+  property var pluginDefaults: ({})
 
   function edit(): void {
     if (!Config.widgetsEnabled) {
@@ -43,7 +53,22 @@ Singleton {
     root.dragGhost = null;
     root.focusedCard = null;
     root.clearGuides();
+    root.popoverFor = null;
+    root.styleDraft = null;
     root.active = false;
+  }
+
+  function togglePopover(outputName: string, cardId: string): void {
+    if (root.popoverFor !== null && root.popoverFor.screen === outputName && root.popoverFor.id === cardId) {
+      root.popoverFor = null;
+    } else {
+      root.popoverFor = { screen: outputName, id: cardId };
+    }
+  }
+
+  function closePopover(): void {
+    root.popoverFor = null;
+    root.styleDraft = null;
   }
 
   // Guides are replaced whole so the windows see the change; one drag
@@ -68,10 +93,12 @@ Singleton {
 
   // Plain objects are not storable config values, so reset writes
   // every leaf on its own path in a single atomic batch: position, size
-  // and style of the five built-in cards.
+  // and style of the five built-in cards, plus size and style (never the
+  // position) of the plugin cards on the desktop.
   function reset(): void {
     root.pendingKey = null;
-    Config.setKeys([
+    root.styleDraft = null;
+    const entries = [
       { path: ["widgets", "layout", "clock", "monitor"], value: "" },
       { path: ["widgets", "layout", "clock", "x"], value: 32 },
       { path: ["widgets", "layout", "clock", "y"], value: 86 },
@@ -112,6 +139,30 @@ Singleton {
       { path: ["widgets", "style", "music", "background"], value: "solid" },
       { path: ["widgets", "style", "music", "opacity"], value: 0.6 },
       { path: ["widgets", "style", "music", "scale"], value: 1 }
+    ];
+    for (const id in root.pluginDefaults) {
+      const size = root.pluginDefaults[id];
+      entries.push({ path: ["widgets", "layout", id, "width"], value: size.width });
+      entries.push({ path: ["widgets", "layout", id, "height"], value: size.height });
+      entries.push({ path: ["widgets", "style", id, "background"], value: "solid" });
+      entries.push({ path: ["widgets", "style", id, "opacity"], value: 0.6 });
+      entries.push({ path: ["widgets", "style", id, "scale"], value: 1 });
+    }
+    Config.setKeys(entries);
+  }
+
+  // One card back to its default size and style; the position stays.
+  function resetCard(cardId: string, defaultWidth: int, defaultHeight: int): void {
+    root.flushKeys();
+    if (root.styleDraft !== null && root.styleDraft.id === cardId) {
+      root.styleDraft = null;
+    }
+    Config.setKeys([
+      { path: ["widgets", "layout", cardId, "width"], value: defaultWidth },
+      { path: ["widgets", "layout", cardId, "height"], value: defaultHeight },
+      { path: ["widgets", "style", cardId, "background"], value: "solid" },
+      { path: ["widgets", "style", cardId, "opacity"], value: 0.6 },
+      { path: ["widgets", "style", cardId, "scale"], value: 1 }
     ]);
   }
 
@@ -144,6 +195,9 @@ Singleton {
     root.flushKeys();
     if (root.focusedCard !== null && root.focusedCard.id === cardId) {
       root.focusedCard = null;
+    }
+    if (root.popoverFor !== null && root.popoverFor.id === cardId) {
+      root.closePopover();
     }
     if (cardId === "clock" || cardId === "system" || cardId === "weather"
         || cardId === "calendar" || cardId === "music") {
