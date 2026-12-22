@@ -128,10 +128,9 @@ Item {
   // candidates and the input mask; position changes report too so a
   // later drag aligns against where the card really is.
   function reportLive(): void {
-    WidgetEditor.cardSizes[root.cardId] = { width: root.width, height: root.height };
-    WidgetEditor.cardRects[root.cardId] = {
+    WidgetEditor.setCardLive(root.cardId, {
       screen: root.screenName, x: root.x, y: root.y, width: root.width, height: root.height
-    };
+    });
   }
 
   // Peer rectangles on one output for the snap candidates, never the
@@ -651,42 +650,5 @@ Item {
     }
 
     onClicked: WidgetEditor.removeCard(root.cardId)
-  }
-
-  // One open popover at a time, tracked on WidgetEditor so the gear on
-  // another card moves it and Escape or edit-mode end closes it.
-  readonly property bool popoverOpen: WidgetEditor.popoverFor !== null
-    && WidgetEditor.popoverFor.screen === root.screenName && WidgetEditor.popoverFor.id === root.cardId
-  // Popover placement in area coordinates (the window matches them in
-  // edit mode), rendered frame-relative; the windows read popoverRect
-  // for the input mask.
-  readonly property var popPlace: WidgetsLogic.popoverPlacement(
-    { x: root.liveX, y: root.liveY, width: root.width, height: root.height },
-    { width: popover.width, height: popover.height },
-    { width: root.areaW, height: root.areaH })
-  readonly property var popoverRect: (root.popoverOpen && popover.visible)
-    ? { x: popover.x + root.x, y: popover.y + root.y, width: popover.width, height: popover.height }
-    : { x: 0, y: 0, width: 0, height: 0 }
-
-  onPopoverOpenChanged: {
-    if (root.popoverOpen) {
-      popover.forceActiveFocus();
-    }
-  }
-
-  WidgetPopover {
-    id: popover
-
-    visible: root.popoverOpen && root.editVisuals && !root.ghostedOut
-    x: root.popPlace.x - root.liveX
-    y: root.popPlace.y - root.liveY
-    z: 6
-    cardId: root.cardId
-    liveW: root.width
-    liveH: root.height
-    savedX: root.savedX
-    savedY: root.savedY
-    areaW: root.areaW
-    areaH: root.areaH
   }
 }

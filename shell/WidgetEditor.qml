@@ -73,6 +73,13 @@ Singleton {
     root.styleDraft = null;
   }
 
+  function setCardLive(cardId: string, rect: var): void {
+    root.cardSizes[cardId] = { width: rect.width, height: rect.height };
+    const next = Object.assign({}, root.cardRects);
+    next[cardId] = rect;
+    root.cardRects = next;
+  }
+
   // Guides are replaced whole so the windows see the change; one drag
   // shows guides on one output at a time.
   function setGuides(outputName: string, guides: var): void {
