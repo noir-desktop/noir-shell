@@ -122,6 +122,27 @@ Edit mode moves the cards around: open it from the desktop menu ("Edit widgets")
 
 Edit mode also resizes and styles each card. Drag the right edge, the bottom edge or the bottom-right corner in 8 px steps (Alt plus the arrow keys resizes the focused card by 8 px, 32 px with Shift), and the shell keeps the choice in `widgets.layout.<card>.width` and `.height` with per-card minimum sizes (Clock 240 x 96, Weather 240 x 88, System 280 x 112, Calendar 280 x 240, Music 300 x 208, plugin cards 200 x 120). Cards can grow to the usable space on their output. While dragging or resizing near another card or the output edge, the card snaps to the matching line within 6 px and a solid accent line marks the snap; hold Ctrl to bypass the guides. The gear button on each card opens its settings popover (G on the focused card, Escape closes it): the Background switch picks `solid`, `translucent` or `none` in `widgets.style.<card>.background`, the Opacity slider sets `opacity` from 0.2 to 0.95 for `translucent` cards, the Scale slider sets `scale` from 0.75 to 1.5 on the card content, and the Width and Height steppers (8 px per click) plus Reset card restore the size and style without moving the card. `solid` is the default; `translucent` and `none` are an explicit per-card opt-in.
 
+### Widget sidebar
+
+The sidebar parks widget cards off the desktop and slides them over the windows on demand. It opens on the bar output from the right screen edge (`widgets.sidebar.edge` set to `"left"` moves it to the left) as an overlay, so windows never reflow when it opens. Open it from the sidebar bar item or from the terminal:
+
+```bash
+qs -c noir-shell ipc call sidebar toggle
+qs -c noir-shell ipc call sidebar open
+qs -c noir-shell ipc call sidebar close
+qs -c noir-shell ipc call sidebar status
+```
+
+`status` prints `open` or `closed`. The panel header shows the docked count plus an "Edit widgets" button that closes the sidebar and starts edit mode. Every card stays fully interactive inside, and the pin button on a hovered or keyboard-focused card undocks it back to its saved desktop spot. Escape, a click outside the panel, game mode turning on, widgets turned off, or edit mode starting closes it. While closed the sidebar keeps no card content loaded and runs nothing, so opening and closing it leaves memory flat.
+
+Dock a card by dragging it onto the Sidebar strip in edit mode (the strip lights up while the card center is inside and shows the new count after the drop), by pressing D on the focused card, or with the "Show in sidebar" switch per card on the Widgets page in Settings, which also holds the Sidebar edge selector. Cards stack in dock order with the newest at the bottom; undocking keeps the saved position, size and style, and Reset in the edit toolbar undocks everything. Existing saved bar layouts gain the sidebar item automatically after updating; remove it on the Bar page in Settings to hide it.
+
+Bind a key by copying this fragment into your last-loaded Umbriel overlay, inside the `[keybinds]` table, replacing `super+w` with a free key. List the current bindings with `umbriel config get keybinds` first and pick one that is not taken:
+
+```toml
+"super+w" = { action = "spawn qs -c noir-shell ipc call sidebar toggle", allow_when_locked = true, repeat = false }
+```
+
 ### Settings
 
 The Settings panel shows a navigation on the left and the selected page on the right. Its pages include Theme and Colors, Bar, Widgets, Media, and Plugins. The Plugins page lists installed plugins (see Plugins above). The Theme and Colors page picks the theme file. The Bar page sets the bar height. The Media page configures the opt-in audio visualizer (see Visualizer above) and the on-screen display position. Click the gear item, right-click or middle-click the bar to open the panel.
