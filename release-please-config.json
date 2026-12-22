@@ -5,7 +5,13 @@
       "release-type": "simple",
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,
-      "include-v-in-tag": true
+      "include-v-in-tag": true,
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "shell/lib/about.js"
+        }
+      ]
     }
   },
   "bootstrap-sha": "92bb5a7e88a28506679368856873b500c1b8d318"

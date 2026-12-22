@@ -6,7 +6,7 @@ TestCase {
   name: "AboutLogic"
 
   function test_shell_version_constant() {
-    compare(About.SHELL_VERSION, "0.1.0");
+    verify(/^\d+\.\d+\.\d+/.test(About.SHELL_VERSION));
   }
 
   function test_parse_quickshell_version() {
