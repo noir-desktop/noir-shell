@@ -6,6 +6,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.20.1](https://github.com/noir-desktop/noir-shell/compare/v0.20.0...v0.20.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **launcher:** isolate launched apps in systemd user scope ([417a13f](https://github.com/noir-desktop/noir-shell/commit/417a13fbce18fddbf2d101426216923389301752))
+* **plugins:** refresh native service after launcher activation ([25c3244](https://github.com/noir-desktop/noir-shell/commit/25c3244b5e74420c01179b30d8230ddf25f1ac4c))
+
 ## [0.20.0](https://github.com/noir-desktop/noir-shell/compare/v0.19.0...v0.20.0) (2026-12-22)
 
 
