@@ -239,4 +239,24 @@ TestCase {
     var removed = BarLayout.toggleHiddenItem(added, "media");
     compare(removed.length, 0);
   }
+
+  function test_settings_page_for_item() {
+    var pages = [
+      { id: "bar" },
+      { id: "widgets" },
+      { id: "wallpaper" },
+      { id: "media" },
+      { id: "power" },
+      { id: "plugins" },
+      { id: "plugin-local.tasks" }
+    ];
+    compare(BarLayout.settingsPageForItem("local.tasks", pages), "plugin-local.tasks");
+    compare(BarLayout.settingsPageForItem("local.notes", pages), "plugins");
+    compare(BarLayout.settingsPageForItem("wallpaper", pages), "wallpaper");
+    compare(BarLayout.settingsPageForItem("media", pages), "media");
+    compare(BarLayout.settingsPageForItem("battery", pages), "power");
+    compare(BarLayout.settingsPageForItem("sidebar", pages), "widgets");
+    compare(BarLayout.settingsPageForItem("settings", pages), "");
+    compare(BarLayout.settingsPageForItem("clock", pages), "bar");
+  }
 }

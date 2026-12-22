@@ -69,6 +69,18 @@ TestCase {
     tryCompare(iconOnlyItem.background, "color", Qt.rgba(0, 0, 0, 0));
   }
 
+  SignalSpy {
+    id: rightClickSpy
+    target: iconOnlyItem
+    signalName: "rightClicked"
+  }
+
+  function test_right_click_emits_signal() {
+    rightClickSpy.clear();
+    mouseClick(iconOnlyItem, 14, 14, Qt.RightButton);
+    compare(rightClickSpy.count, 1);
+  }
+
   function test_icon_only_item_centers_icon_in_square_cell() {
     waitForRendering(iconOnlyItem);
     const glyph = findIconWrapper(iconOnlyItem);

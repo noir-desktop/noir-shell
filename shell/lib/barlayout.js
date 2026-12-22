@@ -495,3 +495,34 @@ function toggleHiddenItem(hiddenList, itemId) {
   }
   return next;
 }
+
+function settingsPageForItem(itemId, pages) {
+  if (itemId === "settings") {
+    return "";
+  }
+  if (itemId === "wallpaper") {
+    return "wallpaper";
+  }
+  if (itemId === "media") {
+    return "media";
+  }
+  if (itemId === "battery") {
+    return "power";
+  }
+  if (itemId === "sidebar") {
+    return "widgets";
+  }
+  if (typeof itemId === "string" && (Plugins.isLocalId(itemId) || itemId === "weather" || itemId === "updates")) {
+    var pluginKey = Plugins.isLocalId(itemId) ? itemId : (itemId === "weather" ? "local.weather" : "local.arch-updates");
+    var candidate = "plugin-" + pluginKey;
+    if (Array.isArray(pages)) {
+      for (var i = 0; i < pages.length; i++) {
+        if (pages[i] && pages[i].id === candidate) {
+          return candidate;
+        }
+      }
+    }
+    return "plugins";
+  }
+  return "bar";
+}

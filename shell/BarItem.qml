@@ -27,6 +27,8 @@ Controls.AbstractButton {
   property bool error: false
   property string accessibleName: text
 
+  signal rightClicked()
+
   leftPadding: 8
   rightPadding: 8
   topPadding: 0
@@ -49,6 +51,11 @@ Controls.AbstractButton {
 
   HoverHandler {
     cursorShape: Qt.PointingHandCursor
+  }
+
+  TapHandler {
+    acceptedButtons: Qt.RightButton
+    onTapped: root.rightClicked()
   }
 
   // AbstractButton answers Space on its own; Enter needs a handler.

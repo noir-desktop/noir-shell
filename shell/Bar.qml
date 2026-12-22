@@ -142,7 +142,7 @@ Item {
   readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open
     || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || batteryPanel.open
     || updatesPanel.open || bar.anyPluginPanelOpen() || sessionMenu.open || systemPanel.open
-    || notificationPanel.open
+    || notificationPanel.open || itemMenu.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
     || (trayMenuLoader.item ? trayMenuLoader.item.visible : false)
   readonly property var tooltipTargets: [
@@ -175,7 +175,8 @@ Item {
     const panels = [
       clockPanel, mediaPanel, weatherPanel, settingsPanel,
       audioPanel, bluetoothPanel, brightnessPanel,
-      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel
+      wifiPanel, batteryPanel, sessionMenu, systemPanel, notificationPanel, updatesPanel,
+      itemMenu
     ];
     let closedAny = false;
     for (let i = 0; i < panels.length; i++) {
@@ -600,6 +601,45 @@ Item {
     settingsPanel.returnFocusTarget = returnFocusItem ? returnFocusItem : null;
     if (!settingsPanel.open) {
       openPanel("settings", null);
+    }
+  }
+
+  function openItemMenu(itemId: string, item: Item): void {
+    if (!item || !BarLayout.isKnownItem(itemId)) {
+      return;
+    }
+    bar.closeOthers("bar-item-menu");
+    itemMenu.itemId = itemId;
+    itemMenu.returnFocusTarget = item;
+    itemMenu.trigger = item;
+    itemMenu.open = true;
+  }
+
+  BarItemMenu {
+    id: itemMenu
+
+    trigger: bar
+    barEdge: bar.edge
+    barWindow: bar
+    onHideRequested: itemId => {
+      Config.setKey(["bar", "hidden_items"], BarLayout.toggleHiddenItem(Config.barHiddenItems, itemId));
+    }
+    onSettingsRequested: (pageId, returnFocusItem) => {
+      bar.openSettings(pageId, returnFocusItem);
+    }
+  }
+
+  Instantiator {
+    model: bar.tooltipTargets
+
+    delegate: QtObject {
+      required property var modelData
+      readonly property var conn: Connections {
+        target: modelData.item && typeof modelData.item.rightClicked === "function" ? modelData.item : null
+        function onRightClicked(): void {
+          bar.openItemMenu(modelData.key, modelData.item);
+        }
+      }
     }
   }
 
