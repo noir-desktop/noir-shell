@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.24.2](https://github.com/noir-desktop/noir-shell/compare/v0.24.1...v0.24.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **settings:** bump noir-ui so Card and Row fill the settings pages ([abd710f](https://github.com/noir-desktop/noir-shell/commit/abd710fcfcf7bbba147753875fe262f5ba8495cf))
+
 ## [0.24.1](https://github.com/noir-desktop/noir-shell/compare/v0.24.0...v0.24.1) (2026-12-23)
 
 
