@@ -161,7 +161,10 @@ PanelWindow {
   onExternalDropSlotChanged: WidgetSidebar.externalDropSlot = root.externalDropSlot
   onPanelDropActiveChanged: WidgetSidebar.externalDropSlot = root.panelDropActive ? root.externalDropSlot : -1
   onShownIdsChanged: WidgetSidebar.externalShownIds = root.shownIds
-  Component.onCompleted: WidgetSidebar.externalShownIds = root.shownIds
+  Component.onCompleted: {
+    WidgetSidebar.externalShownIds = root.shownIds;
+    root.runEnterPath();
+  }
   readonly property var dragOffsets: {
     if (root.dragId !== "" && !root.dragOut && root.dragFrom >= 0 && root.dragTo >= 0) {
       return SidebarLogic.reorderOffsets(root.cardHeights, root.cardSpacing, root.dragFrom, root.dragTo);
@@ -342,7 +345,9 @@ PanelWindow {
   // A Loader creates this window after WidgetSidebar.open is already true,
   // so onOpenChanged never fires: play the same enter path here and take
   // focus, since onVisibleChanged does not fire for the initial state.
-  Component.onCompleted: {
+  // (Merged with the shown-ids sync below: one object takes a single
+  // Component.onCompleted handler.)
+  function runEnterPath(): void {
     if (root.open) {
       root.closing = false;
       if (root.animate) {
