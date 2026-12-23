@@ -1,11 +1,13 @@
 import QtQuick
+import "ui" as Ui
 
-// Paper settings row: at least 48 px high, the label with an optional
-// description on the left and the control slotted at the right. An optional
-// error line shows underneath the row.
+// Paper settings row: at least 48 px high, optional 32 px icon slot on the
+// left, the label with an optional description and the control slotted at
+// the right. An optional error line shows underneath the row.
 Item {
   id: root
 
+  property string iconName: ""
   property string label: ""
   property string description: ""
   property bool descriptionMono: false
@@ -35,11 +37,32 @@ Item {
         width: parent.width
         height: Math.max(48, labels.implicitHeight, slot.height)
 
+        Rectangle {
+          id: iconSlot
+
+          visible: root.iconName !== ""
+          anchors.left: parent.left
+          anchors.leftMargin: 12
+          anchors.verticalCenter: parent.verticalCenter
+          width: 32
+          height: 32
+          radius: 16
+          color: Theme.border
+
+          Ui.Icon {
+            anchors.centerIn: parent
+            width: 18
+            height: 18
+            name: root.iconName
+            tint: Theme.mutedForeground
+          }
+        }
+
         Column {
           id: labels
 
-          anchors.left: parent.left
-          anchors.leftMargin: 12
+          anchors.left: root.iconName !== "" ? iconSlot.right : parent.left
+          anchors.leftMargin: root.iconName !== "" ? 8 : 12
           anchors.right: slot.left
           anchors.rightMargin: 12
           anchors.verticalCenter: parent.verticalCenter

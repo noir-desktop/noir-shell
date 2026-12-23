@@ -10,6 +10,7 @@ Controls.AbstractButton {
 
   property real tileWidth: 160
   property string iconName: ""
+  property url iconSource: ""
   property string title: ""
   property string subtitle: ""
   property bool on: false
@@ -59,10 +60,20 @@ Controls.AbstractButton {
       color: tile.on ? Theme.primary : Theme.border
 
       Ui.Icon {
+        visible: tile.iconSource.toString() === ""
         anchors.centerIn: parent
         width: 16
         height: 16
         name: tile.iconName
+        tint: tile.on ? Theme.onPrimary : Theme.mutedForeground
+      }
+
+      ShellIcon {
+        visible: tile.iconSource.toString() !== ""
+        anchors.centerIn: parent
+        width: 16
+        height: 16
+        source: tile.iconSource
         tint: tile.on ? Theme.onPrimary : Theme.mutedForeground
       }
     }

@@ -140,11 +140,14 @@ Item {
           color: closeButton.hovered ? Qt.tint(Theme.border, Qt.alpha(Theme.foreground, 0.08)) : Theme.border
         }
 
-        contentItem: Ui.Icon {
-          width: 16
-          height: 16
-          name: "x"
-          tint: Theme.mutedForeground
+        contentItem: Item {
+          Ui.Icon {
+            anchors.centerIn: parent
+            width: 14
+            height: 14
+            name: "x"
+            tint: Theme.mutedForeground
+          }
         }
       }
     }

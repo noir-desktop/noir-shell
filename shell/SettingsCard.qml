@@ -64,6 +64,7 @@ Item {
         id: body
 
         width: parent.width
+        spacing: 8
       }
     }
   }

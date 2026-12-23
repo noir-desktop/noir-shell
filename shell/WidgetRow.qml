@@ -126,11 +126,14 @@ Item {
         }
       }
 
-      contentItem: Ui.Icon {
-        width: 16
-        height: 16
-        name: "settings"
-        tint: Theme.mutedForeground
+      contentItem: Item {
+        Ui.Icon {
+          anchors.centerIn: parent
+          width: 16
+          height: 16
+          name: "settings"
+          tint: Theme.mutedForeground
+        }
       }
     }
 

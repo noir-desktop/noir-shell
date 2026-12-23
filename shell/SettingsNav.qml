@@ -82,7 +82,7 @@ Item {
   }
 
   implicitWidth: 248
-  implicitHeight: Math.max(360, topStack.implicitHeight + bottomStack.implicitHeight + 48)
+  implicitHeight: Math.max(360, topStack.implicitHeight + 24)
 
   Rectangle {
     id: navCard
@@ -93,16 +93,25 @@ Item {
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Settings pages")
 
-    Column {
-      id: topStack
+    Flickable {
+      id: topFlick
 
       anchors.top: parent.top
+      anchors.bottom: parent.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      anchors.topMargin: 12
-      anchors.leftMargin: 12
-      anchors.rightMargin: 12
-      spacing: 8
+      anchors.margins: 12
+      clip: true
+      contentWidth: width
+      contentHeight: topStack.implicitHeight
+      interactive: contentHeight > height
+      boundsBehavior: Flickable.StopAtBounds
+
+      Column {
+        id: topStack
+
+        width: topFlick.width
+        spacing: 8
 
       ProfileCard {
         compact: true
@@ -246,10 +255,20 @@ Item {
                   spacing: 10
 
                   Ui.Icon {
+                    visible: modelData.id !== "widget-sidebar"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 16
                     height: 16
                     name: modelData.icon
+                    tint: entryButton.checked ? Theme.primary : Theme.foreground
+                  }
+
+                  ShellIcon {
+                    visible: modelData.id === "widget-sidebar"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 16
+                    height: 16
+                    source: Qt.resolvedUrl(Config.widgetSidebarEdge === "left" ? "icons/panel-left.svg" : "icons/panel-right.svg")
                     tint: entryButton.checked ? Theme.primary : Theme.foreground
                   }
 
@@ -282,19 +301,6 @@ Item {
           }
         }
       }
-    }
-
-    Column {
-      id: bottomStack
-
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottomMargin: 12
-      anchors.leftMargin: 12
-      anchors.rightMargin: 12
-      spacing: 2
-
       Repeater {
         id: bottomRepeater
 
@@ -305,7 +311,7 @@ Item {
 
           required property var modelData
 
-          width: parent.width
+          width: topStack.width
           height: 32
           checkable: true
           checked: modelData.id === nav.currentId
@@ -359,6 +365,7 @@ Item {
           }
         }
       }
+    }
     }
   }
 }
