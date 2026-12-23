@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "lib/settings.js" as SettingsLogic
 
 // Registry of Settings pages. Built-in pages register once from shell.qml;
