@@ -268,6 +268,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
 | `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
 | `wallpaper.fit` | `"fill"` | How the wallpaper fills the output: `"fill"`, `"fit"`, `"center"`, or `"tile"` (`Settings → Personalization`) |
+| `wallpaper.engine` | `"daemon"` | Who paints the wallpaper: `"daemon"` runs the separate `noir-wallpaper` process, `"qt"` uses one Qt window per output. Falls back to `"qt"` for the session when the binary is missing or crashes three times in 30 seconds |
 | `profile.name` | `""` | Display name shown on the profile card, 1 to 64 characters; empty uses the system account name (first GECOS field, else the login, like the lock screen) (`Settings → Personalization`) |
 | `profile.avatar` | `""` | Avatar image shown on the profile card, an absolute or `~/` path to a `png`, `jpg`, `jpeg` or `webp` file; empty uses `~/.face.icon` (`Settings → Personalization`) |
 | `power.hibernate_on_idle` | `false` | Opt-in switch to request hibernation after idle (`Settings → Power`) |
@@ -339,7 +340,7 @@ The shell process holds about 860 MB of resident memory after it starts, and it 
 scripts/mem-compare.sh --runs 3 baseline basic:QSG_RENDER_LOOP=basic vulkan:QSG_RHI_BACKEND=vulkan
 ```
 
-Measured on 2026-12-23 on an Intel Iris Xe iGPU with 1080p outputs (the median of three runs for the first two rows, two runs plus earlier single readings for Vulkan, all MB):
+Measured on 2026-12-23 on an Intel Iris Xe iGPU with three monitors and the four-bar layout (the median of three runs for the first two rows, two runs plus earlier single readings for Vulkan, all MB):
 
 | Variant | RSS | Anonymous | GPU resident | Threads |
 |---|---|---|---|---|
@@ -353,6 +354,21 @@ Measured on 2026-12-23 on an Intel Iris Xe iGPU with 1080p outputs (the median o
 - **How to try one:** add `Environment=QSG_RENDER_LOOP=basic` to the `[Service]` section of the user unit and restart it. Remove the line to go back.
 
 The memory is mostly the number of windows and effects. Wallpaper, sidebar, widgets and overlay windows each carry their own render context, which is what the sibling plans in the roadmap reduce.
+
+### Wallpaper daemon
+
+By default the wallpaper is painted by [noir-wallpaper](https://github.com/noir-desktop/noir-wallpaper), a small Rust process that writes the image into shared memory instead of keeping a Qt window and render context on every output. The shell starts it, sends the wallpaper, fit mode, background color and fade time over stdin, and restarts it if it exits (at most three times in 30 seconds, then the Qt windows take over for the session). Game mode hides the wallpaper through the same channel, and a right click on the wallpaper reaches the desktop menu as before.
+
+Install it once, then restart the shell:
+
+```bash
+cargo install --git https://github.com/noir-desktop/noir-wallpaper
+```
+
+The binary lands in `~/.cargo/bin`, which the shell adds to `PATH` for this process. Without the binary the shell logs `noir-wallpaper not found in PATH, using Qt windows` and runs the Qt windows. Set `"wallpaper": { "engine": "qt" }` to choose the Qt windows on purpose.
+
+- **SVG wallpapers** are not supported by the daemon. Selecting one shows an error in the Wallpaper page and keeps the previous wallpaper; use `"engine": "qt"` to use SVG files.
+- **Optional protocols** (`wp_alpha_modifier_v1` for the fade, `wp_viewporter` and `wp_fractional_scale_v1` for fractional scale) are used when the compositor offers them. Without them the change is instant or the integer scale applies.
 
 ## Startup
 
