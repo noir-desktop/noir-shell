@@ -6,6 +6,30 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.23.0](https://github.com/noir-desktop/noir-shell/compare/v0.22.0...v0.23.0) (2026-12-23)
+
+
+### Features
+
+* **config:** add sidebar and launcher keybinds with Umbriel sync ([a4f61b1](https://github.com/noir-desktop/noir-shell/commit/a4f61b1c7e2b3b64f8df514c7b71cb54d157248f))
+* **settings:** add keybind capture control and Launcher page ([117d38b](https://github.com/noir-desktop/noir-shell/commit/117d38b3bfc94da596102e457b97a48a6c5c83a9))
+* **settings:** add page groups, nav model, search and config target ([6b625f5](https://github.com/noir-desktop/noir-shell/commit/6b625f5eec317dc11727add7b3441d829314d1bd))
+* **settings:** config window for widget and plugin ([3ab6c5d](https://github.com/noir-desktop/noir-shell/commit/3ab6c5d2c3db3224ca610a3bfb4a9d92079c888a))
+* **settings:** home page and grouped registration ([1c0a500](https://github.com/noir-desktop/noir-shell/commit/1c0a500e7ca5d5558823449c6d0e68a1040c97d5))
+* **settings:** plugins page and widget sidebar page ([3dcfd12](https://github.com/noir-desktop/noir-shell/commit/3dcfd1211679ea339cde00a1b69f03f55575c53b))
+* **settings:** shared content with panel and window presentations ([f143dba](https://github.com/noir-desktop/noir-shell/commit/f143dbaabf69c54c91acdcd81f6f582b9635936d))
+* **settings:** widgets page with configure buttons ([19e7d29](https://github.com/noir-desktop/noir-shell/commit/19e7d2920114af5e2a584cb2487b48482795e8b6))
+
+
+### Bug Fixes
+
+* **settings:** align Settings and Config windows with Paper design ([17c2229](https://github.com/noir-desktop/noir-shell/commit/17c2229ce8bf0c1419e62254aa833328af876370))
+* **settings:** fix row spacing, icon scale and nav scroll ([8be1dd8](https://github.com/noir-desktop/noir-shell/commit/8be1dd869a09decc28beee52570c43b2ba1368de))
+* **settings:** freeze presentation at open time ([3576db6](https://github.com/noir-desktop/noir-shell/commit/3576db621c2db6da1dd824c48ebcc962fa354921))
+* **settings:** import Quickshell.Io for IpcHandler in SettingsPages ([3e1786f](https://github.com/noir-desktop/noir-shell/commit/3e1786f225f4fe4e10da203cc289e5c1ab1dd64f))
+* **settings:** size panel to nav and page content ([b82c1a7](https://github.com/noir-desktop/noir-shell/commit/b82c1a7060e3e7fdffdcfce0e663ccc0a39e41e6))
+* **settings:** switch presentation live and align home icons ([7f1f0bd](https://github.com/noir-desktop/noir-shell/commit/7f1f0bdd582716155a067fb5d36f9226717294bf))
+
 ## [0.22.0](https://github.com/noir-desktop/noir-shell/compare/v0.21.0...v0.22.0) (2026-12-23)
 
 
