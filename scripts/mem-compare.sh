@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Compare shell memory across Qt render backend variants.
 #
-# Usage: scripts/mem-compare.sh [--runs <n>] [--wait <seconds>] [--dry-run]
+# Usage: scripts/mem-compare.sh [--runs <n>] [--wait <seconds>] [--interval <s>]
+#        [--max-wait <s>] [--dry-run]
 #        <baseline | name:VAR=VAL[,VAR=VAL] ...>
+# After the minimum --wait, it samples every --interval seconds until two
+# consecutive RSS readings are within 2%, or --max-wait seconds pass, and
+# reports the last sample. A fixed wait measured Vulkan before it finished
+# starting (it takes minutes), so settling is the rule.
 # Output: a Markdown table with one row per run plus a median row per variant.
 # With --dry-run, prints every command it would run prefixed with "+ " and
 # runs none of them. A trap unsets every variable it set and restarts the
@@ -14,6 +19,9 @@ cd "$(dirname "$0")/.."
 SYS="${SYSTEMCTL:-systemctl}"
 RUNS=3
 WAIT=70
+INTERVAL=15
+MAX_WAIT=300
+PROFILE="${MEM_PROFILE_CMD:-bash scripts/mem-profile.sh}"
 DRY=0
 VARIANTS=""
 
@@ -21,9 +29,11 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --runs) RUNS="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
+    --interval) INTERVAL="$2"; shift 2 ;;
+    --max-wait) MAX_WAIT="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     -h|--help)
-      echo "Usage: scripts/mem-compare.sh [--runs <n>] [--wait <s>] [--dry-run] <variant ...>"
+      echo "Usage: scripts/mem-compare.sh [--runs <n>] [--wait <s>] [--interval <s>] [--max-wait <s>] [--dry-run] <variant ...>"
       exit 0 ;;
     --*) echo "mem-compare: unknown flag $1" >&2; exit 2 ;;
     *) VARIANTS="$VARIANTS $1"; shift ;;
@@ -105,11 +115,29 @@ for spec in $VARIANTS; do
     run $SYS --user restart noir-shell.service
     if [ "$DRY" = "1" ]; then
       echo "+ sleep $WAIT"
-      echo "+ bash scripts/mem-profile.sh --label $name-run$i"
+      echo "+ $PROFILE --label $name-run$i (settled)"
       rss="0"; anon="0"; gpu="0"; thr="0"
     else
       sleep "$WAIT"
-      line=$(bash scripts/mem-profile.sh --label "$name-run$i")
+      line=$($PROFILE --label "$name-run$i")
+      prev=$(echo "$line" | sed -n 's/.* rss_mb=\([0-9]*\).*/\1/p')
+      if [ "$INTERVAL" -gt 0 ]; then
+        max_samples=$((MAX_WAIT / INTERVAL))
+      else
+        max_samples=20
+      fi
+      n=1
+      while [ "$n" -lt "$max_samples" ]; do
+        sleep "$INTERVAL"
+        line=$($PROFILE --label "$name-run$i")
+        cur=$(echo "$line" | sed -n 's/.* rss_mb=\([0-9]*\).*/\1/p')
+        diff=$((cur > prev ? cur - prev : prev - cur))
+        if [ $((diff * 50)) -le "$cur" ]; then
+          break
+        fi
+        prev="$cur"
+        n=$((n + 1))
+      done
       rss=$(echo "$line" | sed -n 's/.* rss_mb=\([0-9]*\).*/\1/p')
       anon=$(echo "$line" | sed -n 's/.* anon_pss_mb=\([0-9]*\).*/\1/p')
       gpu=$(echo "$line" | sed -n 's/.* gpu_resident_mb=\([0-9]*\).*/\1/p')

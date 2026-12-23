@@ -113,5 +113,18 @@ else
 fi
 rm -rf "$tmp"
 
+# Case 9: mem-compare waits until two consecutive RSS samples are within 2%.
+tmp=$(mktemp -d)
+printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/fake-systemctl"
+printf '#!/usr/bin/env bash\nf="%s/count"\nn=$(cat "$f" 2>/dev/null || echo 0)\nn=$((n + 1))\necho "$n" > "$f"\nset -- 400 700 780 805 806 900\neval "v=\\${$n}"\necho "fake rss_mb=$v anon_pss_mb=1 gpu_resident_mb=2 threads=3"\n' "$tmp" > "$tmp/fake-profile"
+chmod +x "$tmp/fake-systemctl" "$tmp/fake-profile"
+out=$(SYSTEMCTL="$tmp/fake-systemctl" MEM_PROFILE_CMD="bash $tmp/fake-profile" bash scripts/mem-compare.sh --runs 1 --wait 0 --interval 0 --max-wait 20 baseline)
+if grep -q '^| baseline | 1 | 806 |' <<<"$out" && [ "$(cat "$tmp/count")" = "5" ]; then
+  ok "settle wait stops at two samples within 2%"
+else
+  bad "settle wait (count=$(cat "$tmp/count" 2>/dev/null) got: $out)"
+fi
+rm -rf "$tmp"
+
 echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]
