@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.23.1](https://github.com/noir-desktop/noir-shell/compare/v0.23.0...v0.23.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ui:** follow Config.frameRadius on overlay windows ([f01e294](https://github.com/noir-desktop/noir-shell/commit/f01e29411c44da6432f83cb46c1ab749023978f6))
+
 ## [0.23.0](https://github.com/noir-desktop/noir-shell/compare/v0.22.0...v0.23.0) (2026-12-23)
 
 
