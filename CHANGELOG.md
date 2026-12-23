@@ -6,6 +6,31 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.25.0](https://github.com/noir-desktop/noir-shell/compare/v0.24.2...v0.25.0) (2026-12-23)
+
+
+### Features
+
+* **scripts:** add mem-compare.sh backend A/B harness ([97d7387](https://github.com/noir-desktop/noir-shell/commit/97d73875655f4f860581d264727ed25565878c4a))
+* **scripts:** add mem-profile.sh memory harness ([221f652](https://github.com/noir-desktop/noir-shell/commit/221f65260d33a394117ea025138ea97661b75008))
+* **shell:** add merged widget window placement helpers ([329e789](https://github.com/noir-desktop/noir-shell/commit/329e789180015337ed9556d88a4897aa72ef72f3))
+* **shell:** add ownedPluginIds helper for bar plugin panels ([277822b](https://github.com/noir-desktop/noir-shell/commit/277822bb8ddfe9850b68345f3b09ce519c3dcb2e))
+* **shell:** host plugin widget cards in the per-output window ([60320cb](https://github.com/noir-desktop/noir-shell/commit/60320cb858f4c320630e06c8c1f464c972527790))
+* **shell:** load desktop menu and bar drag overlay on use ([22029c4](https://github.com/noir-desktop/noir-shell/commit/22029c4ce632eb0e1a37e16f0addefa7425764cf))
+* **shell:** load notifications, OSD and sidebar windows on demand ([9adfe9e](https://github.com/noir-desktop/noir-shell/commit/9adfe9e9cd676832622a84df6b667f6bdc156d6b))
+* **shell:** load owner-bound bar panels only in the owning bar ([f0fd194](https://github.com/noir-desktop/noir-shell/commit/f0fd194ad0d220c663aa8c460d10e5432a022318))
+* **shell:** load picker, displays editor and screenshot windows on demand ([423efa1](https://github.com/noir-desktop/noir-shell/commit/423efa122931df2ecfc99a7c40f893d22a75852e))
+* **shell:** run the wallpaper in the noir-wallpaper daemon with a Qt fallback ([acdef27](https://github.com/noir-desktop/noir-shell/commit/acdef278518886b0ca4701212c4ee2bab72a1048))
+
+
+### Bug Fixes
+
+* **scripts:** default mem-compare minimum wait to 240 seconds ([dfe64f7](https://github.com/noir-desktop/noir-shell/commit/dfe64f740fd10e4011c23c3680b920dfb5dbf716))
+* **scripts:** wait for RSS to settle before mem-compare measures ([3c1f174](https://github.com/noir-desktop/noir-shell/commit/3c1f174ab35a120b93f057e349d0b0dffa805b4a))
+* **shell:** merge bar onCompleted handlers ([50e66a9](https://github.com/noir-desktop/noir-shell/commit/50e66a909b93eeb6a70b99fc8267a39634e8fdba))
+* **shell:** merge sidebar onCompleted handlers ([a9cec87](https://github.com/noir-desktop/noir-shell/commit/a9cec879500cc3e660533c8a7593baf36928ace7))
+* **shell:** use fixed mask slots, repeater rejected in Region ([8cef31a](https://github.com/noir-desktop/noir-shell/commit/8cef31a145cf9a4adb9b93f90e53da86c35851ee))
+
 ## [0.24.2](https://github.com/noir-desktop/noir-shell/compare/v0.24.1...v0.24.2) (2026-12-23)
 
 
