@@ -66,5 +66,52 @@ else
   bad "MiB conversion (got: $out)"
 fi
 
+# Case 5: dry-run prints the set-environment command without running anything.
+count=$(bash scripts/mem-compare.sh --dry-run --runs 1 baseline vulkan:QSG_RHI_BACKEND=vulkan | grep -c "^+ .* set-environment QSG_RHI_BACKEND=vulkan")
+if [ "$count" = "1" ]; then
+  ok "dry-run set-environment"
+else
+  bad "dry-run set-environment (count=$count)"
+fi
+
+# Case 6: real run with a fake SYSTEMCTL sees set, restart, unset in order.
+tmp=$(mktemp -d)
+printf '#!/usr/bin/env bash\nlog="$0.log"\nif [ "$1" = "--user" ] && [ "$2" = "show" ]; then\n  echo "%s"\nelse\n  echo "$*" >> "$log"\nfi\n' "$$" > "$tmp/fake-systemctl"
+chmod +x "$tmp/fake-systemctl"
+SYSTEMCTL="$tmp/fake-systemctl" bash scripts/mem-compare.sh --runs 1 --wait 0 baseline foo:FOO_BAR=1 > "$tmp/table.txt"
+order=$(grep -E "set-environment|restart|unset-environment" "$tmp/fake-systemctl.log" | tr '\n' ';')
+if [ "$order" = "--user restart noir-shell.service;--user set-environment FOO_BAR=1;--user restart noir-shell.service;--user unset-environment FOO_BAR;--user restart noir-shell.service;" ]; then
+  ok "systemctl order"
+else
+  bad "systemctl order (got: $order)"
+fi
+rows=$(grep -c "^| \(baseline\|foo\) " "$tmp/table.txt")
+medians=$(grep -c "| median |" "$tmp/table.txt")
+if [ "$rows" = "4" ] && [ "$medians" = "2" ]; then
+  ok "table rows and medians"
+else
+  bad "table rows and medians (rows=$rows medians=$medians)"
+fi
+rm -rf "$tmp"
+
+# Case 7: an interrupt mid-run still unsets the variables and restarts the unit.
+tmp=$(mktemp -d)
+printf '#!/usr/bin/env bash\necho "$*" >> "$0.log"\n' > "$tmp/fake-systemctl"
+chmod +x "$tmp/fake-systemctl"
+set +e
+SYSTEMCTL="$tmp/fake-systemctl" bash scripts/mem-compare.sh --runs 1 --wait 30 foo:FOO_BAR=1 > /dev/null 2>&1 &
+bg=$!
+sleep 1
+kill -TERM $bg 2>/dev/null
+wait $bg
+set -e
+restarts=$(grep -c "restart noir-shell.service" "$tmp/fake-systemctl.log" || true)
+if grep -q "unset-environment FOO_BAR" "$tmp/fake-systemctl.log" && [ "$restarts" -ge 2 ]; then
+  ok "interrupt trap"
+else
+  bad "interrupt trap (restarts=$restarts)"
+fi
+rm -rf "$tmp"
+
 echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]
