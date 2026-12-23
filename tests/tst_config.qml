@@ -1568,4 +1568,36 @@ TestCase {
       verify(!bad.valid);
     }
   }
+
+  function test_keybinds_defaults_and_validation() {
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.widgetSidebarKeybind, "");
+    compare(def.launcherKeybind, "");
+    verify(def.valid);
+
+    const ok = ConfigModule.parseConfig('{"widgets":{"sidebar":{"keybind":"Super+Shift+W"}},"launcher":{"keybind":"Super+Space"}}');
+    compare(ok.widgetSidebarKeybind, "Super+Shift+W");
+    compare(ok.launcherKeybind, "Super+Space");
+    verify(ok.valid);
+
+    for (const badVal of [42, null, [], "Super\nSpace", "x".repeat(65)]) {
+      const badSidebar = ConfigModule.parseConfig(JSON.stringify({ widgets: { sidebar: { keybind: badVal } }, bar: { height: 48 } }));
+      compare(badSidebar.widgetSidebarKeybind, "");
+      compare(badSidebar.height, 48);
+      verify(!badSidebar.valid);
+
+      const badLauncher = ConfigModule.parseConfig(JSON.stringify({ launcher: { keybind: badVal }, bar: { height: 48 } }));
+      compare(badLauncher.launcherKeybind, "");
+      compare(badLauncher.height, 48);
+      verify(!badLauncher.valid);
+    }
+
+    const savedSidebar = ConfigModule.setConfigValue("{}", ["widgets", "sidebar", "keybind"], "Super+Backslash");
+    verify(savedSidebar.ok);
+    compare(ConfigModule.parseConfig(savedSidebar.text).widgetSidebarKeybind, "Super+Backslash");
+
+    const savedLauncher = ConfigModule.setConfigValue("{}", ["launcher", "keybind"], "Super+Space");
+    verify(savedLauncher.ok);
+    compare(ConfigModule.parseConfig(savedLauncher.text).launcherKeybind, "Super+Space");
+  }
 }

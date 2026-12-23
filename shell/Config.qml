@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "lib/config.js" as ConfigLogic
 import "lib/frame.js" as FrameLogic
+import "lib/keybind.js" as KeybindLogic
 
 Singleton {
   id: root
@@ -35,6 +36,7 @@ Singleton {
   readonly property real barOpacity: settings.barOpacity
   readonly property bool barMetrics: settings.metrics
   readonly property list<string> launcherCommand: settings.launcherCommand
+  readonly property string launcherKeybind: settings.launcherKeybind
   readonly property list<string> audioSettingsCommand: settings.audioSettingsCommand
   readonly property list<string> bluetoothSettingsCommand: settings.bluetoothSettingsCommand
   readonly property list<string> wifiSettingsCommand: settings.wifiSettingsCommand
@@ -100,6 +102,7 @@ Singleton {
   readonly property bool widgetMusic: settings.widgetMusic
   readonly property var widgetLayout: settings.widgetLayout
   readonly property string widgetSidebarEdge: settings.widgetSidebarEdge
+  readonly property string widgetSidebarKeybind: settings.widgetSidebarKeybind
   readonly property var widgetStyle: settings.widgetStyle
   readonly property var widgetSettings: settings.widgetSettings
   readonly property var widgetsPlugins: settings.widgetsPlugins
@@ -168,7 +171,6 @@ Singleton {
   }
 
   onFrameRadiusChanged: scheduleRadiusPush()
-  Component.onCompleted: scheduleRadiusPush()
 
   Timer {
     id: pushDebounce
@@ -190,6 +192,102 @@ Singleton {
         root.pushedRadius = pushed;
       }
     }
+  }
+
+  // Sync configured sidebar and launcher keybinds to Umbriel's keybinds.toml
+  // include file (umbriel config set does not accept dynamic keybinds.* keys).
+  readonly property string umbrielDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/umbriel"
+  readonly property string umbrielConfigPath: root.umbrielDir + "/config.toml"
+  readonly property string umbrielKeybindsPath: root.umbrielDir + "/keybinds.toml"
+  readonly property bool umbrielKeybindsIncluded: KeybindLogic.hasUmbrielInclude(umbrielConfigFile.text(), "keybinds.toml")
+
+  FileView {
+    id: umbrielConfigFile
+    path: root.umbrielConfigPath
+    blockAllReads: true
+    watchChanges: true
+    printErrors: false
+  }
+
+  FileView {
+    id: umbrielKeybindsFile
+    path: root.umbrielKeybindsPath
+    blockAllReads: true
+    printErrors: false
+  }
+
+  Component {
+    id: umbrielIncludeView
+
+    FileView {
+      blockAllReads: true
+      printErrors: false
+    }
+  }
+
+  function removeUmbrielKeybind(chord: string): void {
+    const normalized = KeybindLogic.toUmbrielChord(chord);
+    if (normalized === "") {
+      return;
+    }
+    const includes = KeybindLogic.parseUmbrielIncludes(umbrielConfigFile.text());
+    for (let i = 0; i < includes.length; i++) {
+      const name = includes[i];
+      if (name === "keybinds.toml") {
+        continue;
+      }
+      const fullPath = name.indexOf("/") === 0 ? name : root.umbrielDir + "/" + name;
+      const view = umbrielIncludeView.createObject(root, { path: fullPath });
+      if (view) {
+        const current = view.text();
+        const updated = KeybindLogic.removeUmbrielKeybindFromToml(current, normalized);
+        if (updated !== current) {
+          view.setText(updated);
+        }
+        view.destroy();
+      }
+    }
+  }
+
+  function enableUmbrielKeybindsInclude(): void {
+    const current = umbrielConfigFile.text();
+    const updated = KeybindLogic.addUmbrielInclude(current, "keybinds.toml");
+    if (updated !== current) {
+      umbrielConfigFile.setText(updated);
+    }
+  }
+
+  function syncUmbrielKeybinds(): void {
+    if (!configValid) {
+      return;
+    }
+    const toml = KeybindLogic.renderUmbrielKeybindsToml(
+      widgetSidebarKeybind,
+      launcherKeybind,
+      launcherCommand
+    );
+    umbrielKeybindsFile.setText(toml);
+  }
+
+  function scheduleKeybindSync(): void {
+    keybindDebounce.restart();
+  }
+
+  onWidgetSidebarKeybindChanged: scheduleKeybindSync()
+  onLauncherKeybindChanged: scheduleKeybindSync()
+  onLauncherCommandChanged: scheduleKeybindSync()
+  Component.onCompleted: {
+    scheduleRadiusPush();
+    if (widgetSidebarKeybind !== "" || launcherKeybind !== "") {
+      scheduleKeybindSync();
+    }
+  }
+
+  Timer {
+    id: keybindDebounce
+    interval: 250
+    repeat: false
+    onTriggered: root.syncUmbrielKeybinds()
   }
 
   function loadConfig(): var {
