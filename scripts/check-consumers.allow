@@ -1,0 +1,25 @@
+# Layout-proprio exceptions to scripts/check-consumers.sh. Format:
+# <path substring>: <why it stays raw>. A finding is allowed when its file
+# path contains the substring. Everything else must use noir-ui.
+shell/DesktopMenu.qml: menu rows with MenuItem role and hover-select
+shell/SessionMenu.qml: menu rows with MenuItem role and hover-select
+shell/BarItemMenu.qml: menu rows with MenuItem role and hover-select
+shell/BarItem.qml: bar item with icon slots and tooltip contract
+shell/SystemPillButton.qml: bar pill with icon slots
+shell/TrayIcon.qml: tray icon with tooltip
+shell/MediaControls.qml: transport buttons with press scale
+shell/MusicWidget.qml: transport buttons with press scale
+shell/DeviceList.qml: device rows with MenuItem role
+shell/DeviceRow.qml: device expander button with spin state
+shell/BatteryPanel.qml: radio profile cards with roving focus
+shell/PowerPage.qml: spinbox content item
+shell/ScreenshotEditor.qml: canvas-positioned text overlay editor
+shell/SettingsNav.qml: nav entries with badge and PageTab role
+shell/SettingsBarItems.qml: 24px steppers, mini and reset pills
+shell/WidgetsPage.qml: manage link with Link role
+shell/TrayPanel.qml: footer link with Link role
+shell/HomeTile.qml: 68px tile with on-state and chevron
+shell/WallpaperPage.qml: thumbnail card with labels
+shell/WallpaperPicker.qml: directory pill and thumbnail tile
+shell/WorkspaceDot.qml: 3px dot button
+shell/UpdatesPanel.qml: section expander headers
