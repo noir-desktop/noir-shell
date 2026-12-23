@@ -237,13 +237,15 @@ TestCase {
     compare(found.icon, "package");
   }
 
-  function test_should_register_settings_page() {
-    verify(!Plugins.shouldRegisterSettingsPage(null));
-    verify(!Plugins.shouldRegisterSettingsPage({ ok: false, settingsFields: [{}], surfaces: ["bar"] }));
-    verify(!Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: null, surfaces: ["bar"] }));
-    verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["bar"] }));
-    verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["bar", "launcher"] }));
-    verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["widgets"] }));
-    verify(Plugins.shouldRegisterSettingsPage({ ok: true, settingsFields: [{}], surfaces: ["bar", "widgets"] }));
+  function test_is_configurable() {
+    verify(!Plugins.isConfigurable(null));
+    verify(!Plugins.isConfigurable({ ok: true, settingsFields: null, surfaces: ["bar"] }));
+    verify(!Plugins.isConfigurable({ ok: true, settingsFields: [], surfaces: ["bar"] }));
+    verify(!Plugins.isConfigurable({ ok: true, settings: null, surfaces: ["launcher"] }));
+    verify(Plugins.isConfigurable({ ok: false, settingsFields: [{}], surfaces: ["bar"] }));
+    verify(Plugins.isConfigurable({ ok: true, settingsFields: [{}], surfaces: ["bar"] }));
+    verify(Plugins.isConfigurable({ ok: true, settingsFields: [{}], surfaces: ["bar", "launcher"] }));
+    verify(Plugins.isConfigurable({ ok: true, settingsFields: null, surfaces: ["widgets"] }));
+    verify(Plugins.isConfigurable({ ok: true, settings: [{}], surfaces: ["bar"] }));
   }
 }

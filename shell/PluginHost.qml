@@ -28,7 +28,6 @@ Singleton {
   property bool effectiveUpdates: true
   property var localData: ({})
   property var nativeServices: ({})
-  property var pluginPageComponent: null
 
   signal settingsRequested(string id)
 
@@ -38,33 +37,21 @@ Singleton {
     }
   }
 
-  function syncPluginPages(): void {
-    if (!root.pluginPageComponent) {
-      return;
+  function isConfigurable(id: string): bool {
+    const entry = root.entryFor(id);
+    if (entry !== null) {
+      return Plugins.isConfigurable(entry);
     }
+    const fields = PluginSettings.fieldsById[id];
+    return Array.isArray(fields) && fields.length > 0;
+  }
+
+  function syncPluginPages(): void {
+    // Plugin settings pages left the nav: the config window owns them.
+    // Unregister leftovers once; nothing registers here anymore.
     for (const page of SettingsPages.pages.slice()) {
       if (page && page.id.indexOf("plugin-") === 0) {
-        const id = page.id.slice(7);
-        if (!root.localPlugins.some(item => item && item.id === id &&
-            root.isEnabled(item.id) &&
-            Plugins.shouldRegisterSettingsPage(item))) {
-          SettingsPages.unregister(page.id);
-        }
-      }
-    }
-    for (const item of root.localPlugins) {
-      if (!root.isEnabled(item.id) || !Plugins.shouldRegisterSettingsPage(item)) {
-        continue;
-      }
-      const pageId = "plugin-" + item.id;
-      if (!SettingsPages.pages.some(page => page && page.id === pageId)) {
-        SettingsPages.register(
-          pageId,
-          item.name,
-          item.icon || "package",
-          root.pluginPageComponent,
-          "top"
-        );
+        SettingsPages.unregister(page.id);
       }
     }
   }

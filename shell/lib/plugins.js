@@ -173,11 +173,20 @@ function manifestSurfaces(raw) {
     return raw.surfaces === undefined ? ["bar"] : raw.surfaces;
 }
 
-// Every valid plugin with settingsFields registers a page in the
-// Settings sidebar so "Configure" and bar-item Settings work for all
-// surfaces, including widgets.
-function shouldRegisterSettingsPage(item) {
-    return Boolean(item && item.ok && item.settingsFields);
+// A plugin is configurable when it declares settings fields or a widget
+// card: the config window mixes both. Enabled state dims the gear instead.
+function isConfigurable(item) {
+    if (!item || typeof item !== "object") {
+        return false;
+    }
+    if (Array.isArray(item.settingsFields) && item.settingsFields.length > 0) {
+        return true;
+    }
+    if (Array.isArray(item.settings) && item.settings.length > 0) {
+        return true;
+    }
+    const surfaces = manifestSurfaces(item);
+    return Array.isArray(surfaces) && surfaces.indexOf("widgets") !== -1;
 }
 
 function validateManifest(raw, dirName) {

@@ -1066,10 +1066,10 @@ function setConfigValue(text, path, value) {
     }
   }
   if (pluginToggle) {
-    if (typeof value !== "boolean") {
+    if (value !== null && typeof value !== "boolean") {
       return fail();
     }
-  } else if (!isStorableValue(value)) {
+  } else if (value !== null && !isStorableValue(value)) {
     return fail();
   }
   var root;
@@ -1084,6 +1084,23 @@ function setConfigValue(text, path, value) {
     if (!isPlainObject(root)) {
       return fail();
     }
+  }
+  // A null value removes the key instead of writing it, so resets fall
+  // back to defaults without invalidating the file. A missing parent is
+  // a no-op; a non-object parent fails like a write would.
+  if (value === null) {
+    var parent = root;
+    for (var k = 0; k < path.length - 1; k++) {
+      if (parent[path[k]] === undefined) {
+        return { ok: true, text: input };
+      }
+      if (!isPlainObject(parent[path[k]])) {
+        return fail();
+      }
+      parent = parent[path[k]];
+    }
+    delete parent[path[path.length - 1]];
+    return { ok: true, text: JSON.stringify(root, null, 2) + "\n" };
   }
   var node = root;
   for (var j = 0; j < path.length - 1; j++) {

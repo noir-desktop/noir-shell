@@ -1414,6 +1414,48 @@ TestCase {
     compare(parsed.settingsPresentation, "window");
   }
 
+  function test_set_null_removes_leaf() {
+    const res = ConfigModule.setConfigValue('{"bar":{"height":48}}', ["bar", "height"], null);
+    verify(res.ok);
+    compare(res.text, "{\n  \"bar\": {}\n}\n");
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.height, 34);
+  }
+
+  function test_set_null_missing_key_ok() {
+    const res = ConfigModule.setConfigValue("{}", ["widgets", "sidebar", "edge"], null);
+    verify(res.ok);
+    verify(ConfigModule.parseConfig(res.text).valid);
+    const empty = ConfigModule.setConfigValue("", ["bar", "height"], null);
+    verify(empty.ok);
+  }
+
+  function test_set_null_non_object_fails() {
+    verify(!ConfigModule.setConfigValue('{"bar":false}', ["bar", "height"], null).ok);
+    const section = ConfigModule.setConfigValue('{"bar":false}', ["bar"], null);
+    verify(section.ok);
+    verify(ConfigModule.parseConfig(section.text).valid);
+  }
+
+  function test_set_null_style_leaf_restores_default() {
+    const res = ConfigModule.setConfigValue(
+      '{"widgets":{"style":{"clock":{"opacity":0.9}}}}', ["widgets", "style", "clock", "opacity"], null);
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.widgetStyle.clock.opacity, 0.6);
+  }
+
+  function test_set_null_layout_size_restores_default() {
+    const res = ConfigModule.setConfigValue(
+      '{"widgets":{"layout":{"clock":{"width":400}}}}', ["widgets", "layout", "clock", "width"], null);
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.widgetLayout.clock.width, 320);
+  }
+
   function test_widget_sidebar_edge_path() {
     const res = ConfigModule.setConfigValue("{}", ["widgets", "sidebar", "edge"], "left");
     verify(res.ok);

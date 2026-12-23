@@ -26,6 +26,11 @@ ShellRoot {
     sourceComponent: SettingsWindow {}
   }
 
+  Loader {
+    active: ConfigState.open
+    sourceComponent: ConfigWindow {}
+  }
+
   DesktopWidgets {}
 
   SidebarPanel {}
@@ -257,13 +262,6 @@ ShellRoot {
   }
 
   Component {
-    id: pluginSettingsPageComponent
-
-    PluginSettingsPage {
-    }
-  }
-
-  Component {
     id: builtinSettingsPageComponent
 
     BuiltinSettingsPage {
@@ -351,7 +349,6 @@ ShellRoot {
       SettingsPages.register("clock", "Time and Date", "history", builtinSettingsPageComponent, "top", "system", ["time", "date", "24h"]);
       SettingsPages.register("weather", "Weather", "cloud-sun", builtinSettingsPageComponent, "top", "system", ["temperature", "units"]);
       SettingsPages.register("plugins", "Plugins", "package", pluginsPageComponent, "top", "extensions", ["extensions"]);
-      PluginHost.pluginPageComponent = pluginSettingsPageComponent;
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom", "extensions", ["version"]);
     }
   }

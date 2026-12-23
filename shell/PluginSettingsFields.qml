@@ -5,12 +5,14 @@ import QtQuick.Controls as Controls
 import "ui" as Ui
 
 // Shared plugin settings fields rendered from PluginSettings.fieldsById.
-// Used both by PluginSettingsPage (full width) and WidgetPopover (compact).
+// Used both by the config window (full width) and WidgetPopover (compact).
 Column {
   id: root
 
   required property string pluginId
   property bool compact: false
+  // The config window owns the only reset button, so it hides this one.
+  property bool showReset: true
 
   readonly property var fields: PluginSettings.fieldsById[root.pluginId] || []
   readonly property var values: PluginSettings.values(root.pluginId)
@@ -401,6 +403,7 @@ Column {
   }
 
   Ui.PanelPill {
+    visible: root.showReset
     label: qsTr("Reset to defaults")
     Accessible.name: qsTr("Reset plugin settings to defaults")
     enabled: !root.invalidFile
