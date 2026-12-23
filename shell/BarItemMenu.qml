@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import "lib/barlayout.js" as BarLayout
+import "lib/plugins.js" as PluginsLogic
 import "ui" as Ui
 
 // Right-click context menu for one bar item: Hide removes it from the bar
@@ -17,10 +18,18 @@ Panel {
   signal hideRequested(string itemId)
   signal settingsRequested(string pageId, var returnFocusItem)
 
-  readonly property var rows: [
-    { id: "hide", label: qsTr("Hide"), icon: "eye-off" },
-    { id: "settings", label: qsTr("Settings"), icon: "settings" }
-  ]
+  readonly property bool hasSettings: PluginsLogic.isLocalId(root.itemId)
+    ? (PluginHost.isConfigurable(root.itemId) || root.itemId === "local.noir-launcher")
+    : true
+
+  readonly property var rows: root.hasSettings
+    ? [
+        { id: "hide", label: qsTr("Hide"), icon: "eye-off" },
+        { id: "settings", label: qsTr("Settings"), icon: "settings" }
+      ]
+    : [
+        { id: "hide", label: qsTr("Hide"), icon: "eye-off" }
+      ]
 
   panelId: "bar-item-menu"
   title: ""

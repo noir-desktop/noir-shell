@@ -248,10 +248,12 @@ TestCase {
       { id: "media" },
       { id: "power" },
       { id: "plugins" },
+      { id: "launcher" },
       { id: "plugin-local.tasks" }
     ];
     compare(BarLayout.settingsPageForItem("local.tasks", pages), "plugin-local.tasks");
-    compare(BarLayout.settingsPageForItem("local.notes", pages), "plugins");
+    compare(BarLayout.settingsPageForItem("local.notes", pages), "plugin-local.notes");
+    compare(BarLayout.settingsPageForItem("local.noir-launcher", pages), "launcher");
     compare(BarLayout.settingsPageForItem("wallpaper", pages), "wallpaper");
     compare(BarLayout.settingsPageForItem("media", pages), "media");
     compare(BarLayout.settingsPageForItem("battery", pages), "power");

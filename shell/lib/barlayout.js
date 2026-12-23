@@ -528,17 +528,19 @@ function settingsPageForItem(itemId, pages) {
   if (itemId === "sidebar") {
     return "widgets";
   }
-  if (typeof itemId === "string" && (Plugins.isLocalId(itemId) || itemId === "updates")) {
-    var pluginKey = Plugins.isLocalId(itemId) ? itemId : "local.arch-updates";
-    var candidate = "plugin-" + pluginKey;
+  if (itemId === "local.noir-launcher") {
     if (Array.isArray(pages)) {
       for (var i = 0; i < pages.length; i++) {
-        if (pages[i] && pages[i].id === candidate) {
-          return candidate;
+        if (pages[i] && pages[i].id === "launcher") {
+          return "launcher";
         }
       }
     }
     return "plugins";
+  }
+  if (typeof itemId === "string" && (Plugins.isLocalId(itemId) || itemId === "updates")) {
+    var pluginKey = Plugins.isLocalId(itemId) ? itemId : "local.arch-updates";
+    return "plugin-" + pluginKey;
   }
   return "bar";
 }

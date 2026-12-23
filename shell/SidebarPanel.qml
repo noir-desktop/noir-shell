@@ -992,7 +992,7 @@ PanelWindow {
                     onClicked: {
                       if (root.barScreen !== null) {
                         cardDelegate.reportCardLive();
-                        WidgetEditor.togglePopover(root.barScreen.name, cardDelegate.cardId);
+                        ConfigState.show("widget", cardDelegate.cardId);
                       }
                     }
                   }

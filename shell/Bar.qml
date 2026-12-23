@@ -623,7 +623,7 @@ Item {
     SettingsPages.returnFocusItem = returnFocusItem ? returnFocusItem : null;
     SettingsPages.targetScreen = bar.screen ? bar.screen : null;
     SettingsPages.open(id, "");
-    if (SettingsPages.openPresentation !== "window") {
+    if (SettingsPages.windowOpen && SettingsPages.openPresentation !== "window") {
       // Attached panel presentation: open it like the other panels.
       const anchor = returnFocusItem ? returnFocusItem : settingsItem;
       const hadOther = closeOthers("settings");

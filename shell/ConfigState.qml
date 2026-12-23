@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import "lib/plugins.js" as PluginsLogic
 
 // Config window state: which card the config window edits. The window
 // itself arrives in a later task; the gear buttons call open() already.
@@ -15,6 +16,9 @@ Singleton {
   property string id: ""
 
   function show(targetKind: string, targetId: string): void {
+    if (PluginsLogic.isPluginId(targetId) && !PluginHost.isConfigurable(targetId)) {
+      return;
+    }
     root.kind = targetKind;
     root.id = targetId;
     root.open = true;

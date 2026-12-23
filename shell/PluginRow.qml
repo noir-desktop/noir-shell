@@ -70,7 +70,7 @@ Item {
 
       Column {
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - 32 - chipsRow.width - gearButton.width - toggleSlot.width - parent.spacing * 4
+        width: parent.width - 32 - chipsRow.width - (gearButton.visible ? gearButton.width : 0) - toggleSlot.width - parent.spacing * (gearButton.visible ? 4 : 3)
         spacing: 2
 
         Row {
@@ -144,6 +144,7 @@ Item {
       Controls.AbstractButton {
         id: gearButton
 
+        visible: row.configurable
         anchors.verticalCenter: parent.verticalCenter
         width: 28
         height: 28

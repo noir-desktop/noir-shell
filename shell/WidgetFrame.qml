@@ -608,7 +608,7 @@ Item {
       }
     }
 
-    onClicked: WidgetEditor.togglePopover(root.screenName, root.cardId)
+    onClicked: ConfigState.show("widget", root.cardId)
   }
 
   // Close button straddling the top-right corner; removes the widget

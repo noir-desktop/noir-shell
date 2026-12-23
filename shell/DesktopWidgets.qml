@@ -547,14 +547,13 @@ Scope {
         WidgetEditor.focusedCard = { screen: next.screen, id: next.id };
       }
 
-      // G opens or closes the focused card's popover and moves focus
-      // into it; the popover's own Escape closes it first.
+      // G opens the focused card's config window.
       function togglePopoverForFocused(): void {
         const fc = WidgetEditor.focusedCard;
         if (fc === null) {
           return;
         }
-        WidgetEditor.togglePopover(fc.screen, fc.id);
+        ConfigState.show("widget", fc.id);
       }
 
       // D docks the focused card into the sidebar, or undocks it back to
@@ -987,127 +986,6 @@ Scope {
         fadeMs: pluginWin.animMs
         risePx: pluginWin.risePx
         content: pluginWin.serviceOk ? pluginCardWrapper : null
-      }
-    }
-  }
-
-  // Per-card settings popover in its own Top-layer window so it always
-  // sits above both built-in and plugin widget windows.
-  PanelWindow {
-    id: popoverWin
-
-    readonly property var target: WidgetEditor.popoverFor
-    readonly property var targetScreen: {
-      if (target === null) {
-        return null;
-      }
-      const list = Quickshell.screens;
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].name === target.screen) {
-          return list[i];
-        }
-      }
-      return null;
-    }
-    readonly property var targetArea: target !== null
-      ? FrameLogic.usableAreaFor(Quickshell.screens, target.screen, {
-        style: Config.frameStyle,
-        layout: Config.barLayout,
-        singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
-          ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
-          : "bottom",
-        barHeight: Config.barHeight,
-        barHeightExplicit: Config.barHeightExplicit,
-        frameBorder: Config.frameBorder,
-        frameRadius: Config.frameRadius
-      })
-      : null
-    readonly property var targetRect: target !== null ? WidgetEditor.cardRects[target.id] : undefined
-    readonly property var popPlace: (targetRect !== undefined && targetArea !== null)
-      ? WidgetsLogic.popoverPlacement(
-        targetRect,
-        { width: popoverItem.width, height: popoverItem.height },
-        { width: targetArea.areaW, height: targetArea.areaH })
-      : { x: 0, y: 0, above: false }
-
-    visible: WidgetEditor.active && target !== null && targetScreen !== null
-      && targetArea !== null && targetRect !== undefined && GameMode.active !== true
-    screen: targetScreen
-    anchors {
-      top: true
-      bottom: true
-      left: true
-      right: true
-    }
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "noir-shell-widgets-popover"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-
-    onVisibleChanged: {
-      if (visible) {
-        popoverItem.forceActiveFocus();
-      }
-    }
-
-    Connections {
-      target: WidgetEditor
-
-      function onPopoverForChanged(): void {
-        if (popoverWin.visible) {
-          popoverItem.forceActiveFocus();
-        }
-      }
-    }
-
-    WidgetPopoverDismissArea {
-      anchors.fill: parent
-      excludedItem: popoverItem
-      onDismissed: WidgetEditor.closePopover()
-    }
-
-    WidgetPopover {
-      id: popoverItem
-
-      x: popoverWin.targetArea !== null ? popoverWin.targetArea.insets.left + popoverWin.popPlace.x : 0
-      y: popoverWin.targetArea !== null ? popoverWin.targetArea.insets.top + popoverWin.popPlace.y : 0
-
-      cardId: popoverWin.target !== null ? popoverWin.target.id : ""
-      liveW: popoverWin.targetRect !== undefined ? popoverWin.targetRect.width : 320
-      liveH: popoverWin.targetRect !== undefined ? popoverWin.targetRect.height : 200
-      savedX: popoverWin.targetRect !== undefined ? popoverWin.targetRect.x : 0
-      savedY: popoverWin.targetRect !== undefined ? popoverWin.targetRect.y : 0
-      areaW: popoverWin.targetArea !== null ? popoverWin.targetArea.areaW : 1920
-      areaH: popoverWin.targetArea !== null ? popoverWin.targetArea.areaH : 1080
-    }
-  }
-  // Catch outside clicks on other outputs while the popover is open.
-  Variants {
-    model: Quickshell.screens
-
-    PanelWindow {
-      id: dismissWin
-
-      required property ShellScreen modelData
-
-      screen: dismissWin.modelData
-      visible: popoverWin.visible && dismissWin.modelData !== popoverWin.targetScreen
-      anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-      }
-      exclusionMode: ExclusionMode.Ignore
-      color: "transparent"
-      WlrLayershell.layer: WlrLayer.Overlay
-      WlrLayershell.namespace: "noir-shell-widgets-popover-dismiss"
-      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-      WidgetPopoverDismissArea {
-        anchors.fill: parent
-        onDismissed: WidgetEditor.closePopover()
       }
     }
   }
