@@ -23,8 +23,12 @@ Singleton {
   readonly property color surface: Ui.Theme.surface
   readonly property color elevated: Ui.Theme.elevated
   readonly property color border: Ui.Theme.border
-  readonly property color outline: palette?.variant === "light" ? Ui.Tokens.light.surface.outline : Ui.Tokens.dark.surface.outline
+  readonly property color outline: Ui.Theme.outline
+  // QML reserves `on*` names for signal handlers, so the noir-ui property
+  // is `primaryForeground`; `onPrimary` below stays untouched for now and
+  // migrates with its consumers.
   readonly property color onPrimary: palette?.variant === "light" ? Ui.Tokens.light.accent.onPrimary : Ui.Tokens.dark.accent.onPrimary
+  readonly property color primaryForeground: Ui.Theme.primaryForeground
   readonly property color foreground: Ui.Theme.foreground
   readonly property color mutedForeground: Ui.Theme.mutedForeground
   readonly property color faintForeground: Ui.Theme.faintForeground
@@ -43,6 +47,7 @@ Singleton {
       console.warn("noir-shell: config theme invalid, using noir");
     }
     state.palette = loadInitialTheme();
+    Ui.Theme.variant = state.palette.variant;
     Ui.Theme.apply(uiColors(state.palette.colors));
   }
 
@@ -150,6 +155,7 @@ Singleton {
     const next = { name: Config.theme, variant: selected.variant, colors: selected.colors };
     if (JSON.stringify(next) !== JSON.stringify(palette)) {
       state.palette = next;
+      Ui.Theme.variant = next.variant;
       Ui.Theme.apply(uiColors(next.colors));
       logLoadedTheme();
     }
