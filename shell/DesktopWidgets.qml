@@ -67,7 +67,22 @@ Scope {
     }
     return out;
   }
-  readonly property var grouped: WidgetsLogic.groupByScreen(root.placements)
+  // One placement list for the merged per-output window: native cards
+  // plus plugin cards with a live service. cardsForScreen splits it per
+  // screen, native first, with kind set; plugin name and icon survive for
+  // the card chrome.
+  readonly property var mergedPlacements: root.placements.concat(root.pluginCards)
+  // Plugin cards whose service takes clicks outside edit mode.
+  readonly property var interactivePluginIds: {
+    const out = [];
+    for (let i = 0; i < root.pluginCards.length; i++) {
+      const service = PluginHost.nativeFor(root.pluginCards[i].id);
+      if (service !== null && service !== undefined && service.widgetInteractive === true) {
+        out.push(root.pluginCards[i].id);
+      }
+    }
+    return out;
+  }
   readonly property string defaultScreenName: {
     const picked = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
     return picked !== null ? picked.name : "";
@@ -238,8 +253,39 @@ Scope {
 
       required property ShellScreen modelData
 
-      readonly property var group: root.grouped[win.modelData.name]
+      // Native cards first, then plugin cards with a live service, in
+      // placement order; kind marks which is which.
+      readonly property var screenCards: WidgetsLogic.cardsForScreen(root.mergedPlacements, win.modelData.name)
+      readonly property var mergedBounds: WidgetsLogic.groupBounds(win.screenCards)
       readonly property bool editMode: WidgetEditor.active
+      // A service typing into a text field lifts this window to Top with
+      // focus; a service that only wants keys takes focus on Bottom.
+      readonly property bool anyTyping: {
+        for (let i = 0; i < win.screenCards.length; i++) {
+          const card = win.screenCards[i];
+          if (card.kind !== "plugin") {
+            continue;
+          }
+          const service = PluginHost.nativeFor(card.id);
+          if (service !== null && service !== undefined && service.widgetTyping === true) {
+            return true;
+          }
+        }
+        return false;
+      }
+      readonly property bool anyKeyboard: {
+        for (let i = 0; i < win.screenCards.length; i++) {
+          const card = win.screenCards[i];
+          if (card.kind !== "plugin") {
+            continue;
+          }
+          const service = PluginHost.nativeFor(card.id);
+          if (service !== null && service !== undefined && service.widgetKeyboard === true) {
+            return true;
+          }
+        }
+        return false;
+      }
       readonly property var frameGeom: FrameLogic.computeInsets({
         screenWidth: win.modelData.width,
         screenHeight: win.modelData.height,
@@ -262,116 +308,58 @@ Scope {
       readonly property bool useEditLayout: win.editMode ? win.surfaceConfigured : !win.surfaceConfigured
 
       screen: win.modelData
-      visible: (win.group !== undefined || win.editMode) && GameMode.active !== true
+      visible: Config.widgetsEnabled && (win.screenCards.length > 0 || win.editMode) && GameMode.active !== true
       anchors {
         top: true
         left: true
       }
       margins {
-        top: win.frameGeom.insets.top + (win.useEditLayout || !win.group ? 0 : win.group.bounds.y)
-        left: win.frameGeom.insets.left + (win.useEditLayout || !win.group ? 0 : win.group.bounds.x)
+        top: win.frameGeom.insets.top + (win.useEditLayout || win.mergedBounds === null ? 0 : win.mergedBounds.y)
+        left: win.frameGeom.insets.left + (win.useEditLayout || win.mergedBounds === null ? 0 : win.mergedBounds.x)
       }
-      implicitWidth: win.editMode ? win.areaWidth : (win.group ? win.group.bounds.width : 0)
-      implicitHeight: win.editMode ? win.areaHeight : (win.group ? win.group.bounds.height : 0)
+      implicitWidth: win.editMode ? win.areaWidth : (win.mergedBounds !== null ? win.mergedBounds.width : 0)
+      implicitHeight: win.editMode ? win.areaHeight : (win.mergedBounds !== null ? win.mergedBounds.height : 0)
       exclusionMode: ExclusionMode.Ignore
       color: "transparent"
-      WlrLayershell.layer: WlrLayer.Bottom
+      // Cards whose service sets widgetTyping while a text field has
+      // focus rise to Top when on-demand focus reaches no Bottom-layer
+      // surface; every other card stays on Bottom as before.
+      WlrLayershell.layer: win.anyTyping ? WlrLayer.Top : WlrLayer.Bottom
       WlrLayershell.namespace: "noir-shell-widgets"
-      WlrLayershell.keyboardFocus: win.editMode ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+      // Edit mode and plugin cards whose service opts into keyboard take
+      // on-demand focus so their fields receive typing; native cards keep
+      // the click-through behavior of before.
+      WlrLayershell.keyboardFocus: win.editMode || win.anyTyping || win.anyKeyboard
+        ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-      // The mask stays empty outside edit mode except for interactive
-      // card controls (music buttons/seek and calendar month buttons),
-      // so every other click reaches the desktop.
+      // The mask stays empty outside edit mode except for native card
+      // controls (music buttons/seek and calendar month buttons) and
+      // interactive plugin cards, so every other click reaches the
+      // desktop. In edit mode every card is masked with its edit chrome.
       mask: Region {
-        Region {
-          x: win.cardRect0.x
-          y: win.cardRect0.y
-          width: win.cardRect0.width
-          height: win.cardRect0.height
-        }
-        Region {
-          x: win.cardRect1.x
-          y: win.cardRect1.y
-          width: win.cardRect1.width
-          height: win.cardRect1.height
-        }
-        Region {
-          x: win.cardRect2.x
-          y: win.cardRect2.y
-          width: win.cardRect2.width
-          height: win.cardRect2.height
-        }
-        Region {
-          x: win.cardRect3.x
-          y: win.cardRect3.y
-          width: win.cardRect3.width
-          height: win.cardRect3.height
-        }
-        Region {
-          x: win.cardRect4.x
-          y: win.cardRect4.y
-          width: win.cardRect4.width
-          height: win.cardRect4.height
-        }
-        Region {
-          x: win.interactiveRect0.x
-          y: win.interactiveRect0.y
-          width: win.interactiveRect0.width
-          height: win.interactiveRect0.height
-        }
-        Region {
-          x: win.interactiveRect1.x
-          y: win.interactiveRect1.y
-          width: win.interactiveRect1.width
-          height: win.interactiveRect1.height
-        }
-        Region {
-          x: win.interactiveRect2.x
-          y: win.interactiveRect2.y
-          width: win.interactiveRect2.width
-          height: win.interactiveRect2.height
-        }
-        Region {
-          x: win.interactiveRect3.x
-          y: win.interactiveRect3.y
-          width: win.interactiveRect3.width
-          height: win.interactiveRect3.height
-        }
-        Region {
-          x: win.interactiveRect4.x
-          y: win.interactiveRect4.y
-          width: win.interactiveRect4.width
-          height: win.interactiveRect4.height
-        }
-        Region {
-          x: win.interactiveRect5.x
-          y: win.interactiveRect5.y
-          width: win.interactiveRect5.width
-          height: win.interactiveRect5.height
-        }
-        Region {
-          x: win.interactiveRect6.x
-          y: win.interactiveRect6.y
-          width: win.interactiveRect6.width
-          height: win.interactiveRect6.height
+        Repeater {
+          model: win.maskList
+
+          delegate: Region {
+            required property var modelData
+
+            x: modelData.x
+            y: modelData.y
+            width: modelData.width
+            height: modelData.height
+          }
         }
       }
 
-      readonly property var cardRect0: win.editRectFor(0)
-      readonly property var cardRect1: win.editRectFor(1)
-      readonly property var cardRect2: win.editRectFor(2)
-      readonly property var cardRect3: win.editRectFor(3)
-      readonly property var cardRect4: win.editRectFor(4)
       // The calendar's Today button shows only off the current month, so
-      // its mask slot follows the live CalendarWidget monthOffset.
+      // its mask follows the live CalendarWidget monthOffset.
       function calendarOffset(): int {
-        if (!win.group || cardsRepeater.count <= 0) {
+        if (win.screenCards.length === 0 || cardsRepeater.count <= 0) {
           return 0;
         }
-        const cards = win.group.cards;
         let index = -1;
-        for (let i = 0; i < cards.length; i++) {
-          if (cards[i].id === "calendar") {
+        for (let i = 0; i < win.screenCards.length; i++) {
+          if (win.screenCards[i].id === "calendar") {
             index = i;
             break;
           }
@@ -383,56 +371,46 @@ Scope {
         const content = frame ? frame.contentItem : null;
         return content && typeof content.monthOffset === "number" ? content.monthOffset : 0;
       }
-      readonly property var interactiveMask: {
-        if (win.editMode || !win.group) {
+      // Native control rectangles in window coordinates, with the live
+      // size, scale and calendar offset applied by the caller.
+      function nativeControls(card: var): var {
+        if (card.kind !== "native" || (card.id !== "music" && card.id !== "calendar")) {
+          return [];
+        }
+        const fitted = WidgetsLogic.clampSize(card.id, card.width, card.height,
+          card.x, card.y, win.areaWidth, win.areaHeight);
+        const sty = Config.widgetStyle[card.id];
+        const sc = sty && typeof sty.scale === "number" ? sty.scale : 1;
+        return WidgetsLogic.interactiveRects(card.id,
+          { x: card.x - win.mergedBounds.x, y: card.y - win.mergedBounds.y },
+          fitted, sc, card.id === "calendar" ? win.calendarOffset() : 0);
+      }
+      // Mask input in window coordinates: placement shifted by the merged
+      // bounds, with the live rectangle while a card drags.
+      readonly property var maskInput: {
+        if (win.mergedBounds === null) {
           return [];
         }
         const out = [];
-        const cards = win.group.cards;
-        for (let i = 0; i < cards.length; i++) {
-          const fitted = WidgetsLogic.clampSize(cards[i].id, cards[i].width, cards[i].height,
-            cards[i].x, cards[i].y, win.areaWidth, win.areaHeight);
-          const sty = Config.widgetStyle[cards[i].id];
-          const sc = sty && typeof sty.scale === "number" ? sty.scale : 1;
-          const rects = WidgetsLogic.interactiveRects(cards[i].id,
-            { x: cards[i].x - win.group.bounds.x, y: cards[i].y - win.group.bounds.y },
-            fitted, sc, cards[i].id === "calendar" ? win.calendarOffset() : 0);
-          for (let j = 0; j < rects.length; j++) {
-            out.push(rects[j]);
-          }
+        for (let i = 0; i < win.screenCards.length; i++) {
+          const card = win.screenCards[i];
+          const live = cardsRepeater.itemAt(i);
+          out.push({
+            id: card.id,
+            kind: card.kind,
+            x: card.x - win.mergedBounds.x,
+            y: card.y - win.mergedBounds.y,
+            width: card.width,
+            height: card.height,
+            interactiveRects: win.nativeControls(card),
+            liveRect: live !== null ? live.liveRect : null
+          });
         }
         return out;
       }
-      function interactiveRectAt(index: int): var {
-        return index < win.interactiveMask.length
-          ? win.interactiveMask[index]
-          : { x: 0, y: 0, width: 0, height: 0 };
-      }
-      readonly property var interactiveRect0: win.interactiveRectAt(0)
-      readonly property var interactiveRect1: win.interactiveRectAt(1)
-      readonly property var interactiveRect2: win.interactiveRectAt(2)
-      readonly property var interactiveRect3: win.interactiveRectAt(3)
-      readonly property var interactiveRect4: win.interactiveRectAt(4)
-      readonly property var interactiveRect5: win.interactiveRectAt(5)
-      readonly property var interactiveRect6: win.interactiveRectAt(6)
-
-      // Card slots expand around the card in edit mode for the -3 px
-      // outline, the top-left grip tab and the top-right close button.
-      function editRectFor(index: number): var {
-        const zero = { x: 0, y: 0, width: 0, height: 0 };
-        if (!win.editMode || !win.group) {
-          return zero;
-        }
-        const card = win.group.cards[index];
-        if (card === undefined) {
-          return zero;
-        }
-        const live = cardsRepeater.itemAt(index);
-        if (live === null) {
-          return zero;
-        }
-        return { x: live.liveRect.x - 4, y: live.liveRect.y - 14, width: live.width + 14, height: live.height + 18 };
-      }
+      // The edit buttons row above each card is 14 px tall, as the old
+      // per-card mask used.
+      readonly property var maskList: WidgetsLogic.maskRects(win.maskInput, root.interactivePluginIds, win.editMode, 14)
 
       // Usable area of any output: global geometry plus usable size, so
       // key moves clamp against the card's output.
@@ -456,7 +434,7 @@ Scope {
         if (pending !== null && pending.id === fc.id) {
           return { x: pending.x, y: pending.y, screen: pending.monitor };
         }
-        const cards = root.placements;
+        const cards = root.mergedPlacements;
         for (let i = 0; i < cards.length; i++) {
           if (cards[i].id === fc.id) {
             return { x: cards[i].x, y: cards[i].y, screen: cards[i].screen };
@@ -529,7 +507,7 @@ Scope {
       }
 
       function cycleFocus(dir: number): void {
-        const cards = root.placements;
+        const cards = root.mergedPlacements;
         if (cards.length === 0) {
           return;
         }
@@ -799,10 +777,57 @@ Scope {
       Repeater {
         id: cardsRepeater
 
-        model: win.group ? win.group.cards : []
+        model: win.screenCards
 
         delegate: WidgetFrame {
+          id: frame
+
           required property var modelData
+
+          // Plugin cards render their service component inside the shared
+          // WidgetCard chrome; each card item is its own Cava demand
+          // token, as the per-card window was before.
+          readonly property var cardService: modelData.kind === "plugin"
+            ? PluginHost.nativeFor(modelData.id) : null
+          readonly property bool cardServiceOk: modelData.kind !== "plugin"
+            || (frame.cardService !== null && frame.cardService !== undefined
+              && frame.cardService.widgetComponent !== undefined)
+          readonly property bool cardWantsSpectrum: modelData.kind === "plugin"
+            && frame.cardServiceOk && frame.cardService.wantsSpectrum === true
+
+          function syncCardDemand(): void {
+            if (frame.cardWantsSpectrum && frame.visible) {
+              CavaSpectrum.addWidgetConsumer(frame);
+            } else {
+              CavaSpectrum.removeWidgetConsumer(frame);
+            }
+          }
+
+          Component.onCompleted: frame.syncCardDemand()
+          Component.onDestruction: CavaSpectrum.removeWidgetConsumer(frame)
+          onCardWantsSpectrumChanged: frame.syncCardDemand()
+          onVisibleChanged: frame.syncCardDemand()
+
+          Binding {
+            target: frame.cardService
+            property: "spectrum"
+            value: CavaSpectrum.widgetEligible ? CavaSpectrum.frame : []
+            when: frame.cardWantsSpectrum
+          }
+
+          Component {
+            id: pluginContent
+
+            WidgetCard {
+              title: frame.modelData.name
+              iconName: frame.modelData.icon
+
+              Loader {
+                anchors.fill: parent
+                sourceComponent: frame.cardServiceOk ? frame.cardService.widgetComponent : null
+              }
+            }
+          }
 
           cardId: modelData.id
           screenName: win.modelData.name
@@ -814,8 +839,8 @@ Scope {
           areaH: win.areaHeight
           savedX: modelData.x
           savedY: modelData.y
-          normalOffsetX: win.group.bounds.x
-          normalOffsetY: win.group.bounds.y
+          normalOffsetX: win.mergedBounds !== null ? win.mergedBounds.x : 0
+          normalOffsetY: win.mergedBounds !== null ? win.mergedBounds.y : 0
           cardW: modelData.width
           cardH: modelData.height
           style: Config.widgetStyle[modelData.id]
@@ -823,169 +848,13 @@ Scope {
           surfaceConfigured: win.surfaceConfigured
           fadeMs: win.animMs
           risePx: win.risePx
-          content: modelData.id === "clock" ? clockComponent
-            : modelData.id === "system" ? systemComponent
-            : modelData.id === "weather" ? weatherComponent
-            : modelData.id === "calendar" ? calendarComponent : musicComponent
+          content: modelData.kind === "plugin"
+            ? (frame.cardServiceOk ? pluginContent : null)
+            : (modelData.id === "clock" ? clockComponent
+              : modelData.id === "system" ? systemComponent
+              : modelData.id === "weather" ? weatherComponent
+              : modelData.id === "calendar" ? calendarComponent : musicComponent)
         }
-      }
-    }
-  }
-
-  // One tight Bottom-layer window per plugin widget card. The card is
-  // click-through outside edit mode unless the service opts into clicks
-  // with widgetInteractive === true; in edit mode the mask covers the
-  // card plus the chips row, whatever the flag. Drops, chips and keys
-  // run through WidgetFrame.
-  Variants {
-    model: root.pluginCards
-
-    PanelWindow {
-      id: pluginWin
-
-      required property var modelData
-
-      readonly property bool editMode: WidgetEditor.active
-      readonly property var service: PluginHost.nativeFor(pluginWin.modelData.id)
-      readonly property bool serviceOk: pluginWin.service !== null && pluginWin.service !== undefined
-        && pluginWin.service.widgetComponent !== undefined
-      // Widget plugins that opt into the spectrum get one demand token
-      // while the card is visible; the host feeds them the shared frame
-      // and Cava stops when the last placement drops out.
-      readonly property bool wantsSpectrum: pluginWin.serviceOk
-        && pluginWin.service.wantsSpectrum === true
-      readonly property var widgetToken: pluginWin
-
-      function syncWidgetDemand(): void {
-        if (pluginWin.wantsSpectrum && pluginWin.visible) {
-          CavaSpectrum.addWidgetConsumer(pluginWin.widgetToken);
-        } else {
-          CavaSpectrum.removeWidgetConsumer(pluginWin.widgetToken);
-        }
-      }
-
-      Component.onCompleted: pluginWin.syncWidgetDemand()
-      Component.onDestruction: CavaSpectrum.removeWidgetConsumer(pluginWin.widgetToken)
-      onWantsSpectrumChanged: pluginWin.syncWidgetDemand()
-      onVisibleChanged: pluginWin.syncWidgetDemand()
-
-      Binding {
-        target: pluginWin.service
-        property: "spectrum"
-        value: CavaSpectrum.widgetEligible ? CavaSpectrum.frame : []
-        when: pluginWin.wantsSpectrum
-      }
-      readonly property var frameGeom: root.frameGeometry(pluginWin.modelData.screen)
-      readonly property int areaWidth: pluginWin.modelData.screen.width - pluginWin.frameGeom.insets.left - pluginWin.frameGeom.insets.right
-      readonly property int areaHeight: pluginWin.modelData.screen.height - pluginWin.frameGeom.insets.top - pluginWin.frameGeom.insets.bottom
-      readonly property bool surfaceConfigured: pluginWin.width === pluginWin.implicitWidth && pluginWin.height === pluginWin.implicitHeight
-      readonly property bool useEditLayout: pluginWin.editMode ? pluginWin.surfaceConfigured : !pluginWin.surfaceConfigured
-      readonly property real animMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(Motion.fadeMs, "panel")
-      readonly property real risePx: Motion.speed("panel") === 0 ? 0 : Motion.riseDistance
-
-      screen: pluginWin.modelData.screen
-      visible: Config.widgetsEnabled && pluginWin.serviceOk && GameMode.active !== true
-      anchors {
-        top: true
-        left: true
-      }
-      margins {
-        top: pluginWin.frameGeom.insets.top + (pluginWin.useEditLayout ? 0 : pluginWin.modelData.y)
-        left: pluginWin.frameGeom.insets.left + (pluginWin.useEditLayout ? 0 : pluginWin.modelData.x)
-      }
-      implicitWidth: pluginWin.editMode ? pluginWin.areaWidth : pluginWin.modelData.width
-      implicitHeight: pluginWin.editMode ? pluginWin.areaHeight : pluginWin.modelData.height
-      exclusionMode: ExclusionMode.Ignore
-      color: "transparent"
-      // Cards whose service sets widgetTyping while a text field has
-      // focus rise to Top when on-demand focus reaches no Bottom-layer
-      // surface; every other card stays on Bottom as today.
-      WlrLayershell.layer: pluginWin.serviceOk && pluginWin.service.widgetTyping === true
-        ? WlrLayer.Top : WlrLayer.Bottom
-      WlrLayershell.namespace: "noir-shell-widgets"
-      // Cards whose service opts in with widgetKeyboard take on-demand
-      // focus so their fields receive typing; edit mode keeps its rule.
-      WlrLayershell.keyboardFocus: WidgetsLogic.pluginKeyboardFocus(
-        pluginWin.editMode,
-        pluginWin.serviceOk ? pluginWin.service.widgetKeyboard : false) === "ondemand"
-        ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-      // Mask rectangles come from the pure helper, not inline
-      // arithmetic: a zero-size rect stands for the empty mask, the same
-      // encoding the built-in window uses for its idle card slots.
-      readonly property var pluginMask: WidgetsLogic.pluginMaskRects(
-        pluginWin.editMode,
-        pluginWin.serviceOk ? pluginWin.service.widgetInteractive : undefined,
-        pluginCard.liveRect)
-      readonly property var pluginMaskRect: pluginWin.pluginMask.length > 0
-        ? pluginWin.pluginMask[0]
-        : { x: 0, y: 0, width: 0, height: 0 }
-
-      mask: Region {
-        Region {
-          x: pluginWin.pluginMaskRect.x
-          y: pluginWin.pluginMaskRect.y
-          width: pluginWin.pluginMaskRect.width
-          height: pluginWin.pluginMaskRect.height
-        }
-      }
-
-      // Same alignment guides as the built-in window, for drags and
-      // resizes of this card.
-      readonly property var pluginGuides: WidgetEditor.guides[pluginWin.modelData.screen.name] || []
-
-      Repeater {
-        model: pluginWin.pluginGuides
-
-        delegate: Rectangle {
-          required property var modelData
-
-          color: Theme.primary
-          x: modelData.orientation === "v" ? modelData.pos : modelData.from
-          y: modelData.orientation === "v" ? modelData.from : modelData.pos
-          width: modelData.orientation === "v" ? 1 : modelData.to - modelData.from
-          height: modelData.orientation === "v" ? modelData.to - modelData.from : 1
-          z: 20
-        }
-      }
-
-      Component {
-        id: pluginCardWrapper
-
-        WidgetCard {
-          title: pluginWin.modelData.name
-          iconName: pluginWin.modelData.icon
-
-          Loader {
-            anchors.fill: parent
-            sourceComponent: pluginWin.serviceOk ? pluginWin.service.widgetComponent : null
-          }
-        }
-      }
-
-      WidgetFrame {
-        id: pluginCard
-
-        cardId: pluginWin.modelData.id
-        screenName: pluginWin.modelData.screen.name
-        screenX: pluginWin.modelData.screen.x
-        screenY: pluginWin.modelData.screen.y
-        insetLeft: pluginWin.frameGeom.insets.left
-        insetTop: pluginWin.frameGeom.insets.top
-        areaW: pluginWin.areaWidth
-        areaH: pluginWin.areaHeight
-        savedX: pluginWin.modelData.x
-        savedY: pluginWin.modelData.y
-        normalOffsetX: pluginWin.modelData.x
-        normalOffsetY: pluginWin.modelData.y
-        cardW: pluginWin.modelData.width
-        cardH: pluginWin.modelData.height
-        style: Config.widgetStyle[pluginWin.modelData.id]
-        editMode: pluginWin.editMode
-        surfaceConfigured: pluginWin.surfaceConfigured
-        fadeMs: pluginWin.animMs
-        risePx: pluginWin.risePx
-        content: pluginWin.serviceOk ? pluginCardWrapper : null
       }
     }
   }
