@@ -8,7 +8,7 @@ TestCase {
   name: "SettingsRegistry"
 
   function validPage() {
-    return { id: "bar", label: "Bar", icon: "panel-top", component: {}, placement: "top" };
+    return { id: "bar", label: "Bar", icon: "panel-top", component: {}, placement: "top", group: "desktop" };
   }
 
   function test_add_page_valid_appends() {
@@ -77,6 +77,112 @@ TestCase {
       verify(!result.ok);
       compare(result.error, "invalid placement");
     }
+  }
+
+  function test_add_page_rejects_bad_group() {
+    for (const group of ["unknown", "", undefined, 7]) {
+      const page = validPage();
+      page.group = group;
+      const result = Settings.addPage([], page);
+      verify(!result.ok);
+      compare(result.error, "invalid group");
+      compare(result.pages.length, 0);
+    }
+  }
+
+  function test_add_page_rejects_bad_keywords() {
+    const tooMany = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
+    const badLists = [tooMany, ["Bar"], ["ok", ""], ["ok", "x".repeat(21)], "panel", [7]];
+    for (const keywords of badLists) {
+      const page = validPage();
+      page.keywords = keywords;
+      const result = Settings.addPage([], page);
+      verify(!result.ok);
+      compare(result.error, "invalid keywords");
+      compare(result.pages.length, 0);
+    }
+  }
+
+  function test_add_page_accepts_missing_keywords() {
+    const page = validPage();
+    const result = Settings.addPage([], page);
+    verify(result.ok);
+    compare(JSON.stringify(result.pages[0].keywords), "[]");
+  }
+
+  function test_add_page_reports_group_after_placement() {
+    const page = validPage();
+    page.placement = "left";
+    page.group = "unknown";
+    compare(Settings.addPage([], page).error, "invalid placement");
+    const page2 = validPage();
+    page2.group = "unknown";
+    page2.keywords = ["Bad"];
+    compare(Settings.addPage([], page2).error, "invalid group");
+  }
+
+  function test_nav_groups_orders_and_omits_empty() {
+    const mk = (id, group, placement) => ({ id: id, label: id, icon: "x", component: {}, placement: placement || "top", group: group });
+    const pages = [
+      mk("about", "extensions", "bottom"),
+      mk("power", "system"),
+      mk("bar", "desktop"),
+      mk("widgets", "desktop"),
+      mk("theme", "look"),
+      mk("home", "home")
+    ];
+    const groups = Settings.navGroups(pages);
+    const ids = groups.map(g => g.group);
+    compare(JSON.stringify(ids), '["home","look","desktop","system"]');
+    compare(groups[2].pages.length, 2);
+    compare(groups[2].pages[0].id, "bar");
+    compare(groups[2].pages[1].id, "widgets");
+    compare(groups[1].label, "Look and feel");
+    compare(groups[0].label, "");
+  }
+
+  function test_bottom_pages_returns_bottom_only() {
+    const mk = (id, group, placement) => ({ id: id, label: id, icon: "x", component: {}, placement: placement, group: group });
+    const pages = [mk("bar", "desktop", "top"), mk("about", "extensions", "bottom")];
+    const bottom = Settings.bottomPages(pages);
+    compare(bottom.length, 1);
+    compare(bottom[0].id, "about");
+  }
+
+  function test_filter_pages_matches_label_or_keywords() {
+    const pages = [
+      { id: "bar", label: "Bar", icon: "x", component: {}, placement: "top", group: "desktop", keywords: ["panel", "taskbar", "clock"] },
+      { id: "theme", label: "Theme and Colors", icon: "x", component: {}, placement: "top", group: "look", keywords: ["color"] }
+    ];
+    compare(Settings.filterPages(pages, "wid").length, 0);
+    compare(Settings.filterPages(pages, "col").length, 1);
+    compare(Settings.filterPages(pages, "COL").length, 1);
+    compare(Settings.filterPages(pages, "task").length, 1);
+    compare(Settings.filterPages(pages, "task")[0].id, "bar");
+    compare(Settings.filterPages(pages, "").length, 2);
+    compare(Settings.filterPages(pages, "   ").length, 2);
+  }
+
+  function test_config_target_routes_plugin_and_widget() {
+    compare(JSON.stringify(Settings.configTarget("plugin-local.light")), '{"kind":"plugin","id":"local.light"}');
+    compare(JSON.stringify(Settings.configTarget("widget-clock")), '{"kind":"widget","id":"clock"}');
+    compare(JSON.stringify(Settings.configTarget("widget-system")), '{"kind":"widget","id":"system"}');
+    compare(Settings.configTarget("widget-unknown"), null);
+    compare(Settings.configTarget("plugin-weather"), null);
+    compare(Settings.configTarget("plugin-local.Bad"), null);
+    compare(Settings.configTarget("bar"), null);
+    compare(Settings.configTarget(""), null);
+    compare(Settings.configTarget(null), null);
+  }
+
+  function test_next_nav_id_moves_and_wraps() {
+    const ids = ["home", "bar", "power"];
+    compare(Settings.nextNavId(ids, "bar", 1), "power");
+    compare(Settings.nextNavId(ids, "power", 1), "home");
+    compare(Settings.nextNavId(ids, "home", -1), "power");
+    compare(Settings.nextNavId(ids, "missing", 1), "home");
+    compare(Settings.nextNavId(ids, "missing", -1), "power");
+    compare(Settings.nextNavId([], "home", 1), "");
   }
 
   function test_add_page_rejects_duplicate_id() {

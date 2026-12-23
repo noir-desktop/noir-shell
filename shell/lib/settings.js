@@ -1,5 +1,6 @@
 .pragma library
 .import "config.js" as ConfigLogic
+.import "widgets.js" as WidgetsLogic
 
 // Settings page registry, theme listing and bar height helpers. Pure logic,
 // tested without a compositor. The QML singleton SettingsPages keeps the
@@ -28,6 +29,52 @@ function hasId(pages, id) {
   return false;
 }
 
+// Group registry for the Settings navigation. Home has no header label;
+// About is the only bottom page (group extensions).
+var GROUP_ORDER = ["home", "look", "desktop", "system", "extensions"];
+var GROUP_LABELS = {
+  home: "",
+  look: "Look and feel",
+  desktop: "Desktop",
+  system: "System",
+  extensions: "Extensions"
+};
+
+function isValidGroup(value) {
+  return typeof value === "string" && GROUP_ORDER.indexOf(value) !== -1;
+}
+
+function isValidKeyword(value) {
+  if (typeof value !== "string" || value.length < 1 || value.length > 20) {
+    return false;
+  }
+  if (value.trim() === "" || value !== value.toLowerCase()) {
+    return false;
+  }
+  for (var i = 0; i < value.length; i++) {
+    var code = value.charCodeAt(i);
+    if (code < 32 || code === 127) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isValidKeywords(value) {
+  if (value === undefined) {
+    return true;
+  }
+  if (!Array.isArray(value) || value.length > 8) {
+    return false;
+  }
+  for (var i = 0; i < value.length; i++) {
+    if (!isValidKeyword(value[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Appends a page without mutating the input array. On failure the input
 // array is returned with the first matching error.
 function addPage(pages, page) {
@@ -43,13 +90,26 @@ function addPage(pages, page) {
     error = "missing component";
   } else if (candidate.placement !== "top" && candidate.placement !== "bottom") {
     error = "invalid placement";
+  } else if (!isValidGroup(candidate.group)) {
+    error = "invalid group";
+  } else if (!isValidKeywords(candidate.keywords)) {
+    error = "invalid keywords";
   } else if (hasId(pages, candidate.id)) {
     error = "duplicate id";
   }
   if (error !== "") {
     return { ok: false, pages: pages, error: error };
   }
-  return { ok: true, pages: pages.concat([page]), error: "" };
+  var stored = {};
+  for (var key in page) {
+    if (Object.prototype.hasOwnProperty.call(page, key)) {
+      stored[key] = page[key];
+    }
+  }
+  if (stored.keywords === undefined) {
+    stored.keywords = [];
+  }
+  return { ok: true, pages: pages.concat([stored]), error: "" };
 }
 
 function removePage(pages, id) {
@@ -98,6 +158,100 @@ function startPageId(pages, requestedId) {
   return firstPageId(pages);
 }
 
+// Top pages grouped in GROUP_ORDER, omitting empty groups. Each group
+// keeps its pages in registration order.
+function navGroups(pages) {
+  var groups = [];
+  for (var g = 0; g < GROUP_ORDER.length; g++) {
+    var name = GROUP_ORDER[g];
+    var entries = [];
+    for (var i = 0; i < (pages || []).length; i++) {
+      if (pages[i] && pages[i].placement === "top" && pages[i].group === name) {
+        entries.push(pages[i]);
+      }
+    }
+    if (entries.length > 0) {
+      groups.push({ group: name, label: GROUP_LABELS[name], pages: entries });
+    }
+  }
+  return groups;
+}
+
+// Bottom pages (About) in registration order.
+function bottomPages(pages) {
+  var out = [];
+  for (var i = 0; i < (pages || []).length; i++) {
+    if (pages[i] && pages[i].placement === "bottom") {
+      out.push(pages[i]);
+    }
+  }
+  return out;
+}
+
+// Pages whose label or keywords contain the query, case-insensitive.
+// An empty query returns every page.
+function filterPages(pages, query) {
+  var text = typeof query === "string" ? query.trim().toLowerCase() : "";
+  if (text === "") {
+    return (pages || []).slice();
+  }
+  var out = [];
+  for (var i = 0; i < (pages || []).length; i++) {
+    var page = pages[i];
+    if (!page) {
+      continue;
+    }
+    var label = typeof page.label === "string" ? page.label.toLowerCase() : "";
+    if (label.indexOf(text) !== -1) {
+      out.push(page);
+      continue;
+    }
+    var keywords = Array.isArray(page.keywords) ? page.keywords : [];
+    for (var k = 0; k < keywords.length; k++) {
+      if (typeof keywords[k] === "string" && keywords[k].toLowerCase().indexOf(text) !== -1) {
+        out.push(page);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+var LOCAL_ID_PATTERN = /^local\.[a-z][a-z0-9-]{0,47}$/;
+
+function isConfigCardId(value) {
+  if (typeof value !== "string") {
+    return false;
+  }
+  if (WidgetsLogic.CARD_IDS.indexOf(value) !== -1) {
+    return true;
+  }
+  return LOCAL_ID_PATTERN.test(value);
+}
+
+// Routes a pseudo page id to the config window: plugin-<local id> for a
+// plugin, widget-<card id> for a widget card. Anything else is null.
+function configTarget(id) {
+  if (typeof id !== "string" || id === "") {
+    return null;
+  }
+  if (id.indexOf("plugin-") === 0) {
+    var pluginId = id.slice(7);
+    if (LOCAL_ID_PATTERN.test(pluginId)) {
+      return { kind: "plugin", id: pluginId };
+    }
+    return null;
+  }
+  if (id.indexOf("widget-") === 0) {
+    var cardId = id.slice(7);
+    if (isConfigCardId(cardId)) {
+      return { kind: "widget", id: cardId };
+    }
+    return null;
+  }
+  return null;
+}
+
 // Index of the next navigation item, wrapping around. Returns -1 when there
 // is nothing to move to. An index outside the list restarts at the edge the
 // delta points away from.
@@ -113,6 +267,20 @@ function nextIndex(index, delta, count) {
     return (((index + delta) % total) + total) % total;
   }
   return delta > 0 ? 0 : total - 1;
+}
+
+// Moves across the flat nav id list in order and wraps at the ends.
+// Starts at the first (delta > 0) or last (delta <= 0) entry when the
+// current id is not in the list; "" when the list is empty.
+function nextNavId(ids, currentId, delta) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return "";
+  }
+  var at = ids.indexOf(currentId);
+  if (at === -1) {
+    return delta > 0 ? ids[0] : ids[ids.length - 1];
+  }
+  return ids[nextIndex(at, typeof delta === "number" && isFinite(delta) ? delta : 1, ids.length)];
 }
 
 // Theme file stems from an `ls -1` listing: every `.json` line whose stem is
