@@ -262,6 +262,9 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `screenshot.save_to_disk` | `true` | Also write every capture to `screenshot.directory` (Save in the editor always writes) |
 | `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
 | `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
+| `wallpaper.fit` | `"fill"` | How the wallpaper fills the output: `"fill"`, `"fit"`, `"center"`, or `"tile"` (`Settings → Personalization`) |
+| `profile.name` | `""` | Display name shown on the profile card, 1 to 64 characters; empty uses the login name (`Settings → Personalization`) |
+| `profile.avatar` | `""` | Avatar image shown on the profile card, an absolute or `~/` path to a `png`, `jpg`, `jpeg` or `webp` file; empty uses `~/.face.icon` (`Settings → Personalization`) |
 | `power.hibernate_on_idle` | `false` | Opt-in switch to request hibernation after idle (`Settings → Power`) |
 | `power.hibernate_after_minutes` | `30` | Idle delay in minutes before requesting hibernation, an integer from 1 to 1440 |
 | `battery.low_warning` | `15` | Battery percentage at or below which the bar item shows the low state, an integer from 5 to 50 (`Settings → Power`) |
@@ -470,7 +473,7 @@ Plugins are trusted code: each adapter is a user-owned executable that runs with
 The Weather panel shows the forecast and the bar item shows the temperature. The only remote host is `api.open-meteo.com`, over HTTPS.
 Forecasts come from `https://api.open-meteo.com/v1/forecast` with the fields the panel draws. It receives the configured coordinates and the user IP address. The request starts at shell start and then every `weather.refresh_minutes` while `bar.weather` is true and a location is set. With `bar.weather: false` the request starts only when the Weather panel opens. The shell never detects the location, and the data never touches the disk.
 
-Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, the `power` hibernation keys, the `battery` keys, the `media.visualizer` keys, the `widgets` keys and the `plugins.enabled` toggles, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory.
+Settings pages write `config.json`. They write only the keys `theme`, `bar.height`, `wallpaper.fit`, `profile.name`, `profile.avatar`, the `power` hibernation keys, the `battery` keys, the `media.visualizer` keys, the `widgets` keys and the `plugins.enabled` toggles, and they never overwrite a file that holds invalid JSON. The System panel display settings write only the `system.disk` and `system.cards` keys, under the same rule. They run `ls` with fixed arguments and no shell to list theme files in `shell/themes/` and the user `themes/` directory. The Personalization page runs `zenity --file-selection` with fixed arguments and no shell to pick the avatar image; the picked path is validated before use and never reaches an argument list.
 
 The notification service owns `org.freedesktop.Notifications` on the session bus and receives text from any local program. It renders app names, titles, bodies and action labels as plain text. It invokes the action supplied by the sending program without running an external command. The notification log records ids, app names and close reasons.
 
