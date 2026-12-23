@@ -40,4 +40,13 @@ TestCase {
     compare(Wallpaper.resolvePath("~/Pictures/wallpapers", "../secret.png", "/var/tmp/u"), "");
     compare(Wallpaper.resolvePath("", "noir-waves.png", "/var/tmp/u"), "");
   }
+
+  function test_fill_mode_for() {
+    compare(Wallpaper.fillModeFor("fill"), "PreserveAspectCrop");
+    compare(Wallpaper.fillModeFor("fit"), "PreserveAspectFit");
+    compare(Wallpaper.fillModeFor("center"), "Pad");
+    compare(Wallpaper.fillModeFor("tile"), "Tile");
+    compare(Wallpaper.fillModeFor("cover"), "PreserveAspectCrop");
+    compare(Wallpaper.fillModeFor(undefined), "PreserveAspectCrop");
+  }
 }

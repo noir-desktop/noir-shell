@@ -85,6 +85,19 @@ function filterImages(lsStdout) {
   return out;
 }
 
+function fillModeFor(fit) {
+  if (fit === "fit") {
+    return "PreserveAspectFit";
+  }
+  if (fit === "center") {
+    return "Pad";
+  }
+  if (fit === "tile") {
+    return "Tile";
+  }
+  return "PreserveAspectCrop";
+}
+
 function nextWallpaper(files, current) {
   if (!(files instanceof Array) || files.length === 0) {
     return "";

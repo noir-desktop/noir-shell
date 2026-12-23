@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "lib/gamemode.js" as GameModeLogic
+import "lib/wallpaper.js" as WallpaperLogic
 
 // Background wallpaper layer per screen with smooth dual-image cross-fade.
 PanelWindow {
@@ -18,6 +19,21 @@ PanelWindow {
   readonly property int decodeWidth: modelData ? Math.max(1, Math.round(modelData.width * modelData.devicePixelRatio)) : 0
   readonly property int decodeHeight: modelData ? Math.max(1, Math.round(modelData.height * modelData.devicePixelRatio)) : 0
   readonly property int fadeMs: Motion.speed("panel") === 0 ? 0 : Motion.duration(400, "panel")
+  // Wallpaper fit from Config: fill crops, fit letterboxes on Theme.background,
+  // center pads and tile repeats. Changes apply without a restart or flash.
+  readonly property int layerFillMode: {
+    const mode = WallpaperLogic.fillModeFor(Config.wallpaperFit);
+    if (mode === "PreserveAspectFit") {
+      return Image.PreserveAspectFit;
+    }
+    if (mode === "Pad") {
+      return Image.Pad;
+    }
+    if (mode === "Tile") {
+      return Image.Tile;
+    }
+    return Image.PreserveAspectCrop;
+  }
 
   screen: modelData
   anchors {
@@ -119,7 +135,7 @@ PanelWindow {
     id: imageA
 
     anchors.fill: parent
-    fillMode: Image.PreserveAspectCrop
+    fillMode: root.layerFillMode
     sourceSize.width: root.decodeWidth
     sourceSize.height: root.decodeHeight
     asynchronous: true
@@ -136,7 +152,7 @@ PanelWindow {
     id: imageB
 
     anchors.fill: parent
-    fillMode: Image.PreserveAspectCrop
+    fillMode: root.layerFillMode
     sourceSize.width: root.decodeWidth
     sourceSize.height: root.decodeHeight
     asynchronous: true
