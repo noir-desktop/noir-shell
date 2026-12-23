@@ -349,7 +349,7 @@ Measured on 2026-12-23 on an Intel Iris Xe iGPU with 1080p outputs (the median o
 
 - **`MALLOC_ARENA_MAX=2`:** no effect (RSS within 5 MB of the default).
 - **Vulkan: not recommended.** It takes minutes to start, with the shell unresponsive meanwhile, and the readings vary between runs. The RSS drops but the GPU-resident memory doubles, and system-wide used memory stayed the same (about 24 MB apart), so the memory moved out of the shell's RSS instead of going away.
-- **`QSG_RENDER_LOOP=basic`:** saves about 70 MB and 20 threads. It renders on the main thread, so heavy animations can stutter. Try it and look at the bar, panels, sidebar, Settings window, blur and animations before keeping it. Visual check: pending.
+- **`QSG_RENDER_LOOP=basic`:** saves about 70 MB and 20 threads. It renders on the main thread, so heavy animations can stutter. Checked by eye on 2026-12-23 (shadows, animations, blur, transparency, bar, panels, sidebar, Settings window): no difference from the default. Look at your own heaviest animations before keeping it.
 - **How to try one:** add `Environment=QSG_RENDER_LOOP=basic` to the `[Service]` section of the user unit and restart it. Remove the line to go back.
 
 The memory is mostly the number of windows and effects. Wallpaper, sidebar, widgets and overlay windows each carry their own render context, which is what the sibling plans in the roadmap reduce.
