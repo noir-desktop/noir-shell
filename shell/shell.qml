@@ -13,10 +13,21 @@ ShellRoot {
   readonly property var barScreens: Outputs.barScreens
   readonly property var frameScreens: Screens.excluding(Quickshell.screens, monitor)
 
-  Variants {
-    model: Quickshell.screens
+  // The wallpaper is painted by the noir-wallpaper daemon. The Qt windows stay
+  // as the fallback (wallpaper.engine = "qt", missing binary, repeated crashes).
+  WallpaperEngine {
+    id: wallpaperEngine
+  }
 
-    WallpaperLayer {}
+  Loader {
+    active: wallpaperEngine.useQt
+    sourceComponent: Component {
+      Variants {
+        model: Quickshell.screens
+
+        WallpaperLayer {}
+      }
+    }
   }
 
   WindowGate {

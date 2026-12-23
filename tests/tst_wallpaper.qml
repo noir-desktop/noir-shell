@@ -49,4 +49,50 @@ TestCase {
     compare(Wallpaper.fillModeFor("cover"), "PreserveAspectCrop");
     compare(Wallpaper.fillModeFor(undefined), "PreserveAspectCrop");
   }
+
+  function test_engine_command_set() {
+    const line = Wallpaper.engineCommand({kind: "set", path: "/p/a.jpg", fit: "fit", background: "#0b0b0c", fadeMs: 400});
+    compare(JSON.parse(line), {cmd: "set", path: "/p/a.jpg", fit: "fit", background: "#0b0b0c", fade_ms: 400});
+    compare(line.indexOf("\n"), -1);
+  }
+
+  function test_engine_command_set_needs_a_path() {
+    compare(Wallpaper.engineCommand({kind: "set", path: "", fit: "fill", background: "#000000", fadeMs: 0}), "");
+  }
+
+  function test_engine_command_set_normalizes_fields() {
+    const parsed = JSON.parse(Wallpaper.engineCommand({kind: "set", path: "/a.png", fit: "cover", background: "red", fadeMs: -5}));
+    compare(parsed.fit, "fill");
+    compare(parsed.background, "#0B0B0C");
+    compare(parsed.fade_ms, 0);
+  }
+
+  function test_engine_command_hide_and_show() {
+    compare(JSON.parse(Wallpaper.engineCommand({kind: "hide"})), {cmd: "hide"});
+    compare(JSON.parse(Wallpaper.engineCommand({kind: "show"})), {cmd: "show"});
+    compare(Wallpaper.engineCommand({kind: "dance"}), "");
+  }
+
+  function test_allow_restart_limits_to_three_in_thirty_seconds() {
+    verify(Wallpaper.allowRestart([], 100000));
+    verify(Wallpaper.allowRestart([90000, 95000], 100000));
+    verify(!Wallpaper.allowRestart([80000, 90000, 95000], 100000));
+    // Restarts older than 30 s no longer count.
+    verify(Wallpaper.allowRestart([60000, 90000, 95000], 100000));
+    verify(Wallpaper.allowRestart(undefined, 100000));
+  }
+
+  function test_use_qt_engine() {
+    verify(!Wallpaper.useQtEngine("daemon", false, false));
+    verify(Wallpaper.useQtEngine("qt", false, false));
+    verify(Wallpaper.useQtEngine("daemon", true, false));
+    verify(Wallpaper.useQtEngine("daemon", false, true));
+    verify(!Wallpaper.useQtEngine("nonsense", false, false));
+  }
+
+  function test_is_svg() {
+    verify(Wallpaper.isSvg("/a/b.SVG"));
+    verify(!Wallpaper.isSvg("/a/b.png"));
+    verify(!Wallpaper.isSvg(undefined));
+  }
 }

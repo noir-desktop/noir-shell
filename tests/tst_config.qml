@@ -1514,6 +1514,25 @@ TestCase {
     verify(!bad.valid);
   }
 
+  function test_wallpaper_engine_defaults_and_validation() {
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.wallpaperEngine, "daemon");
+    verify(def.valid);
+
+    for (const engine of ["daemon", "qt"]) {
+      const ok = ConfigModule.parseConfig('{"wallpaper":{"engine":"' + engine + '"}}');
+      compare(ok.wallpaperEngine, engine);
+      verify(ok.valid);
+    }
+
+    for (const engine of ['"gpu"', '"QT"', "1", "null", "[]"]) {
+      const bad = ConfigModule.parseConfig('{"wallpaper":{"engine":' + engine + '},"bar":{"height":48}}');
+      compare(bad.wallpaperEngine, "daemon");
+      compare(bad.height, 48);
+      verify(!bad.valid);
+    }
+  }
+
   function test_wallpaper_fit_defaults_and_validation() {
     const def = ConfigModule.parseConfig("{}");
     compare(def.wallpaperFit, "fill");

@@ -116,3 +116,56 @@ function resolvePath(dir, filename, home) {
   }
   return base + "/" + filename;
 }
+
+// ---- wallpaper daemon (noir-wallpaper) ----
+
+var ENGINE_RESTART_LIMIT = 3;
+var ENGINE_RESTART_WINDOW_MS = 30000;
+var DEFAULT_BACKGROUND = "#0B0B0C";
+var FITS = ["fill", "fit", "center", "tile"];
+
+// One JSON line for the daemon, or "" when there is nothing to send.
+// state.kind is "set", "hide" or "show"; "set" also needs path, fit,
+// background (#RRGGBB) and fadeMs.
+function engineCommand(state) {
+  if (!state || typeof state !== "object") {
+    return "";
+  }
+  if (state.kind === "hide") {
+    return JSON.stringify({ cmd: "hide" });
+  }
+  if (state.kind === "show") {
+    return JSON.stringify({ cmd: "show" });
+  }
+  if (state.kind !== "set" || typeof state.path !== "string" || state.path === "") {
+    return "";
+  }
+  var fit = FITS.indexOf(state.fit) !== -1 ? state.fit : "fill";
+  var background = typeof state.background === "string" && /^#[0-9a-fA-F]{6}$/.test(state.background) ? state.background : DEFAULT_BACKGROUND;
+  var fade = typeof state.fadeMs === "number" && state.fadeMs > 0 ? Math.round(state.fadeMs) : 0;
+  return JSON.stringify({ cmd: "set", path: state.path, fit: fit, background: background, fade_ms: fade });
+}
+
+// True while fewer than 3 restarts happened in the last 30 seconds.
+function allowRestart(timestamps, nowMs) {
+  if (!(timestamps instanceof Array)) {
+    return true;
+  }
+  var recent = 0;
+  for (var i = 0; i < timestamps.length; i++) {
+    if (nowMs - timestamps[i] < ENGINE_RESTART_WINDOW_MS) {
+      recent++;
+    }
+  }
+  return recent < ENGINE_RESTART_LIMIT;
+}
+
+// The Qt wallpaper windows run when the config asks for them, when the daemon
+// binary is missing, or after the daemon crashed too often.
+function useQtEngine(engine, binaryMissing, gaveUp) {
+  return engine === "qt" || binaryMissing === true || gaveUp === true;
+}
+
+function isSvg(path) {
+  return typeof path === "string" && /\.svg$/i.test(path);
+}
