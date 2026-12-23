@@ -70,7 +70,7 @@ Item {
 
         HomeTile {
           tileWidth: (parent.width - 16) / 3
-          iconSource: Qt.resolvedUrl(Config.widgetSidebarEdge === "left" ? "icons/panel-left.svg" : "icons/panel-right.svg")
+          iconName: Config.widgetSidebarEdge === "left" ? "panel-left" : "panel-right"
           title: qsTr("Widget sidebar")
           subtitle: Config.widgetSidebarEdge === "left" ? qsTr("Left edge") : qsTr("Right edge")
           on: false

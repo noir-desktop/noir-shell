@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls as Controls
-import Qt5Compat.GraphicalEffects
 import "ui" as Ui
 
 // One bar item with the Paper states: neutral tint pill on hover and while
@@ -10,7 +9,6 @@ Controls.AbstractButton {
   id: root
 
   property string iconName: ""
-  property url iconSource: ""
   property color iconTint: Theme.foreground
   property color textTint: Theme.foreground
   property bool active: false
@@ -78,7 +76,7 @@ Controls.AbstractButton {
 
       Item {
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.iconName !== "" || root.iconSource != ""
+        visible: root.iconName !== ""
         width: 16
         height: 16
 
@@ -86,36 +84,8 @@ Controls.AbstractButton {
           id: glyph
 
           anchors.fill: parent
-          visible: root.iconName !== "" && root.iconSource == ""
           name: root.iconName
           tint: root.iconTint
-        }
-
-        Image {
-          id: customGlyphSource
-
-          anchors.fill: parent
-          fillMode: Image.PreserveAspectFit
-          sourceSize.width: 16
-          sourceSize.height: 16
-          smooth: true
-          source: root.iconSource
-          visible: false
-        }
-
-        Rectangle {
-          id: customGlyphTint
-
-          anchors.fill: parent
-          color: root.iconTint
-          visible: false
-        }
-
-        OpacityMask {
-          anchors.fill: parent
-          source: customGlyphTint
-          maskSource: customGlyphSource
-          visible: root.iconSource != "" && customGlyphSource.status === Image.Ready
         }
 
         Rectangle {

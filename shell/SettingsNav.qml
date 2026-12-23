@@ -255,20 +255,10 @@ Item {
                   spacing: 10
 
                   Ui.Icon {
-                    visible: modelData.id !== "widget-sidebar"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 16
                     height: 16
-                    name: modelData.icon
-                    tint: entryButton.checked ? Theme.primary : Theme.foreground
-                  }
-
-                  ShellIcon {
-                    visible: modelData.id === "widget-sidebar"
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 16
-                    height: 16
-                    source: Qt.resolvedUrl(Config.widgetSidebarEdge === "left" ? "icons/panel-left.svg" : "icons/panel-right.svg")
+                    name: modelData.id === "widget-sidebar" ? (Config.widgetSidebarEdge === "left" ? "panel-left" : "panel-right") : modelData.icon
                     tint: entryButton.checked ? Theme.primary : Theme.foreground
                   }
 
