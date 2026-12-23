@@ -276,10 +276,50 @@ Singleton {
   onWidgetSidebarKeybindChanged: scheduleKeybindSync()
   onLauncherKeybindChanged: scheduleKeybindSync()
   onLauncherCommandChanged: scheduleKeybindSync()
+  onBarBlurChanged: scheduleBlurPush()
   Component.onCompleted: {
     scheduleRadiusPush();
+    scheduleBlurPush();
     if (widgetSidebarKeybind !== "" || launcherKeybind !== "") {
       scheduleKeybindSync();
+    }
+  }
+
+  property int pushedBlur: -1
+
+  function pushBlurEnabled(): void {
+    if (!configValid) {
+      return;
+    }
+    const next = barBlur ? 1 : 0;
+    if (pushedBlur === next || blurPushProcess.running) {
+      return;
+    }
+    blurPushProcess.command = ["umbriel", "config", "set", "appearance.blur.enabled", barBlur ? "true" : "false"];
+    blurPushProcess.running = true;
+  }
+
+  function scheduleBlurPush(): void {
+    blurDebounce.restart();
+  }
+
+  Timer {
+    id: blurDebounce
+    interval: 250
+    repeat: false
+    onTriggered: root.pushBlurEnabled()
+  }
+
+  Process {
+    id: blurPushProcess
+    running: false
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        console.warn("noir-shell: blur push failed");
+        return;
+      }
+      const arg = blurPushProcess.command[blurPushProcess.command.length - 1];
+      root.pushedBlur = arg === "true" ? 1 : 0;
     }
   }
 

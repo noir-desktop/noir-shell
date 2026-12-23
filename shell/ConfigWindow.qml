@@ -211,7 +211,7 @@ PanelWindow {
       width: Math.min(parent.width - 48, 880)
       height: Math.min(parent.height - 48, 560)
       radius: Config.frameRadius
-      color: Theme.background
+      color: Qt.alpha(Theme.background, Config.barOpacity < 1 ? Config.barOpacity : (Config.barBlur ? 0.72 : 1))
 
       MouseArea {
         anchors.fill: parent

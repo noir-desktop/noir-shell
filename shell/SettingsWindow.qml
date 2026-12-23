@@ -117,7 +117,7 @@ PanelWindow {
       width: root.cardWidth
       height: root.cardHeight
       radius: Config.frameRadius
-      color: Theme.background
+      color: Qt.alpha(Theme.background, Config.barOpacity < 1 ? Config.barOpacity : (Config.barBlur ? 0.72 : 1))
 
       // Absorb clicks inside the card so they don't hit the backdrop.
       MouseArea {
