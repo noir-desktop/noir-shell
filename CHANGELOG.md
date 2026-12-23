@@ -6,6 +6,25 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.22.0](https://github.com/noir-desktop/noir-shell/compare/v0.21.0...v0.22.0) (2026-12-23)
+
+
+### Features
+
+* **personalization:** add Personalization settings page ([5993c13](https://github.com/noir-desktop/noir-shell/commit/5993c138bdcda631bcf178a15f06b01c28284b5b))
+* **personalization:** add wallpaper fit and profile config keys ([a60b7cb](https://github.com/noir-desktop/noir-shell/commit/a60b7cb55eaa710baae1c1d57d7ef6bf176b324d))
+* **personalization:** apply wallpaper fit on the desktop ([fa19652](https://github.com/noir-desktop/noir-shell/commit/fa19652257429d173c4328d045b71b24bf2ca465))
+* **personalization:** default display name to the system account name ([d9ae6db](https://github.com/noir-desktop/noir-shell/commit/d9ae6dba95ea61639c87305a74fc15cc87e1bf7b))
+* **personalization:** default to linux login and sync profile to AccountsService ([8089b4e](https://github.com/noir-desktop/noir-shell/commit/8089b4e6f943231ebd69a7184ebf1fb5f0969b82))
+* **personalization:** open Personalization from the profile card ([8a36183](https://github.com/noir-desktop/noir-shell/commit/8a361833ee69ab15187d4457c3d6b206fbc3cc0d))
+* **personalization:** show configured name and avatar on profile card ([1171dbf](https://github.com/noir-desktop/noir-shell/commit/1171dbf6ba43f3cfad04aa7841e3193a9832bedf))
+
+
+### Bug Fixes
+
+* **personalization:** keep avatar picking alive when Settings closes ([d19941f](https://github.com/noir-desktop/noir-shell/commit/d19941f554fa6bdcec34db662a1570d979c1899e))
+* **personalization:** load avatar with Image and OpacityMask ([ae72f36](https://github.com/noir-desktop/noir-shell/commit/ae72f369bda54747c10f06bd879976025a9abb3c))
+
 ## [0.21.0](https://github.com/noir-desktop/noir-shell/compare/v0.20.2...v0.21.0) (2026-12-23)
 
 
