@@ -233,6 +233,16 @@ Item {
   }
 
   function openPanel(id: string, anchor: Item): void {
+    // The gear item and the bar middle click land here with "settings":
+    // the presentation key decides, so route them to openSettings.
+    if (id === "settings") {
+      bar.openSettings("", anchor);
+      return;
+    }
+    // A bar popover opening while the window presentation is open closes it.
+    if (SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window") {
+      SettingsPages.close();
+    }
     const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (settingsPanel.open ? "settings" : "")));
     const next = PanelsLogic.nextPanel(current, id);
     if (next === "") {
@@ -598,14 +608,39 @@ Item {
       bar.outputCoordinator.openSettingsOnOutput(pageId, returnFocusItem);
       return;
     }
-    if (pageId !== "") {
-      SettingsPages.select(pageId);
+    const id = pageId || "";
+    // Toggling the open window from the gear item closes it.
+    if (id === "" && SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window") {
+      SettingsPages.close();
+      return;
     }
-    settingsPanel.returnFocusTarget = returnFocusItem ? returnFocusItem : null;
-    if (!settingsPanel.open) {
-      openPanel("settings", returnFocusItem ? returnFocusItem : null);
-    } else if (returnFocusItem) {
-      settingsPanel.trigger = returnFocusItem;
+    // Capture the toggle state first: openRequested closes every popover.
+    const wasPanelOpen = settingsPanel.open;
+    SettingsPages.returnFocusItem = returnFocusItem ? returnFocusItem : null;
+    SettingsPages.open(id, "");
+    if (!SettingsPages.windowOpen || SettingsPages.currentPresentation() !== "window") {
+      // Attached panel presentation: toggle like the other panels.
+      if (id === "" && wasPanelOpen) {
+        return;
+      }
+      const anchor = returnFocusItem ? returnFocusItem : settingsItem;
+      const hadOther = closeOthers("settings");
+      settingsPanel.returnFocusTarget = returnFocusItem ? returnFocusItem : null;
+      settingsPanel.trigger = anchor;
+      if (hadOther) {
+        openWithSwitchDelay(settingsPanel);
+      } else {
+        settingsPanel.open = true;
+      }
+    }
+  }
+
+  Connections {
+    target: SettingsPages
+
+    // Opening Settings closes every popover, so none stays open above it.
+    function onOpenRequested(): void {
+      bar.closeAllPanels();
     }
   }
 

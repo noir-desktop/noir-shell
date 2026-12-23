@@ -1,6 +1,6 @@
 import QtQuick
 
-// Paper settings row: at least 44 px high, the label with an optional
+// Paper settings row: at least 48 px high, the label with an optional
 // description on the left and the control slotted at the right. An optional
 // error line shows underneath the row.
 Item {
@@ -25,7 +25,7 @@ Item {
       id: line
 
       width: parent.width
-      height: Math.max(44, labels.implicitHeight, slot.height)
+      height: Math.max(48, labels.implicitHeight, slot.height)
 
       Column {
         id: labels
@@ -41,6 +41,7 @@ Item {
           color: Theme.foreground
           font.family: "Inter"
           font.pixelSize: 14
+          font.weight: Font.Medium
           text: root.label
           elide: Text.ElideRight
         }

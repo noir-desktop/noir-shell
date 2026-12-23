@@ -1380,6 +1380,40 @@ TestCase {
     verify(!badSection.valid);
   }
 
+  function test_settings_presentation_defaults() {
+    for (const input of ["", "invalid", "{}", '{"settings":{}}']) {
+      compare(ConfigModule.parseConfig(input).settingsPresentation, "panel");
+    }
+    for (const input of ["{}", '{"settings":{}}']) {
+      verify(ConfigModule.parseConfig(input).valid);
+    }
+  }
+
+  function test_settings_presentation_values() {
+    const win = ConfigModule.parseConfig('{"settings":{"presentation":"window"}}');
+    compare(win.settingsPresentation, "window");
+    verify(win.valid);
+    const panel = ConfigModule.parseConfig('{"settings":{"presentation":"panel"}}');
+    compare(panel.settingsPresentation, "panel");
+    verify(panel.valid);
+    for (const presentation of ["popup", "WINDOW", "", 42, null]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({ settings: { presentation: presentation } }));
+      compare(bad.settingsPresentation, "panel");
+      verify(!bad.valid);
+    }
+    const badSection = ConfigModule.parseConfig('{"settings":false}');
+    compare(badSection.settingsPresentation, "panel");
+    verify(!badSection.valid);
+  }
+
+  function test_settings_presentation_path() {
+    const res = ConfigModule.setConfigValue("{}", ["settings", "presentation"], "window");
+    verify(res.ok);
+    const parsed = ConfigModule.parseConfig(res.text);
+    verify(parsed.valid);
+    compare(parsed.settingsPresentation, "window");
+  }
+
   function test_widget_sidebar_edge_path() {
     const res = ConfigModule.setConfigValue("{}", ["widgets", "sidebar", "edge"], "left");
     verify(res.ok);

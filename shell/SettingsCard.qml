@@ -18,7 +18,7 @@ Item {
     width: root.width
     implicitHeight: content.implicitHeight + 24
     color: Theme.elevated
-    radius: 12
+    radius: 16
 
     Column {
       id: content
@@ -45,7 +45,7 @@ Item {
           anchors.verticalCenter: parent.verticalCenter
           color: Theme.foreground
           font.family: "Inter"
-          font.pixelSize: 16
+          font.pixelSize: 18
           font.weight: Font.DemiBold
           text: root.title
           elide: Text.ElideRight

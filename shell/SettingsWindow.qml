@@ -1,0 +1,135 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Wayland
+import "lib/screens.js" as Screens
+import "lib/widgets.js" as WidgetsLogic
+import "ui" as Ui
+
+// Centered Settings window: the same SettingsContent the bar-attached
+// panel hosts, in a floating card over the focused output. Created only
+// while open: shell.qml wraps it in a Loader behind SettingsPages.
+PanelWindow {
+  id: root
+
+  anchors {
+    left: true
+    right: true
+    top: true
+    bottom: true
+  }
+  WlrLayershell.layer: WlrLayer.Overlay
+  WlrLayershell.namespace: "noir-shell-settings-window"
+  WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+  exclusionMode: ExclusionMode.Ignore
+  color: "transparent"
+  visible: SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window"
+
+  readonly property var activeScreens: WidgetSidebar.activeOutput !== ""
+    ? Screens.select(Quickshell.screens, WidgetSidebar.activeOutput)
+    : []
+  readonly property var targetScreen: root.activeScreens.length > 0
+    ? root.activeScreens[0]
+    : WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
+  screen: root.targetScreen
+
+  readonly property bool animate: Motion.speed("panel") !== 0
+  readonly property int cardWidth: Math.min(1180, root.width - 48)
+  readonly property int cardHeight: Math.min(760, root.height - 48)
+
+  onVisibleChanged: {
+    if (visible) {
+      keyScope.forceActiveFocus(Qt.PopupFocusReason);
+      if (animate) {
+        card.opacity = 0;
+        card.scale = 0.97;
+        enterAnim.restart();
+      } else {
+        card.opacity = 1;
+        card.scale = 1;
+      }
+    }
+  }
+
+  // A popover opening on any bar while the window is open closes it.
+  Connections {
+    target: SettingsPages
+
+    function onCloseRequested(): void {
+      keyScope.focus = false;
+    }
+  }
+
+  ParallelAnimation {
+    id: enterAnim
+
+    NumberAnimation {
+      target: card
+      property: "opacity"
+      to: 1
+      duration: Motion.duration(Motion.fadeMs, "panel")
+      easing.type: Easing.OutCubic
+    }
+
+    NumberAnimation {
+      target: card
+      property: "scale"
+      to: 1
+      duration: Motion.duration(Motion.fadeMs, "panel")
+      easing.type: Easing.OutCubic
+    }
+  }
+
+  Item {
+    id: keyScope
+
+    anchors.fill: parent
+    focus: true
+
+    Keys.onPressed: event => {
+      if (event.key === Qt.Key_Escape) {
+        event.accepted = true;
+        SettingsPages.close();
+      }
+    }
+
+    // Backdrop click closes the window.
+    MouseArea {
+      anchors.fill: parent
+      onClicked: SettingsPages.close()
+    }
+
+    MultiEffect {
+      anchors.fill: card
+      source: card
+      autoPaddingEnabled: true
+      shadowEnabled: true
+      shadowColor: "black"
+      shadowOpacity: 0.45
+      shadowBlur: 0.85
+      shadowVerticalOffset: 12
+    }
+
+    Rectangle {
+      id: card
+
+      anchors.centerIn: parent
+      width: root.cardWidth
+      height: root.cardHeight
+      radius: 26
+      color: Config.barBlur ? Qt.alpha(Theme.neutral, 0.94) : Theme.neutral
+
+      // Absorb clicks inside the card so they don't hit the backdrop.
+      MouseArea {
+        anchors.fill: parent
+      }
+
+      SettingsContent {
+        anchors.fill: parent
+        anchors.margins: 12
+        showClose: true
+        onCloseRequested: SettingsPages.close()
+      }
+    }
+  }
+}

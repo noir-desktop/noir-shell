@@ -77,6 +77,7 @@ Singleton {
   readonly property bool wallpaperAutoChange: settings.wallpaperAutoChange
   readonly property int wallpaperIntervalMinutes: settings.wallpaperIntervalMinutes
   readonly property string wallpaperFit: settings.wallpaperFit
+  readonly property string settingsPresentation: settings.settingsPresentation
   readonly property string profileName: settings.profileName
   readonly property string profileAvatar: settings.profileAvatar
   readonly property bool powerLockOnIdle: settings.powerLockOnIdle
