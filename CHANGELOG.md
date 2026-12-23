@@ -6,6 +6,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.24.0](https://github.com/noir-desktop/noir-shell/compare/v0.23.1...v0.24.0) (2026-12-23)
+
+
+### Features
+
+* **ui:** use noir-ui v0.9.0 Avatar component ([76e9ca9](https://github.com/noir-desktop/noir-shell/commit/76e9ca9fbb2d4ac9c0114e79d3eb676947dfba59))
+
+
+### Bug Fixes
+
+* **ui:** sync overlay blur and opacity with bar settings ([81b203a](https://github.com/noir-desktop/noir-shell/commit/81b203a271e70ee2a6c3b11277929b44067ab03f))
+
 ## [0.23.1](https://github.com/noir-desktop/noir-shell/compare/v0.23.0...v0.23.1) (2026-12-23)
 
 
