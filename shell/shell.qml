@@ -19,7 +19,16 @@ ShellRoot {
     WallpaperLayer {}
   }
 
-  WallpaperPicker {}
+  WindowGate {
+    id: pickerGate
+
+    open: Wallpaper.pickerOpen
+  }
+
+  Loader {
+    active: pickerGate.keep
+    sourceComponent: WallpaperPicker {}
+  }
 
   Loader {
     active: SettingsPages.windowOpen && SettingsPages.openPresentation === "window"
@@ -181,14 +190,45 @@ ShellRoot {
 
   IdleHibernate {}
 
-  ScreenshotEditor {}
+  // Screenshot windows linger 400 ms after closing: grabToImage callbacks
+  // from the overlay and the editor are still running when they close.
+  WindowGate {
+    id: screenshotEditorGate
 
-  DisplayEditor {}
+    open: Screenshot.editorOpen
+    lingerMs: 400
+  }
 
-  Variants {
-    model: Quickshell.screens
+  Loader {
+    active: screenshotEditorGate.keep
+    sourceComponent: ScreenshotEditor {}
+  }
 
-    ScreenshotOverlay {}
+  WindowGate {
+    id: displayEditorGate
+
+    open: Displays.editorOpen
+  }
+
+  Loader {
+    active: displayEditorGate.keep
+    sourceComponent: DisplayEditor {}
+  }
+
+  WindowGate {
+    id: screenshotOverlayGate
+
+    open: Screenshot.overlayOpen
+    lingerMs: 400
+  }
+
+  Loader {
+    active: screenshotOverlayGate.keep
+    sourceComponent: Variants {
+      model: Quickshell.screens
+
+      ScreenshotOverlay {}
+    }
   }
 
   Component {
