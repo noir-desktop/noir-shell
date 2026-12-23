@@ -70,7 +70,7 @@ Item {
 
         HomeTile {
           tileWidth: (parent.width - 16) / 3
-          iconName: "panel-right"
+          iconSource: Qt.resolvedUrl(Config.widgetSidebarEdge === "left" ? "icons/panel-left.svg" : "icons/panel-right.svg")
           title: qsTr("Widget sidebar")
           subtitle: Config.widgetSidebarEdge === "left" ? qsTr("Left edge") : qsTr("Right edge")
           on: false
@@ -110,7 +110,7 @@ Item {
 
         HomeTile {
           tileWidth: (parent.width - 16) / 3
-          iconName: "plug"
+          iconName: "package"
           title: qsTr("Plugins")
           subtitle: qsTr("%1 of %2 enabled").arg(root.pluginEnabled).arg(root.pluginTotal)
           on: false
@@ -174,14 +174,20 @@ Item {
             label: qsTr("Attached to the bar")
             selected: Config.settingsPresentation !== "window"
             Accessible.name: qsTr("Open settings attached to the bar")
-            onClicked: Config.setKey(["settings", "presentation"], "panel")
+            onClicked: {
+              Config.setKey(["settings", "presentation"], "panel");
+              SettingsPages.switchPresentation("panel");
+            }
           }
 
           SettingsPill {
             label: qsTr("Centered window")
             selected: Config.settingsPresentation === "window"
             Accessible.name: qsTr("Open settings in a centered window")
-            onClicked: Config.setKey(["settings", "presentation"], "window")
+            onClicked: {
+              Config.setKey(["settings", "presentation"], "window");
+              SettingsPages.switchPresentation("window");
+            }
           }
         }
       }

@@ -22,6 +22,7 @@ import "lib/tooltip.js" as TooltipLogic
 import "lib/updates.js" as UpdatesLogic
 import "lib/visualizer.js" as VisualizerLogic
 import "lib/weather.js" as WeatherLogic
+import "lib/widgets.js" as WidgetsLogic
 import "ui" as Ui
 
 // Edge bar for one screen, hosted inside ShellSurface.
@@ -641,6 +642,26 @@ Item {
     // Opening Settings closes every popover, so none stays open above it.
     function onOpenRequested(): void {
       bar.closeAllPanels();
+    }
+
+    function onPanelOpenRequested(pageId: string): void {
+      if (bar.fourBar && !bar.ownsItem("settings")) {
+        return;
+      }
+      const activeOutput = WidgetSidebar.activeOutput;
+      if (activeOutput !== "" && bar.screen && bar.screen.name !== activeOutput) {
+        return;
+      }
+      if (activeOutput === "") {
+        const targetScreen = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
+        if (targetScreen && bar.screen && bar.screen !== targetScreen) {
+          return;
+        }
+      }
+      SettingsPages.open(pageId, "panel");
+      settingsPanel.returnFocusTarget = null;
+      settingsPanel.trigger = settingsItem;
+      settingsPanel.open = true;
     }
   }
 
