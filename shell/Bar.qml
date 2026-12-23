@@ -1741,7 +1741,7 @@ Item {
   BarItem {
     id: sidebarItem
 
-    visible: bar.ownsItem("sidebar")
+    visible: bar.ownsItem("sidebar") && Config.widgetsEnabled
     iconSource: Qt.resolvedUrl(Config.widgetSidebarEdge === "left" ? "icons/panel-left.svg" : "icons/panel-right.svg")
     active: WidgetSidebar.open
     accessibleName: qsTr("Widget sidebar")

@@ -19,18 +19,19 @@ PanelWindow {
   property real cursorY: 0
   property int currentRow: 0
 
-  readonly property var rows: root.outputCoordinator
-    ? [
-        { id: "displays", label: qsTr("Rearrange displays…"), icon: "monitor" },
-        { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
-        { id: "widgets", label: qsTr("Edit widgets…"), icon: "layout-grid" },
-        { id: "settings", label: qsTr("Settings"), icon: "settings" }
-      ]
-    : [
-        { id: "displays", label: qsTr("Rearrange displays…"), icon: "monitor" },
-        { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" },
-        { id: "widgets", label: qsTr("Edit widgets…"), icon: "layout-grid" }
-      ]
+  readonly property var rows: {
+    const out = [
+      { id: "displays", label: qsTr("Rearrange displays"), icon: "monitor" },
+      { id: "wallpaper", label: qsTr("Wallpaper"), icon: "image" }
+    ];
+    if (Config.widgetsEnabled) {
+      out.push({ id: "widgets", label: qsTr("Edit widgets"), icon: "layout-grid" });
+    }
+    if (root.outputCoordinator) {
+      out.push({ id: "settings", label: qsTr("Settings"), icon: "settings" });
+    }
+    return out;
+  }
 
   function openAt(x: real, y: real): void {
     cursorX = x;

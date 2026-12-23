@@ -884,7 +884,7 @@ Scope {
       readonly property real risePx: Motion.speed("panel") === 0 ? 0 : Motion.riseDistance
 
       screen: pluginWin.modelData.screen
-      visible: pluginWin.serviceOk && GameMode.active !== true
+      visible: Config.widgetsEnabled && pluginWin.serviceOk && GameMode.active !== true
       anchors {
         top: true
         left: true
