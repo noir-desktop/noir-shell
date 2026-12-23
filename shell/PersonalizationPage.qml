@@ -2,9 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import "lib/profile.js" as ProfileLogic
-import "lib/wallpaper.js" as WallpaperLogic
 import "ui" as Ui
 
 // Personalization settings page: the wallpaper card (thumbnail, picker
@@ -15,9 +13,21 @@ Item {
   id: root
 
   property bool saveError: false
-  property string avatarError: ""
-  property bool chooserMissing: false
-  property bool probeDone: false
+
+  // The avatar outcome lives on the Wallpaper singleton, which survives the
+  // Settings panel closing when the chooser takes focus.
+  readonly property string avatarErrorText: {
+    if (Wallpaper.avatarError === "missing") {
+      return qsTr("File chooser not found");
+    }
+    if (Wallpaper.avatarError === "invalid") {
+      return qsTr("Choose a png, jpg or webp image");
+    }
+    if (root.saveError) {
+      return qsTr("Could not save the setting");
+    }
+    return "";
+  }
 
   width: parent.width
   implicitHeight: pageColumn.implicitHeight
@@ -32,29 +42,6 @@ Item {
     Config.setKey(["profile", "name"], trimmed);
   }
 
-  function requestAvatar(): void {
-    if (!root.probeDone || browseProcess.running) {
-      return;
-    }
-    if (root.chooserMissing) {
-      root.avatarError = qsTr("File chooser not found");
-      return;
-    }
-    root.avatarError = "";
-    browseProcess.command = [
-      "zenity",
-      "--file-selection",
-      "--title=Choose profile image",
-      "--file-filter=Images | *.png *.jpg *.jpeg *.webp"
-    ];
-    browseProcess.running = true;
-  }
-
-  Component.onCompleted: {
-    probeProcess.command = ["zenity", "--version"];
-    probeProcess.running = true;
-  }
-
   Connections {
     target: Config
 
@@ -66,57 +53,6 @@ Item {
 
     function onSaveFailed(): void {
       root.saveError = true;
-    }
-  }
-
-  // Fixed arguments, no shell: detects whether the avatar file chooser
-  // (zenity) is installed. Only the program base name is logged.
-  Process {
-    id: probeProcess
-
-    running: false
-    stdout: StdioCollector {}
-    stderr: StdioCollector {}
-
-    onExited: exitCode => {
-      root.probeDone = true;
-      if (exitCode !== 0) {
-        root.chooserMissing = true;
-        console.warn("noir-shell: zenity not found, avatar chooser disabled");
-      }
-    }
-  }
-
-  // Fixed arguments, no shell: picks an avatar image. A cancel or an error
-  // changes nothing; an invalid file shows a row error instead of writing.
-  Process {
-    id: browseProcess
-
-    running: false
-
-    stdout: StdioCollector {
-      id: browseOut
-    }
-    stderr: StdioCollector {}
-
-    onExited: exitCode => {
-      if (exitCode !== 0) {
-        if (root.chooserMissing) {
-          root.avatarError = qsTr("File chooser not found");
-        }
-        return;
-      }
-      const chosen = browseOut.text.trim();
-      if (chosen === "") {
-        return;
-      }
-      if (!ProfileLogic.isAvatarImage(chosen) || WallpaperLogic.hasUnsafeSegment(chosen)) {
-        root.avatarError = qsTr("Choose a png, jpg or webp image");
-        return;
-      }
-      root.avatarError = "";
-      root.saveError = false;
-      Config.setKey(["profile", "avatar"], chosen);
     }
   }
 
@@ -308,17 +244,17 @@ Item {
         Ui.PanelPill {
           Layout.alignment: Qt.AlignVCenter
           label: qsTr("Change")
-          onClicked: root.requestAvatar()
+          onClicked: Wallpaper.pickAvatar()
         }
       }
 
       Text {
-        visible: root.avatarError !== ""
+        visible: root.avatarErrorText !== ""
         width: parent.width
         color: Theme.destructive
         font.family: "Inter"
         font.pixelSize: 12
-        text: root.avatarError
+        text: root.avatarErrorText
         wrapMode: Text.WordWrap
       }
 

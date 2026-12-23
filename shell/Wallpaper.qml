@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/gamemode.js" as GameModeLogic
+import "lib/profile.js" as ProfileLogic
 import "lib/wallpaper.js" as WallpaperLogic
 
 // Wallpaper state and directory scanner. Reads wallpaper.* keys from Config,
@@ -19,6 +20,11 @@ Singleton {
   property bool loading: false
   property string errorText: ""
   property var files: []
+  // Avatar picker state. The processes live here (not in the Settings page)
+  // so picking survives the panel closing when the chooser takes focus.
+  // avatarChooser: "" unknown, "ok", "missing". avatarError: "", "missing", "invalid".
+  property string avatarChooser: ""
+  property string avatarError: ""
 
   readonly property string home: Quickshell.env("HOME") || ""
   readonly property string expandedDirectory: WallpaperLogic.expandDirectory(Config.wallpaperDirectory, root.home)
@@ -115,6 +121,34 @@ Singleton {
     browseProcess.running = true;
   }
 
+  // Avatar picking with zenity, like browseDirectory but without a picker to
+  // reopen: the Settings panel may close once the chooser takes focus, so
+  // the outcome stays on this singleton for the page to read on reopen.
+  // Fixed arguments, no shell: a cancel changes nothing, an invalid file
+  // records "invalid", a missing zenity records "missing".
+  function pickAvatar(): void {
+    if (avatarProbe.running || avatarProcess.running) {
+      return;
+    }
+    root.avatarError = "";
+    if (root.avatarChooser === "missing") {
+      root.avatarError = "missing";
+      return;
+    }
+    if (root.avatarChooser !== "ok") {
+      avatarProbe.command = ["zenity", "--version"];
+      avatarProbe.running = true;
+      return;
+    }
+    avatarProcess.command = [
+      "zenity",
+      "--file-selection",
+      "--title=Choose profile image",
+      "--file-filter=Images | *.png *.jpg *.jpeg *.webp"
+    ];
+    avatarProcess.running = true;
+  }
+
   Connections {
     target: Config
     function onWallpaperDirectoryChanged() {
@@ -168,6 +202,52 @@ Singleton {
       if (reopen) {
         root.pickerOpen = true;
       }
+    }
+  }
+
+  Process {
+    id: avatarProbe
+
+    running: false
+    stdout: StdioCollector {}
+    stderr: StdioCollector {}
+
+    onExited: exitCode => {
+      if (exitCode === 0) {
+        root.avatarChooser = "ok";
+        root.pickAvatar();
+      } else {
+        root.avatarChooser = "missing";
+        root.avatarError = "missing";
+        console.warn("noir-shell: zenity not found, avatar chooser disabled");
+      }
+    }
+  }
+
+  Process {
+    id: avatarProcess
+
+    running: false
+
+    stdout: StdioCollector {
+      id: avatarCollector
+    }
+    stderr: StdioCollector {}
+
+    onExited: exitCode => {
+      if (exitCode !== 0) {
+        return;
+      }
+      const chosen = avatarCollector.text.trim();
+      if (chosen === "") {
+        return;
+      }
+      if (!ProfileLogic.isAvatarImage(chosen) || WallpaperLogic.hasUnsafeSegment(chosen)) {
+        root.avatarError = "invalid";
+        return;
+      }
+      root.avatarError = "";
+      Config.setKey(["profile", "avatar"], chosen);
     }
   }
 
