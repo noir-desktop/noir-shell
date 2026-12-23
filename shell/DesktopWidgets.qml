@@ -336,19 +336,38 @@ Scope {
       // controls (music buttons/seek and calendar month buttons) and
       // interactive plugin cards, so every other click reaches the
       // desktop. In edit mode every card is masked with its edit chrome.
+      // Quickshell Regions take only Region children, so the mask uses
+      // fixed slots driven by maskList; idle slots are zero-size.
+      function maskRectAt(index: int): var {
+        return index < win.maskList.length
+          ? win.maskList[index]
+          : { x: 0, y: 0, width: 0, height: 0 };
+      }
       mask: Region {
-        Repeater {
-          model: win.maskList
-
-          delegate: Region {
-            required property var modelData
-
-            x: modelData.x
-            y: modelData.y
-            width: modelData.width
-            height: modelData.height
-          }
-        }
+        Region { x: win.maskRectAt(0).x; y: win.maskRectAt(0).y; width: win.maskRectAt(0).width; height: win.maskRectAt(0).height }
+        Region { x: win.maskRectAt(1).x; y: win.maskRectAt(1).y; width: win.maskRectAt(1).width; height: win.maskRectAt(1).height }
+        Region { x: win.maskRectAt(2).x; y: win.maskRectAt(2).y; width: win.maskRectAt(2).width; height: win.maskRectAt(2).height }
+        Region { x: win.maskRectAt(3).x; y: win.maskRectAt(3).y; width: win.maskRectAt(3).width; height: win.maskRectAt(3).height }
+        Region { x: win.maskRectAt(4).x; y: win.maskRectAt(4).y; width: win.maskRectAt(4).width; height: win.maskRectAt(4).height }
+        Region { x: win.maskRectAt(5).x; y: win.maskRectAt(5).y; width: win.maskRectAt(5).width; height: win.maskRectAt(5).height }
+        Region { x: win.maskRectAt(6).x; y: win.maskRectAt(6).y; width: win.maskRectAt(6).width; height: win.maskRectAt(6).height }
+        Region { x: win.maskRectAt(7).x; y: win.maskRectAt(7).y; width: win.maskRectAt(7).width; height: win.maskRectAt(7).height }
+        Region { x: win.maskRectAt(8).x; y: win.maskRectAt(8).y; width: win.maskRectAt(8).width; height: win.maskRectAt(8).height }
+        Region { x: win.maskRectAt(9).x; y: win.maskRectAt(9).y; width: win.maskRectAt(9).width; height: win.maskRectAt(9).height }
+        Region { x: win.maskRectAt(10).x; y: win.maskRectAt(10).y; width: win.maskRectAt(10).width; height: win.maskRectAt(10).height }
+        Region { x: win.maskRectAt(11).x; y: win.maskRectAt(11).y; width: win.maskRectAt(11).width; height: win.maskRectAt(11).height }
+        Region { x: win.maskRectAt(12).x; y: win.maskRectAt(12).y; width: win.maskRectAt(12).width; height: win.maskRectAt(12).height }
+        Region { x: win.maskRectAt(13).x; y: win.maskRectAt(13).y; width: win.maskRectAt(13).width; height: win.maskRectAt(13).height }
+        Region { x: win.maskRectAt(14).x; y: win.maskRectAt(14).y; width: win.maskRectAt(14).width; height: win.maskRectAt(14).height }
+        Region { x: win.maskRectAt(15).x; y: win.maskRectAt(15).y; width: win.maskRectAt(15).width; height: win.maskRectAt(15).height }
+        Region { x: win.maskRectAt(16).x; y: win.maskRectAt(16).y; width: win.maskRectAt(16).width; height: win.maskRectAt(16).height }
+        Region { x: win.maskRectAt(17).x; y: win.maskRectAt(17).y; width: win.maskRectAt(17).width; height: win.maskRectAt(17).height }
+        Region { x: win.maskRectAt(18).x; y: win.maskRectAt(18).y; width: win.maskRectAt(18).width; height: win.maskRectAt(18).height }
+        Region { x: win.maskRectAt(19).x; y: win.maskRectAt(19).y; width: win.maskRectAt(19).width; height: win.maskRectAt(19).height }
+        Region { x: win.maskRectAt(20).x; y: win.maskRectAt(20).y; width: win.maskRectAt(20).width; height: win.maskRectAt(20).height }
+        Region { x: win.maskRectAt(21).x; y: win.maskRectAt(21).y; width: win.maskRectAt(21).width; height: win.maskRectAt(21).height }
+        Region { x: win.maskRectAt(22).x; y: win.maskRectAt(22).y; width: win.maskRectAt(22).width; height: win.maskRectAt(22).height }
+        Region { x: win.maskRectAt(23).x; y: win.maskRectAt(23).y; width: win.maskRectAt(23).width; height: win.maskRectAt(23).height }
       }
 
       // The calendar's Today button shows only off the current month, so
