@@ -82,6 +82,7 @@ Item {
   }
 
   implicitWidth: 248
+  implicitHeight: Math.max(360, topStack.implicitHeight + bottomStack.implicitHeight + 48)
 
   Rectangle {
     id: navCard
@@ -261,6 +262,8 @@ Item {
     }
 
     Column {
+      id: bottomStack
+
       anchors.bottom: parent.bottom
       anchors.left: parent.left
       anchors.right: parent.right

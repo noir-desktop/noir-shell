@@ -17,7 +17,11 @@ Item {
   signal closeRequested
 
   readonly property var ordered: SettingsLogic.orderedPages(SettingsPages.pages)
-  readonly property int naturalHeight: Math.max(nav.implicitHeight, pageColumn.implicitHeight)
+  // Full page content height, so the panel grows to the page like the
+  // old host did instead of collapsing to the viewport.
+  readonly property real pageNaturalHeight: (content.showClose ? 32 + pageColumn.spacing : 0)
+    + (pageLoader.active && pageLoader.item ? pageLoader.item.implicitHeight : stateCard.implicitHeight)
+  readonly property real naturalHeight: Math.max(nav.implicitHeight, content.pageNaturalHeight)
 
   implicitWidth: 896
   implicitHeight: maxHeight > 0 ? Math.min(maxHeight, naturalHeight) : naturalHeight
