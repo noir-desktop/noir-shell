@@ -6,6 +6,19 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.24.1](https://github.com/noir-desktop/noir-shell/compare/v0.24.0...v0.24.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **settings:** open ConfigWindow from bar/widgets and hide unconfigurable ([d355e25](https://github.com/noir-desktop/noir-shell/commit/d355e2550034ab169c6b847c87b83ba8b93159ff))
+* **settings:** open SettingsWindow on the clicked bar's monitor ([75c062a](https://github.com/noir-desktop/noir-shell/commit/75c062a418b9cf151ba81667ca90be3fa9d74231))
+* **ui:** clear real qmllint warnings in config window and wallpaper picker ([4dd67fd](https://github.com/noir-desktop/noir-shell/commit/4dd67fd300bfff8e111a6f7cc0aae236c1e561ca))
+* **ui:** skip overlay window shadow when blur is on ([319a245](https://github.com/noir-desktop/noir-shell/commit/319a245ed56e0217a8f83ab2db79bcf16636b9cc))
+* **ui:** take pencil, panel and rotate icons from noir-ui and drop ShellIcon ([4d98100](https://github.com/noir-desktop/noir-shell/commit/4d98100dea8d5d8b9c48507da279120481d2f3f1))
+* **ui:** use noir-ui PanelPill for Edit widgets and drop accent border on Done ([d020aa2](https://github.com/noir-desktop/noir-shell/commit/d020aa2dbc268eb37295e9ccb9b1e6cd8783d892))
+* **widgets:** hide plugin cards, sidebar icon and edit menu when disabled ([69a8def](https://github.com/noir-desktop/noir-shell/commit/69a8def27bcc9e27af77c3b9836b4dd0e05f0eed))
+
 ## [0.24.0](https://github.com/noir-desktop/noir-shell/compare/v0.23.1...v0.24.0) (2026-12-23)
 
 
