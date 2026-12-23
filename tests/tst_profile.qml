@@ -58,6 +58,20 @@ TestCase {
     compare(ProfileLogic.avatarPath("", undefined), "");
   }
 
+  function test_system_display_name() {
+    const passwd = "root:x:0:0:root:/root:/bin/bash\n"
+      + "nandomoreira:x:1000:1000:Fernando Moreira,,,:/home/nandomoreira:/bin/bash\n"
+      + "nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n";
+    compare(ProfileLogic.systemDisplayName(passwd, "nandomoreira"), "Fernando Moreira");
+    compare(ProfileLogic.systemDisplayName(passwd, "nobody"), "nobody");
+    compare(ProfileLogic.systemDisplayName(passwd, "unknown"), "unknown");
+    compare(ProfileLogic.systemDisplayName("not a passwd file", "nandomoreira"), "nandomoreira");
+    compare(ProfileLogic.systemDisplayName("", "nandomoreira"), "nandomoreira");
+    compare(ProfileLogic.systemDisplayName(undefined, "nandomoreira"), "nandomoreira");
+    compare(ProfileLogic.systemDisplayName(passwd, ""), "user");
+    compare(ProfileLogic.systemDisplayName(passwd, undefined), "user");
+  }
+
   function test_is_avatar_image() {
     verify(ProfileLogic.isAvatarImage("avatar.png"));
     verify(ProfileLogic.isAvatarImage("photo.JPG"));

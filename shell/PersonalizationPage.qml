@@ -217,7 +217,7 @@ Item {
               font.family: "Inter"
               font.pixelSize: 16
               font.weight: Font.DemiBold
-              text: ProfileLogic.initial(ProfileLogic.displayName(Config.profileName, Quickshell.env("USER") || "user"))
+              text: ProfileLogic.initial(ProfileLogic.displayName(Config.profileName, Identity.fullName))
             }
           }
 
@@ -261,7 +261,7 @@ Item {
       SettingsRow {
         width: parent.width
         label: qsTr("Display name")
-        description: qsTr("Shown on the profile card; empty uses the login name")
+        description: qsTr("Shown on the profile card; empty uses the account name")
         errorText: root.saveError ? qsTr("Could not save the setting") : ""
 
         Controls.TextField {
@@ -273,7 +273,7 @@ Item {
           font.family: "Inter"
           font.pixelSize: 14
           text: Config.profileName
-          placeholderText: Quickshell.env("USER") || "user"
+          placeholderText: Identity.fullName
           placeholderTextColor: Theme.mutedForeground
           selectByMouse: true
           maximumLength: 64

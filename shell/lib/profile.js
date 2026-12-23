@@ -14,6 +14,25 @@ function displayName(name, user) {
   return "user";
 }
 
+// System account name for a login from /etc/passwd text: the first GECOS
+// field, or the login when it is empty or missing. Mirrors noir-lock.
+function systemDisplayName(passwdText, login) {
+  if (typeof login !== "string" || login === "") {
+    return "user";
+  }
+  if (typeof passwdText === "string" && passwdText !== "") {
+    var lines = passwdText.split("\n");
+    for (var i = 0; i < lines.length; i++) {
+      var fields = lines[i].split(":");
+      if (fields.length > 4 && fields[0] === login) {
+        var full = fields[4].split(",")[0].trim();
+        return full !== "" ? full : login;
+      }
+    }
+  }
+  return login;
+}
+
 function avatarPath(path, home) {
   if (typeof path === "string" && path !== "") {
     return WallpaperLogic.expandDirectory(path, home);

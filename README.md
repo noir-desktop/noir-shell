@@ -263,7 +263,7 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `screenshot.directory` | `"~/Pictures/Screenshots"` | Directory for saved screenshots, created on demand |
 | `screenshot.format` | `"png"` | File format when saving to disk: `"png"`, `"jpg"`, or `"webp"` |
 | `wallpaper.fit` | `"fill"` | How the wallpaper fills the output: `"fill"`, `"fit"`, `"center"`, or `"tile"` (`Settings → Personalization`) |
-| `profile.name` | `""` | Display name shown on the profile card, 1 to 64 characters; empty uses the login name (`Settings → Personalization`) |
+| `profile.name` | `""` | Display name shown on the profile card, 1 to 64 characters; empty uses the system account name (first GECOS field, else the login, like the lock screen) (`Settings → Personalization`) |
 | `profile.avatar` | `""` | Avatar image shown on the profile card, an absolute or `~/` path to a `png`, `jpg`, `jpeg` or `webp` file; empty uses `~/.face.icon` (`Settings → Personalization`) |
 | `power.hibernate_on_idle` | `false` | Opt-in switch to request hibernation after idle (`Settings → Power`) |
 | `power.hibernate_after_minutes` | `30` | Idle delay in minutes before requesting hibernation, an integer from 1 to 1440 |
