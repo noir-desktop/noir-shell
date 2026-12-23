@@ -23,7 +23,7 @@ PanelWindow {
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
-  visible: SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window"
+  visible: SettingsPages.windowOpen && SettingsPages.openPresentation === "window"
 
   readonly property var activeScreens: WidgetSidebar.activeOutput !== ""
     ? Screens.select(Quickshell.screens, WidgetSidebar.activeOutput)

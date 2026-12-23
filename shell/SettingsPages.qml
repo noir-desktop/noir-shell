@@ -18,6 +18,9 @@ Singleton {
   property bool windowOpen: false
   property var returnFocusItem: null
   property string forcedPresentation: ""
+  // Presentation picked when the current open began. The key can change
+  // while open (the Home picker); the showing side stays until close.
+  property string openPresentation: ""
 
   signal openRequested
   signal closeRequested
@@ -83,6 +86,7 @@ Singleton {
       console.warn("noir-shell: settings page unknown " + sanitizedId(id));
       root.requestedId = "home";
     }
+    root.openPresentation = root.currentPresentation();
     root.windowOpen = true;
     root.openRequested();
   }
@@ -93,6 +97,7 @@ Singleton {
     }
     root.windowOpen = false;
     root.forcedPresentation = "";
+    root.openPresentation = "";
     root.closeRequested();
     const target = root.returnFocusItem;
     root.returnFocusItem = null;

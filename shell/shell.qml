@@ -22,7 +22,7 @@ ShellRoot {
   WallpaperPicker {}
 
   Loader {
-    active: SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window"
+    active: SettingsPages.windowOpen && SettingsPages.openPresentation === "window"
     sourceComponent: SettingsWindow {}
   }
 

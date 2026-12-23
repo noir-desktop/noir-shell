@@ -239,8 +239,8 @@ Item {
       bar.openSettings("", anchor);
       return;
     }
-    // A bar popover opening while the window presentation is open closes it.
-    if (SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window") {
+    // A bar popover opening while the window is showing closes it.
+    if (SettingsPages.windowOpen && SettingsPages.openPresentation === "window") {
       SettingsPages.close();
     }
     const current = clockPanel.open ? "clock" : (mediaPanel.open ? "media" : (weatherPanel.open ? "weather" : (settingsPanel.open ? "settings" : "")));
@@ -609,20 +609,20 @@ Item {
       return;
     }
     const id = pageId || "";
-    // Toggling the open window from the gear item closes it.
-    if (id === "" && SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window") {
+    // Toggle whatever is showing: the attached panel or the window.
+    // A key change while open never opens the other side by itself.
+    if (id === "" && settingsPanel.open) {
+      closeOthers("");
+      return;
+    }
+    if (id === "" && SettingsPages.windowOpen && SettingsPages.openPresentation === "window") {
       SettingsPages.close();
       return;
     }
-    // Capture the toggle state first: openRequested closes every popover.
-    const wasPanelOpen = settingsPanel.open;
     SettingsPages.returnFocusItem = returnFocusItem ? returnFocusItem : null;
     SettingsPages.open(id, "");
-    if (!SettingsPages.windowOpen || SettingsPages.currentPresentation() !== "window") {
-      // Attached panel presentation: toggle like the other panels.
-      if (id === "" && wasPanelOpen) {
-        return;
-      }
+    if (SettingsPages.openPresentation !== "window") {
+      // Attached panel presentation: open it like the other panels.
       const anchor = returnFocusItem ? returnFocusItem : settingsItem;
       const hadOther = closeOthers("settings");
       settingsPanel.returnFocusTarget = returnFocusItem ? returnFocusItem : null;
