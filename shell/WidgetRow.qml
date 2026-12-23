@@ -21,31 +21,41 @@ Item {
   signal gearClicked
 
   width: parent.width
-  implicitHeight: Math.max(52, line.implicitHeight)
+  implicitHeight: rowFrame.implicitHeight
 
-  Row {
-    id: line
+  Rectangle {
+    id: rowFrame
 
     width: parent.width
-    spacing: 8
+    implicitHeight: Math.max(52, line.implicitHeight + 12)
+    radius: 12
+    color: Theme.elevated
 
-    Rectangle {
+    Row {
+      id: line
+
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.leftMargin: 12
+      anchors.rightMargin: 12
       anchors.verticalCenter: parent.verticalCenter
-      width: 32
-      height: 32
-      radius: 16
-      color: Theme.elevated
-      border.width: 1
-      border.color: Theme.border
+      spacing: 8
 
-      Ui.Icon {
-        anchors.centerIn: parent
-        width: 18
-        height: 18
-        name: row.iconName
-        tint: Theme.mutedForeground
+      Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: 32
+        height: 32
+        radius: 16
+        color: Theme.border
+
+        Ui.Icon {
+          anchors.centerIn: parent
+          width: 18
+          height: 18
+          name: row.iconName
+          tint: Theme.mutedForeground
+        }
       }
-    }
 
     Column {
       anchors.verticalCenter: parent.verticalCenter
@@ -73,26 +83,16 @@ Item {
       }
     }
 
-    Rectangle {
-      id: chip
-
-      anchors.verticalCenter: parent.verticalCenter
-      width: chipLabel.implicitWidth + 16
-      height: 28
-      radius: 14
-      color: Theme.elevated
-
       Text {
-        id: chipLabel
+        id: chip
 
-        anchors.centerIn: parent
-        color: Theme.mutedForeground
+        anchors.verticalCenter: parent.verticalCenter
+        color: row.sourceLabel === qsTr("Plugin") ? Theme.tertiary : Theme.mutedForeground
         font.family: "Inter"
         font.pixelSize: 12
         font.weight: Font.Medium
         text: row.sourceLabel
       }
-    }
 
     Controls.AbstractButton {
       id: gearButton
@@ -148,6 +148,7 @@ Item {
         Accessible.name: row.accessibleName !== "" ? row.accessibleName : row.title
         onToggled: row.toggleChanged(checked)
       }
+    }
     }
   }
 }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls as Controls
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import "lib/frame.js" as FrameLogic
 import "lib/widgets.js" as WidgetsLogic
@@ -145,111 +144,12 @@ Item {
 
     SettingsCard {
       width: parent.width
-      title: qsTr("Widgets")
-      headerAction: Controls.AbstractButton {
-        id: editLayoutButton
-
-        readonly property bool editing: WidgetEditor.active
-
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
-        leftPadding: 12
-        rightPadding: 12
-        implicitWidth: implicitContentWidth + leftPadding + rightPadding
-        implicitHeight: 30
-        focusPolicy: Qt.StrongFocus
-        hoverEnabled: true
-        Accessible.role: Accessible.Button
-        Accessible.name: editing ? qsTr("Done editing widgets") : qsTr("Edit widget layout")
-
-        HoverHandler {
-          cursorShape: editLayoutButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
-
-        Keys.onPressed: event => {
-          if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            clicked();
-            event.accepted = true;
-          }
-        }
-
-        contentItem: Row {
-          spacing: 6
-
-          Item {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-
-            Image {
-              id: pencilSource
-
-              anchors.fill: parent
-              fillMode: Image.PreserveAspectFit
-              sourceSize.width: 16
-              sourceSize.height: 16
-              smooth: true
-              source: Qt.resolvedUrl("icons/pencil.svg")
-              visible: false
-            }
-
-            Rectangle {
-              id: pencilTint
-
-              anchors.fill: parent
-              color: Theme.foreground
-              visible: false
-            }
-
-            OpacityMask {
-              anchors.fill: parent
-              source: pencilTint
-              maskSource: pencilSource
-              visible: !editLayoutButton.editing && pencilSource.status === Image.Ready
-            }
-
-            Ui.Icon {
-              anchors.fill: parent
-              name: "check"
-              tint: Theme.foreground
-              visible: editLayoutButton.editing
-            }
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 12
-            font.weight: Font.Medium
-            textFormat: Text.PlainText
-            text: editLayoutButton.editing ? qsTr("Done") : qsTr("Edit")
-          }
-        }
-
-        background: Rectangle {
-          radius: Ui.Tokens.radiusPill
-          color: editLayoutButton.down ? Theme.neutral
-            : editLayoutButton.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1))
-            : Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.05))
-          border.width: editLayoutButton.visualFocus ? 2 : 1
-          border.color: editLayoutButton.visualFocus || editLayoutButton.editing ? Theme.primary : Theme.border
-        }
-
-        onClicked: {
-          if (editLayoutButton.editing) {
-            WidgetEditor.done();
-          } else {
-            WidgetEditor.edit();
-            SettingsPages.close();
-          }
-        }
-      }
+      title: qsTr("Desktop widgets")
 
       SettingsRow {
         width: parent.width
         label: qsTr("Show widgets on the desktop")
-        description: qsTr("Clock, weather, system, calendar and music cards above the wallpaper")
+        description: qsTr("Hides every card without losing the layout")
         errorText: root.activeError
 
         Ui.Toggle {
@@ -266,26 +166,51 @@ Item {
         }
       }
 
-      Row {
-        spacing: 8
+      SettingsRow {
+        width: parent.width
+        label: qsTr("Edit layout")
+        description: qsTr("Drag, resize and dock cards on the desktop")
 
-        Ui.PanelPill {
-          label: qsTr("All (%1)").arg(WidgetsLogic.countWidgetRows(root.allRows, "all"))
-          accentBorder: root.rowFilter === "all"
+        SettingsPill {
+          enabled: Config.widgetsEnabled
+          opacity: enabled ? 1 : 0.45
+          label: WidgetEditor.active ? qsTr("Done") : qsTr("Edit layout")
+          Accessible.name: WidgetEditor.active ? qsTr("Done editing widgets") : qsTr("Edit widget layout")
+          onClicked: {
+            if (WidgetEditor.active) {
+              WidgetEditor.done();
+            } else {
+              WidgetEditor.edit();
+              SettingsPages.close();
+            }
+          }
+        }
+      }
+    }
+
+    SettingsCard {
+      width: parent.width
+      title: qsTr("Available widgets")
+      headerAction: Row {
+        spacing: 6
+
+        SettingsPill {
+          label: qsTr("All %1").arg(WidgetsLogic.countWidgetRows(root.allRows, "all"))
+          selected: root.rowFilter === "all"
           Accessible.name: qsTr("Show all widgets")
           onClicked: root.rowFilter = "all"
         }
 
-        Ui.PanelPill {
-          label: qsTr("Native (%1)").arg(WidgetsLogic.countWidgetRows(root.allRows, "native"))
-          accentBorder: root.rowFilter === "native"
+        SettingsPill {
+          label: qsTr("Native %1").arg(WidgetsLogic.countWidgetRows(root.allRows, "native"))
+          selected: root.rowFilter === "native"
           Accessible.name: qsTr("Show native widgets")
           onClicked: root.rowFilter = "native"
         }
 
-        Ui.PanelPill {
-          label: qsTr("Plugins (%1)").arg(WidgetsLogic.countWidgetRows(root.allRows, "plugin"))
-          accentBorder: root.rowFilter === "plugin"
+        SettingsPill {
+          label: qsTr("Plugins %1").arg(WidgetsLogic.countWidgetRows(root.allRows, "plugin"))
+          selected: root.rowFilter === "plugin"
           Accessible.name: qsTr("Show plugin widgets")
           onClicked: root.rowFilter = "plugin"
         }
@@ -336,6 +261,41 @@ Item {
             }
           }
           onGearClicked: ConfigState.show("widget", modelData.id)
+        }
+      }
+
+      Row {
+        width: parent.width
+        spacing: 6
+
+        Text {
+          color: Theme.mutedForeground
+          font.family: "Inter"
+          font.pixelSize: 12
+          text: qsTr("Widgets from plugins show up here once the plugin is enabled.")
+        }
+
+        Controls.AbstractButton {
+          implicitWidth: manageLabel.implicitWidth
+          implicitHeight: manageLabel.implicitHeight
+          focusPolicy: Qt.StrongFocus
+          Accessible.role: Accessible.Link
+          Accessible.name: qsTr("Manage plugins")
+          onClicked: SettingsPages.select("plugins")
+
+          HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+          }
+
+          contentItem: Text {
+            id: manageLabel
+
+            color: Theme.primary
+            font.family: "Inter"
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            text: qsTr("Manage plugins")
+          }
         }
       }
     }

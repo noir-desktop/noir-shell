@@ -16,8 +16,8 @@ Item {
     id: frame
 
     width: root.width
-    implicitHeight: content.implicitHeight + 24
-    color: Theme.elevated
+    implicitHeight: content.implicitHeight + 32
+    color: Theme.surface
     radius: 16
 
     Column {
@@ -28,8 +28,8 @@ Item {
       anchors.top: parent.top
       anchors.leftMargin: 16
       anchors.rightMargin: 16
-      anchors.topMargin: 12
-      anchors.bottomMargin: 12
+      anchors.topMargin: 16
+      anchors.bottomMargin: 16
       spacing: 8
 
       Item {

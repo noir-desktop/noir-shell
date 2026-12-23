@@ -26,37 +26,47 @@ Item {
   signal gearClicked
 
   width: parent.width
-  implicitHeight: body.implicitHeight
+  implicitHeight: rowFrame.implicitHeight
 
   readonly property bool gearOn: row.configurable && row.pluginEnabled
 
-  Column {
-    id: body
+  Rectangle {
+    id: rowFrame
 
     width: parent.width
-    spacing: 4
+    implicitHeight: body.implicitHeight + 12
+    radius: 12
+    color: Theme.elevated
 
-    Row {
-      width: parent.width
-      spacing: 8
+    Column {
+      id: body
 
-      Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        width: 32
-        height: 32
-        radius: 16
-        color: Theme.elevated
-        border.width: 1
-        border.color: Theme.border
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.leftMargin: 12
+      anchors.rightMargin: 12
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: 4
 
-        Ui.Icon {
-          anchors.centerIn: parent
-          width: 18
-          height: 18
-          name: row.iconName
-          tint: Theme.mutedForeground
+      Row {
+        width: parent.width
+        spacing: 8
+
+        Rectangle {
+          anchors.verticalCenter: parent.verticalCenter
+          width: 32
+          height: 32
+          radius: 16
+          color: Theme.border
+
+          Ui.Icon {
+            anchors.centerIn: parent
+            width: 18
+            height: 18
+            name: row.iconName
+            tint: Theme.mutedForeground
+          }
         }
-      }
 
       Column {
         anchors.verticalCenter: parent.verticalCenter
@@ -115,7 +125,7 @@ Item {
             width: badgeLabel.implicitWidth + 12
             height: badgeLabel.implicitHeight + 4
             radius: 999
-            color: Theme.elevated
+            color: Theme.border
 
             Text {
               id: badgeLabel
@@ -195,6 +205,7 @@ Item {
       font.family: "Inter"
       font.pixelSize: 12
       text: row.errorText
+    }
     }
   }
 }

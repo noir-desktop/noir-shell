@@ -88,148 +88,138 @@ Column {
     }
   }
 
-  Text {
+  SettingsRow {
     width: parent.width
-    color: Theme.mutedForeground
-    font.family: "Inter"
-    font.pixelSize: 12
-    font.weight: Font.Medium
-    text: qsTr("Background")
-  }
+    label: qsTr("Background")
+    description: qsTr("Solid, translucent glass or none")
 
-  Row {
-    spacing: 4
+    Row {
+      spacing: 6
 
-    Ui.PanelPill {
-      label: qsTr("Solid")
-      accentBorder: root.bg === "solid"
-      Accessible.name: qsTr("Solid background")
-      onClicked: {
-        if (root.bg !== "solid") {
-          Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "solid" }]);
+      SettingsPill {
+        label: qsTr("Solid")
+        selected: root.bg === "solid"
+        Accessible.name: qsTr("Solid background")
+        onClicked: {
+          if (root.bg !== "solid") {
+            Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "solid" }]);
+          }
         }
       }
-    }
 
-    Ui.PanelPill {
-      label: qsTr("Translucent")
-      accentBorder: root.bg === "translucent"
-      Accessible.name: qsTr("Translucent background")
-      onClicked: {
-        if (root.bg !== "translucent") {
-          Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "translucent" }]);
+      SettingsPill {
+        label: qsTr("Translucent")
+        selected: root.bg === "translucent"
+        Accessible.name: qsTr("Translucent background")
+        onClicked: {
+          if (root.bg !== "translucent") {
+            Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "translucent" }]);
+          }
         }
       }
-    }
 
-    Ui.PanelPill {
-      label: qsTr("None")
-      accentBorder: root.bg === "none"
-      Accessible.name: qsTr("No background")
-      onClicked: {
-        if (root.bg !== "none") {
-          Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "none" }]);
+      SettingsPill {
+        label: qsTr("None")
+        selected: root.bg === "none"
+        Accessible.name: qsTr("No background")
+        onClicked: {
+          if (root.bg !== "none") {
+            Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "none" }]);
+          }
         }
       }
     }
   }
 
-  Text {
+  SettingsRow {
     width: parent.width
-    color: root.bg === "translucent" ? Theme.mutedForeground : Qt.alpha(Theme.mutedForeground, 0.5)
-    font.family: "Inter"
-    font.pixelSize: 12
-    font.weight: Font.Medium
-    text: qsTr("Opacity")
-  }
+    label: qsTr("Opacity")
+    description: qsTr("How much of the wallpaper shows through")
+    opacity: root.bg === "translucent" ? 1 : 0.45
 
-  Row {
-    width: parent.width
-    spacing: 8
+    Row {
+      spacing: 8
 
-    Ui.Slider {
-      id: opacitySlider
+      Ui.Slider {
+        id: opacitySlider
 
-      anchors.verticalCenter: parent.verticalCenter
-      width: parent.width - valueLabel.width - parent.spacing
-      enabled: root.bg === "translucent"
-      accessibleName: qsTr("Opacity")
-      onPressedChanged: {
-        if (!pressed) {
-          root.commitLeaf("opacity", value);
+        anchors.verticalCenter: parent.verticalCenter
+        width: 200
+        enabled: root.bg === "translucent"
+        accessibleName: qsTr("Opacity")
+        onPressedChanged: {
+          if (!pressed) {
+            root.commitLeaf("opacity", value);
+          }
+        }
+        onActiveFocusChanged: {
+          if (!activeFocus) {
+            root.commitLeaf("opacity", value);
+          }
         }
       }
-      onActiveFocusChanged: {
-        if (!activeFocus) {
-          root.commitLeaf("opacity", value);
-        }
+
+      Text {
+        id: valueLabel
+
+        anchors.verticalCenter: parent.verticalCenter
+        width: 44
+        horizontalAlignment: Text.AlignRight
+        color: Theme.foreground
+        font.family: "JetBrains Mono"
+        font.pixelSize: 12
+        text: Math.round(root.fromOpacity(opacitySlider.value) * 100) + "%"
       }
-    }
-
-    Text {
-      id: valueLabel
-
-      anchors.verticalCenter: parent.verticalCenter
-      width: 44
-      horizontalAlignment: Text.AlignRight
-      color: Theme.foreground
-      font.family: "JetBrains Mono"
-      font.pixelSize: 12
-      text: Math.round(root.fromOpacity(opacitySlider.value) * 100) + "%"
     }
   }
 
-  Text {
+  SettingsRow {
     width: parent.width
-    color: Theme.mutedForeground
-    font.family: "Inter"
-    font.pixelSize: 12
-    font.weight: Font.Medium
-    text: qsTr("Scale")
-  }
+    label: qsTr("Scale")
+    description: qsTr("Text and icon size inside the card")
 
-  Row {
-    width: parent.width
-    spacing: 8
+    Row {
+      spacing: 8
 
-    Ui.Slider {
-      id: scaleSlider
+      Ui.Slider {
+        id: scaleSlider
 
-      anchors.verticalCenter: parent.verticalCenter
-      width: parent.width - scaleLabel.width - parent.spacing
-      accessibleName: qsTr("Scale")
-      onPressedChanged: {
-        if (!pressed) {
-          root.commitLeaf("scale", value);
+        anchors.verticalCenter: parent.verticalCenter
+        width: 200
+        accessibleName: qsTr("Scale")
+        onPressedChanged: {
+          if (!pressed) {
+            root.commitLeaf("scale", value);
+          }
+        }
+        onActiveFocusChanged: {
+          if (!activeFocus) {
+            root.commitLeaf("scale", value);
+          }
         }
       }
-      onActiveFocusChanged: {
-        if (!activeFocus) {
-          root.commitLeaf("scale", value);
-        }
+
+      Text {
+        id: scaleLabel
+
+        anchors.verticalCenter: parent.verticalCenter
+        width: 44
+        horizontalAlignment: Text.AlignRight
+        color: Theme.foreground
+        font.family: "JetBrains Mono"
+        font.pixelSize: 12
+        text: (Math.round(root.fromScale(scaleSlider.value) * 100) / 100) + "x"
       }
-    }
-
-    Text {
-      id: scaleLabel
-
-      anchors.verticalCenter: parent.verticalCenter
-      width: 44
-      horizontalAlignment: Text.AlignRight
-      color: Theme.foreground
-      font.family: "JetBrains Mono"
-      font.pixelSize: 12
-      text: (Math.round(root.fromScale(scaleSlider.value) * 100) / 100) + "x"
     }
   }
 
   SettingsRow {
     width: parent.width
     label: qsTr("Size")
-    description: qsTr("%1 by %2").arg(root.liveWidth).arg(root.liveHeight)
+    description: qsTr("%1 x %2 px").arg(root.liveWidth).arg(root.liveHeight)
     descriptionMono: true
 
-    Ui.PanelPill {
+    SettingsPill {
       label: qsTr("Reset size")
       Accessible.name: qsTr("Reset card size")
       onClicked: {

@@ -54,28 +54,28 @@ Item {
 
     SettingsCard {
       width: parent.width
-      title: qsTr("Widget sidebar")
+      title: qsTr("Behavior")
 
       SettingsRow {
         width: parent.width
         label: qsTr("Screen edge")
-        description: qsTr("Screen edge the sidebar slides from")
+        description: qsTr("The panel slides in over windows and takes no space")
 
         Row {
-          spacing: 8
+          spacing: 6
 
-          Ui.PanelPill {
-            label: qsTr("Right")
-            accentBorder: Config.widgetSidebarEdge !== "left"
-            Accessible.name: qsTr("Sidebar on the right")
-            onClicked: Config.setKey(["widgets", "sidebar", "edge"], "right")
-          }
-
-          Ui.PanelPill {
+          SettingsPill {
             label: qsTr("Left")
-            accentBorder: Config.widgetSidebarEdge === "left"
+            selected: Config.widgetSidebarEdge === "left"
             Accessible.name: qsTr("Sidebar on the left")
             onClicked: Config.setKey(["widgets", "sidebar", "edge"], "left")
+          }
+
+          SettingsPill {
+            label: qsTr("Right")
+            selected: Config.widgetSidebarEdge !== "left"
+            Accessible.name: qsTr("Sidebar on the right")
+            onClicked: Config.setKey(["widgets", "sidebar", "edge"], "right")
           }
         }
       }
@@ -83,15 +83,37 @@ Item {
       SettingsRow {
         width: parent.width
         label: qsTr("Keybind command")
-        description: root.keybindCommand
-        descriptionMono: true
+        description: qsTr("Bind it in your compositor config to open and close the panel")
 
-        Ui.PanelPill {
-          visible: root.wlCopyFound
-          label: qsTr("Copy")
-          iconName: "copy"
-          Accessible.name: qsTr("Copy keybind command")
-          onClicked: copyRunner.running = true
+        Row {
+          spacing: 8
+
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: cmdText.implicitWidth + 16
+            height: 28
+            radius: 8
+            color: Theme.border
+
+            Text {
+              id: cmdText
+
+              anchors.centerIn: parent
+              color: Theme.foreground
+              font.family: "JetBrains Mono"
+              font.pixelSize: 12
+              text: root.keybindCommand
+            }
+          }
+
+          SettingsPill {
+            visible: root.wlCopyFound
+            anchors.verticalCenter: parent.verticalCenter
+            label: qsTr("Copy")
+            iconName: "copy"
+            Accessible.name: qsTr("Copy keybind command")
+            onClicked: copyRunner.running = true
+          }
         }
       }
     }
@@ -99,6 +121,12 @@ Item {
     SettingsCard {
       width: parent.width
       title: qsTr("Docked widgets")
+      headerAction: Text {
+        color: Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        text: qsTr("%1 in the sidebar").arg(WidgetSidebar.externalShownIds.length)
+      }
 
       Repeater {
         model: WidgetSidebar.externalShownIds
@@ -109,7 +137,7 @@ Item {
           width: parent.width
           label: root.cardName(modelData)
 
-          Ui.PanelPill {
+          SettingsPill {
             label: qsTr("Move to desktop")
             Accessible.name: qsTr("Move %1 to desktop").arg(root.cardName(modelData))
             onClicked: WidgetSidebar.undock(modelData)
@@ -133,7 +161,7 @@ Item {
         color: Theme.mutedForeground
         font.family: "Inter"
         font.pixelSize: 12
-        text: qsTr("Drag a card to the sidebar edge in Edit mode to dock it.")
+        text: qsTr("To dock a widget, drag its card to the edge in edit mode, or press D on a selected card.")
       }
     }
   }

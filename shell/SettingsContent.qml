@@ -137,7 +137,7 @@ Item {
 
         background: Rectangle {
           radius: 14
-          color: closeButton.hovered ? Qt.alpha(Theme.foreground, 0.08) : Theme.elevated
+          color: closeButton.hovered ? Qt.tint(Theme.border, Qt.alpha(Theme.foreground, 0.08)) : Theme.border
         }
 
         contentItem: Ui.Icon {

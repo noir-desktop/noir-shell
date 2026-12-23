@@ -88,7 +88,7 @@ Item {
     id: navCard
 
     anchors.fill: parent
-    color: Theme.elevated
+    color: Theme.surface
     radius: 16
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Settings pages")
@@ -233,26 +233,49 @@ Item {
                 }
               }
 
-              contentItem: Row {
-                spacing: 10
-                leftPadding: 12
+              contentItem: Item {
+                width: parent.width
+                height: parent.height
 
-                Ui.Icon {
+                Row {
+                  anchors.left: parent.left
+                  anchors.leftMargin: 12
+                  anchors.right: countBadge.visible ? countBadge.left : parent.right
+                  anchors.rightMargin: countBadge.visible ? 8 : 12
                   anchors.verticalCenter: parent.verticalCenter
-                  width: 16
-                  height: 16
-                  name: modelData.icon
-                  tint: entryButton.checked ? Theme.primary : Theme.foreground
+                  spacing: 10
+
+                  Ui.Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 16
+                    height: 16
+                    name: modelData.icon
+                    tint: entryButton.checked ? Theme.primary : Theme.foreground
+                  }
+
+                  Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 26
+                    color: entryButton.checked ? Theme.primary : Theme.foreground
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    font.weight: entryButton.checked ? Font.DemiBold : Font.Normal
+                    text: modelData.label
+                    elide: Text.ElideRight
+                  }
                 }
 
                 Text {
+                  id: countBadge
+
+                  visible: modelData.id === "plugins"
+                  anchors.right: parent.right
+                  anchors.rightMargin: 12
                   anchors.verticalCenter: parent.verticalCenter
-                  color: entryButton.checked ? Theme.primary : Theme.foreground
-                  font.family: "Inter"
-                  font.pixelSize: 13
-                  font.weight: entryButton.checked ? Font.DemiBold : Font.Normal
-                  text: modelData.label
-                  elide: Text.ElideRight
+                  color: entryButton.checked ? Theme.primary : Theme.faintForeground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 11
+                  text: PluginHost.localPlugins.length
                 }
               }
             }

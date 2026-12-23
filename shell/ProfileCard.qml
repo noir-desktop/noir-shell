@@ -12,14 +12,15 @@ Rectangle {
   id: root
 
   property bool compact: false
+  property alias actionItem: actionSlot.data
 
   signal activated()
 
-  height: compact ? 40 : 98
-  radius: 12
-  color: Theme.elevated
-  border.width: 1
-  border.color: (profileHover.hovered || root.visualFocus) ? Theme.mutedForeground : Theme.border
+  height: compact ? 44 : 88
+  radius: compact ? 22 : 16
+  color: compact ? Theme.elevated : Theme.surface
+  border.width: root.visualFocus ? 2 : 0
+  border.color: Theme.primary
   focusPolicy: Qt.StrongFocus
   Accessible.role: Accessible.Button
   Accessible.name: userName.text
@@ -87,7 +88,7 @@ Rectangle {
   Column {
     anchors.left: avatar.right
     anchors.leftMargin: 14
-    anchors.right: parent.right
+    anchors.right: actionSlot.visible ? actionSlot.left : parent.right
     anchors.rightMargin: 16
     anchors.verticalCenter: parent.verticalCenter
     spacing: 2
@@ -125,5 +126,16 @@ Rectangle {
       elide: Text.ElideRight
       text: root.uptimeText
     }
+  }
+
+  Item {
+    id: actionSlot
+
+    visible: !compact && children.length > 0
+    anchors.right: parent.right
+    anchors.rightMargin: 16
+    anchors.verticalCenter: parent.verticalCenter
+    width: childrenRect.width
+    height: childrenRect.height
   }
 }

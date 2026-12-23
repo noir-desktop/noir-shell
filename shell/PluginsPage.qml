@@ -71,7 +71,15 @@ Item {
 
     SettingsCard {
       width: parent.width
-      title: qsTr("Plugins")
+      title: qsTr("Installed")
+      headerAction: Text {
+        color: Theme.mutedForeground
+        font.family: "Inter"
+        font.pixelSize: 12
+        text: qsTr("%1 of %2 enabled")
+          .arg(root.localEntries.filter(e => e && e.enabled).length)
+          .arg(root.localEntries.length)
+      }
 
       Repeater {
         model: root.localEntries
@@ -138,14 +146,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
-            Ui.PanelPill {
+            SettingsPill {
               iconName: "refresh-cw"
               label: qsTr("Rescan")
               Accessible.name: qsTr("Rescan plugins")
               onClicked: PluginHost.rescan()
             }
 
-            Ui.PanelPill {
+            SettingsPill {
               iconName: "folder"
               label: qsTr("Open folder")
               Accessible.name: qsTr("Open plugins folder")

@@ -211,7 +211,7 @@ PanelWindow {
       width: Math.min(parent.width - 48, 880)
       height: Math.min(parent.height - 48, 560)
       radius: 26
-      color: Config.barBlur ? Qt.alpha(Theme.neutral, 0.94) : Theme.neutral
+      color: Theme.background
 
       MouseArea {
         anchors.fill: parent
@@ -239,13 +239,13 @@ PanelWindow {
               width: 18
               height: 18
               name: root.metaIcon
-              tint: Theme.foreground
+              tint: Theme.primary
             }
           }
 
           Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 40 - resetButton.width - closeButton.width - parent.spacing * 2 - 16
+            width: parent.width - 40 - resetButton.width - closeButton.width - parent.spacing * 2 - 8
             spacing: 2
 
             Text {
@@ -260,32 +260,38 @@ PanelWindow {
               Accessible.name: text
             }
 
-            Text {
+            Row {
               width: parent.width
-              color: Theme.mutedForeground
-              font.family: "JetBrains Mono"
-              font.pixelSize: 12
-              text: root.isNative
-                ? root.targetId + " " + root.metaVersion
-                : root.targetId + (root.metaVersion !== "" ? " " + root.metaVersion : "")
-              elide: Text.ElideRight
-              textFormat: Text.PlainText
+              spacing: 8
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.tertiary
+                font.family: "Inter"
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                text: root.isNative ? qsTr("Native") : qsTr("Plugin")
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.mutedForeground
+                font.family: "JetBrains Mono"
+                font.pixelSize: 12
+                text: root.isNative
+                  ? root.targetId + "  " + root.metaVersion
+                  : root.targetId + (root.metaVersion !== "" ? "  " + root.metaVersion : "")
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+              }
             }
           }
 
-          Text {
-            visible: !root.isNative
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.mutedForeground
-            font.family: "Inter"
-            font.pixelSize: 12
-            text: qsTr("Plugin")
-          }
-
-          Ui.PanelPill {
+          SettingsPill {
             id: resetButton
 
             anchors.verticalCenter: parent.verticalCenter
+            iconName: "rotate-ccw"
             label: root.confirmReset ? qsTr("Click again to confirm") : qsTr("Reset to defaults")
             Accessible.name: qsTr("Reset to defaults")
             onClicked: {
@@ -317,7 +323,7 @@ PanelWindow {
 
             background: Rectangle {
               radius: 14
-              color: closeButton.hovered ? Qt.alpha(Theme.foreground, 0.08) : Theme.elevated
+              color: closeButton.hovered ? Qt.tint(Theme.border, Qt.alpha(Theme.foreground, 0.08)) : Theme.border
             }
 
             contentItem: Ui.Icon {
@@ -332,29 +338,29 @@ PanelWindow {
         Row {
           spacing: 8
 
-          Ui.PanelPill {
+          SettingsPill {
             visible: root.showSettingsTab
             label: root.isNative ? qsTr("Settings") : qsTr("Plugin settings")
-            accentBorder: root.activeTab === "settings"
+            selected: root.activeTab === "settings"
             Accessible.role: Accessible.RadioButton
             Accessible.checked: root.activeTab === "settings"
             Accessible.name: label
             onClicked: root.activeTab = "settings"
           }
 
-          Ui.PanelPill {
+          SettingsPill {
             visible: root.showCardTab
             label: qsTr("Widget card")
-            accentBorder: root.activeTab === "card"
+            selected: root.activeTab === "card"
             Accessible.role: Accessible.RadioButton
             Accessible.checked: root.activeTab === "card"
             Accessible.name: label
             onClicked: root.activeTab = "card"
           }
 
-          Ui.PanelPill {
+          SettingsPill {
             label: qsTr("About")
-            accentBorder: root.activeTab === "about"
+            selected: root.activeTab === "about"
             Accessible.role: Accessible.RadioButton
             Accessible.checked: root.activeTab === "about"
             Accessible.name: label
@@ -366,7 +372,7 @@ PanelWindow {
           width: parent.width
           height: parent.height - 40 - 28 - footerRow.height - parent.spacing * 3
           radius: 16
-          color: Theme.elevated
+          color: Theme.surface
 
           Flickable {
             anchors.fill: parent
@@ -380,7 +386,17 @@ PanelWindow {
               id: bodyColumn
 
               width: parent.width
-              spacing: 10
+              spacing: 8
+
+              Text {
+                width: parent.width
+                color: Theme.foreground
+                font.family: "Inter"
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                text: root.activeTab === "settings" ? qsTr("Settings")
+                  : (root.activeTab === "card" ? qsTr("Widget card") : qsTr("About"))
+              }
 
               // Settings tab.
               Column {
@@ -538,14 +554,17 @@ PanelWindow {
             color: Theme.mutedForeground
             font.family: "Inter"
             font.pixelSize: 12
-            text: qsTr("Changes apply instantly")
+            text: root.isNative
+              ? qsTr("Changes apply instantly and are saved to the shell config.")
+              : qsTr("Changes apply instantly and are saved to the plugin settings file.")
             elide: Text.ElideRight
           }
 
-          Ui.PanelPill {
+          SettingsPill {
             id: doneButton
 
             anchors.verticalCenter: parent.verticalCenter
+            primary: true
             label: qsTr("Done")
             Accessible.name: qsTr("Done")
             onClicked: root.close()
