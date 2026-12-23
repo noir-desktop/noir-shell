@@ -32,3 +32,25 @@ function nextPanel(current, requested) {
   }
   return current;
 }
+
+// Plugin panels owned by this bar: keep input order, drop duplicates,
+// and never throw on bad input or a throwing predicate.
+function ownedPluginIds(enabledIds, ownsFn) {
+  if (!Array.isArray(enabledIds) || typeof ownsFn !== "function") {
+    return [];
+  }
+  var out = [];
+  for (var i = 0; i < enabledIds.length; i++) {
+    var id = enabledIds[i];
+    var owned = false;
+    try {
+      owned = ownsFn(id) === true;
+    } catch (e) {
+      continue;
+    }
+    if (owned && out.indexOf(id) === -1) {
+      out.push(id);
+    }
+  }
+  return out;
+}

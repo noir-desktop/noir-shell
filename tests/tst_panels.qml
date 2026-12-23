@@ -42,4 +42,18 @@ TestCase {
     compare(PanelsLogic.nextPanel("clock", "overview"), "clock");
     compare(PanelsLogic.nextPanel("", "overview"), "");
   }
+
+  function test_owned_plugin_ids() {
+    compare(PanelsLogic.ownedPluginIds(["a", "b", "c"], id => id !== "b"), ["a", "c"]);
+    compare(PanelsLogic.ownedPluginIds(["a", "a", "b"], () => true), ["a", "b"]);
+    compare(PanelsLogic.ownedPluginIds("nope", () => true), []);
+    compare(PanelsLogic.ownedPluginIds(["a"], "nope"), []);
+    compare(PanelsLogic.ownedPluginIds(["a", "b", "c"], id => {
+      if (id === "b") {
+        throw new Error("boom");
+      }
+      return true;
+    }), ["a", "c"]);
+    compare(PanelsLogic.ownedPluginIds([], () => true), []);
+  }
 }
