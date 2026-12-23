@@ -242,12 +242,7 @@ PanelWindow {
     const areaH = root.area !== null ? root.area.areaH : 0;
     const pos = WidgetsLogic.clampPosition(cardX - left, cardY - top, w, h, areaW, areaH);
     const name = root.barScreen !== null ? root.barScreen.name : "";
-    Config.setKeys([
-      { path: ["widgets", "layout", cardId, "monitor"], value: name },
-      { path: ["widgets", "layout", cardId, "x"], value: Math.round(pos.x) },
-      { path: ["widgets", "layout", cardId, "y"], value: Math.round(pos.y) },
-      { path: ["widgets", "layout", cardId, "docked"], value: false }
-    ]);
+    Config.setKeys(SidebarLogic.undockEntries(cardId, name, pos));
   }
 
   function pluginInfo(cardId: string): var {

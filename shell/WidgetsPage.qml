@@ -74,10 +74,6 @@ Item {
   // the cards already on the desktop; the old stacked corner is
   // only the fallback when the usable area is unknown or full.
   function nextFreeSpot(id: string): var {
-    const service = PluginHost.nativeFor(id);
-    const size = WidgetsLogic.widgetCardSize(
-      service ? service.widgetWidth : undefined,
-      service ? service.widgetHeight : undefined);
     const primary = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
     if (primary === null) {
       return null;
@@ -97,25 +93,7 @@ Item {
     if (usable === null) {
       return null;
     }
-    const builtinIds = WidgetsLogic.visibleCards({
-      enabled: Config.widgetsEnabled,
-      clock: Config.widgetClock,
-      system: Config.widgetSystem,
-      weather: Config.widgetWeather,
-      calendar: Config.widgetCalendar,
-      music: Config.widgetMusic
-    });
-    const pluginSizes = {};
-    for (let i = 0; i < Config.widgetsPlugins.length; i++) {
-      const other = PluginHost.nativeFor(Config.widgetsPlugins[i]);
-      if (other && typeof other.widgetWidth === "number"
-          && typeof other.widgetHeight === "number") {
-        pluginSizes[Config.widgetsPlugins[i]] =
-          WidgetsLogic.widgetCardSize(other.widgetWidth, other.widgetHeight);
-      }
-    }
-    return WidgetsLogic.nextCardSpot(size, Config.widgetLayout, builtinIds,
-      Config.widgetsPlugins, pluginSizes, { width: usable.areaW, height: usable.areaH });
+    return WidgetsLogic.nextFreeSpot(Config.widgetLayout, id, { width: usable.areaW, height: usable.areaH });
   }
 
   function addWidget(id: string, isEnabled: bool): void {

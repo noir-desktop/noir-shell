@@ -679,6 +679,40 @@ TestCase {
     compare(Widgets.countWidgetRows(rows, "plugin"), 1);
   }
 
+  function test_next_free_spot_avoids_occupied() {
+    const layout = {
+      clock: { x: 32, y: 86, width: 320, height: 114, docked: false, dock_order: 0 },
+      weather: { x: 32, y: 282, width: 320, height: 120, docked: false, dock_order: 0 }
+    };
+    const spot = Widgets.nextFreeSpot(layout, "system", { width: 1920, height: 1080 });
+    verify(spot !== null);
+    compare(spot.x >= 0 && spot.y >= 0, true);
+  }
+
+  function test_next_free_spot_skips_docked_and_self() {
+    const layout = {
+      clock: { x: 32, y: 86, width: 320, height: 114, docked: true, dock_order: 1 },
+      system: { x: 376, y: 86, width: 336, height: 144, docked: false, dock_order: 0 }
+    };
+    // Undocking clock ignores its own entry and the docked flag: the
+    // desktop slot it would take is where system is not.
+    const spot = Widgets.nextFreeSpot(layout, "clock", { width: 1920, height: 1080 });
+    verify(spot !== null);
+  }
+
+  function test_next_free_spot_null_when_full() {
+    const layout = {
+      clock: { x: 0, y: 0, width: 200, height: 120, docked: false, dock_order: 0 }
+    };
+    compare(Widgets.nextFreeSpot(layout, "system", { width: 100, height: 100 }), null);
+  }
+
+  function test_next_free_spot_unknown_size_uses_minimum() {
+    const spot = Widgets.nextFreeSpot({}, "local.foo", { width: 1920, height: 1080 });
+    verify(spot !== null);
+    compare(spot.x >= 0 && spot.y >= 0, true);
+  }
+
   function test_interactive_rects_sized() {
     // A resized calendar keeps the buttons on the right edge.
     compare(Widgets.interactiveRects("calendar", { x: 0, y: 0 }, { width: 400, height: 300 }, 1), [

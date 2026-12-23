@@ -3,8 +3,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/frame.js" as FrameLogic
 import "lib/screens.js" as Screens
 import "lib/widgets.js" as WidgetsLogic
+import "lib/widgetsidebar.js" as SidebarLogic
 
 // Runtime widget sidebar state. The sidebar stays hidden and slides over
 // the windows from the configured screen edge on demand. The open state
@@ -70,6 +72,36 @@ Singleton {
 
   function status(): string {
     return root.open ? "open" : "closed";
+  }
+
+  // "Move to desktop" from the Widget sidebar settings page: the card
+  // leaves the sidebar and lands on the first free desktop cell.
+  function undock(cardId: string): void {
+    const match = Screens.select(Quickshell.screens, root.activeOutput);
+    const fallback = WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor);
+    const screen = match.length > 0 ? match[0] : fallback;
+    if (screen === null || screen === undefined) {
+      return;
+    }
+    const frameArgs = {
+      style: Config.frameStyle,
+      layout: Config.barLayout,
+      singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
+        ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
+        : "bottom",
+      barHeight: Config.barHeight,
+      barHeightExplicit: Config.barHeightExplicit,
+      frameBorder: Config.frameBorder,
+      frameRadius: Config.frameRadius
+    };
+    const usable = FrameLogic.usableAreaFor(Quickshell.screens, screen.name, frameArgs);
+    if (usable === null) {
+      return;
+    }
+    const spot = WidgetsLogic.nextFreeSpot(Config.widgetLayout, cardId,
+      { width: usable.areaW, height: usable.areaH });
+    const pos = spot !== null ? spot : { x: 32, y: 86 };
+    Config.setKeys(SidebarLogic.undockEntries(cardId, screen.name, pos));
   }
 
   Connections {

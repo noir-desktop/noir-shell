@@ -217,4 +217,17 @@ TestCase {
     compare(map["widgets.layout.b.dock_order"], 3);
     compare(map["widgets.layout.c.dock_order"], 4);
   }
+
+  function test_undock_entries_write_position_and_remove_dock() {
+    var entries = Sidebar.undockEntries("clock", "HDMI-A-1", { x: 32.6, y: 86.2 });
+    var map = {};
+    for (var i = 0; i < entries.length; i++) {
+      map[entries[i].path.join(".")] = entries[i].value;
+    }
+    compare(map["widgets.layout.clock.monitor"], "HDMI-A-1");
+    compare(map["widgets.layout.clock.x"], 33);
+    compare(map["widgets.layout.clock.y"], 86);
+    compare(map["widgets.layout.clock.docked"], null);
+    compare(map["widgets.layout.clock.dock_order"], null);
+  }
 }

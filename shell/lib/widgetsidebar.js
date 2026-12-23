@@ -185,6 +185,22 @@ function dockOrderEntries(ids) {
     return out;
 }
 
+// Config batch moving cardId back to the desktop at pos: the monitor and
+// the rounded position are written, docked and dock_order are removed.
+function undockEntries(cardId, monitor, pos) {
+    var x = pos !== null && typeof pos === "object" && typeof pos.x === "number" && isFinite(pos.x)
+        ? Math.round(pos.x) : 0;
+    var y = pos !== null && typeof pos === "object" && typeof pos.y === "number" && isFinite(pos.y)
+        ? Math.round(pos.y) : 0;
+    return [
+        { path: ["widgets", "layout", cardId, "monitor"], value: monitor },
+        { path: ["widgets", "layout", cardId, "x"], value: x },
+        { path: ["widgets", "layout", cardId, "y"], value: y },
+        { path: ["widgets", "layout", cardId, "docked"], value: null },
+        { path: ["widgets", "layout", cardId, "dock_order"], value: null }
+    ];
+}
+
 // Config batch that docks newCardId at slot (0..shownIds.length) and
 // rewrites sequential dock_order for all cards so it lands at that slot.
 function insertDockOrderEntries(shownIds, newCardId, slot) {

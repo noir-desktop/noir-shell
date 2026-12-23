@@ -76,143 +76,23 @@ Item {
       Repeater {
         model: root.localEntries
 
-        Item {
-          id: pluginRow
-
+        delegate: PluginRow {
           required property var modelData
 
-          width: parent.width
-          implicitHeight: rowBody.implicitHeight
-
-          Column {
-            id: rowBody
-
-            width: parent.width
-            spacing: 4
-
-            Item {
-              width: parent.width
-              height: Math.max(44, pluginLabels.implicitHeight)
-
-              Rectangle {
-                id: iconChip
-
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: 32
-                height: 32
-                radius: 16
-                color: Theme.border
-
-                Ui.Icon {
-                  anchors.centerIn: parent
-                  width: 16
-                  height: 16
-                  name: pluginRow.modelData.icon || "package"
-                  tint: Theme.mutedForeground
-                }
-              }
-
-              Column {
-                id: pluginLabels
-
-                anchors.left: iconChip.right
-                anchors.leftMargin: 12
-                anchors.right: configurePill.visible ? configurePill.left : pluginToggle.left
-                anchors.rightMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-
-                Row {
-                  width: parent.width
-                  spacing: 6
-
-                  Text {
-                    width: Math.min(implicitWidth, Math.max(0, parent.width - surfaceBadges.width - parent.spacing))
-                    color: Theme.foreground
-                    font.family: "Inter"
-                    font.pixelSize: 14
-                    text: pluginRow.modelData.name
-                    elide: Text.ElideRight
-                  }
-
-                  Row {
-                    id: surfaceBadges
-                    spacing: 4
-
-                    Repeater {
-                      model: pluginRow.modelData.available ? pluginRow.modelData.surfaces : []
-
-                      Rectangle {
-                        required property string modelData
-                        width: badgeLabel.implicitWidth + 12
-                        height: badgeLabel.implicitHeight + 4
-                        radius: Ui.Tokens.radiusPill
-                        color: Theme.border
-
-                        Text {
-                          id: badgeLabel
-                          anchors.centerIn: parent
-                          color: Theme.mutedForeground
-                          font.family: "Inter"
-                          font.pixelSize: 12
-                          text: parent.modelData === "bar" ? qsTr("Bar")
-                          : parent.modelData === "launcher" ? qsTr("Launcher") : qsTr("Widgets")
-                        }
-                      }
-                    }
-                  }
-                }
-
-                Text {
-                  visible: text !== ""
-                  width: parent.width
-                  color: Theme.mutedForeground
-                  font.family: "JetBrains Mono"
-                  font.pixelSize: 12
-                  text: pluginRow.modelData.available
-                    ? root.versionLabel(pluginRow.modelData.version)
-                    : (pluginRow.modelData.error || qsTr("Unavailable"))
-                  elide: Text.ElideRight
-                }
-              }
-
-              Ui.Toggle {
-                id: pluginToggle
-
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                checked: root.toggleChecked(pluginRow.modelData.id)
-                enabled: pluginRow.modelData.available && (!PluginHost.busy || root.isPending(pluginRow.modelData.id))
-                Accessible.name: qsTr("%1 plugin").arg(pluginRow.modelData.name)
-                Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-                onToggled: PluginHost.setEnabled(pluginRow.modelData.id, checked)
-              }
-
-              Ui.PanelPill {
-                id: configurePill
-
-                visible: pluginRow.modelData.enabled &&
-                  pluginRow.modelData.settings !== null &&
-                  pluginRow.modelData.settings !== undefined
-                anchors.right: pluginToggle.left
-                anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter
-                label: qsTr("Configure")
-                Accessible.name: qsTr("Configure %1").arg(pluginRow.modelData.name)
-                onClicked: SettingsPages.select("plugin-" + pluginRow.modelData.id)
-              }
-            }
-
-            Text {
-              visible: !pluginRow.modelData.available
-              width: parent.width
-              color: Theme.destructive
-              font.family: "Inter"
-              font.pixelSize: 12
-              text: qsTr("Unavailable: %1").arg(pluginRow.modelData.error || "unknown")
-            }
-          }
+          pluginId: modelData.id
+          iconName: modelData.icon || "package"
+          title: modelData.name
+          version: modelData.available ? root.versionLabel(modelData.version) : ""
+          description: modelData.available ? "" : (modelData.error || qsTr("Unavailable"))
+          surfaces: modelData.surfaces || []
+          available: modelData.available
+          pluginEnabled: modelData.enabled
+          configurable: PluginHost.isConfigurable(modelData.id)
+          toggleChecked: root.toggleChecked(modelData.id)
+          toggleEnabled: modelData.available && (!PluginHost.busy || root.isPending(modelData.id))
+          errorText: !modelData.available ? qsTr("Unavailable: %1").arg(modelData.error || "unknown") : root.activeError
+          onToggleChanged: checked => PluginHost.setEnabled(modelData.id, checked)
+          onGearClicked: ConfigState.show("plugin", modelData.id)
         }
       }
 
@@ -225,6 +105,11 @@ Item {
         font.pixelSize: 12
         text: qsTr("No plugins installed. Add a folder with manifest.json and a run executable, then Rescan.")
       }
+    }
+
+    SettingsCard {
+      width: parent.width
+      title: qsTr("Plugin folder")
 
       Column {
         width: parent.width

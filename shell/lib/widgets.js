@@ -57,6 +57,52 @@ function nextResetPosition(size, area, occupied) {
     return null;
 }
 
+// First free grid cell for a card moving back to the desktop,
+// top-first then leftmost, in layout coordinates. layout is
+// Config.widgetLayout; id is the card being placed (its own entry is
+// skipped); area is the usable {width, height}. Docked cards and entries
+// without a known size reserve nothing. The card size is its saved size,
+// its built-in default, or the card minimum. Returns {x, y} or null
+// when the area cannot fit the card.
+function nextFreeSpot(layout, id, area) {
+    var source = layout && layout[id] ? layout[id] : null;
+    var size = null;
+    if (source !== null && typeof source.width === "number" && typeof source.height === "number") {
+        size = { width: source.width, height: source.height };
+    } else if (DEFAULT_LAYOUT[id] !== undefined) {
+        size = { width: DEFAULT_LAYOUT[id].width, height: DEFAULT_LAYOUT[id].height };
+    } else {
+        var limits = WidgetLimits.sizeLimits(id);
+        size = { width: limits.minWidth, height: limits.minHeight };
+    }
+    var occupied = [];
+    var keys = layout ? Object.keys(layout) : [];
+    for (var i = 0; i < keys.length; i++) {
+        if (keys[i] === id) {
+            continue;
+        }
+        var entry = layout[keys[i]];
+        if (entry === null || typeof entry !== "object" || entry.docked === true) {
+            continue;
+        }
+        if (typeof entry.x !== "number" || typeof entry.y !== "number") {
+            continue;
+        }
+        var rect = null;
+        if (typeof entry.width === "number" && typeof entry.height === "number") {
+            rect = { width: entry.width, height: entry.height };
+        } else if (DEFAULT_LAYOUT[keys[i]] !== undefined) {
+            rect = { width: DEFAULT_LAYOUT[keys[i]].width, height: DEFAULT_LAYOUT[keys[i]].height };
+        }
+        if (rect === null) {
+            continue;
+        }
+        occupied.push({ x: entry.x, y: entry.y, width: rect.width, height: rect.height });
+    }
+    var position = nextResetPosition(size, area, occupied);
+    return position === null ? null : { x: position.x, y: position.y };
+}
+
 // First free grid cell for a newly added card, top-first then
 // leftmost, in layout coordinates. layout is Config.widgetLayout;
 // builtinIds and pluginIds are the ids already on the desktop;
