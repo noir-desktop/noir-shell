@@ -43,4 +43,29 @@ TestCase {
   function test_split_time_12h() {
     compare(ProfileLogic.splitTime(new Date(2026, 11, 12, 15, 42), Qt.locale("en_US")), { hour: "3", minute: "42", suffix: "PM" });
   }
+
+  function test_display_name() {
+    compare(ProfileLogic.displayName("Ada", "fernando"), "Ada");
+    compare(ProfileLogic.displayName("", "fernando"), "fernando");
+    compare(ProfileLogic.displayName("", ""), "user");
+    compare(ProfileLogic.displayName(undefined, undefined), "user");
+  }
+
+  function test_avatar_path() {
+    compare(ProfileLogic.avatarPath("~/Pictures/avatar.png", "/var/tmp/u"), "/var/tmp/u/Pictures/avatar.png");
+    compare(ProfileLogic.avatarPath("", "/var/tmp/u"), "/var/tmp/u/.face.icon");
+    compare(ProfileLogic.avatarPath("", ""), "");
+    compare(ProfileLogic.avatarPath("", undefined), "");
+  }
+
+  function test_is_avatar_image() {
+    verify(ProfileLogic.isAvatarImage("avatar.png"));
+    verify(ProfileLogic.isAvatarImage("photo.JPG"));
+    verify(ProfileLogic.isAvatarImage("pic.jpeg"));
+    verify(ProfileLogic.isAvatarImage("pic.WEBP"));
+    verify(!ProfileLogic.isAvatarImage("avatar.svg"));
+    verify(!ProfileLogic.isAvatarImage("avatar.txt"));
+    verify(!ProfileLogic.isAvatarImage(""));
+    verify(!ProfileLogic.isAvatarImage(".png"));
+  }
 }

@@ -1437,4 +1437,59 @@ TestCase {
     compare(bad.barClockShowDate, true);
     verify(!bad.valid);
   }
+
+  function test_wallpaper_fit_defaults_and_validation() {
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.wallpaperFit, "fill");
+    verify(def.valid);
+
+    for (const fit of ["fill", "fit", "center", "tile"]) {
+      const ok = ConfigModule.parseConfig('{"wallpaper":{"fit":"' + fit + '"}}');
+      compare(ok.wallpaperFit, fit);
+      verify(ok.valid);
+    }
+
+    for (const fit of ['"cover"', '"FILL"', "42", "null", "[]"]) {
+      const bad = ConfigModule.parseConfig('{"wallpaper":{"fit":' + fit + '},"bar":{"height":48}}');
+      compare(bad.wallpaperFit, "fill");
+      compare(bad.height, 48);
+      verify(!bad.valid);
+    }
+  }
+
+  function test_profile_defaults_and_validation() {
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.profileName, "");
+    compare(def.profileAvatar, "");
+    verify(def.valid);
+
+    const named = ConfigModule.parseConfig('{"profile":{"name":"  Ada  "}}');
+    compare(named.profileName, "Ada");
+    verify(named.valid);
+
+    const avatar = ConfigModule.parseConfig('{"profile":{"avatar":"~/Pictures/avatar.png"}}');
+    compare(avatar.profileAvatar, "~/Pictures/avatar.png");
+    verify(avatar.valid);
+
+    const abs = ConfigModule.parseConfig('{"profile":{"avatar":"/tmp/a.JPG"}}');
+    compare(abs.profileAvatar, "/tmp/a.JPG");
+    verify(abs.valid);
+
+    const longName = new Array(66).join("x");
+    for (const name of [longName, "a\nb", "ab", 42, null, [], {}]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({profile: {name: name}, bar: {height: 48}}));
+      compare(bad.profileName, "");
+      compare(bad.height, 48);
+      verify(!bad.valid);
+    }
+
+    for (const path of ["relative/avatar.png", "~/../etc/avatar.png", "~/avatar.txt",
+                        "~/avatar.svg", "a\nd.png", 42, null, [], {},
+                        "x".repeat(4097)]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({profile: {avatar: path}, bar: {height: 48}}));
+      compare(bad.profileAvatar, "");
+      compare(bad.height, 48);
+      verify(!bad.valid);
+    }
+  }
 }

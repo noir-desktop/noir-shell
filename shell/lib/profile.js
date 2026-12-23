@@ -1,5 +1,42 @@
 .pragma library
 .import QtQml 2.15 as Qml
+.import "wallpaper.js" as WallpaperLogic
+
+var AVATAR_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp"];
+
+function displayName(name, user) {
+  if (typeof name === "string" && name !== "") {
+    return name;
+  }
+  if (typeof user === "string" && user !== "") {
+    return user;
+  }
+  return "user";
+}
+
+function avatarPath(path, home) {
+  if (typeof path === "string" && path !== "") {
+    return WallpaperLogic.expandDirectory(path, home);
+  }
+  if (typeof home !== "string" || home === "") {
+    return "";
+  }
+  return home.replace(/\/+$/, "") + "/.face.icon";
+}
+
+function isAvatarImage(name) {
+  if (typeof name !== "string" || name === "") {
+    return false;
+  }
+  var lower = name.toLowerCase();
+  for (var i = 0; i < AVATAR_EXTENSIONS.length; i++) {
+    var ext = AVATAR_EXTENSIONS[i];
+    if (lower.length > ext.length && lower.slice(-ext.length) === ext) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function formatUptimeLong(seconds) {
   if (typeof seconds !== "number" || !isFinite(seconds) || seconds < 0) {
