@@ -1,11 +1,10 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import "lib/profile.js" as ProfileLogic
+import "ui" as Ui
 
 // Circular avatar image from Config.profileAvatar (or ~/.face.icon when
-// empty), with an initial fallback on a bordered circle while loading or
-// when missing.
+// empty), delegating rendering and amber border to Ui.Avatar.
 Item {
   id: root
 
@@ -17,62 +16,17 @@ Item {
     const expanded = ProfileLogic.avatarPath(Config.profileAvatar, Quickshell.env("HOME") || "");
     return expanded !== "" ? "file://" + expanded : "";
   }
-  readonly property bool faceReady: avatarImage.status === Image.Ready
 
   implicitWidth: root.size
   implicitHeight: root.size
   width: root.size
   height: root.size
 
-  Image {
-    id: avatarImage
-
+  Ui.Avatar {
     anchors.fill: parent
-    fillMode: Image.PreserveAspectCrop
-    asynchronous: true
-    smooth: true
-    cache: false
+    size: root.size
+    fallbackPixelSize: root.initialPixelSize
     source: root.faceUrl
-    visible: false
-  }
-
-  Rectangle {
-    id: avatarMask
-
-    anchors.fill: parent
-    radius: root.size / 2
-    visible: false
-  }
-
-  OpacityMask {
-    anchors.fill: parent
-    source: avatarImage
-    maskSource: avatarMask
-    visible: root.faceReady
-  }
-
-  Rectangle {
-    anchors.fill: parent
-    radius: root.size / 2
-    color: Theme.border
-    visible: !root.faceReady
-
-    Text {
-      anchors.centerIn: parent
-      color: Theme.foreground
-      font.family: "Inter"
-      font.pixelSize: root.initialPixelSize
-      font.weight: Font.DemiBold
-      text: ProfileLogic.initial(root.fallbackName)
-    }
-  }
-
-  Rectangle {
-    anchors.fill: parent
-    radius: root.size / 2
-    color: "transparent"
-    border.width: 1
-    border.color: Theme.border
-    visible: root.faceReady
+    fallbackName: root.fallbackName
   }
 }
