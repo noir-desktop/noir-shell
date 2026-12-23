@@ -6,25 +6,39 @@ import "ui" as Ui
 
 // Profile card for the Settings panel: a 56 px avatar circle (the configured
 // profile avatar cropped to a circle, or the initial on a bordered circle),
-// the display name, the compositor line and the uptime line. Read-only here:
-// the avatar and name are edited on the Personalization page.
+// the display name, the compositor line and the uptime line. Activating the
+// card opens the Personalization page, where the avatar and name are edited.
 Rectangle {
   id: root
 
   property bool compact: false
 
+  signal activated()
+
   height: compact ? 40 : 98
   radius: 12
   color: Theme.elevated
   border.width: 1
-  border.color: profileHover.hovered ? Theme.mutedForeground : Theme.border
-  Accessible.role: Accessible.Grouping
+  border.color: (profileHover.hovered || root.visualFocus) ? Theme.mutedForeground : Theme.border
+  focusPolicy: Qt.StrongFocus
+  Accessible.role: Accessible.Button
   Accessible.name: userName.text
+
+  Keys.onPressed: event => {
+    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+      root.activated();
+      event.accepted = true;
+    }
+  }
 
   HoverHandler {
     id: profileHover
 
     cursorShape: Qt.PointingHandCursor
+  }
+
+  TapHandler {
+    onTapped: root.activated()
   }
 
   Behavior on border.color {

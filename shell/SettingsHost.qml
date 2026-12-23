@@ -14,6 +14,10 @@ Item {
   readonly property var ordered: SettingsLogic.orderedPages(SettingsPages.pages)
   readonly property var topPages: ordered.filter(page => page.placement === "top")
   readonly property var bottomPages: ordered.filter(page => page.placement === "bottom")
+  // Personalization has no nav entry: the profile card opens it.
+  readonly property var navTop: host.topPages.filter(page => page && page.id !== "personalization")
+  readonly property var navBottom: host.bottomPages.filter(page => page && page.id !== "personalization")
+  readonly property var navPages: navTop.concat(navBottom)
   readonly property int naturalHeight: Math.max(navCard.implicitHeight, pageArea.implicitHeight)
 
   implicitWidth: 696
@@ -35,10 +39,10 @@ Item {
   }
 
   function focusItem(index: int): void {
-    if (index < 0 || index >= ordered.length) {
+    if (index < 0 || index >= navPages.length) {
       return;
     }
-    const target = index < topPages.length ? topRepeater.itemAt(index) : bottomRepeater.itemAt(index - topPages.length);
+    const target = index < navTop.length ? topRepeater.itemAt(index) : bottomRepeater.itemAt(index - navTop.length);
     if (target) {
       target.forceActiveFocus(Qt.TabFocusReason);
     }
@@ -94,6 +98,7 @@ Item {
       y: 8
       width: navCard.width - 16
       height: 40
+      onActivated: SettingsPages.select("personalization")
     }
 
     Rectangle {
@@ -147,7 +152,7 @@ Item {
       Repeater {
         id: topRepeater
 
-        model: host.topPages
+        model: host.navTop
 
         Controls.AbstractButton {
           id: topButton
@@ -173,7 +178,7 @@ Item {
           Keys.onPressed: event => {
             if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
               event.accepted = true;
-              host.focusItem(SettingsLogic.nextIndex(index, event.key === Qt.Key_Down ? 1 : -1, host.ordered.length));
+              host.focusItem(SettingsLogic.nextIndex(index, event.key === Qt.Key_Down ? 1 : -1, host.navPages.length));
             } else if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
               event.accepted = true;
               host.currentId = modelData.id;
@@ -247,12 +252,12 @@ Item {
       Repeater {
         id: bottomRepeater
 
-        model: host.bottomPages
+        model: host.navBottom
 
         Controls.AbstractButton {
           id: bottomButton
 
-          readonly property int globalIndex: host.topPages.length + index
+          readonly property int globalIndex: host.navTop.length + index
 
           width: 180
           height: 30
@@ -275,7 +280,7 @@ Item {
           Keys.onPressed: event => {
             if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
               event.accepted = true;
-              host.focusItem(SettingsLogic.nextIndex(globalIndex, event.key === Qt.Key_Down ? 1 : -1, host.ordered.length));
+              host.focusItem(SettingsLogic.nextIndex(globalIndex, event.key === Qt.Key_Down ? 1 : -1, host.navPages.length));
             } else if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
               event.accepted = true;
               host.currentId = modelData.id;

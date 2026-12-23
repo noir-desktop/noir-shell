@@ -319,7 +319,6 @@ ShellRoot {
       Notifications.start();
       Screenshot.start();
       Wallpaper.start();
-      SettingsPages.register("personalization", "Personalization", "image", personalizationPageComponent, "top");
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
       SettingsPages.register("widgets", "Widgets", "layout-grid", widgetsPageComponent, "top");
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
@@ -330,6 +329,9 @@ ShellRoot {
       SettingsPages.register("plugins", "Plugins", "package", pluginsPageComponent, "top");
       SettingsPages.register("clock", "Date and Time", "sun", builtinSettingsPageComponent, "top");
       SettingsPages.register("weather", "Weather", "cloud-sun", builtinSettingsPageComponent, "top");
+      // Personalization stays registered but out of the navigation: the
+      // profile card above the nav opens it instead of a menu entry.
+      SettingsPages.register("personalization", "Personalization", "image", personalizationPageComponent, "top");
       PluginHost.pluginPageComponent = pluginSettingsPageComponent;
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
     }
