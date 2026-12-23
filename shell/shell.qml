@@ -42,7 +42,20 @@ ShellRoot {
 
   DesktopWidgets {}
 
-  SidebarPanel {}
+  // The sidebar window exists only while open or sliding out. Drag and
+  // close state live in the window: a drag only happens while open, and
+  // the gate linger covers the exit animation after open turns false.
+  WindowGate {
+    id: sidebarGate
+
+    open: WidgetSidebar.open
+    lingerMs: Motion.duration(Motion.fadeMs, "panel")
+  }
+
+  Loader {
+    active: sidebarGate.keep
+    sourceComponent: SidebarPanel {}
+  }
 
   Variants {
     model: root.barScreens
@@ -191,9 +204,37 @@ ShellRoot {
     }
   }
 
-  NotificationToasts {}
+  // Toasts exist only while a toast is visible or fading out. The toast
+  // list itself lives in the Notifications singleton, so a window created
+  // late rebuilds the same model in Component.onCompleted and drains the
+  // pending chime there; no toast is lost while unloaded.
+  WindowGate {
+    id: toastGate
 
-  OsdOverlay {}
+    open: Notifications.toastIds.length > 0
+    lingerMs: Motion.duration(Motion.blendMs, "notification")
+  }
+
+  Loader {
+    active: toastGate.keep
+    sourceComponent: NotificationToasts {}
+  }
+
+  // The OSD exists only while an indicator is active or fading out. A
+  // show that arrives while unloaded loads the window, which replays the
+  // sound in Component.onCompleted because the shown signal fired before
+  // the window existed.
+  WindowGate {
+    id: osdGate
+
+    open: Osd.active
+    lingerMs: Motion.duration(Motion.blendMs, "osd")
+  }
+
+  Loader {
+    active: osdGate.keep
+    sourceComponent: OsdOverlay {}
+  }
 
   IdleLock {}
 

@@ -101,6 +101,16 @@ PanelWindow {
     function onShown(showKind: string): void { root.playSound(showKind); }
   }
 
+  // A Loader creates this window after Osd.active is already true, so no
+  // onActiveChanged fires: sync here and replay the sound the window
+  // missed while it did not exist.
+  Component.onCompleted: {
+    root.sync();
+    if (Osd.active) {
+      root.playSound(Osd.kind);
+    }
+  }
+
   screen: targetScreens.length > 0 ? targetScreens[0] : null
   visible: false
 
