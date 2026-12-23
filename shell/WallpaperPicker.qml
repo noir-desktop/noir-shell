@@ -376,8 +376,8 @@ PanelWindow {
 
                   Ui.Icon {
                     visible: tile.selected
-                    width: 14
-                    height: 14
+                    Layout.preferredWidth: 14
+                    Layout.preferredHeight: 14
                     name: "check"
                     tint: Theme.primary
                   }

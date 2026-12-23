@@ -434,7 +434,9 @@ PanelWindow {
                   sourceComponent: root.service ? root.service.widgetSettingsComponent : null
                   onLoaded: {
                     if (item && item.hasOwnProperty("pluginId")) {
+                      // qmllint disable missing-property
                       item.pluginId = root.targetId;
+                      // qmllint enable missing-property
                     }
                   }
                 }
