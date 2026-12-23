@@ -730,4 +730,74 @@ TestCase {
     compare(scaled[0], { x: 1098, y: 116, width: 304, height: 32 });
     compare(scaled[2], { x: 1206, y: 206, width: 88, height: 88 });
   }
+
+  function test_cards_for_screen_native_first() {
+    const placements = [
+      { id: "local.stats", screen: { name: "DP-1" }, x: 32, y: 86, width: 320, height: 200 },
+      { id: "clock", screen: { name: "DP-1" }, x: 376, y: 86, width: 320, height: 114 },
+      { id: "local.notes", screen: "HDMI-1", x: 32, y: 86, width: 320, height: 200 },
+      { id: "music", screen: { name: "DP-1" }, x: 1080, y: 86, width: 340, height: 224 }
+    ];
+    const cards = Widgets.cardsForScreen(placements, "DP-1");
+    compare(cards.length, 3);
+    compare(cards[0].id, "clock");
+    compare(cards[0].kind, "native");
+    compare(cards[1].id, "music");
+    compare(cards[1].kind, "native");
+    compare(cards[2].id, "local.stats");
+    compare(cards[2].kind, "plugin");
+    // Placement order and fields survive, whatever the screen shape.
+    compare(cards[2].x, 32);
+    compare(cards[1].width, 340);
+    compare(Widgets.cardsForScreen(placements, "HDMI-1").length, 1);
+    compare(Widgets.cardsForScreen(placements, "UNKNOWN").length, 0);
+    compare(Widgets.cardsForScreen(null, "DP-1").length, 0);
+  }
+
+  function test_mask_rects_normal_mode() {
+    const cards = [
+      { id: "clock", kind: "native", x: 0, y: 0, width: 320, height: 114,
+        interactiveRects: [] },
+      { id: "music", kind: "native", x: 100, y: 0, width: 340, height: 224,
+        interactiveRects: [{ x: 117, y: 119, width: 306, height: 16 }] },
+      { id: "local.stats", kind: "plugin", x: 0, y: 300, width: 320, height: 200 },
+      { id: "local.notes", kind: "plugin", x: 400, y: 300, width: 320, height: 200 }
+    ];
+    const rects = Widgets.maskRects(cards, ["local.stats"], false, 0);
+    compare(rects.length, 2);
+    compare(rects[0], { x: 117, y: 119, width: 306, height: 16 });
+    compare(rects[1], { x: 0, y: 300, width: 320, height: 200 });
+    // No interactive plugin id means only the native controls remain.
+    compare(Widgets.maskRects(cards, [], false, 0).length, 1);
+    compare(Widgets.maskRects([], [], false, 0).length, 0);
+  }
+
+  function test_mask_rects_edit_mode() {
+    const cards = [
+      { id: "clock", kind: "native", x: 0, y: 40, width: 320, height: 114 },
+      { id: "local.stats", kind: "plugin", x: 0, y: 300, width: 320, height: 200,
+        liveRect: { x: 8, y: 308, width: 320, height: 200 } }
+    ];
+    // chipsHeight 24 extends every rectangle 24 px upward.
+    const rects = Widgets.maskRects(cards, [], true, 24);
+    compare(rects.length, 2);
+    compare(rects[0], { x: -4, y: 16, width: 334, height: 142 });
+    compare(rects[1], { x: 4, y: 284, width: 334, height: 228 });
+    // The live rectangle wins over the placement while dragging.
+    const placed = Widgets.maskRects([cards[1]], ["local.stats"], false, 0);
+    compare(placed.length, 1);
+    compare(placed[0], { x: 8, y: 308, width: 320, height: 200 });
+  }
+
+  function test_group_bounds_union() {
+    const cards = [
+      { id: "clock", kind: "native", x: 376, y: 86, width: 320, height: 114 },
+      { id: "local.stats", kind: "plugin", x: 32, y: 86, width: 320, height: 200 }
+    ];
+    compare(Widgets.groupBounds(cards), { x: 32, y: 86, width: 664, height: 200 });
+    compare(Widgets.groupBounds([]), null);
+    compare(Widgets.groupBounds(null), null);
+    compare(Widgets.groupBounds([cards[0]]),
+      { x: 376, y: 86, width: 320, height: 114 });
+  }
 }

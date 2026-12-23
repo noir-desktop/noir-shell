@@ -697,6 +697,129 @@ function groupByScreen(items) {
     return grouped;
 }
 
+// One merged card list for a single output: the placements whose screen
+// is screenName, native cards first and each group in placement order.
+// kind is "native" for CARD_IDS and "plugin" otherwise. Screen accepts a
+// screen object or a bare name; every other card field is preserved.
+function cardsForScreen(placements, screenName) {
+    var out = [];
+    if (!Array.isArray(placements) || typeof screenName !== "string") {
+        return out;
+    }
+    for (var pass = 0; pass < 2; pass++) {
+        for (var i = 0; i < placements.length; i++) {
+            var card = placements[i];
+            if (card === null || typeof card !== "object") {
+                continue;
+            }
+            var screen = card.screen;
+            var name = typeof screen === "string" ? screen
+                : (screen && typeof screen.name === "string" ? screen.name : "");
+            if (name !== screenName) {
+                continue;
+            }
+            var isNative = CARD_IDS.indexOf(card.id) !== -1;
+            if ((pass === 0) !== isNative) {
+                continue;
+            }
+            out.push(Object.assign({}, card, { kind: isNative ? "native" : "plugin" }));
+        }
+    }
+    return out;
+}
+
+// Union rectangle of card placements ({x, y, width, height}), or null
+// for an empty or fully invalid list. A liveRect, when present, replaces
+// the placement rectangle (the rectangle during a drag).
+function groupBounds(cards) {
+    if (!Array.isArray(cards) || cards.length === 0) {
+        return null;
+    }
+    var started = false;
+    var left = 0;
+    var top = 0;
+    var right = 0;
+    var bottom = 0;
+    for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        if (card === null || typeof card !== "object") {
+            continue;
+        }
+        var rect = card.liveRect && typeof card.liveRect === "object" ? card.liveRect : card;
+        if (typeof rect.x !== "number" || !isFinite(rect.x)
+                || typeof rect.y !== "number" || !isFinite(rect.y)
+                || typeof rect.width !== "number" || !isFinite(rect.width)
+                || typeof rect.height !== "number" || !isFinite(rect.height)) {
+            continue;
+        }
+        if (!started) {
+            left = rect.x;
+            top = rect.y;
+            right = rect.x + rect.width;
+            bottom = rect.y + rect.height;
+            started = true;
+            continue;
+        }
+        left = Math.min(left, rect.x);
+        top = Math.min(top, rect.y);
+        right = Math.max(right, rect.x + rect.width);
+        bottom = Math.max(bottom, rect.y + rect.height);
+    }
+    if (!started) {
+        return null;
+    }
+    return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+// Input mask rectangles for one merged desktop window, in the cards'
+// own coordinate frame. Outside edit mode a native card contributes its
+// interactiveRects (click-through everywhere else) and a plugin card its
+// whole rectangle only when its id is in interactiveIds. In edit mode
+// every card contributes its rectangle (liveRect first) extended upward
+// by chipsHeight for the edit buttons row and by the outline margins.
+function maskRects(cards, interactiveIds, editMode, chipsHeight) {
+    var out = [];
+    if (!Array.isArray(cards)) {
+        return out;
+    }
+    var ids = Array.isArray(interactiveIds) ? interactiveIds : [];
+    var chips = typeof chipsHeight === "number" && isFinite(chipsHeight) && chipsHeight > 0
+        ? chipsHeight : 0;
+    for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        if (card === null || typeof card !== "object") {
+            continue;
+        }
+        var rect = card.liveRect && typeof card.liveRect === "object" ? card.liveRect : card;
+        if (typeof rect.x !== "number" || !isFinite(rect.x)
+                || typeof rect.y !== "number" || !isFinite(rect.y)
+                || typeof rect.width !== "number" || !isFinite(rect.width)
+                || typeof rect.height !== "number" || !isFinite(rect.height)) {
+            continue;
+        }
+        if (editMode === true) {
+            out.push({
+                x: rect.x - 4,
+                y: rect.y - chips,
+                width: rect.width + 14,
+                height: rect.height + chips + 4
+            });
+            continue;
+        }
+        if (card.kind === "native") {
+            var controls = Array.isArray(card.interactiveRects) ? card.interactiveRects : [];
+            for (var j = 0; j < controls.length; j++) {
+                out.push(controls[j]);
+            }
+            continue;
+        }
+        if (ids.indexOf(card.id) !== -1) {
+            out.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+        }
+    }
+    return out;
+}
+
 function visibleCards(flags) {
     if (flags === null || typeof flags !== "object") {
         return [];
