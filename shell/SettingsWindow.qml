@@ -101,7 +101,11 @@ PanelWindow {
       onClicked: SettingsPages.close()
     }
 
+    // The compositor blur rule matches the whole overlay surface and blurs every
+    // pixel above its alpha threshold, which includes this shadow halo. With blur
+    // on, the blur already separates the card from the wallpaper, so skip the shadow.
     MultiEffect {
+      visible: !Config.barBlur
       anchors.fill: card
       source: card
       autoPaddingEnabled: true
