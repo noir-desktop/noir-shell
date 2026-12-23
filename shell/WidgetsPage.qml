@@ -19,6 +19,37 @@ Item {
     ? qsTr("Could not save the setting")
     : (root.reloadError ? qsTr("Config file has invalid values; showing active defaults") : "")
 
+  property string rowFilter: "all"
+
+  // Every row the chips filter: the five native cards, then the enabled
+  // widget-surface plugins. Counts come from the same arrays the rows do.
+  readonly property var nativeRows: [
+    { id: "clock", kind: "native", name: qsTr("Clock"), description: qsTr("Time and date card"), icon: "history", on: Config.widgetClock },
+    { id: "weather", kind: "native", name: qsTr("Weather"), description: qsTr("Temperature and condition card"), icon: "cloud-sun", on: Config.widgetWeather },
+    { id: "system", kind: "native", name: qsTr("System metrics"), description: qsTr("CPU, memory and disk card"), icon: "cpu", on: Config.widgetSystem },
+    { id: "calendar", kind: "native", name: qsTr("Calendar"), description: qsTr("Current month card"), icon: "clipboard", on: Config.widgetCalendar },
+    { id: "music", kind: "native", name: qsTr("Music player"), description: qsTr("Now playing card"), icon: "music", on: Config.widgetMusic }
+  ]
+
+  readonly property var pluginRows: PluginHost.allWidgetPlugins.filter(item => item.enabled).map(item => {
+    const desktop = Config.widgetsPlugins.indexOf(item.id) !== -1;
+    return {
+      id: item.id,
+      kind: "plugin",
+      name: item.name,
+      icon: item.icon || "package",
+      description: !item.available ? (item.error || qsTr("Unavailable"))
+        : (!item.enabled || item.hasWidget) ? (desktop ? qsTr("Shown on the desktop") : qsTr("Hidden"))
+        : qsTr("No widget component: the service needs a widgetComponent"),
+      on: desktop,
+      pluginEnabled: item.enabled,
+      hasWidget: item.hasWidget,
+      available: item.available
+    };
+  })
+
+  readonly property var allRows: root.nativeRows.concat(root.pluginRows)
+
   width: parent.width
   implicitHeight: content.implicitHeight
 
@@ -227,7 +258,14 @@ Item {
           border.color: editLayoutButton.visualFocus || editLayoutButton.editing ? Theme.primary : Theme.border
         }
 
-        onClicked: editLayoutButton.editing ? WidgetEditor.done() : WidgetEditor.edit()
+        onClicked: {
+          if (editLayoutButton.editing) {
+            WidgetEditor.done();
+          } else {
+            WidgetEditor.edit();
+            SettingsPages.close();
+          }
+        }
       }
 
       SettingsRow {
@@ -250,179 +288,76 @@ Item {
         }
       }
 
-      SettingsRow {
-        width: parent.width
-        label: qsTr("Clock")
-        description: Config.widgetsEnabled ? qsTr("Time and date card") : qsTr("Widgets are off")
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
+      Row {
+        spacing: 8
 
-        Ui.Toggle {
-          id: clockToggle
-
-          checked: Config.widgetClock
-          enabled: Config.widgetsEnabled
-          Accessible.name: qsTr("Clock")
-          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-          onToggled: {
-            root.saveError = false;
-            root.pendingSave = true;
-            Config.setKey(["widgets", "clock"], checked);
-          }
+        Ui.PanelPill {
+          label: qsTr("All (%1)").arg(WidgetsLogic.countWidgetRows(root.allRows, "all"))
+          accentBorder: root.rowFilter === "all"
+          Accessible.name: qsTr("Show all widgets")
+          onClicked: root.rowFilter = "all"
         }
-      }
 
-      SettingsRow {
-        width: parent.width
-        label: qsTr("Weather")
-        description: Config.widgetsEnabled ? qsTr("Temperature and condition card") : qsTr("Widgets are off")
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
-
-        Ui.Toggle {
-          id: weatherToggle
-
-          checked: Config.widgetWeather
-          enabled: Config.widgetsEnabled
-          Accessible.name: qsTr("Weather")
-          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-          onToggled: {
-            root.saveError = false;
-            root.pendingSave = true;
-            Config.setKey(["widgets", "weather"], checked);
-          }
+        Ui.PanelPill {
+          label: qsTr("Native (%1)").arg(WidgetsLogic.countWidgetRows(root.allRows, "native"))
+          accentBorder: root.rowFilter === "native"
+          Accessible.name: qsTr("Show native widgets")
+          onClicked: root.rowFilter = "native"
         }
-      }
 
-      SettingsRow {
-        width: parent.width
-        label: qsTr("System metrics")
-        description: Config.widgetsEnabled ? qsTr("CPU, memory and disk card") : qsTr("Widgets are off")
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
-
-        Ui.Toggle {
-          id: systemToggle
-
-          checked: Config.widgetSystem
-          enabled: Config.widgetsEnabled
-          Accessible.name: qsTr("System metrics")
-          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-          onToggled: {
-            root.saveError = false;
-            root.pendingSave = true;
-            Config.setKey(["widgets", "system"], checked);
-          }
-        }
-      }
-
-      SettingsRow {
-        width: parent.width
-        label: qsTr("Calendar")
-        description: Config.widgetsEnabled ? qsTr("Current month card") : qsTr("Widgets are off")
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
-
-        Ui.Toggle {
-          id: calendarToggle
-
-          checked: Config.widgetCalendar
-          enabled: Config.widgetsEnabled
-          Accessible.name: qsTr("Calendar")
-          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-          onToggled: {
-            root.saveError = false;
-            root.pendingSave = true;
-            Config.setKey(["widgets", "calendar"], checked);
-          }
-        }
-      }
-
-      SettingsRow {
-        width: parent.width
-        label: qsTr("Music player")
-        description: Config.widgetsEnabled ? qsTr("Now playing card with clickable controls") : qsTr("Widgets are off")
-        enabled: Config.widgetsEnabled
-        opacity: enabled ? 1 : 0.45
-
-        Ui.Toggle {
-          id: musicToggle
-
-          checked: Config.widgetMusic
-          enabled: Config.widgetsEnabled
-          Accessible.name: qsTr("Music player")
-          Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-          onToggled: {
-            root.saveError = false;
-            root.pendingSave = true;
-            Config.setKey(["widgets", "music"], checked);
-          }
+        Ui.PanelPill {
+          label: qsTr("Plugins (%1)").arg(WidgetsLogic.countWidgetRows(root.allRows, "plugin"))
+          accentBorder: root.rowFilter === "plugin"
+          Accessible.name: qsTr("Show plugin widgets")
+          onClicked: root.rowFilter = "plugin"
         }
       }
 
       Repeater {
-        model: PluginHost.allWidgetPlugins.filter(item => item.enabled)
+        model: WidgetsLogic.filterWidgetRows(root.nativeRows, root.rowFilter)
 
-        delegate: SettingsRow {
+        delegate: WidgetRow {
           required property var modelData
 
-          readonly property bool onDesktop: Config.widgetsPlugins.indexOf(modelData.id) !== -1
-
-          width: parent.width
-          label: modelData.name
-          description: !modelData.available ? (modelData.error || qsTr("Unavailable"))
-            : (modelData.enabled && !modelData.hasWidget) ? qsTr("No widget component: the service needs a widgetComponent")
-            : !Config.widgetsEnabled ? qsTr("Widgets are off")
-            : onDesktop ? qsTr("Shown on the desktop") : qsTr("Hidden")
-          enabled: Config.widgetsEnabled && modelData.available && (!modelData.enabled || modelData.hasWidget)
-          opacity: enabled ? 1 : 0.45
-          errorText: root.activeError
-
-          Ui.Toggle {
-            checked: onDesktop
-            enabled: Config.widgetsEnabled && modelData.available && (!modelData.enabled || modelData.hasWidget)
-            Accessible.name: modelData.name
-            Accessible.description: checked ? qsTr("Enabled") : qsTr("Disabled")
-            onToggled: {
-              if (checked) {
-                addWidget(modelData.id, modelData.enabled);
-              } else {
-                removeWidget(modelData.id);
-              }
-            }
+          iconName: modelData.icon
+          title: modelData.name
+          description: Config.widgetsEnabled ? modelData.description : qsTr("Widgets are off")
+          sourceLabel: qsTr("Native")
+          cardOn: modelData.on
+          toggleChecked: modelData.on
+          toggleEnabled: Config.widgetsEnabled
+          accessibleName: modelData.name
+          onToggleChanged: checked => {
+            root.saveError = false;
+            root.pendingSave = true;
+            Config.setKey(["widgets", modelData.id], checked);
           }
+          onGearClicked: ConfigState.show("widget", modelData.id)
         }
       }
 
-      SettingsRow {
-        width: parent.width
-        label: qsTr("Sidebar edge")
-        description: qsTr("Screen edge the sidebar slides from")
+      Repeater {
+        model: WidgetsLogic.filterWidgetRows(root.pluginRows, root.rowFilter)
 
-        Row {
-          spacing: 8
+        delegate: WidgetRow {
+          required property var modelData
 
-          Ui.PanelPill {
-            label: qsTr("Right")
-            accentBorder: Config.widgetSidebarEdge !== "left"
-            Accessible.name: qsTr("Sidebar on the right")
-            onClicked: {
-              root.saveError = false;
-              root.pendingSave = true;
-              Config.setKey(["widgets", "sidebar", "edge"], "right");
+          iconName: modelData.icon
+          title: modelData.name
+          description: !Config.widgetsEnabled ? qsTr("Widgets are off") : modelData.description
+          sourceLabel: qsTr("Plugin")
+          cardOn: modelData.on
+          toggleChecked: modelData.on
+          toggleEnabled: Config.widgetsEnabled && modelData.available && (!modelData.pluginEnabled || modelData.hasWidget)
+          accessibleName: modelData.name
+          onToggleChanged: checked => {
+            if (checked) {
+              addWidget(modelData.id, modelData.pluginEnabled);
+            } else {
+              removeWidget(modelData.id);
             }
           }
-
-          Ui.PanelPill {
-            label: qsTr("Left")
-            accentBorder: Config.widgetSidebarEdge === "left"
-            Accessible.name: qsTr("Sidebar on the left")
-            onClicked: {
-              root.saveError = false;
-              root.pendingSave = true;
-              Config.setKey(["widgets", "sidebar", "edge"], "left");
-            }
-          }
+          onGearClicked: ConfigState.show("widget", modelData.id)
         }
       }
     }

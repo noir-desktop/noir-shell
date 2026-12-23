@@ -167,6 +167,25 @@ function resetEntries(visibleIds, pluginDefaults, areas) {
     return entries;
 }
 
+// Widgets page chips: every row carries kind "native" or "plugin".
+var WIDGET_FILTERS = ["all", "native", "plugin"];
+
+// Visible rows for one chip. Unknown filters show everything.
+function filterWidgetRows(rows, filter) {
+    if (!Array.isArray(rows)) {
+        return [];
+    }
+    if (filter !== "native" && filter !== "plugin") {
+        return rows.slice();
+    }
+    return rows.filter(function (row) { return row && row.kind === filter; });
+}
+
+// Row count behind one chip; matches the filtered rows.
+function countWidgetRows(rows, filter) {
+    return filterWidgetRows(rows, filter).length;
+}
+
 // Music and calendar controls relative to the card top-left corner, in px.
 var MUSIC_CONTROL_RECTS = {
     seekHit: { x: 17, y: 119, width: 306, height: 16 },

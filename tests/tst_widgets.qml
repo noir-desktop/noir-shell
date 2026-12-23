@@ -655,6 +655,30 @@ TestCase {
     compare(snap.guides, [{ orientation: "v", pos: 232, from: 62, to: 524 }]);
   }
 
+  function test_filter_widget_rows_by_kind() {
+    const rows = [
+      { id: "clock", kind: "native" },
+      { id: "local.foo", kind: "plugin" },
+      { id: "weather", kind: "native" }
+    ];
+    compare(Widgets.filterWidgetRows(rows, "all").length, 3);
+    compare(Widgets.filterWidgetRows(rows, "native").map(row => row.id), ["clock", "weather"]);
+    compare(Widgets.filterWidgetRows(rows, "plugin").map(row => row.id), ["local.foo"]);
+    compare(Widgets.filterWidgetRows(rows, "unknown").length, 3);
+    compare(Widgets.filterWidgetRows(rows, "native").length, 2);
+    compare(Widgets.filterWidgetRows(null, "all"), []);
+  }
+
+  function test_count_widget_rows_matches_filter() {
+    const rows = [
+      { id: "clock", kind: "native" },
+      { id: "local.foo", kind: "plugin" }
+    ];
+    compare(Widgets.countWidgetRows(rows, "all"), 2);
+    compare(Widgets.countWidgetRows(rows, "native"), 1);
+    compare(Widgets.countWidgetRows(rows, "plugin"), 1);
+  }
+
   function test_interactive_rects_sized() {
     // A resized calendar keeps the buttons on the right edge.
     compare(Widgets.interactiveRects("calendar", { x: 0, y: 0 }, { width: 400, height: 300 }, 1), [
