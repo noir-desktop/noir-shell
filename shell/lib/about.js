@@ -4,7 +4,7 @@
 // logic, tested without a compositor. Home directories never leak: every
 // value passes clean, which replaces the home directory with ~.
 
-var SHELL_VERSION = "0.24.0"; // x-release-please-version
+var SHELL_VERSION = "0.24.1"; // x-release-please-version
 
 function normalizedHome(home) {
   if (typeof home !== "string") {
