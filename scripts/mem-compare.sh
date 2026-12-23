@@ -4,7 +4,8 @@
 # Usage: scripts/mem-compare.sh [--runs <n>] [--wait <seconds>] [--interval <s>]
 #        [--max-wait <s>] [--dry-run]
 #        <baseline | name:VAR=VAL[,VAR=VAL] ...>
-# After the minimum --wait, it samples every --interval seconds until two
+# After the minimum --wait (default 240 s: Vulkan stalls for minutes mid-start
+# and a short wait settles on that stall), it samples every --interval seconds until two
 # consecutive RSS readings are within 2%, or --max-wait seconds pass, and
 # reports the last sample. A fixed wait measured Vulkan before it finished
 # starting (it takes minutes), so settling is the rule.
@@ -18,7 +19,7 @@ cd "$(dirname "$0")/.."
 
 SYS="${SYSTEMCTL:-systemctl}"
 RUNS=3
-WAIT=70
+WAIT=240
 INTERVAL=15
 MAX_WAIT=300
 PROFILE="${MEM_PROFILE_CMD:-bash scripts/mem-profile.sh}"
