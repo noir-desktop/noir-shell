@@ -18,7 +18,7 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Wallpaper")
 
@@ -34,26 +34,16 @@ Item {
           tint: Theme.mutedForeground
         }
 
-        Controls.TextField {
+        Ui.TextField {
           id: dirInput
 
           Layout.fillWidth: true
           implicitHeight: 34
-          color: Theme.foreground
           font.family: "JetBrains Mono"
           font.pixelSize: 12
           text: Config.wallpaperDirectory
           placeholderText: "~/Pictures/wallpapers"
-          placeholderTextColor: Theme.mutedForeground
           selectByMouse: true
-          leftPadding: 10
-          rightPadding: 10
-          background: Rectangle {
-            radius: 8
-            color: Theme.neutral
-            border.width: dirInput.activeFocus ? 1 : 1
-            border.color: dirInput.activeFocus ? Theme.primary : Theme.border
-          }
           onEditingFinished: Wallpaper.setDirectory(text)
           onAccepted: Wallpaper.setDirectory(text)
         }
@@ -124,7 +114,7 @@ Item {
           elide: Text.ElideRight
         }
 
-        Controls.TextField {
+        Ui.TextField {
           id: intervalInput
 
           anchors.right: parent.right
@@ -132,7 +122,6 @@ Item {
           width: 76
           implicitHeight: 30
           horizontalAlignment: Text.AlignRight
-          color: Theme.foreground
           font.family: "JetBrains Mono"
           font.pixelSize: 12
           text: String(Config.wallpaperIntervalMinutes)
@@ -141,14 +130,6 @@ Item {
             top: 1440
           }
           selectByMouse: true
-          leftPadding: 8
-          rightPadding: 8
-          background: Rectangle {
-            radius: 6
-            color: Theme.neutral
-            border.width: 1
-            border.color: intervalInput.activeFocus ? Theme.primary : Theme.border
-          }
           onEditingFinished: {
             const val = parseInt(text, 10);
             if (!isNaN(val)) {

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "ui" as Ui
 
@@ -28,7 +27,7 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Screenshots")
 
@@ -44,26 +43,16 @@ Item {
           tint: Theme.mutedForeground
         }
 
-        Controls.TextField {
+        Ui.TextField {
           id: dirInput
 
           Layout.fillWidth: true
           implicitHeight: 34
-          color: Theme.foreground
           font.family: "JetBrains Mono"
           font.pixelSize: 12
           text: Config.screenshotDirectory
           placeholderText: "~/Pictures/Screenshots"
-          placeholderTextColor: Theme.mutedForeground
           selectByMouse: true
-          leftPadding: 10
-          rightPadding: 10
-          background: Rectangle {
-            radius: 8
-            color: Theme.neutral
-            border.width: 1
-            border.color: dirInput.activeFocus ? Theme.primary : Theme.border
-          }
           onEditingFinished: {
             root.saveError = false;
             Screenshot.setDirectory(text);
@@ -84,12 +73,12 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Image format")
         description: qsTr("png, jpg or webp")
 
-        SettingsSelect {
+        Ui.Select {
           id: formatSelect
 
           width: 120
@@ -100,14 +89,14 @@ Item {
           ]
           currentValue: Config.screenshotFormat
           accessibleName: qsTr("Image format")
-          onActivated: value => {
+          onActivated: index => {
             root.saveError = false;
-            Screenshot.setFormat(value);
+            Screenshot.setFormat(formatSelect.currentValue);
           }
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Copy to clipboard only")
         description: qsTr("Do not save screenshots to disk")

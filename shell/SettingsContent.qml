@@ -120,35 +120,13 @@ Item {
         Accessible.name: text
       }
 
-      Controls.AbstractButton {
+      Ui.IconButton {
         id: closeButton
 
-        width: 28
-        height: 28
         anchors.verticalCenter: parent.verticalCenter
-        focusPolicy: Qt.StrongFocus
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Close settings")
+        iconName: "x"
+        accessibleName: qsTr("Close settings")
         onClicked: content.closeRequested()
-
-        HoverHandler {
-          cursorShape: Qt.PointingHandCursor
-        }
-
-        background: Rectangle {
-          radius: 14
-          color: closeButton.hovered ? Qt.tint(Theme.border, Qt.alpha(Theme.foreground, 0.08)) : Theme.border
-        }
-
-        contentItem: Item {
-          Ui.Icon {
-            anchors.centerIn: parent
-            width: 14
-            height: 14
-            name: "x"
-            tint: Theme.mutedForeground
-          }
-        }
       }
     }
 

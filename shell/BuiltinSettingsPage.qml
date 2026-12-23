@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import "lib/calendar.js" as CalendarLogic
 import "ui" as Ui
@@ -23,7 +22,7 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: root.isClock ? qsTr("Bar") : qsTr("Bar")
 
@@ -131,7 +130,7 @@ Item {
           text: qsTr("Custom format")
         }
 
-        Controls.TextField {
+        Ui.TextField {
           id: customFormatInput
 
           readonly property string activeDefaultPattern: CalendarLogic.defaultBarPattern(
@@ -140,23 +139,13 @@ Item {
           visible: root.isClock
           Layout.fillWidth: true
           implicitHeight: 34
-          color: Theme.foreground
           font.family: "JetBrains Mono"
           font.pixelSize: 12
           text: Config.barClockCustomFormat !== "" ? Config.barClockCustomFormat : activeDefaultPattern
           placeholderText: qsTr("e.g. HH:mm:ss DD/MM/YYYY")
-          placeholderTextColor: Theme.mutedForeground
           selectByMouse: true
           maximumLength: 48
-          leftPadding: 10
-          rightPadding: 10
           Accessible.name: qsTr("Custom clock format")
-          background: Rectangle {
-            radius: 8
-            color: Theme.neutral
-            border.width: 1
-            border.color: customFormatInput.activeFocus ? Theme.primary : Theme.border
-          }
           Timer {
             id: customFormatTimer
             interval: 300
@@ -190,7 +179,7 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: root.isClock ? qsTr("Widget") : qsTr("Widget")
 

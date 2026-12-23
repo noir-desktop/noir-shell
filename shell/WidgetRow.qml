@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import "ui" as Ui
 
 // One widget row: icon slot, name, description, source chip, gear button
@@ -94,47 +93,17 @@ Item {
         text: row.sourceLabel
       }
 
-    Controls.AbstractButton {
+    Ui.IconButton {
       id: gearButton
 
       anchors.verticalCenter: parent.verticalCenter
-      width: 28
-      height: 28
       enabled: row.cardOn
       opacity: row.cardOn ? 1 : 0.4
       focusPolicy: row.cardOn ? Qt.StrongFocus : Qt.NoFocus
       hoverEnabled: row.cardOn
-      Accessible.role: Accessible.Button
-      Accessible.name: qsTr("Configure %1").arg(row.title)
+      iconName: "settings"
+      accessibleName: qsTr("Configure %1").arg(row.title)
       onClicked: row.gearClicked()
-
-      HoverHandler {
-        cursorShape: row.cardOn ? Qt.PointingHandCursor : Qt.ArrowCursor
-      }
-
-      background: Rectangle {
-        radius: 14
-        color: gearButton.hovered && gearButton.enabled ? Qt.alpha(Theme.foreground, 0.08) : "transparent"
-
-        Rectangle {
-          anchors.fill: parent
-          color: "transparent"
-          radius: 14
-          border.width: 2
-          border.color: Theme.primary
-          visible: gearButton.visualFocus
-        }
-      }
-
-      contentItem: Item {
-        Ui.Icon {
-          anchors.centerIn: parent
-          width: 16
-          height: 16
-          name: "settings"
-          tint: Theme.mutedForeground
-        }
-      }
     }
 
     Item {

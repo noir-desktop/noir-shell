@@ -294,8 +294,8 @@ ShellRoot {
         Row {
           spacing: 8
 
-          AboutChip {
-            text: qsTr("Open config folder")
+          RunChip {
+            label: qsTr("Open config folder")
             iconName: "folder"
             baseDescription: qsTr("Open config folder")
             command: ["setsid", "-f", "xdg-open", Config.configDir]
@@ -303,8 +303,8 @@ ShellRoot {
             failureDescription: qsTr("The folder could not be opened")
           }
 
-          AboutChip {
-            text: qsTr("Copy diagnostics")
+          RunChip {
+            label: qsTr("Copy diagnostics")
             iconName: "copy"
             successIcon: "check"
             successLabel: qsTr("Copied")

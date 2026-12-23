@@ -137,22 +137,22 @@ Item {
     width: parent.width
     spacing: 8
 
-    SettingsCard {
+    Ui.Card {
       id: card
 
       width: parent.width
       title: qsTr("Bar")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Style")
         description: qsTr("Edge frame or floating bar")
         errorText: root.activeError
 
-        OptionSegmented {
+        Ui.SegmentedControl {
           accessibleName: qsTr("Frame style")
           currentValue: Config.frameStyle
-          options: [
+          model: [
             { value: "edge", label: qsTr("Edge") },
             { value: "floating", label: qsTr("Floating") }
           ]
@@ -165,18 +165,18 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Layout")
         description: Config.frameStyle === "floating"
           ? qsTr("Requires Edge frame style")
           : qsTr("Single bar or four-bar frame")
 
-        OptionSegmented {
+        Ui.SegmentedControl {
           accessibleName: qsTr("Bar layout")
-          controlEnabled: Config.frameStyle === "edge"
+          enabled: Config.frameStyle === "edge"
           currentValue: Config.barLayout
-          options: [
+          model: [
             { value: "single", label: qsTr("Single") },
             { value: "four", label: qsTr("Four bars") }
           ]
@@ -189,15 +189,15 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Monitor")
         description: qsTr("All monitors or a specific output")
 
-        OptionSegmented {
+        Ui.SegmentedControl {
           accessibleName: qsTr("Bar monitor")
           currentValue: Config.barMonitor
-          options: root.monitorOptions
+          model: root.monitorOptions
           onPicked: value => {
             root.saveError = false;
             if (value !== Config.barMonitor) {
@@ -207,7 +207,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Height")
         description: qsTr("16 to 120 px")
@@ -258,7 +258,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Opacity")
         description: qsTr("10% to 100%")
@@ -309,7 +309,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Blur")
         description: qsTr("Translucent glass background")
@@ -325,13 +325,13 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       id: frameCard
 
       width: parent.width
       title: qsTr("Frame")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Corner radius")
         description: Config.frameStyle === "floating"
@@ -386,7 +386,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Border thickness")
         description: Config.frameStyle === "floating"

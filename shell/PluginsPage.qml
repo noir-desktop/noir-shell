@@ -69,7 +69,7 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Installed")
       headerAction: Text {
@@ -121,7 +121,7 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Plugin folder")
 
@@ -152,17 +152,17 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
-            SettingsPill {
+            Ui.Button {
               iconName: "refresh-cw"
               label: qsTr("Rescan")
-              Accessible.name: qsTr("Rescan plugins")
+              accessibleName: qsTr("Rescan plugins")
               onClicked: PluginHost.rescan()
             }
 
-            SettingsPill {
+            Ui.Button {
               iconName: "folder"
               label: qsTr("Open folder")
-              Accessible.name: qsTr("Open plugins folder")
+              accessibleName: qsTr("Open plugins folder")
               onClicked: PluginHost.openFolder()
             }
           }

@@ -1,7 +1,7 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import Quickshell.Io
 import "lib/keybind.js" as KeybindLogic
+import "ui" as Ui
 
 // Reusable keybind editor: lets the user type a shortcut string directly
 // or click Record to capture the next key + modifiers chord with exclusive
@@ -128,19 +128,15 @@ Column {
   Row {
     spacing: 6
 
-    Controls.TextField {
+    Ui.TextField {
       id: input
 
       anchors.verticalCenter: parent.verticalCenter
       width: 168
       height: 28
-      leftPadding: 10
-      rightPadding: 10
-      color: Theme.foreground
       font.family: "JetBrains Mono"
       font.pixelSize: 12
       placeholderText: root.recording ? qsTr("Press keys...") : qsTr("e.g. Super+Space")
-      placeholderTextColor: Theme.faintForeground
       text: root.value
       enabled: !root.recording
       selectByMouse: true
@@ -155,28 +151,22 @@ Column {
         }
       }
 
-      background: Rectangle {
-        radius: 6
-        color: Theme.background
-        border.width: input.activeFocus ? 2 : 1
-        border.color: input.activeFocus ? Theme.primary : Theme.outline
-      }
     }
 
-    SettingsPill {
+    Ui.Button {
       anchors.verticalCenter: parent.verticalCenter
       focusPolicy: root.recording ? Qt.NoFocus : Qt.StrongFocus
       label: root.recording ? qsTr("Cancel") : qsTr("Record")
-      selected: root.recording
-      Accessible.name: root.recording ? qsTr("Cancel recording keybind") : qsTr("Record keybind")
+      variant: (root.recording) ? "selected" : "default"
+      accessibleName: root.recording ? qsTr("Cancel recording keybind") : qsTr("Record keybind")
       onClicked: root.recording = !root.recording
     }
 
-    SettingsPill {
+    Ui.Button {
       visible: !root.recording && root.value !== ""
       anchors.verticalCenter: parent.verticalCenter
       label: qsTr("Clear")
-      Accessible.name: qsTr("Clear keybind")
+      accessibleName: qsTr("Clear keybind")
       onClicked: root.tryCommit("")
     }
   }
@@ -197,11 +187,11 @@ Column {
         : ""
     }
 
-    SettingsPill {
+    Ui.Button {
       anchors.verticalCenter: parent.verticalCenter
-      primary: true
+      variant: "primary"
       label: qsTr("Overwrite")
-      Accessible.name: qsTr("Overwrite existing keybind")
+      accessibleName: qsTr("Overwrite existing keybind")
       onClicked: {
         const chord = root.pendingChord;
         root.conflict = null;
@@ -213,10 +203,10 @@ Column {
       }
     }
 
-    SettingsPill {
+    Ui.Button {
       anchors.verticalCenter: parent.verticalCenter
       label: qsTr("Cancel")
-      Accessible.name: qsTr("Cancel keybind overwrite")
+      accessibleName: qsTr("Cancel keybind overwrite")
       onClicked: {
         root.conflict = null;
         root.pendingChord = "";
@@ -239,11 +229,11 @@ Column {
       text: qsTr("keybinds.toml is not included in Umbriel config")
     }
 
-    SettingsPill {
+    Ui.Button {
       anchors.verticalCenter: parent.verticalCenter
-      primary: true
+      variant: "primary"
       label: qsTr("Enable in Umbriel")
-      Accessible.name: qsTr("Include keybinds.toml in Umbriel config")
+      accessibleName: qsTr("Include keybinds.toml in Umbriel config")
       onClicked: Config.enableUmbrielKeybindsInclude()
     }
   }

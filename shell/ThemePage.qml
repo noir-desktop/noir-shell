@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "lib/settings.js" as SettingsLogic
+import "ui" as Ui
 
 // Theme and Colors settings page: one card with the theme file row. The
 // theme list comes from `ls` on the shipped and user directories, because
@@ -77,26 +78,26 @@ Item {
     }
   }
 
-  SettingsCard {
+  Ui.Card {
     id: card
 
     width: parent.width
     title: qsTr("Theme and Colors")
 
-    SettingsRow {
+    Ui.Row {
       width: parent.width
       label: qsTr("Theme file")
       description: Config.theme + ".json"
       descriptionMono: true
       errorText: root.saveError ? qsTr("Could not save the setting") : ""
 
-      SettingsSelect {
+      Ui.Select {
         id: themeSelect
 
         model: root.mergedModel()
         currentValue: Config.theme
         accessibleName: qsTr("Theme file")
-        onActivated: name => root.pick(name)
+        onActivated: index => root.pick(themeSelect.currentValue)
       }
     }
   }

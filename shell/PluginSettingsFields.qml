@@ -116,7 +116,7 @@ Column {
         width: parent.width
         spacing: 8
 
-        SettingsRow {
+        Ui.Row {
           visible: fieldRow.field.type === "boolean"
           width: parent.width
           label: fieldRow.field.label
@@ -131,22 +131,24 @@ Column {
           }
         }
 
-        SettingsRow {
+        Ui.Row {
           visible: !root.compact && fieldRow.field.type === "enum"
           width: parent.width
           label: fieldRow.field.label
           description: fieldRow.field.description || ""
           errorText: fieldRow.rowError
 
-          SettingsSelect {
+          Ui.Select {
+            id: enumSelect
+
             width: 176
             enabled: !root.invalidFile
             opacity: enabled ? 1 : 0.5
             model: root.enumModel(fieldRow.field)
             currentValue: root.enumCurrentLabel(fieldRow.field)
             accessibleName: fieldRow.field.label
-            onActivated: label => {
-              const next = root.enumValueForLabel(fieldRow.field, label);
+            onActivated: index => {
+              const next = root.enumValueForLabel(fieldRow.field, enumSelect.currentValue);
               if (next !== "") {
                 root.saveSetting(fieldRow.key, next);
               }
@@ -170,15 +172,17 @@ Column {
             font.weight: Font.Medium
           }
 
-          SettingsSelect {
+          Ui.Select {
+            id: enumSelectCompact
+
             width: parent.width
             enabled: !root.invalidFile
             opacity: enabled ? 1 : 0.5
             model: root.enumModel(fieldRow.field)
             currentValue: root.enumCurrentLabel(fieldRow.field)
             accessibleName: fieldRow.field.label
-            onActivated: label => {
-              const next = root.enumValueForLabel(fieldRow.field, label);
+            onActivated: index => {
+              const next = root.enumValueForLabel(fieldRow.field, enumSelectCompact.currentValue);
               if (next !== "") {
                 root.saveSetting(fieldRow.key, next);
               }
@@ -196,7 +200,7 @@ Column {
           }
         }
 
-        SettingsRow {
+        Ui.Row {
           visible: !root.compact && fieldRow.field.type === "integer"
           width: parent.width
           label: fieldRow.field.label
@@ -361,29 +365,19 @@ Column {
             font.pixelSize: 12
           }
 
-          Controls.TextField {
+          Ui.TextField {
             id: stringInput
 
             width: parent.width
             implicitHeight: 34
             enabled: !root.invalidFile
             opacity: enabled ? 1 : 0.5
-            color: Theme.foreground
             font.family: "JetBrains Mono"
             font.pixelSize: 12
             text: fieldRow.field.type === "string" ? String(root.fieldValue(fieldRow.field) || "") : ""
-            placeholderTextColor: Theme.mutedForeground
             selectByMouse: true
-            leftPadding: 10
-            rightPadding: 10
             maximumLength: fieldRow.field.type === "string" ? fieldRow.field.maxLength : 120
             Accessible.name: fieldRow.field.label
-            background: Rectangle {
-              radius: Ui.Tokens.radiusControl
-              color: Theme.neutral
-              border.width: 1
-              border.color: stringInput.activeFocus ? Theme.primary : Theme.border
-            }
             onAccepted: root.saveSetting(fieldRow.key, text)
             onEditingFinished: root.saveSetting(fieldRow.key, text)
           }

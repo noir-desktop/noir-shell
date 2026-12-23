@@ -105,70 +105,6 @@ Item {
     onTriggered: root.writeIntensity()
   }
 
-  component OptionSegmented: Row {
-    id: seg
-
-    required property var options
-    required property string currentValue
-    required property string accessibleName
-    property bool controlEnabled: true
-    signal picked(string value)
-
-    spacing: 4
-    enabled: controlEnabled
-    opacity: controlEnabled ? 1 : 0.45
-
-    Repeater {
-      model: seg.options
-
-      Controls.AbstractButton {
-        id: segBtn
-
-        required property var modelData
-        readonly property bool selected: modelData.value === seg.currentValue
-
-        implicitHeight: 30
-        leftPadding: 12
-        rightPadding: 12
-        checkable: true
-        checked: selected
-        focusPolicy: Qt.StrongFocus
-        Accessible.role: Accessible.RadioButton
-        Accessible.name: seg.accessibleName + ": " + modelData.label
-        Accessible.checked: selected
-
-        onClicked: seg.picked(modelData.value)
-
-        HoverHandler {
-          cursorShape: seg.controlEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
-
-        Keys.onPressed: event => {
-          if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            seg.picked(modelData.value);
-            event.accepted = true;
-          }
-        }
-
-        background: Rectangle {
-          radius: Ui.Tokens.radiusPill
-          color: segBtn.selected ? Qt.alpha(Theme.primary, 0.16) : (segBtn.hovered ? Theme.elevated : Theme.surface)
-          border.width: segBtn.visualFocus ? 2 : 1
-          border.color: segBtn.visualFocus ? Theme.primary : (segBtn.selected ? Theme.primary : Theme.border)
-        }
-
-        contentItem: Text {
-          horizontalAlignment: Text.AlignHCenter
-          verticalAlignment: Text.AlignVCenter
-          color: segBtn.selected ? Theme.primary : Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 12
-          font.weight: segBtn.selected ? Font.DemiBold : Font.Normal
-          text: modelData.label
-        }
-      }
-    }
-  }
 
   Column {
     id: content
@@ -176,11 +112,11 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Visualizer")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Enable visualizer")
         description: qsTr("Live spectrum in the bar and Media panel")
@@ -200,7 +136,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Show in bar")
         description: qsTr("Six bars in the media item")
@@ -222,7 +158,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Show in Media panel")
         description: qsTr("Full-width strip at the bottom of the player")
@@ -244,18 +180,18 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Bar color")
         description: qsTr("Spectrum color in both placements")
         enabled: Config.visualizerEnabled
         opacity: enabled ? 1 : 0.45
 
-        OptionSegmented {
+        Ui.SegmentedControl {
           accessibleName: qsTr("Spectrum color")
-          controlEnabled: Config.visualizerEnabled
+          enabled: Config.visualizerEnabled
           currentValue: Config.visualizerColor
-          options: [
+          model: [
             { value: "accent", label: qsTr("Accent") },
             { value: "secondary", label: qsTr("Green") },
             { value: "foreground", label: qsTr("White") }
@@ -270,18 +206,18 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Shape")
         description: qsTr("Solid bars or a thin line")
         enabled: Config.visualizerEnabled
         opacity: enabled ? 1 : 0.45
 
-        OptionSegmented {
+        Ui.SegmentedControl {
           accessibleName: qsTr("Spectrum shape")
-          controlEnabled: Config.visualizerEnabled
+          enabled: Config.visualizerEnabled
           currentValue: Config.visualizerShape
-          options: [
+          model: [
             { value: "bars", label: qsTr("Bars") },
             { value: "line", label: qsTr("Line") }
           ]
@@ -295,7 +231,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Intensity")
         description: qsTr("50% to 200% in steps of 10%")
@@ -348,20 +284,20 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("On-screen display")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Position")
         description: qsTr("Where the volume, brightness and mute indicators appear")
         errorText: root.activeError
 
-        OptionSegmented {
+        Ui.SegmentedControl {
           accessibleName: qsTr("On-screen display position")
           currentValue: Config.osdPosition
-          options: [
+          model: [
             { value: "top", label: qsTr("Top") },
             { value: "center", label: qsTr("Center") },
             { value: "bottom", label: qsTr("Bottom") }

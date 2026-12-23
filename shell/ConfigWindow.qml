@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
@@ -291,13 +290,13 @@ PanelWindow {
             }
           }
 
-          SettingsPill {
+          Ui.Button {
             id: resetButton
 
             anchors.verticalCenter: parent.verticalCenter
             iconName: "rotate-ccw"
             label: root.confirmReset ? qsTr("Click again to confirm") : qsTr("Reset to defaults")
-            Accessible.name: qsTr("Reset to defaults")
+            accessibleName: qsTr("Reset to defaults")
             onClicked: {
               if (root.confirmReset) {
                 confirmTimer.stop();
@@ -310,67 +309,45 @@ PanelWindow {
             }
           }
 
-          Controls.AbstractButton {
+          Ui.IconButton {
             id: closeButton
 
             anchors.verticalCenter: parent.verticalCenter
-            width: 28
-            height: 28
-            focusPolicy: Qt.StrongFocus
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Close")
+            iconName: "x"
+            accessibleName: qsTr("Close")
             onClicked: root.close()
-
-            HoverHandler {
-              cursorShape: Qt.PointingHandCursor
-            }
-
-            background: Rectangle {
-              radius: 14
-              color: closeButton.hovered ? Qt.tint(Theme.border, Qt.alpha(Theme.foreground, 0.08)) : Theme.border
-            }
-
-            contentItem: Item {
-              Ui.Icon {
-                anchors.centerIn: parent
-                width: 14
-                height: 14
-                name: "x"
-                tint: Theme.mutedForeground
-              }
-            }
           }
         }
 
         Row {
           spacing: 8
 
-          SettingsPill {
+          Ui.Button {
             visible: root.showSettingsTab
             label: root.isNative ? qsTr("Settings") : qsTr("Plugin settings")
-            selected: root.activeTab === "settings"
+            variant: (root.activeTab === "settings") ? "selected" : "default"
             Accessible.role: Accessible.RadioButton
             Accessible.checked: root.activeTab === "settings"
-            Accessible.name: label
+            accessibleName: label
             onClicked: root.activeTab = "settings"
           }
 
-          SettingsPill {
+          Ui.Button {
             visible: root.showCardTab
             label: qsTr("Widget card")
-            selected: root.activeTab === "card"
+            variant: (root.activeTab === "card") ? "selected" : "default"
             Accessible.role: Accessible.RadioButton
             Accessible.checked: root.activeTab === "card"
-            Accessible.name: label
+            accessibleName: label
             onClicked: root.activeTab = "card"
           }
 
-          SettingsPill {
+          Ui.Button {
             label: qsTr("About")
-            selected: root.activeTab === "about"
+            variant: (root.activeTab === "about") ? "selected" : "default"
             Accessible.role: Accessible.RadioButton
             Accessible.checked: root.activeTab === "about"
-            Accessible.name: label
+            accessibleName: label
             onClicked: root.activeTab = "about"
           }
         }
@@ -536,9 +513,9 @@ PanelWindow {
                   wrapMode: Text.WordWrap
                 }
 
-                AboutChip {
+                RunChip {
                   visible: !root.isNative
-                  text: qsTr("Open folder")
+                  label: qsTr("Open folder")
                   iconName: "folder"
                   baseDescription: qsTr("Open plugin folder")
                   command: ["setsid", "-f", "xdg-open", PluginHost.localDir + "/" + (PluginsLogic.slugFromId(root.targetId) || root.targetId)]
@@ -569,13 +546,13 @@ PanelWindow {
             elide: Text.ElideRight
           }
 
-          SettingsPill {
+          Ui.Button {
             id: doneButton
 
             anchors.verticalCenter: parent.verticalCenter
-            primary: true
+            variant: "primary"
             label: qsTr("Done")
-            Accessible.name: qsTr("Done")
+            accessibleName: qsTr("Done")
             onClicked: root.close()
           }
         }

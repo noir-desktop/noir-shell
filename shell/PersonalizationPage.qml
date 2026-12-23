@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell
 import "lib/profile.js" as ProfileLogic
@@ -64,7 +63,7 @@ Item {
     width: parent.width
     spacing: 8
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Personalization")
 
@@ -129,16 +128,16 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Fit")
         description: qsTr("How the wallpaper fills the output")
         errorText: root.saveError ? qsTr("Could not save the setting") : ""
 
-        OptionSegmented {
+        Ui.SegmentedControl {
           accessibleName: qsTr("Wallpaper fit")
           currentValue: Config.wallpaperFit
-          options: [
+          model: [
             { value: "fill", label: qsTr("Fill") },
             { value: "fit", label: qsTr("Fit") },
             { value: "center", label: qsTr("Center") },
@@ -154,7 +153,7 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Profile")
 
@@ -197,34 +196,24 @@ Item {
         wrapMode: Text.WordWrap
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Display name")
         description: qsTr("Shown on the profile card; empty uses the account name")
         errorText: root.saveError ? qsTr("Could not save the setting") : ""
 
-        Controls.TextField {
+        Ui.TextField {
           id: nameInput
 
           implicitWidth: 200
           implicitHeight: 34
-          color: Theme.foreground
           font.family: "Inter"
           font.pixelSize: 14
           text: root.shownName
           placeholderText: qsTr("Display name")
-          placeholderTextColor: Theme.mutedForeground
           selectByMouse: true
           maximumLength: 64
-          leftPadding: 10
-          rightPadding: 10
           Accessible.name: qsTr("Display name")
-          background: Rectangle {
-            radius: 8
-            color: Theme.neutral
-            border.width: 1
-            border.color: nameInput.activeFocus ? Theme.primary : Theme.border
-          }
           onEditingFinished: root.commitName()
           onAccepted: root.commitName()
         }

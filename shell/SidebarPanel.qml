@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
@@ -879,41 +878,16 @@ PanelWindow {
 
                   // Gear button left of the close button in edit mode, matching
                   // desktop cards; opens the card settings popover.
-                  Controls.AbstractButton {
+                  Ui.IconButton {
                     id: gearButton
 
                     visible: WidgetEditor.active && !cardDelegate.isDragged
                     enabled: WidgetEditor.active && !cardDelegate.isDragged
-                    x: cardDelegate.width - 40
+                    x: cardDelegate.width - 46
                     y: -14
-                    width: 22
-                    height: 22
                     z: 3
-                    hoverEnabled: true
-                    focusPolicy: Qt.StrongFocus
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Card settings")
-
-                    HoverHandler {
-                      cursorShape: Qt.PointingHandCursor
-                    }
-
-                    background: Rectangle {
-                      radius: 11
-                      color: gearButton.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1)) : Theme.elevated
-                      border.width: gearButton.visualFocus ? 2 : 1
-                      border.color: gearButton.visualFocus ? Theme.primary : Theme.border
-                    }
-
-                    contentItem: Item {
-                      Ui.Icon {
-                        anchors.centerIn: parent
-                        width: 12
-                        height: 12
-                        name: "settings"
-                        tint: Theme.foreground
-                      }
-                    }
+                    iconName: "settings"
+                    accessibleName: qsTr("Card settings")
 
                     onClicked: {
                       if (root.barScreen !== null) {
@@ -926,41 +900,16 @@ PanelWindow {
                   // Close button straddling the top-right corner in edit
                   // mode, like the desktop cards; it removes the widget
                   // (it comes back from Settings).
-                  Controls.AbstractButton {
+                  Ui.IconButton {
                     id: closeButton
 
                     visible: WidgetEditor.active && !cardDelegate.isDragged
                     enabled: WidgetEditor.active && !cardDelegate.isDragged
-                    x: cardDelegate.width - 14
+                    x: cardDelegate.width - 20
                     y: -14
-                    width: 22
-                    height: 22
                     z: 3
-                    hoverEnabled: true
-                    focusPolicy: Qt.StrongFocus
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Remove %1 widget").arg(cardDelegate.cardId)
-
-                    HoverHandler {
-                      cursorShape: Qt.PointingHandCursor
-                    }
-
-                    background: Rectangle {
-                      radius: 11
-                      color: closeButton.hovered ? Qt.tint(Theme.elevated, Qt.alpha(Theme.foreground, 0.1)) : Theme.elevated
-                      border.width: closeButton.visualFocus ? 2 : 1
-                      border.color: closeButton.visualFocus ? Theme.primary : Theme.border
-                    }
-
-                    contentItem: Item {
-                      Rectangle {
-                        anchors.centerIn: parent
-                        width: 10
-                        height: 2
-                        radius: 1
-                        color: Theme.foreground
-                      }
-                    }
+                    iconName: "x"
+                    accessibleName: qsTr("Remove %1 widget").arg(cardDelegate.cardId)
 
                     onClicked: WidgetEditor.removeCard(cardDelegate.cardId)
                   }

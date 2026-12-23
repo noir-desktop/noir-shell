@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Services.SystemTray
 import "lib/tray.js" as TrayLogic
@@ -54,7 +53,7 @@ Item {
     Config.setKey(["bar", "tray_pinned"], next);
   }
 
-  SettingsCard {
+  Ui.Card {
     id: card
 
     width: parent.width
@@ -182,46 +181,15 @@ Item {
             textFormat: Text.PlainText
           }
 
-          Controls.AbstractButton {
+          Ui.Button {
             id: pinButton
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            width: 28
-            height: 28
-            hoverEnabled: true
-            focusPolicy: Qt.StrongFocus
             enabled: Config.barTray
-            Accessible.role: Accessible.Button
-            Accessible.name: (pinned ? qsTr("Unpin ") : qsTr("Pin ")) + modelData.label
-
-            Keys.onPressed: event => {
-              if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                pinButton.clicked();
-                event.accepted = true;
-              }
-            }
-
-            Ui.Icon {
-              anchors.centerIn: parent
-              width: 18
-              height: 18
-              name: "pin"
-              tint: pinned ? Theme.primary : Theme.mutedForeground
-            }
-
-            background: Rectangle {
-              radius: 6
-              color: pinButton.down
-                ? Theme.border
-                : pinButton.hovered ? Theme.elevated : "transparent"
-              border.width: pinButton.visualFocus ? 2 : 0
-              border.color: Theme.primary
-            }
-
-            HoverHandler {
-              cursorShape: Qt.PointingHandCursor
-            }
+            iconName: "pin"
+            iconTint: pinned ? Theme.primary : Theme.mutedForeground
+            accessibleName: (pinned ? qsTr("Unpin ") : qsTr("Pin ")) + modelData.label
 
             onClicked: root.togglePin(modelData.id)
           }

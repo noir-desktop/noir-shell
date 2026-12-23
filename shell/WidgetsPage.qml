@@ -142,11 +142,11 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Desktop widgets")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Show widgets on the desktop")
         description: qsTr("Hides every card without losing the layout")
@@ -166,16 +166,15 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Edit layout")
         description: qsTr("Drag, resize and dock cards on the desktop")
 
-        SettingsPill {
+        Ui.Button {
           enabled: Config.widgetsEnabled
-          opacity: enabled ? 1 : 0.45
           label: WidgetEditor.active ? qsTr("Done") : qsTr("Edit layout")
-          Accessible.name: WidgetEditor.active ? qsTr("Done editing widgets") : qsTr("Edit widget layout")
+          accessibleName: WidgetEditor.active ? qsTr("Done editing widgets") : qsTr("Edit widget layout")
           onClicked: {
             if (WidgetEditor.active) {
               WidgetEditor.done();
@@ -188,30 +187,30 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Available widgets")
       headerAction: Row {
         spacing: 6
 
-        SettingsPill {
+        Ui.Button {
           label: qsTr("All %1").arg(WidgetsLogic.countWidgetRows(root.allRows, "all"))
-          selected: root.rowFilter === "all"
-          Accessible.name: qsTr("Show all widgets")
+          variant: (root.rowFilter === "all") ? "selected" : "default"
+          accessibleName: qsTr("Show all widgets")
           onClicked: root.rowFilter = "all"
         }
 
-        SettingsPill {
+        Ui.Button {
           label: qsTr("Native %1").arg(WidgetsLogic.countWidgetRows(root.allRows, "native"))
-          selected: root.rowFilter === "native"
-          Accessible.name: qsTr("Show native widgets")
+          variant: (root.rowFilter === "native") ? "selected" : "default"
+          accessibleName: qsTr("Show native widgets")
           onClicked: root.rowFilter = "native"
         }
 
-        SettingsPill {
+        Ui.Button {
           label: qsTr("Plugins %1").arg(WidgetsLogic.countWidgetRows(root.allRows, "plugin"))
-          selected: root.rowFilter === "plugin"
-          Accessible.name: qsTr("Show plugin widgets")
+          variant: (root.rowFilter === "plugin") ? "selected" : "default"
+          accessibleName: qsTr("Show plugin widgets")
           onClicked: root.rowFilter = "plugin"
         }
       }

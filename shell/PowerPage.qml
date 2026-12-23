@@ -255,11 +255,11 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Power")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Lock on idle")
         description: qsTr("Lock the screen after the idle delay")
@@ -278,7 +278,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Lock after")
         description: qsTr("Minutes of inactivity (1 to 1440)")
@@ -296,7 +296,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Hibernate on idle")
         description: qsTr("Request hibernation after the idle delay")
@@ -315,7 +315,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Hibernate after")
         description: qsTr("Minutes of inactivity (1 to 1440)")
@@ -335,11 +335,11 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Battery")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Low warning")
         description: qsTr("5 to 50 %")
@@ -380,7 +380,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Default power profile")
         description: qsTr("Applied at startup")
@@ -391,68 +391,22 @@ Item {
           Repeater {
             model: BatteryLogic.PROFILES
 
-            Controls.AbstractButton {
+            Ui.Button {
               id: profileChip
 
               required property var modelData
 
               readonly property bool isActive: Config.batteryDefaultProfile === modelData.id
 
-              implicitHeight: 28
-              leftPadding: 14
-              rightPadding: 14
-              topPadding: 0
-              bottomPadding: 0
-              focusPolicy: Qt.StrongFocus
-              hoverEnabled: true
-              Accessible.role: Accessible.Button
-              Accessible.name: modelData.label
+              label: modelData.label
+              variant: profileChip.isActive ? "selected" : "default"
+              accessibleName: modelData.label
               Accessible.description: qsTr("Default power profile, %1").arg(modelData.label)
 
               onClicked: {
                 root.batterySaveError = false;
                 root.pendingBatterySave = true;
                 Config.setKey(["battery", "default_profile"], modelData.id);
-              }
-              Keys.onPressed: event => {
-                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                  profileChip.clicked();
-                  event.accepted = true;
-                }
-              }
-
-              HoverHandler {
-                cursorShape: Qt.PointingHandCursor
-              }
-
-              contentItem: Text {
-                color: profileChip.isActive ? Theme.primary : Theme.foreground
-                font.family: "Inter"
-                font.pixelSize: 12
-                font.weight: profileChip.isActive ? Font.DemiBold : Font.Normal
-                text: profileChip.modelData.label
-                verticalAlignment: Text.AlignVCenter
-
-                Behavior on color {
-                  Ui.EaseColor {
-                    kind: "hover"
-                    surface: "popover"
-                  }
-                }
-              }
-
-              background: Rectangle {
-                radius: height / 2
-                color: profileChip.isActive ? Qt.alpha(Theme.primary, 0.15) : Theme.border
-                border.width: profileChip.visualFocus ? 2 : 0
-                border.color: Theme.primary
-
-                Behavior on color {
-                  Ui.EaseColor {
-                    kind: "hover"
-                    surface: "popover"
-                  }
-                }
               }
             }
           }

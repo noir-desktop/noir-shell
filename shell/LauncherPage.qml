@@ -20,11 +20,11 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Launcher")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Launcher button in the bar")
         description: qsTr("Opens the launcher to run programs")
@@ -39,7 +39,7 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Keybind")
         description: qsTr("Shortcut to open the launcher")

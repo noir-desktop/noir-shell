@@ -419,14 +419,13 @@ PanelWindow {
             spacing: 6
             opacity: Config.wallpaperAutoChange ? 1 : 0.55
 
-            Controls.TextField {
+            Ui.TextField {
               id: modalInterval
 
               anchors.verticalCenter: parent.verticalCenter
               width: 56
               implicitHeight: 28
               horizontalAlignment: Text.AlignRight
-              color: Theme.foreground
               font.family: "JetBrains Mono"
               font.pixelSize: 12
               text: String(Config.wallpaperIntervalMinutes)
@@ -435,14 +434,6 @@ PanelWindow {
                 top: 1440
               }
               selectByMouse: true
-              leftPadding: 6
-              rightPadding: 6
-              background: Rectangle {
-                radius: 6
-                color: Theme.elevated
-                border.width: 1
-                border.color: modalInterval.activeFocus ? Theme.primary : Theme.border
-              }
               onEditingFinished: {
                 const val = parseInt(text, 10);
                 if (!isNaN(val)) {

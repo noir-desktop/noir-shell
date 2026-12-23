@@ -178,7 +178,7 @@ Item {
     }
   }
 
-  SettingsCard {
+  Ui.Card {
     id: card
 
     width: parent.width

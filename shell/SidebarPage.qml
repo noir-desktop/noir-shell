@@ -1,4 +1,5 @@
 import QtQuick
+import "ui" as Ui
 
 // Widget sidebar settings page: screen edge, keybind and the
 // docked widgets list. Undocking shares the sidebar drop code.
@@ -52,11 +53,11 @@ Item {
     width: parent.width
     spacing: 12
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Behavior")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Screen edge")
         description: qsTr("The panel slides in over windows and takes no space")
@@ -64,23 +65,23 @@ Item {
         Row {
           spacing: 6
 
-          SettingsPill {
+          Ui.Button {
             label: qsTr("Left")
-            selected: Config.widgetSidebarEdge === "left"
-            Accessible.name: qsTr("Sidebar on the left")
+            variant: (Config.widgetSidebarEdge === "left") ? "selected" : "default"
+            accessibleName: qsTr("Sidebar on the left")
             onClicked: Config.setKey(["widgets", "sidebar", "edge"], "left")
           }
 
-          SettingsPill {
+          Ui.Button {
             label: qsTr("Right")
-            selected: Config.widgetSidebarEdge !== "left"
-            Accessible.name: qsTr("Sidebar on the right")
+            variant: (Config.widgetSidebarEdge !== "left") ? "selected" : "default"
+            accessibleName: qsTr("Sidebar on the right")
             onClicked: Config.setKey(["widgets", "sidebar", "edge"], "right")
           }
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Keybind")
         description: qsTr("Shortcut to toggle the widget sidebar")
@@ -93,7 +94,7 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Docked widgets")
       headerAction: Text {
@@ -106,16 +107,16 @@ Item {
       Repeater {
         model: WidgetSidebar.externalShownIds
 
-        delegate: SettingsRow {
+        delegate: Ui.Row {
           required property var modelData
 
           width: parent.width
           iconName: root.cardIcon(modelData)
           label: root.cardName(modelData)
 
-          SettingsPill {
+          Ui.Button {
             label: qsTr("Move to desktop")
-            Accessible.name: qsTr("Move %1 to desktop").arg(root.cardName(modelData))
+            accessibleName: qsTr("Move %1 to desktop").arg(root.cardName(modelData))
             onClicked: WidgetSidebar.undock(modelData)
           }
         }

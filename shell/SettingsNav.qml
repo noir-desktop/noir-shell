@@ -120,41 +120,14 @@ Item {
         onActivated: nav.selectRequested("personalization")
       }
 
-      Rectangle {
+      Ui.TextField {
+        id: searchField
+
         width: parent.width
-        height: 32
-        radius: 16
-        color: Theme.elevated
-
-        Row {
-          anchors.fill: parent
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
-          spacing: 8
-
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            name: "search"
-            tint: Theme.faintForeground
-          }
-
-          Controls.TextField {
-            id: searchField
-
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 24
-            height: parent.height
-            color: Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 13
-            placeholderText: qsTr("Search settings")
-            placeholderTextColor: Theme.faintForeground
-            selectByMouse: true
-            background: Item {}
-          }
-        }
+        variant: "embedded"
+        iconName: "search"
+        placeholderText: qsTr("Search settings")
+        selectByMouse: true
       }
 
       Repeater {

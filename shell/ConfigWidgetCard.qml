@@ -88,7 +88,7 @@ Column {
     }
   }
 
-  SettingsRow {
+  Ui.Row {
     width: parent.width
     label: qsTr("Background")
     description: qsTr("Solid, translucent glass or none")
@@ -96,10 +96,10 @@ Column {
     Row {
       spacing: 6
 
-      SettingsPill {
+      Ui.Button {
         label: qsTr("Solid")
-        selected: root.bg === "solid"
-        Accessible.name: qsTr("Solid background")
+        variant: (root.bg === "solid") ? "selected" : "default"
+        accessibleName: qsTr("Solid background")
         onClicked: {
           if (root.bg !== "solid") {
             Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "solid" }]);
@@ -107,10 +107,10 @@ Column {
         }
       }
 
-      SettingsPill {
+      Ui.Button {
         label: qsTr("Translucent")
-        selected: root.bg === "translucent"
-        Accessible.name: qsTr("Translucent background")
+        variant: (root.bg === "translucent") ? "selected" : "default"
+        accessibleName: qsTr("Translucent background")
         onClicked: {
           if (root.bg !== "translucent") {
             Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "translucent" }]);
@@ -118,10 +118,10 @@ Column {
         }
       }
 
-      SettingsPill {
+      Ui.Button {
         label: qsTr("None")
-        selected: root.bg === "none"
-        Accessible.name: qsTr("No background")
+        variant: (root.bg === "none") ? "selected" : "default"
+        accessibleName: qsTr("No background")
         onClicked: {
           if (root.bg !== "none") {
             Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "none" }]);
@@ -131,7 +131,7 @@ Column {
     }
   }
 
-  SettingsRow {
+  Ui.Row {
     width: parent.width
     label: qsTr("Opacity")
     description: qsTr("How much of the wallpaper shows through")
@@ -173,7 +173,7 @@ Column {
     }
   }
 
-  SettingsRow {
+  Ui.Row {
     width: parent.width
     label: qsTr("Scale")
     description: qsTr("Text and icon size inside the card")
@@ -213,15 +213,15 @@ Column {
     }
   }
 
-  SettingsRow {
+  Ui.Row {
     width: parent.width
     label: qsTr("Size")
     description: qsTr("%1 x %2 px").arg(root.liveWidth).arg(root.liveHeight)
     descriptionMono: true
 
-    SettingsPill {
+    Ui.Button {
       label: qsTr("Reset size")
-      Accessible.name: qsTr("Reset card size")
+      accessibleName: qsTr("Reset card size")
       onClicked: {
         Config.setKeys([
           { path: ["widgets", "layout", root.cardId, "width"], value: null },

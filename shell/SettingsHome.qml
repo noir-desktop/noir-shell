@@ -41,14 +41,14 @@ Item {
     ProfileCard {
       width: parent.width
       onActivated: SettingsPages.select("personalization")
-      actionItem: SettingsPill {
+      actionItem: Ui.Button {
         label: qsTr("Personalize")
-        Accessible.name: qsTr("Open personalization")
+        accessibleName: qsTr("Open personalization")
         onClicked: SettingsPages.select("personalization")
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Quick switches")
 
@@ -121,18 +121,18 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Jump to")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Wallpaper")
         description: root.wallpaperName
 
-        SettingsPill {
+        Ui.Button {
           label: qsTr("Choose")
-          Accessible.name: qsTr("Choose wallpaper")
+          accessibleName: qsTr("Choose wallpaper")
           onClicked: {
             Wallpaper.openPicker();
             SettingsPages.close();
@@ -140,16 +140,16 @@ Item {
         }
       }
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Desktop widgets")
         description: qsTr("%1 on the desktop, %2 in the sidebar")
           .arg(root.desktopWidgetCount)
           .arg(WidgetSidebar.externalShownIds.length)
 
-        SettingsPill {
+        Ui.Button {
           label: qsTr("Edit layout")
-          Accessible.name: qsTr("Edit widget layout")
+          accessibleName: qsTr("Edit widget layout")
           onClicked: {
             WidgetEditor.edit();
             SettingsPages.close();
@@ -158,11 +158,11 @@ Item {
       }
     }
 
-    SettingsCard {
+    Ui.Card {
       width: parent.width
       title: qsTr("Open Settings as")
 
-      SettingsRow {
+      Ui.Row {
         width: parent.width
         label: qsTr("Presentation")
         description: qsTr("Applies to the next open")
@@ -170,20 +170,20 @@ Item {
         Row {
           spacing: 8
 
-          SettingsPill {
+          Ui.Button {
             label: qsTr("Attached to the bar")
-            selected: Config.settingsPresentation !== "window"
-            Accessible.name: qsTr("Open settings attached to the bar")
+            variant: (Config.settingsPresentation !== "window") ? "selected" : "default"
+            accessibleName: qsTr("Open settings attached to the bar")
             onClicked: {
               Config.setKey(["settings", "presentation"], "panel");
               SettingsPages.switchPresentation("panel");
             }
           }
 
-          SettingsPill {
+          Ui.Button {
             label: qsTr("Centered window")
-            selected: Config.settingsPresentation === "window"
-            Accessible.name: qsTr("Open settings in a centered window")
+            variant: (Config.settingsPresentation === "window") ? "selected" : "default"
+            accessibleName: qsTr("Open settings in a centered window")
             onClicked: {
               Config.setKey(["settings", "presentation"], "window");
               SettingsPages.switchPresentation("window");
