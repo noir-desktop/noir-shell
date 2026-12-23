@@ -451,6 +451,47 @@ Item {
     if (bar.outputCoordinator && typeof bar.outputCoordinator.registerBar === "function") {
       bar.outputCoordinator.registerBar(bar.edge, bar);
     }
+    Qt.callLater(() => {
+      const loaded = [];
+      if (audioPanel) {
+        loaded.push("audio");
+      }
+      if (bluetoothPanel) {
+        loaded.push("bluetooth");
+      }
+      if (brightnessPanel) {
+        loaded.push("brightness");
+      }
+      if (wifiPanel) {
+        loaded.push("wifi");
+      }
+      if (vpnPanel) {
+        loaded.push("vpn");
+      }
+      if (batteryPanel) {
+        loaded.push("battery");
+      }
+      if (updatesPanel) {
+        loaded.push("updates");
+      }
+      if (sessionMenu) {
+        loaded.push("session");
+      }
+      if (systemPanel) {
+        loaded.push("metrics");
+      }
+      if (notificationPanel) {
+        loaded.push("notifications");
+      }
+      for (let i = 0; i < pluginPanels.count; i++) {
+        const panel = pluginPanels.objectAt(i);
+        if (panel) {
+          loaded.push(panel.pluginId);
+        }
+      }
+      const output = bar.targetScreen ? bar.targetScreen.name : "";
+      console.debug("noir-shell: bar panels " + output + " " + bar.edge + " " + loaded.join(","));
+    });
   }
 
   Component.onDestruction: {
@@ -2004,50 +2045,6 @@ Item {
       barEdge: bar.edge
       trigger: sessionItem
     }
-  }
-
-  Component.onCompleted: {
-    Qt.callLater(() => {
-      const loaded = [];
-      if (audioPanel) {
-        loaded.push("audio");
-      }
-      if (bluetoothPanel) {
-        loaded.push("bluetooth");
-      }
-      if (brightnessPanel) {
-        loaded.push("brightness");
-      }
-      if (wifiPanel) {
-        loaded.push("wifi");
-      }
-      if (vpnPanel) {
-        loaded.push("vpn");
-      }
-      if (batteryPanel) {
-        loaded.push("battery");
-      }
-      if (updatesPanel) {
-        loaded.push("updates");
-      }
-      if (sessionMenu) {
-        loaded.push("session");
-      }
-      if (systemPanel) {
-        loaded.push("metrics");
-      }
-      if (notificationPanel) {
-        loaded.push("notifications");
-      }
-      for (let i = 0; i < pluginPanels.count; i++) {
-        const panel = pluginPanels.objectAt(i);
-        if (panel) {
-          loaded.push(panel.pluginId);
-        }
-      }
-      const output = bar.targetScreen ? bar.targetScreen.name : "";
-      console.debug("noir-shell: bar panels " + output + " " + bar.edge + " " + loaded.join(","));
-    });
   }
 
   BarTooltip {
