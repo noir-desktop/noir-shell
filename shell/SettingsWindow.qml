@@ -28,9 +28,11 @@ PanelWindow {
   readonly property var activeScreens: WidgetSidebar.activeOutput !== ""
     ? Screens.select(Quickshell.screens, WidgetSidebar.activeOutput)
     : []
-  readonly property var targetScreen: root.activeScreens.length > 0
-    ? root.activeScreens[0]
-    : WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
+  readonly property var targetScreen: SettingsPages.targetScreen
+    ? SettingsPages.targetScreen
+    : (root.activeScreens.length > 0
+        ? root.activeScreens[0]
+        : WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor))
   screen: root.targetScreen
 
   readonly property bool animate: Motion.speed("panel") !== 0

@@ -17,6 +17,7 @@ Singleton {
   property string activeId: ""
   property bool windowOpen: false
   property bool keybindRecording: false
+  property var targetScreen: null
   property var returnFocusItem: null
   property string forcedPresentation: ""
   // Presentation picked when the current open began. The key can change
@@ -100,6 +101,7 @@ Singleton {
     root.windowOpen = false;
     root.forcedPresentation = "";
     root.openPresentation = "";
+    root.targetScreen = null;
     root.closeRequested();
     const target = root.returnFocusItem;
     root.returnFocusItem = null;
