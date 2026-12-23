@@ -6,6 +6,19 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.21.0](https://github.com/noir-desktop/noir-shell/compare/v0.20.2...v0.21.0) (2026-12-23)
+
+
+### Features
+
+* **vpn:** list Tailscale and surface settings failures ([e396ec0](https://github.com/noir-desktop/noir-shell/commit/e396ec078cfd89a9a34dde347a1aed8015e4726b))
+* **vpn:** open VPN panel from Wi-Fi panel footer ([c0dd1d1](https://github.com/noir-desktop/noir-shell/commit/c0dd1d172c16a4048ce4000415d4260384bea46f))
+
+
+### Bug Fixes
+
+* **vpn:** declare settingsSucceeded and settingsFailed signals ([2277d9a](https://github.com/noir-desktop/noir-shell/commit/2277d9a80806c935e25abe9d0c8e7d023ae1aa0b))
+
 ## [0.20.2](https://github.com/noir-desktop/noir-shell/compare/v0.20.1...v0.20.2) (2026-12-22)
 
 
