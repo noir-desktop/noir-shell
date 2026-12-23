@@ -48,7 +48,7 @@ Item {
           onAccepted: Wallpaper.setDirectory(text)
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           implicitWidth: 34
           implicitHeight: 34
           iconName: "folder"
@@ -57,7 +57,7 @@ Item {
           onClicked: Wallpaper.browseDirectory()
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           implicitWidth: 34
           implicitHeight: 34
           iconName: "refresh-cw"

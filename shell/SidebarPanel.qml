@@ -565,7 +565,7 @@ PanelWindow {
               }
             }
 
-            Ui.PanelPill {
+            Ui.Button {
               id: editPill
 
               visible: !WidgetEditor.active

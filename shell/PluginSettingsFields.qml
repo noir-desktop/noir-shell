@@ -396,7 +396,7 @@ Column {
     }
   }
 
-  Ui.PanelPill {
+  Ui.Button {
     visible: root.showReset
     label: qsTr("Reset to defaults")
     Accessible.name: qsTr("Reset plugin settings to defaults")

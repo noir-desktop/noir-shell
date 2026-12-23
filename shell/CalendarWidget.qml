@@ -67,90 +67,24 @@ WidgetCard {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 4
 
-        Controls.AbstractButton {
-          width: 56
-          height: 28
-          hoverEnabled: true
+        Ui.Button {
           visible: root.monthOffset !== 0
-          Accessible.role: Accessible.Button
-          Accessible.name: qsTr("Today")
+          variant: "primary"
+          label: qsTr("Today")
+          accessibleName: qsTr("Today")
           onClicked: root.monthOffset = 0
-
-          HoverHandler {
-            cursorShape: Qt.PointingHandCursor
-          }
-
-          contentItem: Text {
-            anchors.fill: parent
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: Theme.onPrimary
-            font.family: "Inter"
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-            text: qsTr("Today")
-          }
-
-          background: Rectangle {
-            radius: 6
-            color: parent.down ? Qt.darker(Theme.primary, 1.1) : parent.hovered ? Qt.lighter(Theme.primary, 1.08) : Theme.primary
-          }
         }
 
-        Controls.AbstractButton {
-          width: 28
-          height: 28
-          hoverEnabled: true
-          Accessible.role: Accessible.Button
-          Accessible.name: qsTr("Previous month")
+        Ui.IconButton {
+          iconName: "chevron-left"
+          accessibleName: qsTr("Previous month")
           onClicked: root.monthOffset -= 1
-
-          HoverHandler {
-            cursorShape: Qt.PointingHandCursor
-          }
-
-          contentItem: Item {
-            Ui.Icon {
-              anchors.centerIn: parent
-              width: 16
-              height: 16
-              name: "chevron-left"
-              tint: Theme.foreground
-            }
-          }
-
-          background: Rectangle {
-            radius: 6
-            color: parent.down ? Theme.border : parent.hovered ? Theme.surface : "transparent"
-          }
         }
 
-        Controls.AbstractButton {
-          width: 28
-          height: 28
-          hoverEnabled: true
-          Accessible.role: Accessible.Button
-          Accessible.name: qsTr("Next month")
+        Ui.IconButton {
+          iconName: "chevron-right"
+          accessibleName: qsTr("Next month")
           onClicked: root.monthOffset += 1
-
-          HoverHandler {
-            cursorShape: Qt.PointingHandCursor
-          }
-
-          contentItem: Item {
-            Ui.Icon {
-              anchors.centerIn: parent
-              width: 16
-              height: 16
-              name: "chevron-right"
-              tint: Theme.foreground
-            }
-          }
-
-          background: Rectangle {
-            radius: 6
-            color: parent.down ? Theme.border : parent.hovered ? Theme.surface : "transparent"
-          }
         }
       }
     }

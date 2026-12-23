@@ -63,7 +63,7 @@ Item {
           }
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           implicitWidth: 34
           implicitHeight: 34
           iconName: "folder"

@@ -234,7 +234,7 @@ PanelWindow {
           textFormat: Text.PlainText
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           id: closeButton
 
           implicitWidth: 30

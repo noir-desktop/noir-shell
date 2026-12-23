@@ -139,7 +139,7 @@ Panel {
           }
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           label: row.isConnected || row.op === "disconnect" ? qsTr("Disconnect") : qsTr("Connect")
           Layout.preferredHeight: 28
           enabled: row.op === "" && row.action !== "none"
@@ -216,10 +216,10 @@ Panel {
       }
     }
 
-    Ui.PanelPill {
+    Ui.Button {
       iconName: "settings"
       label: qsTr("VPN settings")
-      accentBorder: VpnState.settingsError
+      variant: (VpnState.settingsError) ? "selected" : "default"
       Accessible.description: VpnState.settingsError ? qsTr("VPN settings failed to open") : ""
       onClicked: {
         VpnState.openSettings();

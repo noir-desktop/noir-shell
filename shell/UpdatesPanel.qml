@@ -45,7 +45,7 @@ Panel {
   trailing: Row {
     spacing: 4
 
-    Ui.PanelPill {
+    Ui.Button {
       implicitWidth: 28
       implicitHeight: 28
       iconName: "refresh-cw"
@@ -56,7 +56,7 @@ Panel {
       onClicked: Updates.check()
     }
 
-    Ui.PanelPill {
+    Ui.Button {
       implicitWidth: 28
       implicitHeight: 28
       iconName: "history"
@@ -65,7 +65,7 @@ Panel {
       onClicked: root.historyExpanded = !root.historyExpanded
     }
 
-    Ui.PanelPill {
+    Ui.Button {
       implicitWidth: 28
       implicitHeight: 28
       iconName: "x"
@@ -209,7 +209,7 @@ Panel {
         }
       }
 
-      Ui.PanelPill {
+      Ui.Button {
         iconName: "refresh-cw"
         label: qsTr("Retry check")
         iconTint: Theme.foreground
@@ -273,7 +273,7 @@ Panel {
         }
       }
 
-      Ui.PanelPill {
+      Ui.Button {
         iconName: "refresh-cw"
         label: qsTr("Check now")
         iconTint: Theme.foreground
@@ -923,35 +923,12 @@ Panel {
         }
       }
 
-      Controls.AbstractButton {
+      Ui.Button {
         id: newsButton
 
         anchors.verticalCenter: parent.verticalCenter
-        implicitHeight: 28
-        leftPadding: 10
-        rightPadding: 10
-        hoverEnabled: true
-        focusPolicy: Qt.StrongFocus
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Open news")
-
-        contentItem: Text {
-          horizontalAlignment: Text.AlignHCenter
-          verticalAlignment: Text.AlignVCenter
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 12
-          font.weight: Font.Medium
-          text: qsTr("Open news")
-        }
-
-        background: Rectangle {
-          radius: 6
-          color: newsButton.down ? Theme.border : newsButton.hovered ? Theme.elevated : "transparent"
-          border.width: 1
-          border.color: Theme.border
-        }
-
+        label: qsTr("Open news")
+        accessibleName: qsTr("Open news")
         onClicked: Updates.openNews()
       }
     }
@@ -983,84 +960,25 @@ Panel {
       }
     }
 
-    Controls.AbstractButton {
+    Ui.Button {
       id: dismissButton
 
       anchors.verticalCenter: parent.verticalCenter
-      implicitHeight: 36
-      leftPadding: 14
-      rightPadding: 14
-      hoverEnabled: true
-      focusPolicy: Qt.StrongFocus
       enabled: !Updates.dismissed
-      Accessible.role: Accessible.Button
-      Accessible.name: qsTr("Dismiss")
-
-      contentItem: Text {
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        color: Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 14
-        font.weight: Font.Medium
-        text: Updates.dismissed ? qsTr("Dismissed") : qsTr("Dismiss")
-      }
-
-      background: Rectangle {
-        radius: 8
-        color: dismissButton.down ? Theme.border : dismissButton.hovered ? Theme.elevated : "transparent"
-      }
-
-      HoverHandler {
-        cursorShape: dismissButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      }
-
+      label: Updates.dismissed ? qsTr("Dismissed") : qsTr("Dismiss")
+      accessibleName: qsTr("Dismiss")
       onClicked: Updates.dismiss()
     }
 
-    Controls.AbstractButton {
+    Ui.Button {
       id: updateButton
 
       anchors.verticalCenter: parent.verticalCenter
-      implicitHeight: 36
-      leftPadding: 16
-      rightPadding: 16
-      hoverEnabled: true
-      focusPolicy: Qt.StrongFocus
+      variant: "primary"
+      iconName: "terminal"
       enabled: Updates.updateCommand.length > 0
-      Accessible.role: Accessible.Button
-      Accessible.name: qsTr("Update")
-
-      contentItem: Row {
-        spacing: 8
-
-        Ui.Icon {
-          anchors.verticalCenter: parent.verticalCenter
-          width: 16
-          height: 16
-          name: "terminal"
-          tint: Theme.background
-        }
-
-        Text {
-          anchors.verticalCenter: parent.verticalCenter
-          color: Theme.background
-          font.family: "Inter"
-          font.pixelSize: 14
-          font.weight: Font.DemiBold
-          text: qsTr("Update")
-        }
-      }
-
-      background: Rectangle {
-        radius: 8
-        color: updateButton.enabled ? Theme.primary : Theme.border
-      }
-
-      HoverHandler {
-        cursorShape: updateButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      }
-
+      label: qsTr("Update")
+      accessibleName: qsTr("Update")
       onClicked: Updates.runUpdate()
     }
   }

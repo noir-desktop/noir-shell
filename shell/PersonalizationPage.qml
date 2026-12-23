@@ -120,7 +120,7 @@ Item {
           }
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           Layout.alignment: Qt.AlignVCenter
           iconName: "image"
           label: qsTr("Browse wallpapers")
@@ -179,7 +179,7 @@ Item {
           elide: Text.ElideRight
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           Layout.alignment: Qt.AlignVCenter
           label: qsTr("Change")
           onClicked: Wallpaper.pickAvatar()

@@ -98,40 +98,13 @@ FocusScope {
     }
   }
 
-  component MonthButton: Controls.AbstractButton {
+  component MonthButton: Ui.IconButton {
     id: button
 
     required property int offset
-    required property string iconName
-    width: 28
-    height: 28
-    hoverEnabled: true
-    focusPolicy: Qt.StrongFocus
-    Accessible.name: offset < 0 ? qsTr("Previous month") : qsTr("Next month")
+
+    accessibleName: offset < 0 ? qsTr("Previous month") : qsTr("Next month")
     onClicked: root.stepMonth(offset)
-
-    HoverHandler {
-      cursorShape: Qt.PointingHandCursor
-    }
-
-    background: Rectangle {
-      radius: 6
-      color: button.down ? Theme.border : button.hovered ? Theme.background : "transparent"
-      border.width: button.visualFocus ? 2 : 0
-      border.color: Theme.primary
-
-      Behavior on color {
-        Ui.EaseColor {
-          kind: "hover"
-          surface: "popover"
-        }
-      }
-    }
-
-    contentItem: Ui.Icon {
-      name: button.iconName
-      tint: Theme.foreground
-    }
   }
 
   Rectangle {

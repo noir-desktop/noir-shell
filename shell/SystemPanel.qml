@@ -58,40 +58,13 @@ Panel {
       text: Metrics.uptime !== null ? qsTr("up %1").arg(MetricsLogic.formatUptime(Metrics.uptime)) : qsTr("up n/a")
     }
 
-    Controls.AbstractButton {
+    Ui.IconButton {
       id: settingsButton
 
-      implicitWidth: 28
-      implicitHeight: 28
-      hoverEnabled: true
-      focusPolicy: Qt.StrongFocus
-      Accessible.role: Accessible.Button
-      Accessible.name: qsTr("Display settings")
+      accessibleName: qsTr("Display settings")
       Accessible.description: root.showSettings ? qsTr("Hide display settings") : qsTr("Show display settings")
+      iconName: "settings"
       onClicked: root.showSettings = !root.showSettings
-      Keys.onReturnPressed: clicked()
-      Keys.onEnterPressed: clicked()
-
-      HoverHandler {
-        cursorShape: Qt.PointingHandCursor
-      }
-
-      contentItem: Item {
-        Ui.Icon {
-          anchors.centerIn: parent
-          width: 18
-          height: width
-          name: "settings"
-          tint: root.showSettings ? Theme.foreground : Theme.mutedForeground
-        }
-      }
-
-      background: Rectangle {
-        radius: 8
-        color: settingsButton.down ? Theme.border : (settingsButton.hovered || root.showSettings) ? Theme.elevated : "transparent"
-        border.width: settingsButton.visualFocus ? 2 : 0
-        border.color: Theme.primary
-      }
     }
   }
 

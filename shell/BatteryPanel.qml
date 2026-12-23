@@ -371,7 +371,7 @@ Panel {
         width: root.contentWidth
         implicitHeight: footerPill.implicitHeight
 
-        Ui.PanelPill {
+        Ui.Button {
           id: footerPill
 
           x: Math.round((parent.width - width) / 2)

@@ -141,48 +141,18 @@ Item {
         }
       }
 
-      Controls.AbstractButton {
+      Ui.IconButton {
         id: gearButton
 
         visible: row.configurable
         anchors.verticalCenter: parent.verticalCenter
-        width: 28
-        height: 28
         enabled: row.gearOn
         opacity: row.gearOn ? 1 : 0.4
         focusPolicy: row.gearOn ? Qt.StrongFocus : Qt.NoFocus
         hoverEnabled: row.gearOn
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Configure %1").arg(row.title)
+        iconName: "settings"
+        accessibleName: qsTr("Configure %1").arg(row.title)
         onClicked: row.gearClicked()
-
-        HoverHandler {
-          cursorShape: row.gearOn ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
-
-        background: Rectangle {
-          radius: 14
-          color: gearButton.hovered && gearButton.enabled ? Qt.alpha(Theme.foreground, 0.08) : "transparent"
-
-          Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            radius: 14
-            border.width: 2
-            border.color: Theme.primary
-            visible: gearButton.visualFocus
-          }
-        }
-
-        contentItem: Item {
-          Ui.Icon {
-            anchors.centerIn: parent
-            width: 16
-            height: 16
-            name: "settings"
-            tint: Theme.mutedForeground
-          }
-        }
       }
 
       Item {

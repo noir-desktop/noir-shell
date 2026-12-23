@@ -160,12 +160,12 @@ Panel {
       Repeater {
         model: root.cached ? root.cached.actions : []
 
-        Ui.PanelPill {
+        Ui.Button {
           required property var modelData
           required property int index
           Layout.fillWidth: true
           label: modelData.label
-          accentBorder: index === 0
+          variant: (index === 0) ? "selected" : "default"
           enabled: !PluginHost.localBusy[root.pluginId]
           onClicked: PluginHost.refreshLocal(root.pluginId, modelData.id)
         }

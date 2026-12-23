@@ -572,83 +572,31 @@ Item {
 
   // Gear button left of the close button; opens the card settings
   // popover on any output, with no key handling needed.
-  Controls.AbstractButton {
+  Ui.IconButton {
     id: gearButton
 
     visible: root.editVisuals && !root.ghostedOut
     enabled: root.editVisuals && !root.ghostedOut
-    x: root.width - 40
+    x: root.width - 46
     y: -14
-    width: 22
-    height: 22
     z: 3
-    hoverEnabled: true
-    focusPolicy: Qt.StrongFocus
-    Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Card settings")
-
-    HoverHandler {
-      cursorShape: Qt.PointingHandCursor
-    }
-
-    background: Rectangle {
-      radius: 11
-      color: gearButton.hovered ? root.selectionColor : Theme.elevated
-      border.width: gearButton.visualFocus ? 2 : 1
-      border.color: gearButton.visualFocus ? Theme.primary : (gearButton.hovered ? Theme.outline : Theme.border)
-    }
-
-    contentItem: Item {
-      Ui.Icon {
-        anchors.centerIn: parent
-        width: 12
-        height: 12
-        name: "settings"
-        tint: Theme.foreground
-      }
-    }
-
+    iconName: "settings"
+    accessibleName: qsTr("Card settings")
     onClicked: ConfigState.show("widget", root.cardId)
   }
 
   // Close button straddling the top-right corner; removes the widget
   // from the desktop (it comes back from Settings -> Widgets).
-  Controls.AbstractButton {
+  Ui.IconButton {
     id: closeButton
 
     visible: root.editVisuals && !root.ghostedOut
     enabled: root.editVisuals && !root.ghostedOut
-    x: root.width - 14
+    x: root.width - 20
     y: -14
-    width: 22
-    height: 22
     z: 3
-    hoverEnabled: true
-    focusPolicy: Qt.StrongFocus
-    Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Remove %1 widget").arg(root.cardId)
-
-    HoverHandler {
-      cursorShape: Qt.PointingHandCursor
-    }
-
-    background: Rectangle {
-      radius: 11
-      color: closeButton.hovered ? root.selectionColor : Theme.elevated
-      border.width: closeButton.visualFocus ? 2 : 1
-      border.color: closeButton.visualFocus ? Theme.primary : (closeButton.hovered ? Theme.outline : Theme.border)
-    }
-
-    contentItem: Item {
-      Rectangle {
-        anchors.centerIn: parent
-        width: 10
-        height: 2
-        radius: 1
-        color: Theme.foreground
-      }
-    }
-
+    iconName: "x"
+    accessibleName: qsTr("Remove %1 widget").arg(root.cardId)
     onClicked: WidgetEditor.removeCard(root.cardId)
   }
 }

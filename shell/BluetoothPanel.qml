@@ -308,40 +308,25 @@ Panel {
               }
             }
 
-            Rectangle {
+            Ui.TextField {
+              id: nameInput
+
               visible: parent.editing
               Layout.fillWidth: true
-              implicitHeight: 24
-              radius: 6
-              color: Theme.elevated
-              border.width: 1
-              border.color: Theme.primary
-
-              TextInput {
-                id: nameInput
-
-                anchors.fill: parent
-                anchors.leftMargin: 6
-                anchors.rightMargin: 6
-                verticalAlignment: TextInput.AlignVCenter
-                color: Theme.foreground
-                selectionColor: Theme.primary
-                selectedTextColor: Theme.background
-                font.family: "Inter"
-                font.pixelSize: 13
-                clip: true
-                Accessible.role: Accessible.EditableText
-                Accessible.name: qsTr("Rename %1").arg(deviceRow.rowName)
-                onAccepted: parent.parent.commitRename()
-                onActiveFocusChanged: {
-                  if (!activeFocus && parent.parent.editing) {
-                    parent.parent.commitRename();
-                  }
+              font.family: "Inter"
+              font.pixelSize: 13
+              Accessible.role: Accessible.EditableText
+              Accessible.name: qsTr("Rename %1").arg(deviceRow.rowName)
+              onAccepted: commitRename()
+              onActiveFocusChanged: {
+                if (!activeFocus && editing) {
+                  commitRename();
                 }
-                Keys.onEscapePressed: event => {
-                  root.editingDevice = null;
-                  event.accepted = true;
-                }
+              }
+
+              Keys.onEscapePressed: event => {
+                root.editingDevice = null;
+                event.accepted = true;
               }
             }
 
@@ -355,7 +340,7 @@ Panel {
             }
           }
 
-          Ui.PanelPill {
+          Ui.Button {
             id: actionButton
 
             visible: deviceRow.hasAction
@@ -381,7 +366,7 @@ Panel {
             }
           }
 
-          Ui.PanelPill {
+          Ui.Button {
             id: forgetButton
 
             visible: deviceRow.modelData.paired === true && deviceRow.modelData.connected !== true && !deviceRow.busy
@@ -497,7 +482,7 @@ Panel {
           }
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           id: scanButton
 
           enabled: root.adapter !== null
@@ -550,7 +535,7 @@ Panel {
       }
     }
 
-    Ui.PanelPill {
+    Ui.Button {
       id: settingsButton
 
       visible: !root.isError

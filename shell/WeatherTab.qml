@@ -174,7 +174,7 @@ ColumnLayout {
     }
   }
 
-  Ui.PanelPill {
+  Ui.Button {
     visible: Weather.state === "ready" && Weather.refreshFailed
     Layout.alignment: Qt.AlignHCenter
     label: qsTr("Retry")
@@ -276,7 +276,7 @@ ColumnLayout {
         font.pixelSize: 13
         text: qsTr("Weather unavailable")
       }
-      Ui.PanelPill {
+      Ui.Button {
         Layout.alignment: Qt.AlignHCenter
         label: qsTr("Retry")
         onClicked: Weather.retry()

@@ -60,7 +60,7 @@ ColumnLayout {
         ? [{ label: qsTr("Auto"), value: "auto" }, { label: qsTr("12h"), value: "12h" }, { label: qsTr("24h"), value: "24h" }]
         : [{ label: qsTr("Auto"), value: "auto" }, { label: "°C", value: "metric" }, { label: "°F", value: "imperial" }]
 
-      Ui.PanelPill {
+      Ui.Button {
         id: option
 
         required property var modelData
@@ -68,7 +68,7 @@ ColumnLayout {
 
         Layout.fillWidth: true
         label: option.modelData.label
-        accentBorder: root.settings[option.settingKey] === option.modelData.value
+        variant: (root.settings[option.settingKey] === option.modelData.value) ? "selected" : "default"
         Accessible.role: Accessible.RadioButton
         Accessible.checked: accentBorder
         onClicked: root.save(option.settingKey, option.modelData.value)
@@ -120,7 +120,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 8
 
-    Ui.PanelPill {
+    Ui.Button {
       label: "-"
       enabled: root.settings.fontSize > WidgetLimits.FONT_SIZE_MIN
       Accessible.name: qsTr("Decrease font scale")
@@ -138,7 +138,7 @@ ColumnLayout {
       Accessible.name: qsTr("Font scale %1 percent").arg(percent)
     }
 
-    Ui.PanelPill {
+    Ui.Button {
       label: "+"
       enabled: root.settings.fontSize < WidgetLimits.FONT_SIZE_MAX
       Accessible.name: qsTr("Increase font scale")

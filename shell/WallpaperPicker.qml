@@ -221,7 +221,7 @@ PanelWindow {
             }
           }
 
-          Ui.PanelPill {
+          Ui.Button {
             implicitWidth: 30
             implicitHeight: 30
             iconName: "x"

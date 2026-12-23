@@ -208,9 +208,9 @@ FocusScope {
     Row {
       spacing: 4
 
-      Ui.PanelPill {
+      Ui.Button {
         label: qsTr("Solid")
-        accentBorder: root.bg === "solid"
+        variant: (root.bg === "solid") ? "selected" : "default"
         onClicked: {
           if (root.bg !== "solid") {
             Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "solid" }]);
@@ -218,9 +218,9 @@ FocusScope {
         }
       }
 
-      Ui.PanelPill {
+      Ui.Button {
         label: qsTr("Translucent")
-        accentBorder: root.bg === "translucent"
+        variant: (root.bg === "translucent") ? "selected" : "default"
         onClicked: {
           if (root.bg !== "translucent") {
             Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "translucent" }]);
@@ -228,9 +228,9 @@ FocusScope {
         }
       }
 
-      Ui.PanelPill {
+      Ui.Button {
         label: qsTr("None")
-        accentBorder: root.bg === "none"
+        variant: (root.bg === "none") ? "selected" : "default"
         onClicked: {
           if (root.bg !== "none") {
             Config.setKeys([{ path: ["widgets", "style", root.cardId, "background"], value: "none" }]);
@@ -314,7 +314,7 @@ FocusScope {
       width: parent.width
       spacing: 8
 
-      Ui.PanelPill {
+      Ui.Button {
         label: "-"
         Accessible.name: qsTr("Decrease width")
         onClicked: root.stepSize("right", -1)
@@ -330,7 +330,7 @@ FocusScope {
         text: Math.round(root.liveW)
       }
 
-      Ui.PanelPill {
+      Ui.Button {
         label: "+"
         Accessible.name: qsTr("Increase width")
         onClicked: root.stepSize("right", 1)
@@ -349,7 +349,7 @@ FocusScope {
       width: parent.width
       spacing: 8
 
-      Ui.PanelPill {
+      Ui.Button {
         label: "-"
         Accessible.name: qsTr("Decrease height")
         onClicked: root.stepSize("bottom", -1)
@@ -365,14 +365,14 @@ FocusScope {
         text: Math.round(root.liveH)
       }
 
-      Ui.PanelPill {
+      Ui.Button {
         label: "+"
         Accessible.name: qsTr("Increase height")
         onClicked: root.stepSize("bottom", 1)
       }
     }
 
-      Ui.PanelPill {
+      Ui.Button {
         iconName: "refresh-cw"
         label: qsTr("Reset card")
         Accessible.name: qsTr("Reset card")

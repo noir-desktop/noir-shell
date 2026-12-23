@@ -1033,7 +1033,7 @@ Scope {
         anchors.centerIn: parent
         spacing: 8
 
-        Ui.PanelPill {
+        Ui.Button {
           anchors.verticalCenter: parent.verticalCenter
           iconName: "refresh-cw"
           label: qsTr("Reset")
@@ -1041,7 +1041,7 @@ Scope {
           onClicked: WidgetEditor.reset()
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           anchors.verticalCenter: parent.verticalCenter
           iconName: "check"
           label: qsTr("Done")

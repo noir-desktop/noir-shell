@@ -74,59 +74,16 @@ Panel {
         text: card.message
       }
 
-      Controls.AbstractButton {
+      Ui.Button {
         id: stateButton
 
         visible: card.actionLabel !== ""
         Layout.alignment: Qt.AlignHCenter
-        leftPadding: 12
-        rightPadding: 12
-        topPadding: 0
-        bottomPadding: 0
-        implicitWidth: implicitContentWidth + leftPadding + rightPadding
-        implicitHeight: 32
-        hoverEnabled: true
-        Accessible.role: Accessible.Button
-        Accessible.name: card.actionLabel
+        variant: "primary"
+        iconName: card.actionIcon
+        label: card.actionLabel
+        accessibleName: card.actionLabel
         onClicked: card.actionTriggered()
-
-        HoverHandler {
-          cursorShape: Qt.PointingHandCursor
-        }
-
-        Keys.onPressed: event => {
-          if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            clicked();
-            event.accepted = true;
-          }
-        }
-
-        contentItem: RowLayout {
-          id: stateButtonRow
-
-          spacing: 6
-
-          Ui.Icon {
-            visible: card.actionIcon !== ""
-            name: card.actionIcon
-            tint: Theme.background
-          }
-
-          Text {
-            color: Theme.background
-            font.family: "Inter"
-            font.pixelSize: 13
-            font.weight: Font.Medium
-            text: card.actionLabel
-          }
-        }
-
-        background: Rectangle {
-          radius: 8
-          color: stateButton.down ? Qt.darker(Theme.primary, 1.15) : Theme.primary
-          border.width: stateButton.visualFocus ? 2 : 0
-          border.color: Theme.foreground
-        }
       }
     }
   }
@@ -322,57 +279,17 @@ Panel {
     }
 
     // Audio settings button
-    Controls.AbstractButton {
+    Ui.Button {
       id: settingsButton
 
       visible: root.isNormal
-      leftPadding: 12
-      rightPadding: 12
-      topPadding: 0
-      bottomPadding: 0
-      implicitWidth: implicitContentWidth + leftPadding + rightPadding
-      implicitHeight: 32
-      hoverEnabled: true
-      Accessible.role: Accessible.Button
-      Accessible.name: qsTr("Audio settings")
+      variant: "default"
+      iconName: "settings"
+      label: qsTr("Audio settings")
+      accessibleName: qsTr("Audio settings")
       onClicked: {
         Audio.openSettings();
         root.open = false;
-      }
-
-      HoverHandler {
-        cursorShape: Qt.PointingHandCursor
-      }
-
-      Keys.onPressed: event => {
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-          clicked();
-          event.accepted = true;
-        }
-      }
-
-      contentItem: RowLayout {
-        spacing: 8
-
-        Ui.Icon {
-          name: "settings"
-          tint: Theme.foreground
-        }
-
-        Text {
-          color: Theme.foreground
-          font.family: "Inter"
-          font.pixelSize: 13
-          text: qsTr("Audio settings")
-          verticalAlignment: Text.AlignVCenter
-        }
-      }
-
-      background: Rectangle {
-        radius: height / 2
-        color: settingsButton.down ? Theme.neutral : settingsButton.hovered ? Qt.lighter(Theme.elevated, 1.15) : Theme.elevated
-        border.width: settingsButton.visualFocus ? 2 : 1
-        border.color: settingsButton.visualFocus ? Theme.primary : Theme.border
       }
     }
   }

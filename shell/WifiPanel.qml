@@ -350,7 +350,7 @@ Panel {
             }
           }
 
-          Ui.PanelPill {
+          Ui.Button {
             label: networkRow.row?.connected || networkRow.disconnecting ? qsTr("Disconnect") : qsTr("Connect")
             Layout.preferredHeight: 28
             enabled: !networkRow.op && networkRow.action !== "none"
@@ -503,7 +503,7 @@ Panel {
           }
         }
 
-        Ui.PanelPill {
+        Ui.Button {
           label: qsTr("Scan again")
           Layout.preferredHeight: 28
           enabled: !root.scanning
@@ -553,7 +553,7 @@ Panel {
       Layout.fillWidth: true
       spacing: 8
 
-      Ui.PanelPill {
+      Ui.Button {
         iconName: "settings"
         label: qsTr("Wi-Fi settings")
         Layout.preferredHeight: 28
@@ -563,7 +563,7 @@ Panel {
         }
       }
 
-      Ui.PanelPill {
+      Ui.Button {
         iconName: "shield"
         label: qsTr("VPN")
         Layout.preferredHeight: 28

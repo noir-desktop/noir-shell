@@ -48,7 +48,7 @@ Item {
               ? [{ label: qsTr("Auto"), value: "auto" }, { label: qsTr("12h"), value: "12h" }, { label: qsTr("24h"), value: "24h" }]
               : [{ label: qsTr("Auto"), value: "auto" }, { label: "°C", value: "metric" }, { label: "°F", value: "imperial" }]
 
-            Ui.PanelPill {
+            Ui.Button {
               id: barOption
 
               required property var modelData
@@ -56,7 +56,7 @@ Item {
 
               Layout.fillWidth: true
               label: barOption.modelData.label
-              accentBorder: currentVal === barOption.modelData.value
+              variant: (currentVal === barOption.modelData.value) ? "selected" : "default"
               Accessible.role: Accessible.RadioButton
               Accessible.checked: accentBorder
               onClicked: {
