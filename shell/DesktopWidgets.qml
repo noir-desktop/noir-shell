@@ -1045,7 +1045,6 @@ Scope {
           anchors.verticalCenter: parent.verticalCenter
           iconName: "check"
           label: qsTr("Done")
-          accentBorder: true
           Accessible.name: qsTr("Done editing widgets")
           onClicked: WidgetEditor.done()
         }
