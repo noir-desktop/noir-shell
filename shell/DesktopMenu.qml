@@ -59,6 +59,14 @@ PanelWindow {
     root.close();
   }
 
+  // The menu is created by the request itself, so it opens from the stored
+  // request; later requests while it is loaded arrive through the signal.
+  Component.onCompleted: {
+    if (Desktop.open && DesktopLogic.isMenuOutput(Desktop.pendingOutput, root.outputName)) {
+      root.openAt(Desktop.pendingX, Desktop.pendingY);
+    }
+  }
+
   Connections {
     target: Desktop
 

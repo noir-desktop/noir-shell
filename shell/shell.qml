@@ -143,16 +143,25 @@ ShellRoot {
         outputCoordinator: outputHost
       }
 
-      BarDragOverlay {
-        screenObj: outputHost.screen
-        dragActive: outputHost.dragActive
-        dragItemId: outputHost.dragItemId
-        dragScreenX: outputHost.dragScreenX
-        dragScreenY: outputHost.dragScreenY
-        dragTarget: outputHost.dragTarget
+      WindowGate {
+        id: dragGate
+
+        open: outputHost.dragActive
       }
 
-      DesktopMenu {
+      Loader {
+        active: dragGate.keep
+        sourceComponent: BarDragOverlay {
+          screenObj: outputHost.screen
+          dragActive: outputHost.dragActive
+          dragItemId: outputHost.dragItemId
+          dragScreenX: outputHost.dragScreenX
+          dragScreenY: outputHost.dragScreenY
+          dragTarget: outputHost.dragTarget
+        }
+      }
+
+      LazyDesktopMenu {
         screenObj: outputHost.screen
         outputCoordinator: outputHost
       }
@@ -176,7 +185,7 @@ ShellRoot {
         frameOnly: true
       }
 
-      DesktopMenu {
+      LazyDesktopMenu {
         screenObj: frameHost.screen
       }
     }
