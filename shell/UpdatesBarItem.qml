@@ -17,13 +17,16 @@ BarItem {
   iconName: root.label.icon
   iconTint: root.label.icon === "loader-circle" ? Theme.mutedForeground
     : root.label.text !== "0" ? Theme.primary : Theme.foreground
-  active: updatesPanel.open
+  active: updatesPanel?.open ?? false
   badge: false
   accessibleName: "Arch updates"
   Accessible.description: root.label.text !== ""
     ? qsTr("%1 updates pending").arg(root.label.text)
     : root.label.icon === "loader-circle" ? qsTr("Checking for updates") : qsTr("Up to date")
   onClicked: {
+    if (!updatesPanel) {
+      return;
+    }
     bar.closeOthers("updates");
     updatesPanel.open = !updatesPanel.open;
   }

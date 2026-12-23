@@ -79,6 +79,19 @@ Item {
     return BarLayout.barOwnsItem(bar.layoutMode, bar.edge, bar.singleEdge, itemId, PluginHost.barItemsSingle, PluginHost.barItemsFour);
   }
 
+  // Owner-bound panels: each loads only in the bar that owns its item.
+  // Null means this bar does not own the item; call sites treat that as closed.
+  readonly property var audioPanel: audioPanelLoader.item
+  readonly property var brightnessPanel: brightnessPanelLoader.item
+  readonly property var notificationPanel: notificationPanelLoader.item
+  readonly property var wifiPanel: wifiPanelLoader.item
+  readonly property var vpnPanel: vpnPanelLoader.item
+  readonly property var batteryPanel: batteryPanelLoader.item
+  readonly property var updatesPanel: updatesPanelLoader.item
+  readonly property var bluetoothPanel: bluetoothPanelLoader.item
+  readonly property var systemPanel: systemPanelLoader.item
+  readonly property var sessionMenu: sessionMenuLoader.item
+
   property var pluginBarItems: ({})
 
   function itemForId(itemId: string): Item {
@@ -140,10 +153,11 @@ Item {
   function itemVisible(itemId: string): bool {
     return Boolean(bar.itemVisibilityMap[itemId]);
   }
-  readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open || audioPanel.open
-    || bluetoothPanel.open || brightnessPanel.open || wifiPanel.open || vpnPanel.open || batteryPanel.open
-    || updatesPanel.open || bar.anyPluginPanelOpen() || sessionMenu.open || systemPanel.open
-    || notificationPanel.open || itemMenu.open
+  readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open
+    || (audioPanel?.open ?? false) || (bluetoothPanel?.open ?? false) || (brightnessPanel?.open ?? false)
+    || (wifiPanel?.open ?? false) || (vpnPanel?.open ?? false) || (batteryPanel?.open ?? false)
+    || (updatesPanel?.open ?? false) || bar.anyPluginPanelOpen() || (sessionMenu?.open ?? false) || (systemPanel?.open ?? false)
+    || (notificationPanel?.open ?? false) || itemMenu.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
     || (trayMenuLoader.item ? trayMenuLoader.item.visible : false)
   readonly property var tooltipTargets: [
@@ -181,12 +195,14 @@ Item {
     ];
     let closedAny = false;
     for (let i = 0; i < panels.length; i++) {
-      if (panels[i].panelId !== keepId) {
-        if (panels[i].open) {
-          closedAny = true;
-        }
-        panels[i].open = false;
+      const panel = panels[i];
+      if (!panel || panel.panelId === keepId) {
+        continue;
       }
+      if (panel.open) {
+        closedAny = true;
+      }
+      panel.open = false;
     }
     for (let j = 0; j < pluginPanels.count; j++) {
       const pluginPanel = pluginPanels.objectAt(j);
@@ -223,6 +239,9 @@ Item {
   }
 
   function openWithSwitchDelay(panel): void {
+    if (!panel) {
+      return;
+    }
     const delay = PanelMotion.switchDelayMs(Motion.speed(panel.motionSurface), Motion.exitMs, Motion.hoverMs);
     if (delay > 0) {
       bar._pendingPanel = panel;
@@ -280,16 +299,16 @@ Item {
 
   function closeAllPanels(): void {
     closeContentPanels();
-    audioPanel.closeNow();
-    bluetoothPanel.closeNow();
-    brightnessPanel.closeNow();
-    wifiPanel.closeNow();
-    vpnPanel.closeNow();
-    batteryPanel.closeNow();
-    sessionMenu.closeNow();
-    systemPanel.closeNow();
-    notificationPanel.closeNow();
-    updatesPanel.closeNow();
+    audioPanel?.closeNow();
+    bluetoothPanel?.closeNow();
+    brightnessPanel?.closeNow();
+    wifiPanel?.closeNow();
+    vpnPanel?.closeNow();
+    batteryPanel?.closeNow();
+    sessionMenu?.closeNow();
+    systemPanel?.closeNow();
+    notificationPanel?.closeNow();
+    updatesPanel?.closeNow();
     bar.closeAllPluginPanels();
     trayPanelLoader.item?.closeNow();
     trayMenuLoader.item?.closeNow();
@@ -706,7 +725,7 @@ Item {
   }
 
   function openPowerSettings(): void {
-    batteryPanel.closeNow();
+    batteryPanel?.closeNow();
     bar.openSettings("power", settingsItem);
   }
 
@@ -873,13 +892,13 @@ Item {
       accessibleName: "Launcher"
       Accessible.description: bar.launcherError ? qsTr("The launcher could not start") : qsTr("Open the launcher")
       onClicked: {
-        wifiPanel.closeNow();
-        vpnPanel.closeNow();
+        wifiPanel?.closeNow();
+        vpnPanel?.closeNow();
         trayPanelLoader.item?.closeNow();
-        updatesPanel.closeNow();
+        updatesPanel?.closeNow();
         trayMenuLoader.item?.closeNow();
-        brightnessPanel.closeNow();
-        notificationPanel.closeNow();
+        brightnessPanel?.closeNow();
+        notificationPanel?.closeNow();
         Launcher.run();
       }
     }
@@ -1104,7 +1123,7 @@ Item {
     visible: bar.ownsItem("metrics") && (bar.vertical || bar.width >= 1400) && Config.barMetrics
       && ((Config.systemCardsCpu && Metrics.cpu !== null) || (Config.systemCardsMemory && Metrics.memory !== null)
         || (Config.systemCardsNetwork && Metrics.network !== null) || (Config.systemCardsDisk && Metrics.disk !== null))
-    active: systemPanel.open
+    active: systemPanel?.open ?? false
     accessibleName: "System"
     Accessible.description: {
       const parts = [];
@@ -1126,6 +1145,9 @@ Item {
       return parts.join(", ");
     }
     onClicked: {
+      if (!systemPanel) {
+        return;
+      }
       bar.closeOthers("system");
       systemPanel.open = !systemPanel.open;
     }
@@ -1408,13 +1430,16 @@ Item {
 
     visible: bar.ownsItem("brightness")
     iconName: "sun"
-      active: brightnessPanel.open
+      active: brightnessPanel?.open ?? false
       accessibleName: "Brightness"
       Accessible.description: {
         const header = Brightness.headerPercent;
         return header !== "" ? qsTr("Brightness %1 percent").arg(header.replace("%", "")) : qsTr("Open the brightness panel");
       }
       onClicked: {
+        if (!brightnessPanel) {
+          return;
+        }
         bar.closeOthers("brightness");
         brightnessPanel.open = !brightnessPanel.open;
       }
@@ -1426,7 +1451,7 @@ Item {
       visible: bar.ownsItem("wifi")
       iconName: WifiLogic.barIconName(WifiState.state, WifiState.strength)
       iconTint: WifiState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
-      active: wifiPanel.open
+      active: wifiPanel?.open ?? false
       error: WifiState.settingsError
       accessibleName: qsTr("Wi-Fi")
       Accessible.description: {
@@ -1443,6 +1468,9 @@ Item {
         }
       }
       onClicked: {
+        if (!wifiPanel) {
+          return;
+        }
         bar.closeOthers("wifi");
         wifiPanel.open = !wifiPanel.open;
       }
@@ -1460,7 +1488,7 @@ Item {
       text: bar.vertical ? "" : BatteryState.percent + "%" + (batteryItem.isLow ? " Low" : "")
       font.family: "JetBrains Mono"
       font.pixelSize: 13
-      active: batteryPanel.open
+      active: batteryPanel?.open ?? false
       accessibleName: "Battery"
       Accessible.description: {
         const detail = BatteryState.percent + "%";
@@ -1473,6 +1501,9 @@ Item {
         return detail + ", " + BatteryState.badge;
       }
       onClicked: {
+        if (!batteryPanel) {
+          return;
+        }
         bar.closeOthers("battery");
         batteryPanel.open = !batteryPanel.open;
       }
@@ -1484,7 +1515,7 @@ Item {
       visible: bar.ownsItem("bluetooth")
       iconName: BluetoothLogic.barIconName(BluetoothState.state)
       iconTint: BluetoothState.state === "unavailable" ? Theme.mutedForeground : Theme.foreground
-      active: bluetoothPanel.open
+      active: bluetoothPanel?.open ?? false
       error: bar.bluetoothSettingsError
       accessibleName: "Bluetooth"
       Accessible.description: {
@@ -1507,6 +1538,9 @@ Item {
         return qsTr("On");
       }
       onClicked: {
+        if (!bluetoothPanel) {
+          return;
+        }
         bar.closeOthers("bluetooth");
         bluetoothPanel.open = !bluetoothPanel.open;
       }
@@ -1520,7 +1554,7 @@ Item {
       visible: bar.ownsItem("audio")
       iconName: Audio.available ? AudioLogic.iconName(Audio.volume, Audio.muted || Audio.sourceMuted) : "volume-x"
       iconTint: Audio.available ? Theme.foreground : Theme.mutedForeground
-      active: audioPanel.open
+      active: audioPanel?.open ?? false
       opacity: (Audio.muted || Audio.sourceMuted) ? 0.6 : 1
       error: bar.audioSettingsError
 
@@ -1541,6 +1575,9 @@ Item {
               ? qsTr("Microphone muted, volume %1 percent").arg(Audio.volumePercent)
               : qsTr("Volume %1 percent").arg(Audio.volumePercent)
       onClicked: {
+        if (!audioPanel) {
+          return;
+        }
         bar.closeOthers("audio");
         audioPanel.open = !audioPanel.open;
       }
@@ -1577,10 +1614,13 @@ Item {
       visible: bar.ownsItem("notifications")
       iconName: Notifications.dnd ? "bell-off" : "bell"
       badge: !Notifications.dnd && Notifications.unseen > 0
-      active: notificationPanel.open
+      active: notificationPanel?.open ?? false
       accessibleName: qsTr("Notifications")
       Accessible.description: NotificationsLogic.bellDescription(Notifications.entries.length, Notifications.dnd)
       onClicked: {
+        if (!notificationPanel) {
+          return;
+        }
         bar.closeOthers("notifications");
         notificationPanel.open = !notificationPanel.open;
       }
@@ -1708,7 +1748,7 @@ Item {
       }
       function onEffectiveUpdatesChanged(): void {
         if (!PluginHost.effectiveUpdates) {
-          updatesPanel.closeNow();
+          updatesPanel?.closeNow();
         }
       }
       function onBarEnabledIdsChanged(): void {
@@ -1726,13 +1766,16 @@ Item {
 
       visible: bar.ownsItem("session")
       iconName: "power"
-      active: sessionMenu.open
+      active: sessionMenu?.open ?? false
       error: bar.sessionError
       accessibleName: "Session"
       Accessible.description: bar.sessionError
         ? qsTr("Could not run %1").arg(bar.sessionLabel(bar.sessionFailedAction))
         : qsTr("Open the session menu")
       onClicked: {
+        if (!sessionMenu) {
+          return;
+        }
         bar.closeOthers("session");
         sessionMenu.open = !sessionMenu.open;
       }
@@ -1766,51 +1809,69 @@ Item {
     onClicked: bar.openPanel("settings", null)
   }
 
-  AudioPanel {
-    id: audioPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: audioItem
-  }
-
-  BrightnessPanel {
-    id: brightnessPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: brightnessItem
-  }
-
-  NotificationPanel {
-    id: notificationPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: notificationItem
-  }
-
-  WifiPanel {
-    id: wifiPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: wifiItem
-    onVpnRequested: {
-      bar.closeOthers("vpn");
-      bar.openWithSwitchDelay(vpnPanel);
+  Loader {
+    id: audioPanelLoader
+    active: bar.ownsItem("audio")
+    sourceComponent: AudioPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: audioItem
     }
   }
 
-  VpnPanel {
-    id: vpnPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: wifiItem
+  Loader {
+    id: brightnessPanelLoader
+    active: bar.ownsItem("brightness")
+    sourceComponent: BrightnessPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: brightnessItem
+    }
   }
 
-  BatteryPanel {
-    id: batteryPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: batteryItem
-    onSettingsRequested: bar.openPowerSettings()
+  Loader {
+    id: notificationPanelLoader
+    active: bar.ownsItem("notifications")
+    sourceComponent: NotificationPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: notificationItem
+    }
+  }
+
+  Loader {
+    id: wifiPanelLoader
+    active: bar.ownsItem("wifi")
+    sourceComponent: WifiPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: wifiItem
+      onVpnRequested: {
+        bar.closeOthers("vpn");
+        bar.openWithSwitchDelay(vpnPanel);
+      }
+    }
+  }
+
+  Loader {
+    id: vpnPanelLoader
+    active: bar.ownsItem("wifi")
+    sourceComponent: VpnPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: wifiItem
+    }
+  }
+
+  Loader {
+    id: batteryPanelLoader
+    active: bar.ownsItem("battery")
+    sourceComponent: BatteryPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: batteryItem
+      onSettingsRequested: bar.openPowerSettings()
+    }
   }
 
   Loader {
@@ -1835,12 +1896,14 @@ Item {
     }
   }
 
-  UpdatesPanel {
-    id: updatesPanel
-
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: updatesItem
+  Loader {
+    id: updatesPanelLoader
+    active: bar.ownsItem("updates")
+    sourceComponent: UpdatesPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: updatesItem
+    }
   }
 
   onItemVisibilityMapChanged: {
@@ -1855,7 +1918,7 @@ Item {
   Instantiator {
     id: pluginPanels
 
-    model: PluginHost.barEnabledIds
+    model: PanelsLogic.ownedPluginIds(PluginHost.barEnabledIds, id => bar.ownsItem(id))
 
     delegate: PluginsPanel {
       required property string modelData
@@ -1865,7 +1928,7 @@ Item {
       barEdge: bar.edge
       trigger: bar.pluginIconItem(modelData) || bar
     }
-    onObjectRemoved: (index, object) => object.closeNow()
+    onObjectRemoved: (index, object) => object?.closeNow()
   }
 
   Connections {
@@ -1875,18 +1938,24 @@ Item {
     }
   }
 
-  BluetoothPanel {
-    id: bluetoothPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: bluetoothItem
+  Loader {
+    id: bluetoothPanelLoader
+    active: bar.ownsItem("bluetooth")
+    sourceComponent: BluetoothPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: bluetoothItem
+    }
   }
 
-  SystemPanel {
-    id: systemPanel
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: metricsItem
+  Loader {
+    id: systemPanelLoader
+    active: bar.ownsItem("metrics")
+    sourceComponent: SystemPanel {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: metricsItem
+    }
   }
 
   Item {
@@ -1927,11 +1996,58 @@ Item {
     fallbackTrigger: settingsItem
   }
 
-  SessionMenu {
-    id: sessionMenu
-    barWindow: bar
-    barEdge: bar.edge
-    trigger: sessionItem
+  Loader {
+    id: sessionMenuLoader
+    active: bar.ownsItem("session")
+    sourceComponent: SessionMenu {
+      barWindow: bar
+      barEdge: bar.edge
+      trigger: sessionItem
+    }
+  }
+
+  Component.onCompleted: {
+    Qt.callLater(() => {
+      const loaded = [];
+      if (audioPanel) {
+        loaded.push("audio");
+      }
+      if (bluetoothPanel) {
+        loaded.push("bluetooth");
+      }
+      if (brightnessPanel) {
+        loaded.push("brightness");
+      }
+      if (wifiPanel) {
+        loaded.push("wifi");
+      }
+      if (vpnPanel) {
+        loaded.push("vpn");
+      }
+      if (batteryPanel) {
+        loaded.push("battery");
+      }
+      if (updatesPanel) {
+        loaded.push("updates");
+      }
+      if (sessionMenu) {
+        loaded.push("session");
+      }
+      if (systemPanel) {
+        loaded.push("metrics");
+      }
+      if (notificationPanel) {
+        loaded.push("notifications");
+      }
+      for (let i = 0; i < pluginPanels.count; i++) {
+        const panel = pluginPanels.objectAt(i);
+        if (panel) {
+          loaded.push(panel.pluginId);
+        }
+      }
+      const output = bar.targetScreen ? bar.targetScreen.name : "";
+      console.debug("noir-shell: bar panels " + output + " " + bar.edge + " " + loaded.join(","));
+    });
   }
 
   BarTooltip {
