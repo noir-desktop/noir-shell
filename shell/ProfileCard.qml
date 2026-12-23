@@ -4,10 +4,10 @@ import Quickshell.Io
 import "lib/profile.js" as ProfileLogic
 import "ui" as Ui
 
-// Profile card for the Settings panel: a 56 px avatar circle (the user's
-// ~/.face.icon cropped to a circle, or the initial on a bordered circle),
-// the user name, the compositor line and the uptime line. Read-only:
-// choosing the avatar and name belongs to Personalization (v2).
+// Profile card for the Settings panel: a 56 px avatar circle (the configured
+// profile avatar cropped to a circle, or the initial on a bordered circle),
+// the display name, the compositor line and the uptime line. Read-only here:
+// the avatar and name are edited on the Personalization page.
 Rectangle {
   id: root
 
@@ -34,7 +34,7 @@ Rectangle {
     }
   }
 
-  readonly property string userNameText: Quickshell.env("USER") || "user"
+  readonly property string userNameText: ProfileLogic.displayName(Config.profileName, Quickshell.env("USER") || "user")
   readonly property string compositorText: "on " + ProfileLogic.compositorName(Quickshell.env("XDG_CURRENT_DESKTOP"))
   readonly property string uptimeText: {
     const seconds = ProfileLogic.parseUptimeSeconds(uptimeSource.text());
@@ -73,15 +73,29 @@ Rectangle {
     Canvas {
       id: avatarCanvas
 
-      property string faceUrl: "file://" + Quickshell.env("HOME") + "/.face.icon"
+      // Configured avatar, or ~/.face.icon when empty. An empty result or a
+      // file that fails to load keeps the initial fallback visible.
+      property string faceUrl: {
+        const expanded = ProfileLogic.avatarPath(Config.profileAvatar, Quickshell.env("HOME") || "");
+        return expanded !== "" ? "file://" + expanded : "";
+      }
       property bool faceReady: false
 
       anchors.fill: parent
       visible: faceReady
       renderTarget: Canvas.FramebufferObject
 
-      onFaceUrlChanged: loadImage(faceUrl)
-      Component.onCompleted: loadImage(faceUrl)
+      onFaceUrlChanged: {
+        faceReady = false;
+        if (faceUrl !== "") {
+          loadImage(faceUrl);
+        }
+      }
+      Component.onCompleted: {
+        if (faceUrl !== "") {
+          loadImage(faceUrl);
+        }
+      }
 
       onImageLoaded: {
         faceReady = true;
