@@ -116,7 +116,7 @@ PanelWindow {
       anchors.centerIn: parent
       width: root.cardWidth
       height: root.cardHeight
-      radius: 26
+      radius: Config.frameRadius
       color: Theme.background
 
       // Absorb clicks inside the card so they don't hit the backdrop.

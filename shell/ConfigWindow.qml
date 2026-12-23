@@ -210,7 +210,7 @@ PanelWindow {
       anchors.centerIn: parent
       width: Math.min(parent.width - 48, 880)
       height: Math.min(parent.height - 48, 560)
-      radius: 26
+      radius: Config.frameRadius
       color: Theme.background
 
       MouseArea {

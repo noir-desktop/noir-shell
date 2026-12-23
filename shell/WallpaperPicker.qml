@@ -136,7 +136,7 @@ PanelWindow {
       width: Math.min(parent.width - 64, 920)
       implicitHeight: layout.implicitHeight + 40
       height: implicitHeight
-      radius: 16
+      radius: Config.frameRadius
       color: Config.barBlur ? Qt.alpha(Theme.neutral, 0.94) : Theme.neutral
       border.width: 1
       border.color: Theme.border
