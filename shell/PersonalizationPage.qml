@@ -14,6 +14,7 @@ Item {
 
   property bool saveError: false
 
+  readonly property string shownName: ProfileLogic.displayName(Config.profileName, Identity.login)
   // The avatar outcome lives on the Wallpaper singleton, which survives the
   // Settings panel closing when the chooser takes focus.
   readonly property string avatarErrorText: {
@@ -34,12 +35,13 @@ Item {
 
   function commitName(): void {
     const trimmed = nameInput.text.trim();
-    if (trimmed === Config.profileName) {
-      nameInput.text = Config.profileName;
+    const target = trimmed === Identity.login ? "" : trimmed;
+    if (target === Config.profileName) {
+      nameInput.text = root.shownName;
       return;
     }
     root.saveError = false;
-    Config.setKey(["profile", "name"], trimmed);
+    Config.setKey(["profile", "name"], target);
   }
 
   Connections {
@@ -47,7 +49,7 @@ Item {
 
     function onProfileNameChanged(): void {
       if (!nameInput.activeFocus) {
-        nameInput.text = Config.profileName;
+        nameInput.text = root.shownName;
       }
     }
 
@@ -209,8 +211,8 @@ Item {
           color: Theme.foreground
           font.family: "Inter"
           font.pixelSize: 14
-          text: Config.profileName
-          placeholderText: Identity.fullName
+          text: root.shownName
+          placeholderText: qsTr("Display name")
           placeholderTextColor: Theme.mutedForeground
           selectByMouse: true
           maximumLength: 64

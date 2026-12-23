@@ -82,4 +82,18 @@ TestCase {
     verify(!ProfileLogic.isAvatarImage(""));
     verify(!ProfileLogic.isAvatarImage(".png"));
   }
+
+  function test_accounts_user_path() {
+    compare(ProfileLogic.accountsUserPath('o "/org/freedesktop/Accounts/User1000"\n'), "/org/freedesktop/Accounts/User1000");
+    compare(ProfileLogic.accountsUserPath(""), "");
+    compare(ProfileLogic.accountsUserPath('o "/evil/path"'), "");
+  }
+
+  function test_accounts_set_args() {
+    compare(
+      ProfileLogic.accountsSetArgs("/org/freedesktop/Accounts/User1000", "SetRealName", "Ada"),
+      ["busctl", "call", "org.freedesktop.Accounts", "/org/freedesktop/Accounts/User1000", "org.freedesktop.Accounts.User", "SetRealName", "s", "Ada"]
+    );
+    compare(ProfileLogic.accountsSetArgs("", "SetRealName", "Ada"), []);
+  }
 }

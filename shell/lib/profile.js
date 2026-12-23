@@ -123,3 +123,21 @@ function splitTime(date, locale) {
   }
   return { hour: "", minute: "", suffix: "" };
 }
+
+function accountsUserPath(stdout) {
+  if (typeof stdout !== "string") {
+    return "";
+  }
+  const match = stdout.match(/"(\/org\/freedesktop\/Accounts\/User[A-Za-z0-9_]+)"/);
+  return match ? match[1] : "";
+}
+
+function accountsSetArgs(userPath, method, value) {
+  if (typeof userPath !== "string" || userPath.indexOf("/org/freedesktop/Accounts/User") !== 0) {
+    return [];
+  }
+  if (method !== "SetRealName" && method !== "SetIconFile") {
+    return [];
+  }
+  return ["busctl", "call", "org.freedesktop.Accounts", userPath, "org.freedesktop.Accounts.User", method, "s", typeof value === "string" ? value : ""];
+}

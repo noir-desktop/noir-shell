@@ -48,7 +48,7 @@ Rectangle {
     }
   }
 
-  readonly property string userNameText: ProfileLogic.displayName(Config.profileName, Identity.fullName)
+  readonly property string userNameText: ProfileLogic.displayName(Config.profileName, Identity.login)
   readonly property string compositorText: "on " + ProfileLogic.compositorName(Quickshell.env("XDG_CURRENT_DESKTOP"))
   readonly property string uptimeText: {
     const seconds = ProfileLogic.parseUptimeSeconds(uptimeSource.text());
