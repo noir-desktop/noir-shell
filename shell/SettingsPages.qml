@@ -16,6 +16,7 @@ Singleton {
   property string requestedId: ""
   property string activeId: ""
   property bool windowOpen: false
+  property bool keybindRecording: false
   property var returnFocusItem: null
   property string forcedPresentation: ""
   // Presentation picked when the current open began. The key can change
@@ -24,6 +25,7 @@ Singleton {
 
   signal openRequested
   signal closeRequested
+  signal panelOpenRequested(string pageId)
 
   function sanitizedId(id: string): string {
     const text = typeof id === "string" ? id : String(id);
@@ -117,6 +119,22 @@ Singleton {
       root.close();
     } else {
       root.open("", "");
+    }
+  }
+
+  function switchPresentation(presentation: string): void {
+    const page = root.activeId !== "" ? root.activeId : "home";
+    if (presentation === "window") {
+      if (root.openPresentation === "window" && root.windowOpen) {
+        return;
+      }
+      root.open(page, "window");
+    } else {
+      if (root.openPresentation === "panel" && root.windowOpen) {
+        return;
+      }
+      root.close();
+      Qt.callLater(() => root.panelOpenRequested(page));
     }
   }
 

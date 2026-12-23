@@ -95,12 +95,18 @@ Item {
           surfaces: modelData.surfaces || []
           available: modelData.available
           pluginEnabled: modelData.enabled
-          configurable: PluginHost.isConfigurable(modelData.id)
+          configurable: PluginHost.isConfigurable(modelData.id) || modelData.id === "local.noir-launcher"
           toggleChecked: root.toggleChecked(modelData.id)
           toggleEnabled: modelData.available && (!PluginHost.busy || root.isPending(modelData.id))
           errorText: !modelData.available ? qsTr("Unavailable: %1").arg(modelData.error || "unknown") : root.activeError
           onToggleChanged: checked => PluginHost.setEnabled(modelData.id, checked)
-          onGearClicked: ConfigState.show("plugin", modelData.id)
+          onGearClicked: {
+            if (modelData.id === "local.noir-launcher") {
+              SettingsPages.select("launcher");
+            } else {
+              ConfigState.show("plugin", modelData.id);
+            }
+          }
         }
       }
 

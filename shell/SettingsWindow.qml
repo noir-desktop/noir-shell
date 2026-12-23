@@ -20,7 +20,7 @@ PanelWindow {
   }
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "noir-shell-settings-window"
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+  WlrLayershell.keyboardFocus: SettingsPages.keybindRecording ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   visible: SettingsPages.windowOpen && SettingsPages.openPresentation === "window"
@@ -87,7 +87,7 @@ PanelWindow {
     focus: true
 
     Keys.onPressed: event => {
-      if (event.key === Qt.Key_Escape) {
+      if (event.key === Qt.Key_Escape && !SettingsPages.keybindRecording) {
         event.accepted = true;
         SettingsPages.close();
       }

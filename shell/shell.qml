@@ -255,6 +255,13 @@ ShellRoot {
   }
 
   Component {
+    id: launcherPageComponent
+
+    LauncherPage {
+    }
+  }
+
+  Component {
     id: pluginsPageComponent
 
     PluginsPage {
@@ -343,6 +350,7 @@ ShellRoot {
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top", "desktop", ["panel", "taskbar", "clock"]);
       SettingsPages.register("widgets", "Widgets", "layout-grid", widgetsPageComponent, "top", "desktop", ["desktop", "cards"]);
       SettingsPages.register("widget-sidebar", "Widget sidebar", "pin", sidebarPageComponent, "top", "desktop", []);
+      syncLauncherPage();
       SettingsPages.register("media", "Media", "volume-2", mediaPageComponent, "top", "desktop", ["audio", "cava", "visualizer"]);
       SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top", "desktop", ["capture"]);
       SettingsPages.register("power", "Power and idle", "power", powerPageComponent, "top", "system", ["battery", "idle", "lock", "hibernate"]);
@@ -350,6 +358,33 @@ ShellRoot {
       SettingsPages.register("weather", "Weather", "cloud-sun", builtinSettingsPageComponent, "top", "system", ["temperature", "units"]);
       SettingsPages.register("plugins", "Plugins", "package", pluginsPageComponent, "top", "extensions", ["extensions"]);
       SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom", "extensions", ["version"]);
+    }
+  }
+
+  function hasSettingsPage(id: string): bool {
+    for (let i = 0; i < SettingsPages.pages.length; i++) {
+      if (SettingsPages.pages[i] && SettingsPages.pages[i].id === id) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function syncLauncherPage(): void {
+    const enabled = PluginHost.isEnabled("local.noir-launcher");
+    const present = hasSettingsPage("launcher");
+    if (enabled && !present) {
+      SettingsPages.register("launcher", "Launcher", "search", launcherPageComponent, "top", "desktop", ["apps", "run", "keybind"]);
+    } else if (!enabled && present) {
+      SettingsPages.unregister("launcher");
+    }
+  }
+
+  Connections {
+    target: PluginHost
+
+    function onEntriesChanged(): void {
+      syncLauncherPage();
     }
   }
 }

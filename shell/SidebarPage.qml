@@ -1,17 +1,12 @@
 import QtQuick
-import Quickshell.Io
-import "ui" as Ui
 
-// Widget sidebar settings page: screen edge, keybind command and the
+// Widget sidebar settings page: screen edge, keybind and the
 // docked widgets list. Undocking shares the sidebar drop code.
 Item {
   id: root
 
   width: parent.width
   implicitHeight: content.implicitHeight
-
-  readonly property string keybindCommand: "qs -c noir-shell ipc call sidebar toggle"
-  property bool wlCopyFound: false
 
   function cardName(cardId: string): string {
     switch (cardId) {
@@ -32,18 +27,23 @@ Item {
     }
   }
 
-  Process {
-    id: wlCopyProbe
-
-    running: true
-    command: ["sh", "-c", "command -v wl-copy"]
-    onExited: exitCode => root.wlCopyFound = exitCode === 0
-  }
-
-  Process {
-    id: copyRunner
-
-    command: ["wl-copy", "-n", root.keybindCommand]
+  function cardIcon(cardId: string): string {
+    switch (cardId) {
+    case "clock":
+      return "history";
+    case "weather":
+      return "cloud-sun";
+    case "system":
+      return "cpu";
+    case "calendar":
+      return "clipboard";
+    case "music":
+      return "music";
+    default: {
+      const entry = PluginHost.entryFor(cardId);
+      return entry && entry.icon ? entry.icon : "package";
+    }
+    }
   }
 
   Column {
@@ -82,38 +82,13 @@ Item {
 
       SettingsRow {
         width: parent.width
-        label: qsTr("Keybind command")
-        description: qsTr("Bind it in your compositor config to open and close the panel")
+        label: qsTr("Keybind")
+        description: qsTr("Shortcut to toggle the widget sidebar")
 
-        Row {
-          spacing: 8
-
-          Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: cmdText.implicitWidth + 16
-            height: 28
-            radius: 8
-            color: Theme.border
-
-            Text {
-              id: cmdText
-
-              anchors.centerIn: parent
-              color: Theme.foreground
-              font.family: "JetBrains Mono"
-              font.pixelSize: 12
-              text: root.keybindCommand
-            }
-          }
-
-          SettingsPill {
-            visible: root.wlCopyFound
-            anchors.verticalCenter: parent.verticalCenter
-            label: qsTr("Copy")
-            iconName: "copy"
-            Accessible.name: qsTr("Copy keybind command")
-            onClicked: copyRunner.running = true
-          }
+        KeybindControl {
+          value: Config.widgetSidebarKeybind
+          ownActions: ["spawn qs -c noir-shell ipc call sidebar toggle"]
+          onCommitted: v => Config.setKey(["widgets", "sidebar", "keybind"], v)
         }
       }
     }
@@ -135,6 +110,7 @@ Item {
           required property var modelData
 
           width: parent.width
+          iconName: root.cardIcon(modelData)
           label: root.cardName(modelData)
 
           SettingsPill {
