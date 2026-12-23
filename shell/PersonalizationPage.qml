@@ -72,8 +72,10 @@ Item {
 
         Item {
           Layout.alignment: Qt.AlignVCenter
-          width: 80
-          height: 46
+          Layout.preferredWidth: 80
+          Layout.preferredHeight: 46
+          implicitWidth: 80
+          implicitHeight: 46
 
           Rectangle {
             anchors.fill: parent
@@ -158,77 +160,12 @@ Item {
         width: parent.width
         spacing: 12
 
-        Item {
+        AvatarCircle {
           Layout.alignment: Qt.AlignVCenter
-          width: 40
-          height: 40
-
-          Canvas {
-            id: avatarPreview
-
-            property string faceUrl: {
-              const expanded = ProfileLogic.avatarPath(Config.profileAvatar, Quickshell.env("HOME") || "");
-              return expanded !== "" ? "file://" + expanded : "";
-            }
-            property bool faceReady: false
-
-            anchors.fill: parent
-            visible: faceReady
-            renderTarget: Canvas.FramebufferObject
-
-            onFaceUrlChanged: {
-              faceReady = false;
-              if (faceUrl !== "") {
-                loadImage(faceUrl);
-              }
-            }
-            Component.onCompleted: {
-              if (faceUrl !== "") {
-                loadImage(faceUrl);
-              }
-            }
-
-            onImageLoaded: {
-              faceReady = true;
-              requestPaint();
-            }
-
-            onPaint: {
-              const ctx = getContext("2d");
-              ctx.clearRect(0, 0, width, height);
-              ctx.save();
-              ctx.beginPath();
-              ctx.arc(width / 2, height / 2, width / 2, 0, Math.PI * 2);
-              ctx.clip();
-              ctx.drawImage(faceUrl, 0, 0, width, height);
-              ctx.restore();
-            }
-          }
-
-          Rectangle {
-            anchors.fill: parent
-            radius: 20
-            color: Theme.border
-            visible: !avatarPreview.faceReady
-
-            Text {
-              anchors.centerIn: parent
-              color: Theme.foreground
-              font.family: "Inter"
-              font.pixelSize: 16
-              font.weight: Font.DemiBold
-              text: ProfileLogic.initial(ProfileLogic.displayName(Config.profileName, Identity.fullName))
-            }
-          }
-
-          Rectangle {
-            anchors.fill: parent
-            radius: 20
-            color: "transparent"
-            border.width: 1
-            border.color: Theme.border
-            visible: avatarPreview.faceReady
-          }
+          Layout.preferredWidth: 40
+          Layout.preferredHeight: 40
+          size: 40
+          fallbackName: ProfileLogic.displayName(Config.profileName, Identity.fullName)
         }
 
         Text {

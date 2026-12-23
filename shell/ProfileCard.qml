@@ -73,85 +73,15 @@ Rectangle {
     onTriggered: uptimeSource.reload()
   }
 
-  // Circular crop of ~/.face.icon through a mask. Without the file the
-  // bordered circle shows the initial instead.
-  Item {
+  AvatarCircle {
     id: avatar
 
     anchors.left: parent.left
     anchors.leftMargin: compact ? 8 : 16
     anchors.verticalCenter: parent.verticalCenter
-    width: compact ? 28 : 56
-    height: compact ? 28 : 56
-
-    Canvas {
-      id: avatarCanvas
-
-      // Configured avatar, or ~/.face.icon when empty. An empty result or a
-      // file that fails to load keeps the initial fallback visible.
-      property string faceUrl: {
-        const expanded = ProfileLogic.avatarPath(Config.profileAvatar, Quickshell.env("HOME") || "");
-        return expanded !== "" ? "file://" + expanded : "";
-      }
-      property bool faceReady: false
-
-      anchors.fill: parent
-      visible: faceReady
-      renderTarget: Canvas.FramebufferObject
-
-      onFaceUrlChanged: {
-        faceReady = false;
-        if (faceUrl !== "") {
-          loadImage(faceUrl);
-        }
-      }
-      Component.onCompleted: {
-        if (faceUrl !== "") {
-          loadImage(faceUrl);
-        }
-      }
-
-      onImageLoaded: {
-        faceReady = true;
-        requestPaint();
-      }
-
-      onPaint: {
-        var ctx = getContext("2d");
-        ctx.clearRect(0, 0, width, height);
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(width / 2, height / 2, width / 2, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(faceUrl, 0, 0, width, height);
-        ctx.restore();
-      }
-    }
-
-    Rectangle {
-      anchors.fill: parent
-      radius: compact ? 14 : 28
-      color: Theme.border
-      visible: !avatarCanvas.faceReady
-
-      Text {
-        anchors.centerIn: parent
-        color: Theme.foreground
-        font.family: "Inter"
-        font.pixelSize: compact ? 12 : 20
-        font.weight: Font.DemiBold
-        text: ProfileLogic.initial(root.userNameText)
-      }
-    }
-
-    Rectangle {
-      anchors.fill: parent
-      radius: compact ? 14 : 28
-      color: "transparent"
-      border.width: 1
-      border.color: Theme.border
-      visible: avatarCanvas.faceReady
-    }
+    size: compact ? 28 : 56
+    initialPixelSize: compact ? 12 : 20
+    fallbackName: root.userNameText
   }
 
   Column {
