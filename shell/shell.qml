@@ -182,6 +182,13 @@ ShellRoot {
   }
 
   Component {
+    id: personalizationPageComponent
+
+    PersonalizationPage {
+    }
+  }
+
+  Component {
     id: barPageComponent
 
     BarPage {
@@ -312,6 +319,7 @@ ShellRoot {
       Notifications.start();
       Screenshot.start();
       Wallpaper.start();
+      SettingsPages.register("personalization", "Personalization", "image", personalizationPageComponent, "top");
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
       SettingsPages.register("widgets", "Widgets", "layout-grid", widgetsPageComponent, "top");
       SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
