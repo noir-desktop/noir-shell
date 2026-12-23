@@ -175,6 +175,21 @@ TestCase {
     compare(Settings.configTarget(null), null);
   }
 
+  function test_filter_pages_matches_registered_keywords() {
+    const pages = [
+      { id: "bar", label: "Bar", icon: "panel-top", component: {}, placement: "top", group: "desktop", keywords: ["panel", "taskbar", "clock"] },
+      { id: "clock", label: "Time and Date", icon: "history", component: {}, placement: "top", group: "system", keywords: ["time", "date", "24h"] },
+      { id: "media", label: "Media", icon: "volume-2", component: {}, placement: "top", group: "desktop", keywords: ["audio", "cava", "visualizer"] }
+    ];
+    compare(Settings.filterPages(pages, "cava").length, 1);
+    compare(Settings.filterPages(pages, "cava")[0].id, "media");
+    compare(Settings.filterPages(pages, "24h").length, 1);
+    compare(Settings.filterPages(pages, "24h")[0].id, "clock");
+    compare(Settings.filterPages(pages, "task").length, 1);
+    compare(Settings.filterPages(pages, "task")[0].id, "bar");
+    compare(Settings.filterPages(pages, "TIME").length, 1);
+  }
+
   function test_next_nav_id_moves_and_wraps() {
     const ids = ["home", "bar", "power"];
     compare(Settings.nextNavId(ids, "bar", 1), "power");

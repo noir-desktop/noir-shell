@@ -21,6 +21,11 @@ ShellRoot {
 
   WallpaperPicker {}
 
+  Loader {
+    active: SettingsPages.windowOpen && SettingsPages.currentPresentation() === "window"
+    sourceComponent: SettingsWindow {}
+  }
+
   DesktopWidgets {}
 
   SidebarPanel {}
@@ -182,6 +187,13 @@ ShellRoot {
   }
 
   Component {
+    id: homePageComponent
+
+    SettingsHome {
+    }
+  }
+
+  Component {
     id: personalizationPageComponent
 
     PersonalizationPage {
@@ -259,6 +271,13 @@ ShellRoot {
   }
 
   Component {
+    id: sidebarPageComponent
+
+    SidebarPage {
+    }
+  }
+
+  Component {
     id: aboutPageComponent
 
     AboutPage {
@@ -319,21 +338,21 @@ ShellRoot {
       Notifications.start();
       Screenshot.start();
       Wallpaper.start();
-      SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top");
-      SettingsPages.register("widgets", "Widgets", "layout-grid", widgetsPageComponent, "top");
-      SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top");
-      SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top");
-      SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top");
-      SettingsPages.register("power", "Power", "power", powerPageComponent, "top");
-      SettingsPages.register("media", "Media", "music", mediaPageComponent, "top");
-      SettingsPages.register("plugins", "Plugins", "package", pluginsPageComponent, "top");
-      SettingsPages.register("clock", "Date and Time", "sun", builtinSettingsPageComponent, "top");
-      SettingsPages.register("weather", "Weather", "cloud-sun", builtinSettingsPageComponent, "top");
-      // Personalization stays registered but out of the navigation: the
-      // profile card above the nav opens it instead of a menu entry.
-      SettingsPages.register("personalization", "Personalization", "image", personalizationPageComponent, "top");
+      SettingsPages.register("home", "Home", "app-window", homePageComponent, "top", "home", []);
+      SettingsPages.register("personalization", "Personalization", "user", personalizationPageComponent, "top", "look", []);
+      SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top", "look", ["color", "dark", "light", "blur"]);
+      SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top", "look", ["background", "image"]);
+      SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top", "desktop", ["panel", "taskbar", "clock"]);
+      SettingsPages.register("widgets", "Widgets", "layout-grid", widgetsPageComponent, "top", "desktop", ["desktop", "cards"]);
+      SettingsPages.register("widget-sidebar", "Widget sidebar", "pin", sidebarPageComponent, "top", "desktop", []);
+      SettingsPages.register("media", "Media", "volume-2", mediaPageComponent, "top", "desktop", ["audio", "cava", "visualizer"]);
+      SettingsPages.register("screenshot", "Screenshot", "monitor", screenshotPageComponent, "top", "desktop", ["capture"]);
+      SettingsPages.register("power", "Power and idle", "power", powerPageComponent, "top", "system", ["battery", "idle", "lock", "hibernate"]);
+      SettingsPages.register("clock", "Time and Date", "history", builtinSettingsPageComponent, "top", "system", ["time", "date", "24h"]);
+      SettingsPages.register("weather", "Weather", "cloud-sun", builtinSettingsPageComponent, "top", "system", ["temperature", "units"]);
+      SettingsPages.register("plugins", "Plugins", "package", pluginsPageComponent, "top", "extensions", ["extensions"]);
       PluginHost.pluginPageComponent = pluginSettingsPageComponent;
-      SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom");
+      SettingsPages.register("about", "About", "circle-help", aboutPageComponent, "bottom", "extensions", ["version"]);
     }
   }
 }
