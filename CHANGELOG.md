@@ -6,6 +6,23 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.26.0](https://github.com/noir-desktop/noir-shell/compare/v0.25.0...v0.26.0) (2026-12-24)
+
+
+### Features
+
+* **shell:** add a picker shortcut to Settings, Wallpaper ([23c40db](https://github.com/noir-desktop/noir-shell/commit/23c40db8a39ab5fe8f1579666975917d047bdfc3))
+* **shell:** add carousel control bar with filter, details and fit mode ([c9609fa](https://github.com/noir-desktop/noir-shell/commit/c9609fae22b5990006dfefd76ee13941f594a7ef))
+* **shell:** add carousel helper with tested index logic ([07e5933](https://github.com/noir-desktop/noir-shell/commit/07e59331530b324f86ee4671d497f2e7163243ff))
+* **shell:** gate SVG on daemon, empty folder and error states in carousel ([f21ad55](https://github.com/noir-desktop/noir-shell/commit/f21ad55286b6747bdba32132d9ec499b3993dcb8))
+* **shell:** open full-screen wallpaper carousel with arrow browsing ([d237e6e](https://github.com/noir-desktop/noir-shell/commit/d237e6e043481411c3abfe0b69399a2a298a19f7))
+* **shell:** retire grid picker, document wallpaper carousel ([ec7dadd](https://github.com/noir-desktop/noir-shell/commit/ec7dadd1b75b7d339998b2de90b15b491beaeb12))
+
+
+### Bug Fixes
+
+* **shell:** carousel follows the focused output, covers fullscreen windows and matches the design ([5f982d0](https://github.com/noir-desktop/noir-shell/commit/5f982d064290ecc4e572803bf0fd33092590b826))
+
 ## [0.25.0](https://github.com/noir-desktop/noir-shell/compare/v0.24.2...v0.25.0) (2026-12-23)
 
 
