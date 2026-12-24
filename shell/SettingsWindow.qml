@@ -112,10 +112,11 @@ PanelWindow {
       onClicked: SettingsPages.close()
     }
 
-    // In rule mode, the compositor blur rule matches the whole overlay surface
-    // and blurs the shadow halo, so the shadow is skipped when blur is on.
+    // The shadow is drawn under the card too, so a translucent card shows it
+    // through as a darker inner layer; only an opaque card casts one. (In rule
+    // mode the compositor blur rule also blurs the halo.)
     MultiEffect {
-      visible: BlurLogic.backendOf(Config.barBlurBackend) === "region" || !Config.barBlur
+      visible: card.color.a >= 0.95
       anchors.fill: card
       source: card
       autoPaddingEnabled: true
