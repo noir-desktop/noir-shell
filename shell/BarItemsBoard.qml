@@ -43,6 +43,16 @@ Ui.Card {
   property var hoverZone: null
   property int hoverMarker: -1
 
+  // Items the real bar does not draw: the built-in launcher steps aside
+  // while the noir-launcher plugin item exists (same rule as Bar.qml).
+  property var shadowedIds: {
+    try {
+      return PluginHost.entryFor("local.noir-launcher") !== null ? ["launcher"] : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
   function chipIcon(id: string): string {
     try {
       const manifest = PluginHost.iconFor(id);
@@ -61,12 +71,12 @@ Ui.Card {
   function zoneChips(edge: string, group: string): var {
     const entry = (root.boardLayout || {})[edge] || {};
     const ids = entry[group] || [];
-    return ids.filter(id => !root.isHidden(id));
+    return ids.filter(id => !root.isHidden(id) && root.shadowedIds.indexOf(id) === -1);
   }
 
   function trayChips(): var {
     const ids = root.hiddenIds || [];
-    return ids.filter(id => BarLayout.isKnownItem(id));
+    return ids.filter(id => BarLayout.isKnownItem(id) && root.shadowedIds.indexOf(id) === -1);
   }
 
   function findSpot(id: string): var {

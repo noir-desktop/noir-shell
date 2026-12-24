@@ -251,4 +251,27 @@ TestCase {
     const b = findChild(crowded, "zone-top-center");
     verify(Math.abs(a.width - b.width) <= 1, "zones are " + a.width + " and " + b.width + " wide");
   }
+
+  Shell.BarItemsBoard {
+    id: shadowed
+
+    width: 860
+    boardLayout: ({
+      top: { leading: ["launcher", "local.noir-launcher", "workspaces"], center: [], trailing: [] },
+      bottom: { leading: [], center: [], trailing: [] },
+      left: { leading: [], center: [], trailing: [] },
+      right: { leading: [], center: [], trailing: [] }
+    })
+    hiddenIds: []
+    edgeModes: ({ top: "visible", bottom: "hidden", left: "hidden", right: "hidden" })
+    shadowedIds: ["launcher"]
+  }
+
+  // The real bar hides the built-in launcher while the noir-launcher plugin
+  // item exists, so the board shows one launcher chip, not two.
+  function test_shadowed_builtin_launcher_has_no_chip() {
+    verify(!findChild(shadowed, "chip-top-leading-launcher"));
+    verify(findChild(shadowed, "chip-top-leading-local.noir-launcher"));
+    verify(findChild(shadowed, "chip-top-leading-workspaces"));
+  }
 }
