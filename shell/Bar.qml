@@ -29,6 +29,7 @@ import "ui" as Ui
 Item {
   id: bar
 
+  property alias maskItem: maskShape
   property var modelData: null
   property var screenObj: null
   property var shellSurface: null
@@ -266,7 +267,7 @@ Item {
   // while shown or sliding and shrinks to the reveal strip (or to zero)
   // once settled hidden. The HoverHandler on it drives the reveal.
   Item {
-    id: maskItem
+    id: maskShape
 
     opacity: 0
     x: bar.maskLocal.x
