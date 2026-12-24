@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "lib/blur.js" as BlurLogic
 import "lib/frame.js" as FrameLogic
 import "lib/notifications.js" as Logic
 import "lib/placement.js" as Placement
@@ -56,6 +57,9 @@ PanelWindow {
   Connections {
     target: Config
     function onBarBlurChanged(): void {
+      if (BlurLogic.backendOf(Config.barBlurBackend) !== "rule") {
+        return;
+      }
       if (root.visible) {
         root.visible = false;
         Qt.callLater(() => {
@@ -133,8 +137,28 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.namespace: Config.barBlur ? "noir-shell-notifications" : "noir-shell-notifications-noblur"
+  WlrLayershell.namespace: BlurLogic.namespaceFor("noir-shell-notifications", Config.barBlur, Config.barBlurBackend)
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+  BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+    ? toastBlurRegion
+    : null
+
+  Region {
+    id: toastBlurRegion
+
+    BlurRegion {
+      plate: stack.firstCard
+      cornerRadius: 16
+    }
+    BlurRegion {
+      plate: stack.secondCard
+      cornerRadius: 16
+    }
+    BlurRegion {
+      plate: stack.thirdCard
+      cornerRadius: 16
+    }
+  }
 
   mask: Region {
     Region {

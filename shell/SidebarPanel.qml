@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "lib/blur.js" as BlurLogic
 import "lib/frame.js" as FrameLogic
 import "lib/screens.js" as Screens
 import "lib/widgets.js" as WidgetsLogic
@@ -296,8 +297,18 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.namespace: Config.barBlur ? "noir-shell-sidebar" : "noir-shell-sidebar-noblur"
+  WlrLayershell.namespace: BlurLogic.namespaceFor("noir-shell-sidebar", Config.barBlur, Config.barBlurBackend)
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+  BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+    ? sidebarBlurRegion
+    : null
+
+  BlurRegion {
+    id: sidebarBlurRegion
+
+    plate: panelPlate
+    cornerRadius: panelPlate.radius
+  }
 
   // True while a desktop card is dragged over the open sidebar panel.
   readonly property bool panelDropActive: {
@@ -540,6 +551,8 @@ PanelWindow {
       height: root.rect.height
 
       Rectangle {
+        id: panelPlate
+
         anchors.fill: parent
         radius: Config.frameRadius
         color: Qt.alpha(Theme.background, root.effectiveAlpha)

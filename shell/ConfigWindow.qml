@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
+import "lib/blur.js" as BlurLogic
 import "lib/plugins.js" as PluginsLogic
 import "lib/screens.js" as Screens
 import "lib/widgetlimits.js" as WidgetLimits
@@ -21,11 +22,21 @@ PanelWindow {
     bottom: true
   }
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.namespace: "noir-shell-config-window"
+  WlrLayershell.namespace: BlurLogic.namespaceFor("noir-shell-config-window", Config.barBlur, Config.barBlurBackend)
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   visible: ConfigState.open
+  BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+    ? cardBlurRegion
+    : null
+
+  BlurRegion {
+    id: cardBlurRegion
+
+    plate: card
+    cornerRadius: card.radius
+  }
 
   readonly property string targetId: ConfigState.id
   readonly property bool isNative: WidgetsLogic.CARD_IDS.indexOf(root.targetId) !== -1
@@ -192,11 +203,10 @@ PanelWindow {
       onClicked: root.close()
     }
 
-    // The compositor blur rule matches the whole overlay surface and blurs every
-    // pixel above its alpha threshold, which includes this shadow halo. With blur
-    // on, the blur already separates the card from the wallpaper, so skip the shadow.
+    // In rule mode, the compositor blur rule matches the whole overlay surface
+    // and blurs the shadow halo, so the shadow is skipped when blur is on.
     MultiEffect {
-      visible: !Config.barBlur
+      visible: BlurLogic.backendOf(Config.barBlurBackend) === "region" || !Config.barBlur
       anchors.fill: card
       source: card
       autoPaddingEnabled: true
