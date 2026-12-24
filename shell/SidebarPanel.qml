@@ -39,10 +39,7 @@ PanelWindow {
   readonly property string edge: Config.widgetSidebarEdge === "left" ? "left" : "right"
   readonly property var area: root.barScreen !== null ? FrameLogic.usableAreaFor(Quickshell.screens, root.barScreen.name, {
     style: Config.frameStyle,
-    layout: Config.barLayout,
-    singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
-      ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
-      : "bottom",
+    edgeModes: Config.barEdges,
     barHeight: Config.barHeight,
     barHeightExplicit: Config.barHeightExplicit,
     frameBorder: Config.frameBorder,

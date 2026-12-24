@@ -28,6 +28,30 @@ TestCase {
     compare(names(Screens.excluding([], "DP-1")), "");
   }
 
+  function test_select_many_lists_connected_outputs() {
+    const names = list => list.map(screen => screen.name).join(",");
+    compare(names(Screens.selectMany(outputs, [])), "eDP-1,DP-1,DP-10");
+    compare(names(Screens.selectMany(outputs, ["DP-1"])), "DP-1");
+    compare(names(Screens.selectMany(outputs, ["eDP-1", "DP-1"])), "eDP-1,DP-1");
+    compare(names(Screens.selectMany(outputs, ["HDMI-A-1"])), "");
+    compare(names(Screens.selectMany([], ["DP-1"])), "");
+  }
+
+  function test_bar_outputs_falls_back_to_every_output() {
+    const names = list => list.map(screen => screen.name).join(",");
+    compare(names(Screens.barOutputs(outputs, [])), "eDP-1,DP-1,DP-10");
+    compare(names(Screens.barOutputs(outputs, ["eDP-1", "DP-1"])), "eDP-1,DP-1");
+    compare(names(Screens.barOutputs(outputs, ["HDMI-A-1"])), "eDP-1,DP-1,DP-10");
+    compare(names(Screens.barOutputs(outputs, ["DP-1", "HDMI-A-1"])), "DP-1");
+  }
+
+  function test_excluding_many_keeps_frame_only_outputs() {
+    const names = list => list.map(screen => screen.name).join(",");
+    const bars = Screens.barOutputs(outputs, ["eDP-1", "DP-1"]);
+    compare(names(Screens.excludingMany(outputs, bars)), "DP-10");
+    compare(names(Screens.excludingMany(outputs, [])), "eDP-1,DP-1,DP-10");
+  }
+
   function test_focused_output_comes_from_focused_workspace() {
     const line = JSON.stringify({ event: "workspaces", data: [
       { output: "eDP-1", focused: false },

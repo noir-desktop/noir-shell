@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import "lib/blur.js" as BlurLogic
 import "lib/frame.js" as FrameLogic
 import "lib/notifications.js" as Logic
-import "lib/placement.js" as Placement
 import "lib/screens.js" as Screens
 import "ui" as Ui
 
@@ -17,15 +16,14 @@ PanelWindow {
   readonly property var targetScreens: monitor !== ""
     ? Screens.select(Quickshell.screens, monitor)
     : Screens.select(Quickshell.screens, focusedOutput)
-  readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
+  readonly property string edge: FrameLogic.attachEdge(Config.barEdges, Config.frameStyle, PluginHost.barItems, "notifications")
   // Toasts always stack top-right, regardless of the bar edge.
   readonly property string direction: "top"
   readonly property var frameGeom: FrameLogic.computeInsets({
     screenWidth: screen ? screen.width : 1920,
     screenHeight: screen ? screen.height : 1080,
     style: Config.frameStyle,
-    layout: Config.barLayout,
-    singleEdge: edge,
+    edgeModes: Config.barEdges,
     barHeight: Config.barHeight,
     barHeightExplicit: Config.barHeightExplicit,
     frameBorder: Config.frameBorder,

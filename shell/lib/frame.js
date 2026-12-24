@@ -1,4 +1,5 @@
 .pragma library
+.import "baredges.js" as BarEdges
 
 var EDGES = ["top", "bottom", "left", "right"];
 var EDGE_BAR_HORIZONTAL = 36;
@@ -19,13 +20,6 @@ function barThickness(edge, style, height, heightExplicit) {
   return FLOATING_BAR_HEIGHT;
 }
 
-function effectiveLayout(style, layout) {
-  if (style === "edge" && layout === "four") {
-    return "four";
-  }
-  return "single";
-}
-
 // Umbriel rounds every window (bars included) with its own
 // appearance.corner_radius, so the shell pushes its frame radius there.
 // Returns the value to push, or null when already in sync or invalid.
@@ -39,12 +33,50 @@ function radiusPushValue(pushed, current) {
   return current;
 }
 
+function checkedEdgeModes(edgeModes) {
+  var out = {};
+  for (var i = 0; i < EDGES.length; i++) {
+    var mode = edgeModes && edgeModes[EDGES[i]];
+    out[EDGES[i]] = BarEdges.isEdgeMode(mode) ? mode : "hidden";
+  }
+  return out;
+}
+
+// Edges that get a bar window, in top, bottom, left, right order. Floating
+// keeps one bar: the first non-hidden edge, or bottom when every edge is
+// hidden (drawn as a visible bar so the output never loses its bar).
+function renderEdges(edgeModes, style) {
+  var modes = checkedEdgeModes(edgeModes);
+  if (style === "floating") {
+    var drawn = BarEdges.visibleEdges(modes, "floating");
+    return drawn.length > 0 ? drawn : ["bottom"];
+  }
+  return BarEdges.visibleEdges(modes, "edge");
+}
+
+// The edge a panel or OSD attaches to: the first drawn edge (in renderEdges
+// order) whose bar owns the item; when no drawn bar owns it, the first
+// drawn edge; "bottom" when nothing is drawn.
+function attachEdge(edgeModes, style, items, itemId) {
+  var drawn = renderEdges(edgeModes, style);
+  var groups = items || {};
+  for (var i = 0; i < drawn.length; i++) {
+    var entry = groups[drawn[i]] || {};
+    if ((entry.leading || []).indexOf(itemId) !== -1
+      || (entry.center || []).indexOf(itemId) !== -1
+      || (entry.trailing || []).indexOf(itemId) !== -1) {
+      return drawn[i];
+    }
+  }
+  return drawn.length > 0 ? drawn[0] : "bottom";
+}
+
 function computeInsets(params) {
   var screenWidth = Math.max(0, Number(params && params.screenWidth) || 0);
   var screenHeight = Math.max(0, Number(params && params.screenHeight) || 0);
   var style = params && params.style === "floating" ? "floating" : "edge";
-  var layout = effectiveLayout(style, params && params.layout);
-  var singleEdge = EDGES.indexOf(params && params.singleEdge) !== -1 ? params.singleEdge : "bottom";
+  var modes = checkedEdgeModes(params && params.edgeModes);
+  var drawn = renderEdges(modes, style);
   var barHeight = Number(params && params.barHeight) || FLOATING_BAR_HEIGHT;
   var barHeightExplicit = Boolean(params && params.barHeightExplicit);
   var frameBorder = Math.max(0, Number(params && params.frameBorder) || 0);
@@ -64,21 +96,18 @@ function computeInsets(params) {
       }
     }
   } else if (style === "floating") {
-    insets[singleEdge] = barThickness(singleEdge, "floating", barHeight, barHeightExplicit);
-    barEdges = [singleEdge];
-  } else if (layout === "four") {
-    for (var i = 0; i < EDGES.length; i++) {
-      var e = EDGES[i];
-      insets[e] = barThickness(e, "edge", barHeight, barHeightExplicit);
-      barEdges.push(e);
-    }
+    insets[drawn[0]] = barThickness(drawn[0], "floating", barHeight, barHeightExplicit);
+    barEdges = [drawn[0]];
   } else {
-    barEdges = [singleEdge];
-    for (var j = 0; j < EDGES.length; j++) {
-      var edge = EDGES[j];
-      if (edge === singleEdge) {
+    for (var i = 0; i < EDGES.length; i++) {
+      var edge = EDGES[i];
+      if (modes[edge] === "visible") {
         insets[edge] = barThickness(edge, "edge", barHeight, barHeightExplicit);
+        barEdges.push(edge);
       } else {
+        // Hidden and auto-hide edges keep the frame band so the frame never
+        // jumps. An auto-hide bar still draws (it slides over the band):
+        // renderEdges, not barEdges, lists the edges that get a bar window.
         insets[edge] = frameBorder;
         if (frameBorder > 0) {
           bandEdges.push(edge);
@@ -94,7 +123,7 @@ function computeInsets(params) {
 
   return {
     style: style,
-    layout: layout,
+    edgeModes: modes,
     insets: insets,
     freeWidth: freeWidth,
     freeHeight: freeHeight,
@@ -135,9 +164,13 @@ function computeSurfaceRects(params) {
   var bandRects = [];
   var exclusionStrips = [];
 
-  for (var i = 0; i < geom.barEdges.length; i++) {
-    var barEdge = geom.barEdges[i];
-    barRects.push(edgeRect(barEdge, screenWidth, screenHeight, geom.insets, geom.freeHeight, geom.insets[barEdge]));
+  var drawn = params.frameOnly ? [] : renderEdges(geom.edgeModes, geom.style);
+  for (var i = 0; i < drawn.length; i++) {
+    var barEdge = drawn[i];
+    // Bars always span their full thickness, even when the reserved inset
+    // is only the frame border (auto-hide).
+    barRects.push(edgeRect(barEdge, screenWidth, screenHeight, geom.insets, geom.freeHeight,
+      barThickness(barEdge, geom.style, params.barHeight, params.barHeightExplicit)));
   }
   for (var j = 0; j < geom.bandEdges.length; j++) {
     var bandEdge = geom.bandEdges[j];
@@ -152,7 +185,7 @@ function computeSurfaceRects(params) {
 
   return {
     style: geom.style,
-    layout: geom.layout,
+    edgeModes: geom.edgeModes,
     insets: geom.insets,
     freeWidth: geom.freeWidth,
     freeHeight: geom.freeHeight,
@@ -298,27 +331,6 @@ function computeAttachedPanelGeometry(params) {
   };
 }
 
-var FOUR_BAR_ITEMS = {
-  launcher: { edge: "top", group: "leading" },
-  workspaces: { edge: "top", group: "leading" },
-  clock: { edge: "top", group: "center" },
-  brightness: { edge: "top", group: "trailing" },
-  battery: { edge: "top", group: "trailing" },
-  bluetooth: { edge: "top", group: "trailing" },
-  wifi: { edge: "top", group: "trailing" },
-  audio: { edge: "top", group: "trailing" },
-  weather: { edge: "top", group: "trailing" },
-  notifications: { edge: "top", group: "trailing" },
-  media: { edge: "left", group: "leading" },
-  tray: { edge: "right", group: "leading" },
-  settings: { edge: "bottom", group: "leading" },
-  wallpaper: { edge: "bottom", group: "leading" },
-  metrics: { edge: "bottom", group: "leading" },
-  ai: { edge: "bottom", group: "center" },
-  updates: { edge: "bottom", group: "trailing" },
-  session: { edge: "bottom", group: "trailing" }
-};
-
 // Usable area of one output by name: global geometry plus usable size,
 // so widget drops, chips and key moves clamp against the target output.
 // Returns null when the output is not connected.
@@ -339,8 +351,7 @@ function usableAreaFor(screens, name, frameArgs) {
     screenWidth: target.width,
     screenHeight: target.height,
     style: frameArgs && frameArgs.style,
-    layout: frameArgs && frameArgs.layout,
-    singleEdge: frameArgs && frameArgs.singleEdge,
+    edgeModes: frameArgs && frameArgs.edgeModes,
     barHeight: frameArgs && frameArgs.barHeight,
     barHeightExplicit: frameArgs && frameArgs.barHeightExplicit,
     frameBorder: frameArgs && frameArgs.frameBorder,
@@ -358,15 +369,4 @@ function usableAreaFor(screens, name, frameArgs) {
   };
 }
 
-function barOwnsItem(layout, edge, singleEdge, itemId) {
-  if (layout === "four") {
-    var entry = FOUR_BAR_ITEMS[itemId];
-    return entry ? entry.edge === edge : edge === singleEdge;
-  }
-  return edge === singleEdge;
-}
 
-function itemGroupInFourBar(itemId) {
-  var entry = FOUR_BAR_ITEMS[itemId];
-  return entry ? entry.group : "trailing";
-}

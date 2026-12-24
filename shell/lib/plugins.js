@@ -13,7 +13,6 @@ var MAX_DETAIL_LENGTH = 500;
 var MAX_TITLE_LENGTH = 80;
 var ACTION_ID_PATTERN = /^[a-z][a-z0-9-]{0,47}(?![\s\S])/;
 var MAX_ACTIONS = 4;
-var PLUGIN_ITEM_ID = "plugins";
 
 function isSlug(value) {
     return typeof value === "string" && SLUG_PATTERN.test(value);
@@ -349,44 +348,6 @@ function countdownText(deadlineMs, nowMs) {
     var seconds = Math.max(0, Math.ceil((deadlineMs - nowMs) / 1000));
     var minutes = Math.floor(seconds / 60);
     return String(minutes).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
-}
-
-function pluginsBarPlacement(singleLayout, fourLayout, layoutMode) {
-    var item = PLUGIN_ITEM_ID;
-    if (layoutMode === "four") {
-        var four = fourLayout || {};
-        var bottom = four.bottom || { leading: [], center: [], trailing: [] };
-        var all = (bottom.leading || []).concat(bottom.center || [], bottom.trailing || []);
-        if (all.indexOf(item) !== -1) {
-            return { edge: "bottom", group: "trailing", index: (bottom.trailing || []).indexOf(item) };
-        }
-        var settingsIdx = -1;
-        var settingsGroup = "";
-        var groups = ["leading", "center", "trailing"];
-        for (var g = 0; g < groups.length; g++) {
-            var list = bottom[groups[g]] || [];
-            var at = list.indexOf("settings");
-            if (at !== -1) {
-                settingsGroup = groups[g];
-                settingsIdx = at;
-                break;
-            }
-        }
-        if (settingsIdx !== -1) {
-            return { edge: "bottom", group: settingsGroup, index: settingsIdx };
-        }
-        return { edge: "bottom", group: "trailing", index: (bottom.trailing || []).length };
-    }
-    var single = singleLayout || { leading: [], center: [], trailing: [] };
-    var flat = (single.leading || []).concat(single.center || [], single.trailing || []);
-    if (flat.indexOf(item) !== -1) {
-        return { edge: "single", group: "trailing", index: (single.trailing || []).indexOf(item) };
-    }
-    var sIdx = (single.trailing || []).indexOf("settings");
-    if (sIdx !== -1) {
-        return { edge: "single", group: "trailing", index: sIdx };
-    }
-    return { edge: "single", group: "trailing", index: (single.trailing || []).length };
 }
 
 function validText(value, minimum, maximum) {

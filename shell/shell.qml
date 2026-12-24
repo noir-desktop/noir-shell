@@ -9,9 +9,8 @@ import "lib/screens.js" as Screens
 ShellRoot {
   id: root
 
-  readonly property string monitor: Config.barMonitor
   readonly property var barScreens: Outputs.barScreens
-  readonly property var frameScreens: Screens.excluding(Quickshell.screens, monitor)
+  readonly property var frameScreens: Outputs.frameScreens
 
   // The wallpaper is painted by the noir-wallpaper daemon. The Qt windows stay
   // as the fallback (wallpaper.engine = "qt", missing binary, repeated crashes).
@@ -79,11 +78,7 @@ ShellRoot {
 
       required property var modelData
       readonly property var screen: modelData
-      readonly property string singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
-        ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
-        : "bottom"
-      readonly property string layoutMode: FrameLogic.effectiveLayout(Config.frameStyle, Config.barLayout)
-      readonly property var barEdges: layoutMode === "four" ? FrameLogic.EDGES : [singleEdge]
+      readonly property var barEdges: FrameLogic.renderEdges(Config.barEdges, Config.frameStyle)
 
       signal closeOthersOnOutput(string sourceEdge)
       signal openSettingsOnOutput(string pageId, var returnFocusItem)
@@ -137,23 +132,13 @@ ShellRoot {
 
       function endBarDrag(commit): void {
         if (commit && dragActive && dragTarget && dragItemId !== "") {
-          if (layoutMode === "four") {
-            const nextFour = BarLayout.moveItemFour(
-              PluginHost.barItemsFour,
-              dragItemId,
-              dragTarget.edge,
-              dragTarget.group,
-              dragTarget.insertIndex
-            );
-            Config.setKeys(BarLayout.configEntriesForFour(nextFour));
-          } else {
-            const nextSingle = BarLayout.moveItemSingle(
-              PluginHost.barItemsSingle,
-              dragItemId,
-              dragTarget.group,
-              dragTarget.insertIndex
-            );
-            Config.setKeys(BarLayout.configEntriesForSingle(nextSingle));
+          const moved = BarLayout.moveItem(PluginHost.barItems, dragItemId, {
+            edge: dragTarget.edge,
+            group: dragTarget.group,
+            index: dragTarget.insertIndex
+          });
+          if (moved.ok) {
+            Config.setKeys(BarLayout.boardEntries(moved.layout));
           }
         }
         dragActive = false;
@@ -164,9 +149,6 @@ ShellRoot {
 
       ShellSurface {
         screenObj: outputHost.screen
-        singleEdge: outputHost.singleEdge
-        layoutMode: outputHost.layoutMode
-        barEdges: outputHost.barEdges
         outputCoordinator: outputHost
       }
 
@@ -206,9 +188,6 @@ ShellRoot {
 
       ShellSurface {
         screenObj: frameHost.screen
-        singleEdge: "bottom"
-        layoutMode: "single"
-        barEdges: []
         frameOnly: true
       }
 
@@ -430,8 +409,8 @@ ShellRoot {
     id: startupLog
 
     Component.onCompleted: {
-      if (root.monitor !== "" && root.barScreens.length === 0) {
-        console.warn("noir-shell: no Wayland output matches bar.monitor=" + root.monitor);
+      if (Config.barMonitors.length > 0 && Screens.selectMany(Quickshell.screens, Config.barMonitors).length === 0) {
+        console.warn("noir-shell: no Wayland output matches bar.monitors=" + Config.barMonitors.join(","));
       }
       console.log("noir-shell: config bar.height=" + Config.barHeight);
       if (!Config.barTray) {

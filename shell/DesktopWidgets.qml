@@ -93,10 +93,7 @@ Scope {
       screenWidth: screen.width,
       screenHeight: screen.height,
       style: Config.frameStyle,
-      layout: Config.barLayout,
-      singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
-        ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
-        : "bottom",
+      edgeModes: Config.barEdges,
       barHeight: Config.barHeight,
       barHeightExplicit: Config.barHeightExplicit,
       frameBorder: Config.frameBorder,
@@ -291,10 +288,7 @@ Scope {
         screenWidth: win.modelData.width,
         screenHeight: win.modelData.height,
         style: Config.frameStyle,
-        layout: Config.barLayout,
-        singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
-          ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
-          : "bottom",
+        edgeModes: Config.barEdges,
         barHeight: Config.barHeight,
         barHeightExplicit: Config.barHeightExplicit,
         frameBorder: Config.frameBorder,
@@ -492,10 +486,7 @@ Scope {
       function usableAreaFor(screenName: string): var {
         return FrameLogic.usableAreaFor(Quickshell.screens, screenName, {
           style: Config.frameStyle,
-          layout: Config.barLayout,
-          singleEdge: FrameLogic.EDGES.indexOf(Quickshell.env("NOIR_SHELL_BAR_EDGE")) !== -1
-            ? Quickshell.env("NOIR_SHELL_BAR_EDGE")
-            : "bottom",
+          edgeModes: Config.barEdges,
           barHeight: Config.barHeight,
           barHeightExplicit: Config.barHeightExplicit,
           frameBorder: Config.frameBorder,
@@ -941,8 +932,7 @@ Scope {
     readonly property var targetScreen: WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
     readonly property var area: targetScreen ? FrameLogic.usableAreaFor(Quickshell.screens, targetScreen.name, {
       style: Config.frameStyle,
-      layout: Config.barLayout,
-      singleEdge: Config.barEdge,
+      edgeModes: Config.barEdges,
       barHeight: Config.barHeight,
       barHeightExplicit: Config.barHeightExplicit,
       frameBorder: Config.frameBorder,

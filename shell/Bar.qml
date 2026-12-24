@@ -17,7 +17,6 @@ import "lib/frame.js" as FrameLogic
 import "lib/media.js" as MediaLogic
 import "lib/notifications.js" as NotificationsLogic
 import "lib/panels.js" as PanelsLogic
-import "lib/placement.js" as Placement
 import "lib/tooltip.js" as TooltipLogic
 import "lib/updates.js" as UpdatesLogic
 import "lib/visualizer.js" as VisualizerLogic
@@ -37,18 +36,14 @@ Item {
   property var outputCoordinator: null
 
   readonly property var targetScreen: screenObj ? screenObj : modelData
-  readonly property string singleEdge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
-  readonly property string edge: edgeOverride !== "" ? edgeOverride : singleEdge
+  readonly property string edge: edgeOverride !== "" ? edgeOverride : Config.barSingleEdge
   readonly property bool edgeStyle: Config.frameStyle === "edge"
-  readonly property string layoutMode: FrameLogic.effectiveLayout(Config.frameStyle, Config.barLayout)
-  readonly property bool fourBar: layoutMode === "four"
   readonly property bool vertical: edge === "left" || edge === "right"
   readonly property var frameGeom: FrameLogic.computeInsets({
     screenWidth: targetScreen ? targetScreen.width : 1920,
     screenHeight: targetScreen ? targetScreen.height : 1080,
     style: Config.frameStyle,
-    layout: Config.barLayout,
-    singleEdge: singleEdge,
+    edgeModes: Config.barEdges,
     barHeight: Config.barHeight,
     barHeightExplicit: Config.barHeightExplicit,
     frameBorder: Config.frameBorder,
@@ -65,10 +60,7 @@ Item {
   readonly property int trailingInset: 2
 
   readonly property var activeLayoutGroups: {
-    if (bar.layoutMode === "four") {
-      return PluginHost.barItemsFour[bar.edge] || { leading: [], center: [], trailing: [] };
-    }
-    return bar.edge === bar.singleEdge ? PluginHost.barItemsSingle : { leading: [], center: [], trailing: [] };
+    return PluginHost.barItems[bar.edge] || { leading: [], center: [], trailing: [] };
   }
 
   function groupItems(groupName: string): var {
@@ -76,7 +68,7 @@ Item {
   }
 
   function ownsItem(itemId: string): bool {
-    return BarLayout.barOwnsItem(bar.layoutMode, bar.edge, bar.singleEdge, itemId, PluginHost.barItemsSingle, PluginHost.barItemsFour);
+    return BarLayout.barOwnsItem(bar.edge, itemId, PluginHost.barItems);
   }
 
   // Owner-bound panels: each loads only in the bar that owns its item.
@@ -513,7 +505,7 @@ Item {
     const bx = bar.edge === "right" ? (sw - bar.width) : 0;
     const by = bar.edge === "bottom"
       ? (sh - bar.height)
-      : ((bar.fourBar && bar.vertical && bar.height < sh) ? bar.frameGeom.insets.top : 0);
+      : ((bar.vertical && bar.height < sh) ? bar.frameGeom.insets.top : 0);
     return { x: bx, y: by };
   }
 
@@ -695,7 +687,7 @@ Item {
   property bool sessionError: false
   property string sessionFailedAction: ""
   function openSettings(pageId: string, returnFocusItem: var): void {
-    if (bar.fourBar && !bar.ownsItem("settings") && !returnFocusItem && bar.outputCoordinator) {
+    if (!bar.ownsItem("settings") && !returnFocusItem && bar.outputCoordinator) {
       bar.outputCoordinator.openSettingsOnOutput(pageId, returnFocusItem);
       return;
     }
@@ -736,7 +728,7 @@ Item {
     }
 
     function onPanelOpenRequested(pageId: string): void {
-      if (bar.fourBar && !bar.ownsItem("settings")) {
+      if (!bar.ownsItem("settings")) {
         return;
       }
       const activeOutput = WidgetSidebar.activeOutput;
@@ -934,7 +926,7 @@ Item {
     id: leftGroup
 
     anchors.left: bar.vertical ? undefined : parent.left
-    anchors.leftMargin: bar.fourBar && !bar.vertical ? Math.max(0, Math.round((bar.frameGeom.insets.left - 28) / 2)) : 8
+    anchors.leftMargin: !bar.vertical && bar.frameGeom.insets.left > Config.frameBorder ? Math.max(0, Math.round((bar.frameGeom.insets.left - 28) / 2)) : 8
     anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
     anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
     anchors.top: bar.vertical ? parent.top : undefined
@@ -1453,7 +1445,7 @@ Item {
     readonly property int itemWidth: bar.vertical ? bar.iconButtonWidth : 28
 
     anchors.right: bar.vertical ? undefined : parent.right
-    anchors.rightMargin: (bar.fourBar && !bar.vertical ? Math.max(0, Math.round((bar.frameGeom.insets.right - rightGroup.itemWidth) / 2)) : 12) + bar.trailingInset
+    anchors.rightMargin: (!bar.vertical && bar.frameGeom.insets.right > Config.frameBorder ? Math.max(0, Math.round((bar.frameGeom.insets.right - rightGroup.itemWidth) / 2)) : 12) + bar.trailingInset
     anchors.verticalCenter: bar.vertical ? undefined : parent.verticalCenter
     anchors.horizontalCenter: bar.vertical ? parent.horizontalCenter : undefined
     anchors.bottom: bar.vertical ? parent.bottom : undefined

@@ -208,16 +208,6 @@ TestCase {
     verify(!Plugins.validateAdapterResponse({ title: "Countdown", remainingMs: 30000 }).ok);
   }
 
-  function test_placement() {
-    var single = { leading: ["launcher"], center: ["clock"], trailing: ["settings", "session"] };
-    var at = Plugins.pluginsBarPlacement(single, null, "single");
-    compare(at.group, "trailing");
-    compare(at.index, 0);
-    var withPlugins = { leading: [], center: [], trailing: ["plugins", "settings"] };
-    var kept = Plugins.pluginsBarPlacement(withPlugins, null, "single");
-    compare(kept.index, 0);
-  }
-
   function test_entries_keep_saved_order() {
     var entries = Plugins.normalizeEntries([{ id: "updates", source: "builtin", enabled: false }]);
     compare(entries[0].id, "weather");

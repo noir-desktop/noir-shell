@@ -329,21 +329,75 @@ function moveItemFour(layout, itemId, targetEdge, targetGroup, targetIndex) {
   return moveInGroupContainers(cloned, targetEdge, itemId, targetGroup, targetIndex);
 }
 
-function barOwnsItem(layoutMode, edge, singleEdge, itemId, singleLayout, fourLayout) {
-  if (layoutMode === "four") {
-    var map = fourLayout || defaultFourLayout();
-    var entry = map[edge];
+// Per-edge lookup: the bar on edge owns the item when one of its groups
+// lists the id. There is no layout branch; every bar reads its own edge.
+function barOwnsItem(edge, itemId, items) {
+  var entry = items && items[edge];
+  if (!entry) {
+    return false;
+  }
+  for (var g = 0; g < GROUPS.length; g++) {
+    if (entry[GROUPS[g]] && entry[GROUPS[g]].indexOf(itemId) !== -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findItemEdge(layout, itemId) {
+  for (var e = 0; e < EDGES.length; e++) {
+    var entry = layout && layout[EDGES[e]];
     if (!entry) {
-      return false;
+      continue;
     }
     for (var g = 0; g < GROUPS.length; g++) {
       if (entry[GROUPS[g]] && entry[GROUPS[g]].indexOf(itemId) !== -1) {
-        return true;
+        return EDGES[e];
       }
     }
-    return false;
   }
-  return edge === singleEdge;
+  return null;
+}
+
+function cloneItems(layout) {
+  var out = {};
+  for (var e = 0; e < EDGES.length; e++) {
+    out[EDGES[e]] = cloneGroups((layout && layout[EDGES[e]]) || emptyGroups());
+  }
+  return out;
+}
+
+// Move an item between zones, bars and groups on any layout, including
+// edges whose bar is hidden (the items stay in config). Returns
+// { ok, layout }; an unknown id or an invalid target returns ok false
+// with the input layout unchanged.
+function moveItem(layout, itemId, target) {
+  var next = cloneItems(layout);
+  if (!isKnownItem(itemId) || findItemEdge(next, itemId) === null) {
+    return { ok: false, layout: next };
+  }
+  var edge = target && target.edge;
+  var group = target && target.group;
+  if (EDGES.indexOf(edge) === -1 || GROUPS.indexOf(group) === -1 || !next[edge]) {
+    return { ok: false, layout: next };
+  }
+  moveInGroupContainers(next, edge, itemId, group, target && target.index);
+  return { ok: true, layout: next };
+}
+
+// One { path, value } entry per edge and group (12 entries) for Config.setKeys.
+function boardEntries(layout) {
+  var entries = [];
+  var source = layout || {};
+  for (var e = 0; e < EDGES.length; e++) {
+    var edge = EDGES[e];
+    for (var g = 0; g < GROUPS.length; g++) {
+      var group = GROUPS[g];
+      var list = source[edge] && Array.isArray(source[edge][group]) ? source[edge][group].slice() : [];
+      entries.push({ path: ["bar", "items", edge, group], value: list });
+    }
+  }
+  return entries;
 }
 
 function selectGroupOnBar(bar, pointerPos) {

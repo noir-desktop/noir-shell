@@ -272,6 +272,53 @@ TestCase {
     compare(BarLayout.filterEnabledBarItems(null, ["local.tasks"]), []);
   }
 
+  function test_bar_owns_item_reads_one_edge() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "four", singleEdge: "bottom" });
+    verify(BarLayout.barOwnsItem("top", "clock", items));
+    verify(!BarLayout.barOwnsItem("bottom", "clock", items));
+    verify(BarLayout.barOwnsItem("left", "media", items));
+    verify(!BarLayout.barOwnsItem("top", "media", items));
+    verify(!BarLayout.barOwnsItem("bottom", "bogus", items));
+  }
+
+  function test_move_item_between_bars_and_groups() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "four", singleEdge: "bottom" });
+    var moved = BarLayout.moveItem(items, "clock", { edge: "bottom", group: "trailing", index: 0 });
+    verify(moved.ok);
+    compare(moved.layout.bottom.trailing[0], "clock");
+    verify(moved.layout.top.center.indexOf("clock") === -1);
+    // The input layout is unchanged.
+    verify(items.top.center.indexOf("clock") !== -1);
+  }
+
+  function test_move_item_reorders_within_group_and_clamps() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
+    var first = items.bottom.leading[0];
+    var reordered = BarLayout.moveItem(items, first, { edge: "bottom", group: "leading", index: 99 });
+    verify(reordered.ok);
+    compare(reordered.layout.bottom.leading[reordered.layout.bottom.leading.length - 1], first);
+  }
+
+  function test_move_item_rejects_unknown_id_and_bad_target() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
+    var unknown = BarLayout.moveItem(items, "bogus", { edge: "top", group: "leading", index: 0 });
+    verify(!unknown.ok);
+    var badEdge = BarLayout.moveItem(items, "clock", { edge: "diagonal", group: "leading", index: 0 });
+    verify(!badEdge.ok);
+    var badGroup = BarLayout.moveItem(items, "clock", { edge: "top", group: "middle", index: 0 });
+    verify(!badGroup.ok);
+  }
+
+  function test_board_entries_cover_every_edge_and_group() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
+    var entries = BarLayout.boardEntries(items);
+    compare(entries.length, 12);
+    compare(entries[0].path, ["bar", "items", "top", "leading"]);
+    compare(entries[11].path, ["bar", "items", "right", "trailing"]);
+    var bottomLeading = entries.filter(entry => entry.path[2] === "bottom" && entry.path[3] === "leading")[0];
+    compare(bottomLeading.value, ["launcher", "workspaces", "media"]);
+  }
+
   function test_normalize_bar_items_defaults_to_single_on_bottom() {
     var items = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
     compare(items.bottom.leading, ["launcher", "workspaces", "media"]);

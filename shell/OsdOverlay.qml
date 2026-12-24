@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import "lib/audio.js" as AudioLogic
 import "lib/frame.js" as FrameLogic
 import "lib/osd.js" as OsdLogic
-import "lib/placement.js" as Placement
 import "lib/screens.js" as Screens
 import "ui" as Ui
 
@@ -20,13 +19,12 @@ PanelWindow {
   readonly property var targetScreens: monitor !== ""
     ? Screens.select(Quickshell.screens, monitor)
     : Screens.select(Quickshell.screens, focusedOutput)
-  readonly property string edge: Placement.barEdge(Quickshell.env("NOIR_SHELL_BAR_EDGE"))
+  readonly property string edge: FrameLogic.attachEdge(Config.barEdges, Config.frameStyle, PluginHost.barItems, Osd.kind === "brightness" ? "brightness" : "audio")
   readonly property var frameGeom: FrameLogic.computeInsets({
     screenWidth: screen ? screen.width : 1920,
     screenHeight: screen ? screen.height : 1080,
     style: Config.frameStyle,
-    layout: Config.barLayout,
-    singleEdge: edge,
+    edgeModes: Config.barEdges,
     barHeight: Config.barHeight,
     barHeightExplicit: Config.barHeightExplicit,
     frameBorder: Config.frameBorder,

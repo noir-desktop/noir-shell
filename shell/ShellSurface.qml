@@ -13,9 +13,6 @@ Scope {
 
   required property var screenObj
   readonly property var screen: screenObj
-  property string singleEdge: "bottom"
-  property string layoutMode: "single"
-  property var barEdges: [singleEdge]
   property var outputCoordinator: null
   // Frame-only outputs (no bar) still draw the edge bands and rounded
   // corners so windows sit inside the same frame everywhere.
@@ -83,8 +80,7 @@ Scope {
     screenWidth: screen ? screen.width : 0,
     screenHeight: screen ? screen.height : 0,
     style: Config.frameStyle,
-    layout: Config.barLayout,
-    singleEdge: singleEdge,
+    edgeModes: Config.barEdges,
     barHeight: Config.barHeight,
     barHeightExplicit: Config.barHeightExplicit,
     frameBorder: Config.frameBorder,
@@ -323,6 +319,9 @@ Scope {
           y: modelData.y
           width: modelData.width
           height: modelData.height
+          // Horizontal bars paint above the vertical ones where a revealed
+          // bar overlaps a corner.
+          z: modelData.vertical ? 0 : 1
           Component.onCompleted: root.setBarItem(modelData.edge, this)
           Component.onDestruction: root.clearBarItem(modelData.edge, this)
         }

@@ -27,13 +27,18 @@ TestCase {
     compare(FrameLogic.barThickness("left", "floating", 40, true), 40);
   }
 
+  function edgeModesSingle(edge) {
+    const modes = { top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" };
+    modes[edge] = "visible";
+    return modes;
+  }
+
   function test_single_edge_insets_and_bands() {
     const geom = FrameLogic.computeInsets({
       screenWidth: 1920,
       screenHeight: 1080,
       style: "edge",
-      layout: "single",
-      singleEdge: "bottom",
+      edgeModes: edgeModesSingle("bottom"),
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 8,
@@ -47,6 +52,7 @@ TestCase {
     compare(geom.freeHeight, 1036);
     compare(geom.radius, 26);
     compare(geom.bandEdges, ["top", "left", "right"]);
+    compare(geom.barEdges, ["bottom"]);
   }
 
   function test_border_zero_removes_bands_and_keeps_radius() {
@@ -54,8 +60,7 @@ TestCase {
       screenWidth: 1920,
       screenHeight: 1080,
       style: "edge",
-      layout: "single",
-      singleEdge: "top",
+      edgeModes: edgeModesSingle("top"),
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 0,
@@ -74,8 +79,7 @@ TestCase {
       screenWidth: 100,
       screenHeight: 80,
       style: "edge",
-      layout: "single",
-      singleEdge: "top",
+      edgeModes: edgeModesSingle("top"),
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 8,
@@ -92,20 +96,95 @@ TestCase {
       screenWidth: 1920,
       screenHeight: 1080,
       style: "floating",
-      layout: "four",
-      singleEdge: "left",
+      edgeModes: edgeModesSingle("left"),
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 8,
       frameRadius: 26
     });
-    compare(geom.layout, "single");
+    compare(geom.barEdges, ["left"]);
     compare(geom.insets.top, 0);
     compare(geom.insets.bottom, 0);
     compare(geom.insets.left, 34);
     compare(geom.insets.right, 0);
     compare(geom.radius, 0);
     compare(geom.bandEdges, []);
+  }
+
+  function test_mixed_edge_modes_insets_and_render_edges() {
+    const modes = { top: "visible", bottom: "auto-hide", left: "visible", right: "hidden" };
+    const geom = FrameLogic.computeInsets({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "edge",
+      edgeModes: modes,
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    compare(geom.insets.top, 36);
+    compare(geom.insets.bottom, 8);
+    compare(geom.insets.left, 44);
+    compare(geom.insets.right, 8);
+    compare(geom.barEdges, ["top", "left"]);
+    compare(FrameLogic.renderEdges(modes, "edge"), ["top", "bottom", "left"]);
+    compare(geom.bandEdges, ["bottom", "right"]);
+  }
+
+  function test_floating_all_hidden_still_draws_bottom_bar() {
+    const modes = { top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" };
+    compare(FrameLogic.renderEdges(modes, "floating"), ["bottom"]);
+    const geom = FrameLogic.computeInsets({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "floating",
+      edgeModes: modes,
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    compare(geom.barEdges, ["bottom"]);
+    compare(geom.insets.bottom, 34);
+    compare(geom.insets.top, 0);
+  }
+
+  function test_edge_all_hidden_draws_frame_only() {
+    const modes = { top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" };
+    compare(FrameLogic.renderEdges(modes, "edge"), []);
+    const geom = FrameLogic.computeInsets({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "edge",
+      edgeModes: modes,
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    compare(geom.barEdges, []);
+    compare(geom.bandEdges, ["top", "bottom", "left", "right"]);
+  }
+
+  function test_auto_hide_bar_rect_keeps_full_thickness() {
+    const modes = { top: "visible", bottom: "auto-hide", left: "hidden", right: "hidden" };
+    const s = FrameLogic.computeSurfaceRects({
+      screenWidth: 1920,
+      screenHeight: 1080,
+      style: "edge",
+      edgeModes: modes,
+      barHeight: 34,
+      barHeightExplicit: false,
+      frameBorder: 8,
+      frameRadius: 26
+    });
+    compare(s.insets.bottom, 8);
+    compare(s.barRects.length, 2);
+    compare(s.barRects[1], { edge: "bottom", vertical: false, x: 0, y: 1080 - 36, width: 1920, height: 36, exclusiveZone: 8 });
+    compare(s.bandRects.length, 3);
+    compare(s.exclusionStrips[1].edge, "bottom");
+    compare(s.exclusionStrips[1].exclusiveZone, 8);
   }
 
   function test_attached_panel_centered_has_both_fillets() {
@@ -193,14 +272,12 @@ TestCase {
       screenWidth: 1920,
       screenHeight: 1080,
       style: "edge",
-      layout: "four",
-      singleEdge: "bottom",
+      edgeModes: { top: "visible", bottom: "visible", left: "visible", right: "visible" },
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 8,
       frameRadius: 26
     });
-    compare(geom.layout, "four");
     compare(geom.insets.top, 36);
     compare(geom.insets.bottom, 36);
     compare(geom.insets.left, 44);
@@ -211,32 +288,20 @@ TestCase {
     compare(geom.barEdges, ["top", "bottom", "left", "right"]);
   }
 
-  function test_four_bar_item_ownership_is_unique() {
-    const items = [
-      "launcher", "media", "clock", "weather", "notifications",
-      "workspaces", "wallpaper", "settings",
-      "tray", "brightness", "bluetooth", "wifi", "audio",
-      "metrics", "ai", "updates", "session"
-    ];
-    const edges = ["top", "bottom", "left", "right"];
-    for (const id of items) {
-      let owners = 0;
-      for (const edge of edges) {
-        if (FrameLogic.barOwnsItem("four", edge, "bottom", id)) {
-          owners++;
-        }
-      }
-      compare(owners, 1);
-    }
-    compare(FrameLogic.barOwnsItem("four", "bottom", "bottom", "settings"), true);
-    compare(FrameLogic.barOwnsItem("four", "bottom", "bottom", "wallpaper"), true);
-    compare(FrameLogic.barOwnsItem("four", "top", "bottom", "workspaces"), true);
-    compare(FrameLogic.barOwnsItem("four", "left", "bottom", "media"), true);
-    compare(FrameLogic.barOwnsItem("four", "top", "bottom", "wifi"), true);
-    compare(FrameLogic.barOwnsItem("four", "top", "bottom", "clock"), true);
-    compare(FrameLogic.barOwnsItem("four", "bottom", "bottom", "session"), true);
-    compare(FrameLogic.barOwnsItem("single", "bottom", "bottom", "wifi"), true);
-    compare(FrameLogic.barOwnsItem("single", "top", "bottom", "wifi"), false);
+  function test_attach_edge_prefers_owner_then_first_drawn() {
+    const modes = { top: "visible", bottom: "visible", left: "hidden", right: "hidden" };
+    const items = {
+      top: { leading: ["clock"], center: [], trailing: [] },
+      bottom: { leading: ["settings"], center: [], trailing: [] },
+      left: { leading: [], center: [], trailing: [] },
+      right: { leading: [], center: [], trailing: [] }
+    };
+    compare(FrameLogic.attachEdge(modes, "edge", items, "clock"), "top");
+    compare(FrameLogic.attachEdge(modes, "edge", items, "settings"), "bottom");
+    compare(FrameLogic.attachEdge(modes, "edge", items, "tray"), "top");
+    compare(FrameLogic.attachEdge(modes, "floating", items, "tray"), "top");
+    compare(FrameLogic.attachEdge(
+      { top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" }, "edge", items, "tray"), "bottom");
   }
 
   function test_compute_surface_rects_single_edge() {
@@ -244,8 +309,7 @@ TestCase {
       screenWidth: 1920,
       screenHeight: 1080,
       style: "edge",
-      layout: "single",
-      singleEdge: "bottom",
+      edgeModes: edgeModesSingle("bottom"),
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 8,
@@ -289,8 +353,7 @@ TestCase {
       screenWidth: 1920,
       screenHeight: 1080,
       style: "edge",
-      layout: "four",
-      singleEdge: "bottom",
+      edgeModes: { top: "visible", bottom: "visible", left: "visible", right: "visible" },
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 8,
@@ -310,8 +373,7 @@ TestCase {
       screenWidth: 1920,
       screenHeight: 1080,
       style: "edge",
-      layout: "four",
-      singleEdge: "bottom",
+      edgeModes: { top: "visible", bottom: "visible", left: "visible", right: "visible" },
       barHeight: 34,
       barHeightExplicit: false,
       frameBorder: 8,
@@ -393,14 +455,14 @@ TestCase {
   }
 
   function test_frame_only_covers_every_edge_without_bars() {
-    const geom = FrameLogic.computeInsets({screenWidth: 1920, screenHeight: 1080, style: "edge", layout: "single", singleEdge: "bottom", barHeight: 28, frameBorder: 8, frameRadius: 20, frameOnly: true});
+    const geom = FrameLogic.computeInsets({screenWidth: 1920, screenHeight: 1080, style: "edge", edgeModes: edgeModesSingle("bottom"), barHeight: 28, frameBorder: 8, frameRadius: 20, frameOnly: true});
     compare(geom.insets.top, 8);
     compare(geom.insets.bottom, 8);
     compare(geom.insets.left, 8);
     compare(geom.insets.right, 8);
     compare(geom.barEdges.length, 0);
     compare(geom.radius, 20);
-    const rects = FrameLogic.computeSurfaceRects({screenWidth: 1920, screenHeight: 1080, style: "edge", layout: "single", singleEdge: "bottom", barHeight: 28, frameBorder: 8, frameRadius: 20, frameOnly: true});
+    const rects = FrameLogic.computeSurfaceRects({screenWidth: 1920, screenHeight: 1080, style: "edge", edgeModes: edgeModesSingle("bottom"), barHeight: 28, frameBorder: 8, frameRadius: 20, frameOnly: true});
     compare(rects.barRects.length, 0);
     compare(rects.bandRects.length, 4);
   }
@@ -422,7 +484,7 @@ TestCase {
       length: 2
     };
     verify(!Array.isArray(seq));
-    const args = { style: "edge", layout: "single", singleEdge: "bottom", barHeight: 28, frameBorder: 8, frameRadius: 20 };
+    const args = { style: "edge", edgeModes: edgeModesSingle("bottom"), barHeight: 28, frameBorder: 8, frameRadius: 20 };
     const area = FrameLogic.usableAreaFor(seq, "HDMI-1", args);
     compare(area.x, 1920);
     compare(area.width, 2560);
@@ -433,7 +495,7 @@ TestCase {
       { name: "DP-1", x: 0, y: 0, width: 1920, height: 1080 },
       { name: "HDMI-1", x: 1920, y: 0, width: 2560, height: 1080 }
     ];
-    const args = { style: "edge", layout: "single", singleEdge: "bottom", barHeight: 28, frameBorder: 8, frameRadius: 20 };
+    const args = { style: "edge", edgeModes: edgeModesSingle("bottom"), barHeight: 28, frameBorder: 8, frameRadius: 20 };
     const area = FrameLogic.usableAreaFor(screens, "HDMI-1", args);
     compare(area.x, 1920);
     compare(area.width, 2560);

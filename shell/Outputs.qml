@@ -11,8 +11,12 @@ Singleton {
   property var failureRecords: ({})
   property var failedNames: []
   readonly property var barScreens: OutputLogic.withoutNames(
-    Screens.select(Quickshell.screens, Config.barMonitor),
+    Screens.barOutputs(Quickshell.screens, Config.barMonitors),
     failedNames
+  )
+  readonly property var frameScreens: Screens.excludingMany(
+    Quickshell.screens,
+    Screens.barOutputs(Quickshell.screens, Config.barMonitors)
   )
 
   function formatName(name): string {
