@@ -53,8 +53,7 @@ Item {
 
   Layout.leftMargin: itemId === "workspaces"
     ? (vertical ? 0 : 5.5)
-    : (itemId === "media" || itemId === "clock" ? (vertical ? 0 : 8) : 0)
-  Layout.rightMargin: itemId === "clock" ? (vertical ? 0 : 8) : 0
+    : (itemId === "media" ? (vertical ? 0 : 8) : 0)
   Layout.topMargin: itemId === "workspaces" && vertical ? 5.5 : 0
 
   Layout.preferredWidth: {

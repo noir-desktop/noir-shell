@@ -98,6 +98,13 @@ TestCase {
   }
   }
 
+  function test_clock_cell_has_no_extra_margins() {
+    wait(50);
+    // Clock proxy cell must be exactly the item width: no extra Layout
+    // margins, so its gaps match the icon-only items around it.
+    compare(centerGroup.implicitWidth, 80);
+  }
+
   function test_groups_position_items_and_recover_visibility() {
     wait(50);
     const clockPos = clockItem.mapToItem(fakeBar, 0, 0);
