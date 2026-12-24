@@ -346,6 +346,20 @@ TestCase {
     compare(bad[1].mode, "hidden");
   }
 
+  // Quickshell.screens reaches JS as a list wrapper, not an Array:
+  // Array.isArray is false for it, so the rows must read it by length.
+  function test_monitor_rows_read_array_like_screen_lists() {
+    var screens = {
+      length: 2,
+      0: { name: "eDP-1", model: "", width: 1920, height: 1080 },
+      1: { name: "DP-1", model: "Dell U2720Q", width: 2560, height: 1440 }
+    };
+    var rows = Settings.monitorRows(screens, []);
+    compare(rows.length, 2);
+    compare(rows[1].name, "DP-1");
+    compare(Settings.toggleMonitor(screens, [], "eDP-1", false), ["DP-1"]);
+  }
+
   function test_monitor_rows_show_connected_outputs() {
     var screens = [
       { name: "eDP-1", model: "", width: 1920, height: 1080 },

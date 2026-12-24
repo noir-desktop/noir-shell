@@ -427,9 +427,25 @@ function edgeRows(style, edges) {
   return rows;
 }
 
+// Quickshell.screens arrives as a list wrapper, not an Array, so read it by
+// length. Anything else is an empty list.
+function screenList(screens) {
+  if (Array.isArray(screens)) {
+    return screens;
+  }
+  if (screens === null || typeof screens !== "object" || typeof screens.length !== "number") {
+    return [];
+  }
+  var out = [];
+  for (var i = 0; i < screens.length; i++) {
+    out.push(screens[i]);
+  }
+  return out;
+}
+
 function connectedScreenNames(screens) {
   var out = [];
-  var list = Array.isArray(screens) ? screens : [];
+  var list = screenList(screens);
   for (var i = 0; i < list.length; i++) {
     if (list[i] && typeof list[i].name === "string" && list[i].name !== "") {
       out.push(list[i].name);
@@ -472,7 +488,7 @@ function monitorKind(name) {
 // logical size), whether its toggle is on, and whether the toggle is locked
 // (the last enabled monitor stays on).
 function monitorRows(screens, savedMonitors) {
-  var list = Array.isArray(screens) ? screens : [];
+  var list = screenList(screens);
   var enabled = enabledScreenNames(screens, savedMonitors);
   var rows = [];
   for (var i = 0; i < list.length; i++) {
