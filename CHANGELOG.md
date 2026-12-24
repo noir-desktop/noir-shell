@@ -6,6 +6,22 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.29.0](https://github.com/noir-desktop/noir-shell/compare/v0.28.0...v0.29.0) (2026-12-24)
+
+
+### Features
+
+* **menus:** translucent desktop and tray menus with compositor blur ([b173194](https://github.com/noir-desktop/noir-shell/commit/b17319495b414270b842393156bdb56a791ac311))
+* **widgets:** blur translucent widget cards through compositor regions ([e961687](https://github.com/noir-desktop/noir-shell/commit/e961687efe20b09c4763d08aee7aaa05c9cc07f7))
+
+
+### Bug Fixes
+
+* **bar:** match clock item spacing to icon items ([aeb95d7](https://github.com/noir-desktop/noir-shell/commit/aeb95d761d116c3b592856fbbd1b5862c7571d46))
+* **blur:** compute blur regions in window coordinates and follow scale ([00de2f3](https://github.com/noir-desktop/noir-shell/commit/00de2f3a7ad2ef955bb71a64671ac0e1fe0649ea))
+* **settings:** drop the card shadow under translucent windows ([2c14c30](https://github.com/noir-desktop/noir-shell/commit/2c14c30b49a2ed486cbbe9729bf067bbc2c7f0fb))
+* **tray:** point hidden-icons chevron outward from bar edge ([c8edadf](https://github.com/noir-desktop/noir-shell/commit/c8edadfeb7a08b3871afb0581b71d18d556c43b5))
+
 ## [0.28.0](https://github.com/noir-desktop/noir-shell/compare/v0.27.0...v0.28.0) (2026-12-24)
 
 
