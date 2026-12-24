@@ -44,7 +44,7 @@ Panel {
     if (open) {
       Notifications.openPanel = root;
       Notifications.markSeen();
-      if (groups.length > 0) {
+      if (groups.length === 1) {
         const initial = Object.create(null);
         initial[groups[0].appName] = true;
         expanded = initial;
