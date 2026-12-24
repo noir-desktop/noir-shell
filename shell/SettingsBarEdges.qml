@@ -27,6 +27,16 @@ Ui.Card {
     return qsTr("Right");
   }
 
+  function modeNote(mode: string): string {
+    if (mode === "hidden") {
+      return qsTr("Not shown, its items stay in the Items list");
+    }
+    if (mode === "auto-hide") {
+      return qsTr("Slides in from the edge, hides 500 ms after the pointer leaves");
+    }
+    return qsTr("Always on screen");
+  }
+
   Timer {
     id: errorTimer
 
@@ -60,6 +70,7 @@ Ui.Card {
 
       width: parent.width
       label: root.edgeLabel(modelData.edge)
+      description: root.modeNote(modelData.mode)
       errorText: root.errorKey === modelData.edge ? qsTr("Could not save the setting") : ""
 
       Ui.SegmentedControl {
@@ -83,7 +94,7 @@ Ui.Card {
   Ui.Row {
     width: parent.width
     label: qsTr("Hide on fullscreen")
-    description: qsTr("Slide visible bars out while a window is fullscreen")
+    description: qsTr("Always-visible bars step aside for a fullscreen window on the same monitor")
     errorText: root.errorKey === "hide" ? qsTr("Could not save the setting") : ""
 
     Ui.Toggle {
