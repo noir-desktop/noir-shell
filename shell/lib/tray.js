@@ -111,6 +111,28 @@ function absoluteImageOk(path, home) {
   return false;
 }
 
+var chevronOutward = {
+  top: "chevron-down",
+  bottom: "chevron-up",
+  left: "chevron-right",
+  right: "chevron-left"
+};
+
+var chevronInward = {
+  top: "chevron-up",
+  bottom: "chevron-down",
+  left: "chevron-left",
+  right: "chevron-right"
+};
+
+// Chevron for the hidden-icons trigger: closed it points away from the bar
+// (where the popover opens), open it points back at the bar. Corners need
+// no special case: the owning bar edge already decides the direction.
+function chevronIcon(edge, open) {
+  var key = Object.prototype.hasOwnProperty.call(chevronOutward, edge) ? edge : "bottom";
+  return open === true ? chevronInward[key] : chevronOutward[key];
+}
+
 var _loggedSummary = false;
 
 function logSummary(total, split) {

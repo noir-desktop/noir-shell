@@ -147,7 +147,7 @@ Item {
 
       visible: root.hasHidden || root.panelOpen
       iconSource: ""
-      fallbackIcon: root.panelOpen ? "chevron-up" : "chevron-down"
+      fallbackIcon: TrayLogic.chevronIcon(root.barEdge, root.panelOpen)
       attention: root.split.attention
       open: root.panelOpen
       accessibleName: "Hidden tray icons"
@@ -237,7 +237,7 @@ Item {
 
       visible: root.hasHidden || root.panelOpen
       iconSource: ""
-      fallbackIcon: root.panelOpen ? "chevron-up" : "chevron-down"
+      fallbackIcon: TrayLogic.chevronIcon(root.barEdge, root.panelOpen)
       attention: root.split.attention
       open: root.panelOpen
       accessibleName: "Hidden tray icons"
