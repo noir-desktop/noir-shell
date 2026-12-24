@@ -150,3 +150,9 @@ function supports(capabilities, flag) {
   }
   return capabilities[flag] === true;
 }
+
+// True while the client must dial the daemon again: it has a socket path
+// and the daemon has not greeted it yet.
+function redialDue(greeted, socketPath) {
+  return typeof socketPath === "string" && socketPath !== "" && greeted !== true;
+}

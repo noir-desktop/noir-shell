@@ -18,6 +18,8 @@ Singleton {
   property bool connected: socket.connected
   property bool everConnected: false
   property var capabilities: null
+  // True once the daemon answered hello on this connection.
+  property bool greeted: false
 
   property string lastWorkspacesLine: ""
   property string lastOutputsLine: ""
@@ -86,6 +88,7 @@ Singleton {
         return;
       }
       root.capabilities = caps;
+      root.greeted = true;
       root.writeFrame(CompatLogic.subFrame(0, "workspaces"));
       root.writeFrame(CompatLogic.subFrame(0, "outputs"));
       return;
@@ -117,6 +120,7 @@ Singleton {
   }
 
   function onOffline() {
+    root.greeted = false;
     reconnectTimer.interval = CompatLogic.backoffFor(root.backoffAttempt++);
     reconnectTimer.restart();
   }
@@ -147,6 +151,20 @@ Singleton {
       if (root.socketPath !== "" && !socket.connected) {
         socket.connected = true;
       }
+    }
+  }
+
+  // A connect to a socket that is not there yet (the daemon is still
+  // starting, for instance after a reload) fails without any signal, so
+  // the backoff timer never starts. This watchdog dials again every few
+  // seconds until the daemon has greeted the client.
+  Timer {
+    interval: 3000
+    repeat: true
+    running: CompatLogic.redialDue(root.greeted, root.socketPath)
+    onTriggered: {
+      socket.connected = false;
+      socket.connected = true;
     }
   }
 

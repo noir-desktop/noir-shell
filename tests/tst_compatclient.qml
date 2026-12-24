@@ -91,4 +91,13 @@ TestCase {
     compare(CompatLogic.routeMessage({ topic: "unknown" }).kind, "invalid");
     compare(CompatLogic.routeMessage({ op: "hello-wrong-proto" }).kind, "invalid");
   }
+
+  // The client dials again until the daemon has greeted it: a connect that
+  // fails because the socket is not there yet raises no signal of its own.
+  function test_redial_until_greeted() {
+    verify(CompatLogic.redialDue(false, "/run/user/1000/noir-compat/noir-compat.sock"));
+    verify(CompatLogic.redialDue(undefined, "/run/user/1000/noir-compat/noir-compat.sock"));
+    verify(!CompatLogic.redialDue(true, "/run/user/1000/noir-compat/noir-compat.sock"));
+    verify(!CompatLogic.redialDue(false, ""));
+  }
 }
