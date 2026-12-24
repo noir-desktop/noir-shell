@@ -16,7 +16,6 @@ Item {
   property int draft: Config.barHeight
   property int radiusDraft: Config.frameRadius
   property int borderDraft: Config.frameBorder
-  property int opacityDraft: Math.round(Config.barOpacity * 100)
 
   readonly property string activeError: root.saveError
     ? qsTr("Could not save the setting")
@@ -67,14 +66,6 @@ Item {
     Config.setKey(["frame", "border"], next);
   }
 
-  function writeOpacity(): void {
-    const next = Math.round(opacitySlider.value) / 100;
-    if (Math.abs(next - Config.barOpacity) < 0.005) {
-      return;
-    }
-    Config.setKey(["bar", "opacity"], next);
-  }
-
   function syncFromConfig(): void {
     heightSlider.value = Config.barHeight;
     root.draft = Config.barHeight;
@@ -82,8 +73,6 @@ Item {
     root.radiusDraft = Config.frameRadius;
     borderSlider.value = Config.frameBorder;
     root.borderDraft = Config.frameBorder;
-    opacitySlider.value = Math.round(Config.barOpacity * 100);
-    root.opacityDraft = Math.round(Config.barOpacity * 100);
     root.reloadError = !Config.configValid;
   }
 
@@ -110,14 +99,6 @@ Item {
       if (!borderSlider.pressed && !borderTimer.running) {
         borderSlider.value = Config.frameBorder;
         root.borderDraft = Config.frameBorder;
-      }
-    }
-
-    function onBarOpacityChanged(): void {
-      if (!opacitySlider.pressed && !opacityTimer.running) {
-        const pct = Math.round(Config.barOpacity * 100);
-        opacitySlider.value = pct;
-        root.opacityDraft = pct;
       }
     }
 
@@ -258,95 +239,6 @@ Item {
         }
       }
 
-      Ui.Row {
-        width: parent.width
-        label: qsTr("Opacity")
-        description: qsTr("10% to 100%")
-
-        Row {
-          spacing: 12
-
-          Ui.Slider {
-            id: opacitySlider
-
-            anchors.verticalCenter: parent.verticalCenter
-            width: 240
-            from: 10
-            to: 100
-            stepSize: 5
-            keyStep: 5
-            snapMode: Controls.Slider.SnapAlways
-            accessibleName: qsTr("Bar opacity")
-            accessibleDescription: root.opacityDraft + "%"
-
-            onMoved: {
-              root.opacityDraft = Math.round(opacitySlider.value);
-              root.saveError = false;
-              opacityTimer.restart();
-            }
-            onPressedChanged: {
-              if (!opacitySlider.pressed) {
-                opacityTimer.stop();
-                root.writeOpacity();
-              }
-            }
-            Keys.onPressed: event => {
-              if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Home || event.key === Qt.Key_End) {
-                opacityTimer.restart();
-              }
-            }
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 48
-            horizontalAlignment: Text.AlignRight
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 12
-            text: root.opacityDraft + "%"
-          }
-        }
-      }
-
-      Ui.Row {
-        width: parent.width
-        label: qsTr("Blur")
-        description: qsTr("Translucent glass background")
-
-        Ui.Toggle {
-          checked: Config.barBlur
-          Accessible.name: qsTr("Bar blur")
-          onToggled: {
-            root.saveError = false;
-            Config.setKey(["bar", "blur"], checked);
-          }
-        }
-      }
-
-      Ui.Row {
-        width: parent.width
-        label: qsTr("Blur backend")
-        description: qsTr("How the compositor blurs translucent surfaces")
-
-        Ui.Select {
-          id: blurBackendSelect
-
-          width: 210
-          model: [
-            { value: "region", label: qsTr("Compositor region") },
-            { value: "rule", label: qsTr("Compositor layer rule") }
-          ]
-          textRole: "label"
-          valueRole: "value"
-          currentValue: Config.barBlurBackend
-          accessibleName: qsTr("Blur backend")
-          onActivated: index => {
-            root.saveError = false;
-            Config.setKey(["bar", "blur_backend"], blurBackendSelect.currentValue);
-          }
-        }
-      }
     }
 
     Ui.Card {
@@ -504,17 +396,6 @@ Item {
     onTriggered: {
       if (!borderSlider.pressed) {
         root.writeBorder();
-      }
-    }
-  }
-
-  Timer {
-    id: opacityTimer
-
-    interval: 400
-    onTriggered: {
-      if (!opacitySlider.pressed) {
-        root.writeOpacity();
       }
     }
   }

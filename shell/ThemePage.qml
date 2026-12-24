@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Io
 import "lib/settings.js" as SettingsLogic
@@ -12,6 +13,8 @@ Item {
   id: root
 
   property bool saveError: false
+  property bool glassError: false
+  property int opacityDraft: Math.round(Config.barOpacity * 100)
   property var shippedNames: []
   property var userNames: []
   property int pendingLoads: 0
@@ -19,7 +22,7 @@ Item {
   property bool quietRefresh: false
 
   width: parent.width
-  implicitHeight: card.implicitHeight
+  implicitHeight: pageColumn.implicitHeight
 
   function mergedModel(): var {
     return SettingsLogic.mergeThemes(root.shippedNames, root.userNames);
@@ -50,6 +53,15 @@ Item {
     }
   }
 
+
+  function writeOpacity(): void {
+    const next = Math.round(opacitySlider.value) / 100;
+    if (Math.abs(next - Config.barOpacity) < 0.005) {
+      return;
+    }
+    Config.setKey(["bar", "opacity"], next);
+  }
+
   function pick(name: string): void {
     root.saveError = false;
     if (name === Config.theme) {
@@ -58,13 +70,25 @@ Item {
     Config.setKey(["theme"], name);
   }
 
-  Component.onCompleted: root.requestThemes(false)
+  Component.onCompleted: {
+    opacitySlider.value = Math.round(Config.barOpacity * 100);
+    root.requestThemes(false);
+  }
 
   Connections {
     target: Config
 
+    function onBarOpacityChanged(): void {
+      if (!opacitySlider.pressed && !opacityTimer.running) {
+        const pct = Math.round(Config.barOpacity * 100);
+        opacitySlider.value = pct;
+        root.opacityDraft = pct;
+      }
+    }
+
     function onSaveFailed(): void {
       root.saveError = true;
+      root.glassError = true;
     }
   }
 
@@ -78,26 +102,128 @@ Item {
     }
   }
 
-  Ui.Card {
-    id: card
+  Column {
+    id: pageColumn
 
     width: parent.width
-    title: qsTr("Theme and Colors")
+    spacing: 8
 
-    Ui.Row {
+    Ui.Card {
+      id: card
+
       width: parent.width
-      label: qsTr("Theme file")
-      description: Config.theme + ".json"
-      descriptionMono: true
-      errorText: root.saveError ? qsTr("Could not save the setting") : ""
+      title: qsTr("Theme and Colors")
 
-      Ui.Select {
-        id: themeSelect
+      Ui.Row {
+        width: parent.width
+        label: qsTr("Theme file")
+        description: Config.theme + ".json"
+        descriptionMono: true
+        errorText: root.saveError ? qsTr("Could not save the setting") : ""
 
-        model: root.mergedModel()
-        currentValue: Config.theme
-        accessibleName: qsTr("Theme file")
-        onActivated: index => root.pick(themeSelect.currentValue)
+        Ui.Select {
+          id: themeSelect
+
+          model: root.mergedModel()
+          currentValue: Config.theme
+          accessibleName: qsTr("Theme file")
+          onActivated: index => root.pick(themeSelect.currentValue)
+        }
+      }
+    }
+
+    Ui.Card {
+      width: parent.width
+      title: qsTr("Glass")
+
+      Ui.Row {
+        width: parent.width
+        label: qsTr("Opacity")
+        description: qsTr("10% to 100%")
+
+        Row {
+          spacing: 12
+
+          Ui.Slider {
+            id: opacitySlider
+
+            anchors.verticalCenter: parent.verticalCenter
+            width: 240
+            from: 10
+            to: 100
+            stepSize: 5
+            keyStep: 5
+            snapMode: Controls.Slider.SnapAlways
+            accessibleName: qsTr("Shell opacity")
+            accessibleDescription: root.opacityDraft + "%"
+
+            onMoved: {
+              root.opacityDraft = Math.round(opacitySlider.value);
+              root.glassError = false;
+              opacityTimer.restart();
+            }
+            onPressedChanged: {
+              if (!opacitySlider.pressed) {
+                opacityTimer.stop();
+                root.writeOpacity();
+              }
+            }
+            Keys.onPressed: event => {
+              if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+                opacityTimer.restart();
+              }
+            }
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 48
+            horizontalAlignment: Text.AlignRight
+            color: Theme.foreground
+            font.family: "JetBrains Mono"
+            font.pixelSize: 12
+            text: root.opacityDraft + "%"
+          }
+        }
+      }
+
+      Ui.Row {
+        width: parent.width
+        label: qsTr("Blur")
+        description: qsTr("Translucent glass on bars, widgets, menus and windows")
+
+        Ui.Toggle {
+          checked: Config.barBlur
+          Accessible.name: qsTr("Shell blur")
+          onToggled: {
+            root.glassError = false;
+            Config.setKey(["bar", "blur"], checked);
+          }
+        }
+      }
+
+      Ui.Row {
+        width: parent.width
+        label: qsTr("Blur backend")
+        description: qsTr("How the compositor blurs translucent surfaces")
+
+        Ui.Select {
+          id: blurBackendSelect
+
+          width: 210
+          model: [
+            { value: "region", label: qsTr("Compositor region") },
+            { value: "rule", label: qsTr("Compositor layer rule") }
+          ]
+          textRole: "label"
+          valueRole: "value"
+          currentValue: Config.barBlurBackend
+          accessibleName: qsTr("Blur backend")
+          onActivated: index => {
+            root.glassError = false;
+            Config.setKey(["bar", "blur_backend"], blurBackendSelect.currentValue);
+          }
+        }
       }
     }
   }
@@ -175,6 +301,17 @@ Item {
       exited = true;
       lastExitCode = exitCode;
       maybeFinish();
+    }
+  }
+
+  Timer {
+    id: opacityTimer
+
+    interval: 400
+    onTriggered: {
+      if (!opacitySlider.pressed) {
+        root.writeOpacity();
+      }
     }
   }
 }

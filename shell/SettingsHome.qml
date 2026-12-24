@@ -92,9 +92,9 @@ Item {
           tileWidth: (parent.width - 16) / 3
           iconName: "panel-top"
           title: qsTr("Blur")
-          subtitle: qsTr("Glass on the bar")
+          subtitle: qsTr("Glass on the shell")
           on: Config.barBlur
-          Accessible.name: qsTr("Toggle bar blur")
+          Accessible.name: qsTr("Toggle shell blur")
           onClicked: Config.setKey(["bar", "blur"], !Config.barBlur)
         }
 

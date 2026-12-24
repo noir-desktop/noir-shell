@@ -449,7 +449,7 @@ ShellRoot {
       Wallpaper.start();
       SettingsPages.register("home", "Home", "app-window", homePageComponent, "top", "home", []);
       SettingsPages.register("personalization", "Personalization", "user", personalizationPageComponent, "top", "look", []);
-      SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top", "look", ["color", "dark", "light", "blur"]);
+      SettingsPages.register("theme", "Theme and Colors", "palette", themePageComponent, "top", "look", ["color", "dark", "light", "blur", "glass", "opacity"]);
       SettingsPages.register("wallpaper", "Wallpaper", "image", wallpaperPageComponent, "top", "look", ["background", "image"]);
       SettingsPages.register("bar", "Bar", "panel-top", barPageComponent, "top", "desktop", ["panel", "taskbar", "clock"]);
       SettingsPages.register("widgets", "Widgets", "layout-grid", widgetsPageComponent, "top", "desktop", ["desktop", "cards"]);
