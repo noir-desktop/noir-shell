@@ -17,6 +17,8 @@ Singleton {
   readonly property var settings: loadConfig()
   readonly property int barHeight: settings.height
   readonly property bool barHeightExplicit: settings.heightExplicit
+  // Deprecated alias (read-only): kept for the pre-visibility consumers.
+  // Lifecycle: docs/noir-shell/MIGRATION.md.
   readonly property string barLayout: settings.barLayout
   // Migration anchor only: the env var feeds the default single edge after
   // this plan, it never moves a bar.

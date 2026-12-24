@@ -156,6 +156,18 @@ Item {
           }
         }
       }
+
+      Ui.Row {
+        width: parent.width
+        label: qsTr("Theme")
+        description: qsTr("Colors, glass and blur")
+
+        Ui.Button {
+          label: qsTr("Open")
+          accessibleName: qsTr("Open theme settings")
+          onClicked: SettingsPages.select("theme")
+        }
+      }
     }
 
     Ui.Card {

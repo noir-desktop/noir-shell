@@ -542,6 +542,9 @@ function defaultSettings(valid, themeValid) {
 // an absent key falls back to the legacy value, then to the default. An
 // invalid new key returns its default and marks the result invalid while
 // the other keys keep their own values.
+// Lifecycle: docs/noir-shell/MIGRATION.md — bar.layout, bar.monitor and
+// bar.items.single/four are read-only since the visibility plan; the second
+// stable release rejects them in the validator.
 function parseBarVisibility(bar, layout, singleEdge, frameStyle) {
   const section = bar && typeof bar === "object" ? bar : undefined;
   const anchor = BarLayout.EDGES.indexOf(singleEdge) !== -1 ? singleEdge : "bottom";
