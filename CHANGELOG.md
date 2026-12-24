@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.31.0](https://github.com/noir-desktop/noir-shell/compare/v0.30.0...v0.31.0) (2026-12-24)
+
+
+### Features
+
+* **session:** open the session menu as a centered card with large horizontal tiles and an elastic entry ([7abee38](https://github.com/noir-desktop/noir-shell/commit/7abee38de37bb1672f0f7cd250f54a00836557c8))
+
 ## [0.30.0](https://github.com/noir-desktop/noir-shell/compare/v0.29.0...v0.30.0) (2026-12-24)
 
 
