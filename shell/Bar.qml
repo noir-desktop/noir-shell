@@ -104,7 +104,10 @@ Item {
   }
 
   onRevealHoldChanged: bar.syncAutoHide()
-  onEffModeChanged: bar.syncAutoHide()
+  onEffModeChanged: {
+    bar.syncAutoHide();
+    bar.logVisibility();
+  }
 
   readonly property var maskLocal: {
     if (!bar.settledHidden) {
@@ -144,7 +147,6 @@ Item {
 
   onHiddenTargetChanged: bar.logVisibility()
   onFullscreenHereChanged: bar.logVisibility()
-  onEffModeChanged: bar.logVisibility()
   readonly property var frameGeom: FrameLogic.computeInsets({
     screenWidth: targetScreen ? targetScreen.width : 1920,
     screenHeight: targetScreen ? targetScreen.height : 1080,
