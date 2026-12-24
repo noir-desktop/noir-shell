@@ -17,7 +17,7 @@ There is no package yet. Run it from a checkout. You need:
 - The Inter font, which the bar uses for the clock
 - `pacman-contrib` (`checkupdates`) for Arch update checks, an AUR helper (`paru` or `yay`, optional), `flatpak` (optional) and a terminal (optional) for the Arch updates item
 - `cava` 1.0.0 or later with PipeWire support (optional, only for the media visualizer)
-- `wlr-randr` (optional, required to apply live display positions from the display-arrangement editor)
+- `noir-compat` (workspaces, outputs, display positions, corner radius, blur, keybinds and session quit; without it the shell logs `noir-compat not found` and those features stay empty)
 
 ## Usage
 
@@ -37,7 +37,7 @@ Right-click the wallpaper on any output to open the desktop menu with **Rearrang
 
 Open **Rearrange displays…** from the desktop menu or run `qs -c noir-shell ipc call displays open` to open the floating display-arrangement editor. Drag display rectangles (nearby edges snap within 12 canvas pixels) or select with `Tab` and move with the arrow keys (`10` logical units per press, `1` unit with `Shift`).
 
-Applied positions are sent in one `wlr-randr` transaction with a 15-second **Keep changes** / **Revert** confirmation window (pressing `Escape` or letting the timer expire restores the prior layout). Live positions last for the current session until the session ends or an output tool or compositor policy replaces them.
+Applied positions go through the `noir-compat` daemon in one `output-position` request with a 15-second **Keep changes** / **Revert** confirmation window (pressing `Escape` or letting the timer expire restores the prior layout). Live positions last for the current session until the session ends or an output tool or compositor policy replaces them.
 
 ### Wi-Fi
 
@@ -358,6 +358,18 @@ Measured on 2026-12-23 on an Intel Iris Xe iGPU with three monitors and the four
 - **How to try one:** add `Environment=QSG_RENDER_LOOP=basic` to the `[Service]` section of the user unit and restart it. Remove the line to go back.
 
 The memory is mostly the number of windows and effects. Wallpaper, sidebar, widgets and overlay windows each carry their own render context, which is what the sibling plans in the roadmap reduce.
+
+### Compositor bridge
+
+Workspaces, outputs, display positions, corner radius, blur, keybinds and session quit go through [noir-compat](https://github.com/noir-desktop/noir-compat), one CLI that speaks the Umbriel, Niri and Hyprland IPC and prints one normalized JSON. The shell starts its daemon (`noir-compat serve`) itself and reconnects when the daemon restarts.
+
+Install it once, then restart the shell:
+
+```bash
+cargo install --git https://github.com/noir-desktop/noir-compat
+```
+
+The binary must be on the shell's `PATH`: `cargo install` lands it in `~/.cargo/bin`, and `./install.sh compat` in the noir-desktop checkout puts it in `~/.local/bin`. Without the binary the shell logs `noir-compat not found` and the workspace, output, keybind and session features stay empty.
 
 ### Wallpaper daemon
 
