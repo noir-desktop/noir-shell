@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "lib/carousel.js" as Carousel
@@ -18,10 +19,13 @@ Scope {
   property bool daemonActive: false
   property int currentIndex: 0
   property string previewFit: "fill"
+  property string query: ""
+  property string preferredFile: ""
 
   readonly property var files: Wallpaper.files || []
-  readonly property int count: files.length
-  readonly property string currentFile: (currentIndex >= 0 && currentIndex < count) ? files[currentIndex] : ""
+  readonly property var filteredFiles: Carousel.filterFiles(root.files, root.query)
+  readonly property int count: filteredFiles.length
+  readonly property string currentFile: (currentIndex >= 0 && currentIndex < count) ? filteredFiles[currentIndex] : ""
   readonly property var slotIndexes: Carousel.slots(count, currentIndex)
   readonly property var controlsScreen: WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
   readonly property string controlsScreenName: controlsScreen !== null && controlsScreen !== undefined ? controlsScreen.name : ""
@@ -45,11 +49,44 @@ Scope {
     return resolved !== "" ? "file://" + resolved : "";
   }
 
+  function goTo(idx: int): void {
+    if (root.count === 0) {
+      return;
+    }
+    const clamped = Math.max(0, Math.min(root.count - 1, idx));
+    root.currentIndex = clamped;
+    root.preferredFile = root.currentFile;
+  }
+
   function step(delta: int): void {
     if (root.count === 0) {
       return;
     }
-    root.currentIndex = Carousel.wrapIndex(root.currentIndex, delta, root.count);
+    root.goTo(Carousel.wrapIndex(root.currentIndex, delta, root.count));
+  }
+
+  function setQuery(text: string): void {
+    const old = root.currentFile;
+    root.query = text;
+    root.currentIndex = Carousel.keepSelection(root.filteredFiles, old);
+    root.preferredFile = root.currentFile;
+  }
+
+  function fitLabel(fit: string): string {
+    if (fit === "fit") {
+      return qsTr("Fit");
+    }
+    if (fit === "center") {
+      return qsTr("Center");
+    }
+    if (fit === "tile") {
+      return qsTr("Tile");
+    }
+    return qsTr("Fill");
+  }
+
+  function cycleFit(): void {
+    root.previewFit = Carousel.nextFit(root.previewFit);
   }
 
   function applyCurrent(): void {
@@ -69,9 +106,11 @@ Scope {
 
   function resetOnOpen(): void {
     root.previewFit = Config.wallpaperFit;
-    const list = Wallpaper.files || [];
+    root.query = "";
+    const list = Carousel.filterFiles(Wallpaper.files || [], "");
     const idx = list.indexOf(Wallpaper.currentFile);
     root.currentIndex = idx >= 0 ? idx : 0;
+    root.preferredFile = root.currentFile;
   }
 
   Connections {
@@ -85,14 +124,9 @@ Scope {
       if (!Wallpaper.pickerOpen) {
         return;
       }
-      const list = Wallpaper.files || [];
-      if (list.length === 0) {
-        root.currentIndex = 0;
-        return;
-      }
-      if (root.currentIndex < 0 || root.currentIndex >= list.length) {
-        root.currentIndex = 0;
-      }
+      const anchor = root.preferredFile !== "" ? root.preferredFile : root.currentFile;
+      root.currentIndex = Carousel.keepSelection(root.filteredFiles, anchor);
+      root.preferredFile = root.currentFile;
     }
   }
 
@@ -131,8 +165,13 @@ Scope {
       readonly property int decodeHeight: win.modelData ? Math.max(1, Math.round(win.modelData.height * win.modelData.devicePixelRatio)) : 0
       readonly property int fadeMs: root.animate ? 200 : 0
       readonly property string targetUrl: root.currentFile !== "" ? root.fullPath(root.currentFile) : ""
+      readonly property string resolutionText: win.showingA ? win.resOf(imageA) : win.resOf(imageB)
       property bool showingA: true
       property string pendingSource: ""
+
+      function resOf(img: Image): string {
+        return (img.status === Image.Ready && img.implicitWidth > 0) ? img.implicitWidth + "x" + img.implicitHeight : "...";
+      }
 
       function loadTarget(url: string): void {
         if (url === "") {
@@ -312,7 +351,6 @@ Scope {
 
         anchors.fill: parent
         focus: win.isControls
-        visible: false
 
         Keys.onPressed: event => {
           if (event.key === Qt.Key_Escape) {
@@ -325,33 +363,44 @@ Scope {
             root.step(1);
             event.accepted = true;
           } else if (event.key === Qt.Key_Home) {
-            root.currentIndex = 0;
+            root.goTo(0);
             event.accepted = true;
           } else if (event.key === Qt.Key_End) {
-            root.currentIndex = Math.max(0, root.count - 1);
+            root.goTo(root.count - 1);
             event.accepted = true;
           } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             root.applyCurrent();
+            event.accepted = true;
+          } else if (event.key === Qt.Key_F) {
+            root.cycleFit();
+            event.accepted = true;
+          } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Slash) {
+            searchField.forceActiveFocus(Qt.TabFocusReason);
             event.accepted = true;
           }
         }
       }
 
       Item {
-        visible: win.isControls && root.count > 0
+        visible: win.isControls && root.files.length > 0
         anchors.fill: parent
 
         MouseArea {
           anchors.fill: parent
         }
 
-        Item {
-          id: cardsViewport
-
+        Column {
           anchors.centerIn: parent
           width: parent.width
-          height: Math.round(495 * win.uiScale)
-          clip: true
+          spacing: Math.round(48 * win.uiScale)
+
+          Item {
+            id: cardsViewport
+
+            visible: root.count > 0
+            width: parent.width
+            height: Math.round(495 * win.uiScale)
+            clip: true
 
           Row {
             anchors.centerIn: parent
@@ -367,7 +416,7 @@ Scope {
 
                 readonly property int slotFile: root.slotIndexes[slotWrap.index]
                 readonly property bool valid: slotWrap.slotFile >= 0 && slotWrap.slotFile < root.count
-                readonly property string file: slotWrap.valid ? root.files[slotWrap.slotFile] : ""
+                readonly property string file: slotWrap.valid ? root.filteredFiles[slotWrap.slotFile] : ""
                 readonly property bool isSelected: slotWrap.valid && slotWrap.slotFile === root.currentIndex
                 readonly property bool isSaved: slotWrap.valid && slotWrap.file === Wallpaper.currentFile
 
@@ -467,11 +516,291 @@ Scope {
                       if (slotWrap.isSelected) {
                         root.applyCurrent();
                       } else if (slotWrap.valid) {
-                        root.currentIndex = slotWrap.slotFile;
+                        root.goTo(slotWrap.slotFile);
                       }
                     }
                   }
                 }
+              }
+            }
+          }
+          }
+
+          Rectangle {
+            id: controlBar
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.round(840 * win.uiScale)
+            height: Math.round(52 * win.uiScale)
+            radius: 16
+            color: Theme.neutral
+            border.width: 1
+            border.color: Theme.border
+
+            RowLayout {
+              anchors.fill: parent
+              anchors.leftMargin: Math.round(16 * win.uiScale)
+              anchors.rightMargin: Math.round(8 * win.uiScale)
+              spacing: Math.round(12 * win.uiScale)
+
+              Ui.TextField {
+                id: searchField
+
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                variant: "embedded"
+                iconName: "search"
+                placeholderText: qsTr("Type to filter")
+                text: root.query
+                enabled: root.files.length > 0
+                onTextChanged: {
+                  if (text !== root.query) {
+                    root.setQuery(text);
+                  }
+                }
+
+                Keys.onPressed: event => {
+                  if (event.key === Qt.Key_Left) {
+                    root.step(-1);
+                    event.accepted = true;
+                  } else if (event.key === Qt.Key_Right) {
+                    root.step(1);
+                    event.accepted = true;
+                  } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    root.applyCurrent();
+                    event.accepted = true;
+                  } else if (event.key === Qt.Key_Escape) {
+                    if (text !== "") {
+                      root.setQuery("");
+                    } else {
+                      root.discard();
+                    }
+                    event.accepted = true;
+                  }
+                }
+              }
+
+              Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 24
+                Layout.alignment: Qt.AlignVCenter
+                color: Theme.border
+              }
+
+              Column {
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: Math.round(250 * win.uiScale)
+                spacing: 2
+
+                Text {
+                  width: parent.width
+                  color: Wallpaper.errorText !== "" ? Theme.warning : (root.count > 0 ? Theme.foreground : Theme.mutedForeground)
+                  font.family: "Inter"
+                  font.pixelSize: 14
+                  font.weight: Font.DemiBold
+                  text: Wallpaper.errorText !== "" ? Wallpaper.errorText : (root.count > 0 ? Carousel.displayName(root.currentFile) : qsTr("No wallpaper matches"))
+                  elide: Text.ElideRight
+                  maximumLineCount: 1
+                  textFormat: Text.PlainText
+                }
+
+                Text {
+                  width: parent.width
+                  color: Theme.mutedForeground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: win.resolutionText + " · " + Carousel.counterText(root.currentIndex, root.count)
+                  elide: Text.ElideRight
+                  maximumLineCount: 1
+                  textFormat: Text.PlainText
+                }
+              }
+
+              Rectangle {
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 24
+                Layout.alignment: Qt.AlignVCenter
+                color: Theme.border
+              }
+
+              Ui.Button {
+                Layout.alignment: Qt.AlignVCenter
+                label: root.fitLabel(root.previewFit)
+                accessibleName: qsTr("Fit mode")
+                onClicked: root.cycleFit()
+              }
+
+              Ui.IconButton {
+                Layout.alignment: Qt.AlignVCenter
+                iconName: "refresh-cw"
+                accessibleName: qsTr("Rescan wallpaper folder")
+                onClicked: Wallpaper.refresh()
+              }
+
+              Ui.IconButton {
+                Layout.alignment: Qt.AlignVCenter
+                iconName: "x"
+                accessibleName: qsTr("Close")
+                onClicked: root.discard()
+              }
+            }
+          }
+
+          Row {
+            id: keyHints
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Math.round(18 * win.uiScale)
+
+            Row {
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: 6
+
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: chipArrowLeft.implicitWidth + 12
+                height: Math.round(20 * win.uiScale)
+                radius: 4
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.outline
+
+                Text {
+                  id: chipArrowLeft
+
+                  anchors.centerIn: parent
+                  color: Theme.foreground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: "←"
+                }
+              }
+
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: chipArrowRight.implicitWidth + 12
+                height: Math.round(20 * win.uiScale)
+                radius: 4
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.outline
+
+                Text {
+                  id: chipArrowRight
+
+                  anchors.centerIn: parent
+                  color: Theme.foreground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: "→"
+                }
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.mutedForeground
+                font.family: "Inter"
+                font.pixelSize: 12
+                text: qsTr("Browse")
+              }
+            }
+
+            Row {
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: 6
+
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: chipEnter.implicitWidth + 12
+                height: Math.round(20 * win.uiScale)
+                radius: 4
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.outline
+
+                Text {
+                  id: chipEnter
+
+                  anchors.centerIn: parent
+                  color: Theme.foreground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: "Enter"
+                }
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.mutedForeground
+                font.family: "Inter"
+                font.pixelSize: 12
+                text: qsTr("Keep this one")
+              }
+            }
+
+            Row {
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: 6
+
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: chipFit.implicitWidth + 12
+                height: Math.round(20 * win.uiScale)
+                radius: 4
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.outline
+
+                Text {
+                  id: chipFit
+
+                  anchors.centerIn: parent
+                  color: Theme.foreground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: "F"
+                }
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.mutedForeground
+                font.family: "Inter"
+                font.pixelSize: 12
+                text: qsTr("Fit mode")
+              }
+            }
+
+            Row {
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: 6
+
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: chipEsc.implicitWidth + 12
+                height: Math.round(20 * win.uiScale)
+                radius: 4
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.outline
+
+                Text {
+                  id: chipEsc
+
+                  anchors.centerIn: parent
+                  color: Theme.foreground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: "Esc"
+                }
+              }
+
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.mutedForeground
+                font.family: "Inter"
+                font.pixelSize: 12
+                text: qsTr("Restore previous")
               }
             }
           }
