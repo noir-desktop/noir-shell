@@ -45,9 +45,6 @@ PanelWindow {
   property real dragGrabCY: 0
 
   readonly property string statusMessage: {
-    if (Displays.wlrRandrChecked && !Displays.wlrRandrAvailable) {
-      return qsTr("wlr-randr is not installed. Install wlr-randr to apply live display positions.");
-    }
     if (Displays.draft.length === 1) {
       return qsTr("Only one active display (%1). Rearranging requires a second display.").arg(Displays.draft[0].name);
     }
@@ -448,7 +445,7 @@ PanelWindow {
           wrapMode: Text.Wrap
           anchors.verticalCenter: parent.verticalCenter
           text: root.statusMessage
-          color: (Displays.validation.ok && (!Displays.wlrRandrChecked || Displays.wlrRandrAvailable))
+          color: Displays.validation.ok
             ? Theme.mutedForeground
             : Theme.destructive
           font.family: "Inter"

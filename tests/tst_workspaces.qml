@@ -79,14 +79,16 @@ TestCase {
     compare(WorkspacesLogic.accessibleDescription({active: false, windowCount: 4}), "4 windows");
   }
 
-  function test_switch_args() {
-    compare(WorkspacesLogic.switchArgs("HDMI-A-1", 3), ["umbriel", "msg", "workspace-switch", "--index", "3", "--output", "HDMI-A-1"]);
-    compare(WorkspacesLogic.switchArgs("HDMI-A-1", 0), null);
-    compare(WorkspacesLogic.switchArgs("HDMI-A-1", 65), null);
-    compare(WorkspacesLogic.switchArgs("HDMI-A-1", 1.5), null);
-    compare(WorkspacesLogic.switchArgs("", 1), null);
-    compare(WorkspacesLogic.switchArgs("eDP-1\n", 1), null);
-    compare(WorkspacesLogic.switchArgs("eDP 1", 1), null);
+  function test_switch_target() {
+    const target = WorkspacesLogic.switchTarget("HDMI-A-1", 3);
+    compare(target.index, "3");
+    compare(target.output, "HDMI-A-1");
+    compare(WorkspacesLogic.switchTarget("HDMI-A-1", 0), null);
+    compare(WorkspacesLogic.switchTarget("HDMI-A-1", 65), null);
+    compare(WorkspacesLogic.switchTarget("HDMI-A-1", 1.5), null);
+    compare(WorkspacesLogic.switchTarget("", 1), null);
+    compare(WorkspacesLogic.switchTarget("eDP-1\n", 1), null);
+    compare(WorkspacesLogic.switchTarget("eDP 1", 1), null);
   }
 
   function test_step_target_index() {

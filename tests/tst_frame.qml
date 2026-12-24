@@ -472,8 +472,10 @@ TestCase {
     compare(FrameLogic.radiusPushValue(-1, 20), 20);
     compare(FrameLogic.radiusPushValue(20, 26), 26);
     compare(FrameLogic.radiusPushValue(26, 0), 0);
-    compare(FrameLogic.radiusPushValue(26, "x"), null);
-    compare(FrameLogic.radiusPushValue(26, -1), null);
+    // Range validation lives in the daemon model now; only stale
+    // values skip the push here.
+    compare(FrameLogic.radiusPushValue(26, "x"), "x");
+    compare(FrameLogic.radiusPushValue(26, -1), -1);
     compare(FrameLogic.radiusPushValue(26, null), null);
   }
 

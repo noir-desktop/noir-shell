@@ -7,7 +7,8 @@ import "lib/displays.js" as DisplaysLogic
 
 // Reads outputs from the one `noir-compat` client and owns the editable
 // draft for the floating display-arrangement editor. Applies live positions
-// in one `wlr-randr` transaction with a 15-second keep-or-revert window.
+// through one daemon `output-position` request with a 15-second
+// keep-or-revert window.
 Singleton {
   id: root
 
@@ -18,8 +19,6 @@ Singleton {
   property string selectedName: ""
   property bool available: false
   property bool snapshotTimedOut: false
-  property bool wlrRandrChecked: false
-  property bool wlrRandrAvailable: false
   property string draftNotice: ""
   property int focusRequestNonce: 0
 
@@ -32,34 +31,23 @@ Singleton {
   property var expectedTargets: null
   property var everAbsentNames: ({})
   property string applyError: ""
-  property bool pendingDryRun: false
-  property var pendingArgs: []
   property bool pendingIsRevert: false
 
   readonly property var validation: DisplaysLogic.validate(root.draft)
   readonly property bool busy: root.applying || root.waitingReadback
   readonly property bool canApply: !root.busy && !root.confirming
-    && root.wlrRandrAvailable && root.draft.length >= 2 && root.validation.ok
+    && root.draft.length >= 2 && root.validation.ok
 
   function start(): void {
     if (CompatClient.lastOutputsLine !== "") {
       root.handleLine(CompatClient.lastOutputsLine);
     }
-    checkWlrRandr();
-  }
-
-  function checkWlrRandr(): void {
-    if (depProc.running) {
-      return;
-    }
-    depProc.running = true;
   }
 
   function retrySnapshot(): void {
     root.snapshotTimedOut = false;
     root.applyError = "";
     snapshotTimer.restart();
-    checkWlrRandr();
   }
 
   function handleLine(line: string): void {
@@ -176,9 +164,8 @@ Singleton {
         return;
       }
     }
-    const dryArgs = DisplaysLogic.wlrRandrArgs(changed, true);
-    const liveArgs = DisplaysLogic.wlrRandrArgs(changed, false);
-    if (dryArgs.length === 0 || liveArgs.length === 0) {
+    const triples = DisplaysLogic.positionTriples(changed);
+    if (triples.length === 0) {
       root.applyError = qsTr("Invalid display connector name.");
       return;
     }
@@ -188,10 +175,8 @@ Singleton {
     root.expectedTargets = DisplaysLogic.snapshotPositions(changed);
     root.applyError = "";
     root.draftNotice = "";
-    root.pendingDryRun = true;
-    root.pendingArgs = liveArgs;
     root.pendingIsRevert = false;
-    runWlrRandr(dryArgs);
+    runOutputPosition(triples);
   }
 
   function keepLayout(): void {
@@ -220,8 +205,8 @@ Singleton {
       }
       return;
     }
-    const liveArgs = DisplaysLogic.wlrRandrArgs(rb.entriesToRevert, false);
-    if (liveArgs.length === 0) {
+    const triples = DisplaysLogic.positionTriples(rb.entriesToRevert);
+    if (triples.length === 0) {
       root.confirming = false;
       root.applyError = qsTr("Invalid rollback connector name.");
       return;
@@ -230,17 +215,30 @@ Singleton {
     root.applyError = rb.skippedNames.length > 0
       ? qsTr("Skipped restoring %1 (changed externally).").arg(rb.skippedNames.join(", "))
       : "";
-    root.pendingDryRun = false;
-    root.pendingArgs = liveArgs;
     root.pendingIsRevert = true;
-    runWlrRandr(liveArgs);
+    runOutputPosition(triples);
   }
 
-  function runWlrRandr(args: var): void {
+  function runOutputPosition(triples: var): void {
     root.applying = true;
-    txProc.command = args;
-    txProc.running = true;
     txTimer.restart();
+    CompatClient.req("output-position", { triples: triples }, (ok, data, code, message) => {
+      txTimer.stop();
+      root.applying = false;
+      if (!ok) {
+        root.applyError = message !== "" ? message : qsTr("The compositor rejected the layout change.");
+        root.pendingIsRevert = false;
+        root.waitingReadback = false;
+        root.confirming = false;
+        root.draft = DisplaysLogic.buildDraft(root.outputs);
+        return;
+      }
+      root.waitingReadback = true;
+      readbackTimer.restart();
+      if (matchesExpectedTargets(root.outputs)) {
+        finishReadback();
+      }
+    });
   }
 
   function finishReadback(): void {
@@ -352,64 +350,17 @@ Singleton {
     }
   }
 
-  Process {
-    id: depProc
-
-    running: false
-    command: ["wlr-randr", "--help"]
-
-    onExited: exitCode => {
-      root.wlrRandrChecked = true;
-      root.wlrRandrAvailable = exitCode === 0;
-    }
-  }
-
-  Process {
-    id: txProc
-
-    running: false
-
-    stdout: StdioCollector {}
-    stderr: StdioCollector { id: txStderr }
-
-    onExited: exitCode => {
-      txTimer.stop();
-      root.applying = false;
-      if (exitCode !== 0) {
-        const err = (txStderr.text || "").trim();
-        root.applyError = err !== "" ? err : qsTr("wlr-randr rejected the layout change.");
-        root.pendingDryRun = false;
-        root.waitingReadback = false;
-        root.confirming = false;
-        root.draft = DisplaysLogic.buildDraft(root.outputs);
-        return;
-      }
-      if (root.pendingDryRun) {
-        root.pendingDryRun = false;
-        runWlrRandr(root.pendingArgs);
-        return;
-      }
-      root.waitingReadback = true;
-      readbackTimer.restart();
-      if (matchesExpectedTargets(root.outputs)) {
-        finishReadback();
-      }
-    }
-  }
-
   Timer {
     id: txTimer
 
-    interval: 5000
+    interval: 10000
     repeat: false
     onTriggered: {
-      if (txProc.running) {
-        txProc.running = false;
-      }
+      // No reply from the daemon within the window: drop the busy
+      // state so the editor stays usable.
       root.applying = false;
-      root.pendingDryRun = false;
       root.waitingReadback = false;
-      root.applyError = qsTr("Display transaction timed out after 5 seconds.");
+      root.applyError = qsTr("Display transaction timed out after 10 seconds.");
       root.draft = DisplaysLogic.buildDraft(root.outputs);
     }
   }
@@ -425,7 +376,7 @@ Singleton {
       }
       root.waitingReadback = false;
       root.expectedTargets = null;
-      root.applyError = qsTr("Timed out waiting for Umbriel to confirm the new positions.");
+      root.applyError = qsTr("Timed out waiting for the compositor to confirm the new positions.");
       root.draft = DisplaysLogic.buildDraft(root.outputs);
     }
   }

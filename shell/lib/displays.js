@@ -521,26 +521,25 @@ function changedEntries(draft, baseline) {
   return changed;
 }
 
-// Fixed-argv `wlr-randr` transaction for changed displays.
-function wlrRandrArgs(entries, dryRun) {
+// Triples for the daemon `output-position` request, in name order:
+// [[name, x, y], ...] with rounded positions. Empty when nothing can
+// apply.
+function positionTriples(entries) {
   if (!(entries instanceof Array) || entries.length === 0) {
     return [];
   }
   var sorted = entries.slice().sort(function (a, b) {
     return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
   });
-  var args = ["wlr-randr"];
-  if (dryRun) {
-    args.push("--dryrun");
-  }
+  var triples = [];
   for (var i = 0; i < sorted.length; i++) {
     var e = sorted[i];
     if (!isValidConnectorName(e.name) || !isFinite(e.x) || !isFinite(e.y)) {
       return [];
     }
-    args.push("--output", e.name, "--pos", Math.round(e.x) + "," + Math.round(e.y));
+    triples.push([e.name, Math.round(e.x), Math.round(e.y)]);
   }
-  return args;
+  return triples;
 }
 
 function sameIdentity(a, b) {

@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/session.js" as SessionLogic
 
 // Runs the five session commands. One persistent Process per action
 // through setsid, so the lock screen outlives the menu and a missing
@@ -32,6 +33,17 @@ Singleton {
       return;
     }
     console.log("noir-shell: session run " + action);
+    if (action === "logout" && SessionLogic.isDefaultLogout(command)) {
+      CompatClient.req("session-quit", {}, (ok) => {
+        if (ok) {
+          root.succeeded(action);
+        } else {
+          console.warn("noir-shell: session failed " + action);
+          root.failed(action, command[0]);
+        }
+      });
+      return;
+    }
     let child = processes[action] ?? null;
     if (child === null) {
       child = processComponent.createObject(root, {

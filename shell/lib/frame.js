@@ -20,13 +20,11 @@ function barThickness(edge, style, height, heightExplicit) {
   return FLOATING_BAR_HEIGHT;
 }
 
-// Umbriel rounds every window (bars included) with its own
-// appearance.corner_radius, so the shell pushes its frame radius there.
-// Returns the value to push, or null when already in sync or invalid.
+// The compositor rounds every window (bars included) with its own
+// corner setting, so the shell pushes its frame radius there.
+// Returns the value to push, or null when already in sync. Range
+// validation lives in the daemon model.
 function radiusPushValue(pushed, current) {
-  if (!Number.isInteger(current) || current < 0) {
-    return null;
-  }
   if (pushed === current) {
     return null;
   }

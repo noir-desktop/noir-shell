@@ -28,6 +28,25 @@ function defaultCommands() {
   return copy;
 }
 
+// True when the logout command is the stock compositor logout the
+// daemon runs itself. Custom logout commands keep spawning so user
+// overrides keep working.
+function isDefaultLogout(command) {
+  if (!Array.isArray(command)) {
+    return false;
+  }
+  var stock = DEFAULT_COMMANDS.logout;
+  if (command.length !== stock.length) {
+    return false;
+  }
+  for (var i = 0; i < stock.length; i++) {
+    if (command[i] !== stock[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }

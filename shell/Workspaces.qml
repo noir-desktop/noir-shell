@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import "lib/workspaces.js" as WorkspacesLogic
 
 // Reads workspaces from the one `noir-compat` client for all bars and
@@ -49,29 +48,17 @@ Singleton {
     if (targetIndex === null) {
       return;
     }
-    const args = WorkspacesLogic.switchArgs(outputName, targetIndex);
-    if (args === null) {
+    const target = WorkspacesLogic.switchTarget(outputName, targetIndex);
+    if (target === null) {
+      console.log("noir-shell: workspace switch refused");
       return;
     }
-    const child = switchComponent.createObject(root, {
-      command: ["setsid"].concat(args)
-    });
-    console.log("noir-shell: workspace switch umbriel");
-    child.running = true;
-  }
-
-  Component {
-    id: switchComponent
-
-    Process {
-      running: false
-      onExited: exitCode => {
-        if (exitCode !== 0) {
-          console.warn("noir-shell: workspace switch failed umbriel");
-        }
-        destroy();
+    console.log("noir-shell: workspace switch");
+    CompatClient.req("workspace-switch", target, (ok) => {
+      if (!ok) {
+        console.warn("noir-shell: workspace switch failed");
       }
-    }
+    });
   }
 
   // A missing daemon never produces a snapshot: available stays false

@@ -168,21 +168,31 @@ Singleton {
     source.setText(result.text);
   }
 
-  // The shell owns the corner radius: Umbriel rounds every window with its
-  // own appearance.corner_radius, so the shell pushes its frame radius
-  // there on startup and on every change. Fixed arguments, no shell.
+  // The shell owns the corner radius: the compositor rounds every window
+  // with its own corner setting, so the shell pushes its frame radius
+  // through the one `noir-compat` client on startup and on every change.
+  // Range validation lives in the daemon model; here only stale values
+  // are skipped.
   property int pushedRadius: -1
+  property bool radiusPushBusy: false
 
   function pushFrameRadius(): void {
-    if (!configValid) {
+    if (!configValid || root.radiusPushBusy) {
       return;
     }
     const pending = FrameLogic.radiusPushValue(pushedRadius, frameRadius);
-    if (pending === null || pushProcess.running) {
+    if (pending === null) {
       return;
     }
-    pushProcess.command = ["umbriel", "config", "set", "appearance.corner_radius", String(pending)];
-    pushProcess.running = true;
+    root.radiusPushBusy = true;
+    CompatClient.req("corner-radius", { value: String(pending) }, (ok) => {
+      root.radiusPushBusy = false;
+      if (!ok) {
+        console.warn("noir-shell: frame radius push failed");
+        return;
+      }
+      root.pushedRadius = pending;
+    });
   }
 
   function scheduleRadiusPush(): void {
@@ -198,20 +208,8 @@ Singleton {
     onTriggered: root.pushFrameRadius()
   }
 
-  Process {
-    id: pushProcess
-    running: false
-    onExited: exitCode => {
-      if (exitCode !== 0) {
-        console.warn("noir-shell: frame radius push failed");
-        return;
-      }
-      const pushed = parseInt(pushProcess.command[pushProcess.command.length - 1], 10);
-      if (isFinite(pushed)) {
-        root.pushedRadius = pushed;
-      }
-    }
-  }
+  // Frame radius and blur pushes go through the client now; only the
+  // debounce timers remain.
 
   // Sync the shell's sidebar, launcher and wallpaper keybinds through
   // the one `noir-compat` client, which writes the compositor's
@@ -292,17 +290,25 @@ Singleton {
   }
 
   property int pushedBlur: -1
+  property bool blurPushBusy: false
 
   function pushBlurEnabled(): void {
-    if (!configValid) {
+    if (!configValid || root.blurPushBusy) {
       return;
     }
     const next = barBlur ? 1 : 0;
-    if (pushedBlur === next || blurPushProcess.running) {
+    if (pushedBlur === next) {
       return;
     }
-    blurPushProcess.command = ["umbriel", "config", "set", "appearance.blur.enabled", barBlur ? "true" : "false"];
-    blurPushProcess.running = true;
+    root.blurPushBusy = true;
+    CompatClient.req("blur-enabled", { value: barBlur }, (ok) => {
+      root.blurPushBusy = false;
+      if (!ok) {
+        console.warn("noir-shell: blur push failed");
+        return;
+      }
+      root.pushedBlur = next;
+    });
   }
 
   function scheduleBlurPush(): void {
@@ -314,19 +320,6 @@ Singleton {
     interval: 250
     repeat: false
     onTriggered: root.pushBlurEnabled()
-  }
-
-  Process {
-    id: blurPushProcess
-    running: false
-    onExited: exitCode => {
-      if (exitCode !== 0) {
-        console.warn("noir-shell: blur push failed");
-        return;
-      }
-      const arg = blurPushProcess.command[blurPushProcess.command.length - 1];
-      root.pushedBlur = arg === "true" ? 1 : 0;
-    }
   }
 
   Timer {

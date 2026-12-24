@@ -32,26 +32,23 @@ Singleton {
   // hello, so an early settings sync never fails on a cold daemon.
   property var offlineQueue: []
 
-  function sendFrame(value) {
-    if (!socket.connected) {
+  function writeFrame(frame) {
+    if (root.socket === undefined || !socket.connected
+      || typeof frame !== "string" || frame === "") {
       return false;
     }
-    var frame = CompatLogic.encodeFrame(value);
-    if (frame === "") {
-      return false;
-    }
-    socket.write(frame + "\n");
+    socket.write(frame);
     return true;
   }
 
   function subscribeTopics() {
-    root.sendFrame({ op: "hello", proto: CompatLogic.PROTO });
+    root.writeFrame(CompatLogic.helloFrame());
   }
 
   function sendReq(cmd, args, callback) {
     var id = root.nextRequestId++;
     root.pendingRequests[id] = callback || null;
-    if (!root.sendFrame({ id: id, op: "req", cmd: cmd, args: args || {} })) {
+    if (!root.writeFrame(CompatLogic.reqFrame(id, cmd, args))) {
       delete root.pendingRequests[id];
       if (callback) {
         callback(false, null, "E_UNREACHABLE", "noir-compat is not connected");
@@ -62,16 +59,14 @@ Singleton {
   // Fire-and-forget request: callback gets (ok, data, code, message).
   // While the socket is down the request waits for the next hello.
   function req(cmd, args, callback) {
-    if (root.socket.connected) {
+    if (root.socket !== undefined && root.socket.connected) {
       root.sendReq(cmd, args, callback);
       return;
     }
-    if (root.offlineQueue.length < 32) {
-      root.offlineQueue.push({ cmd: cmd, args: args, callback: callback });
-      return;
-    }
-    if (callback) {
-      callback(false, null, "E_UNREACHABLE", "noir-compat is not connected");
+    if (!CompatLogic.enqueueOffline(root.offlineQueue, { cmd: cmd, args: args, callback: callback })) {
+      if (callback) {
+        callback(false, null, "E_UNREACHABLE", "noir-compat is not connected");
+      }
     }
   }
 
@@ -84,22 +79,19 @@ Singleton {
   }
 
   function handleLine(line) {
-    var message = CompatLogic.decodeFrame(line);
-    if (message === null) {
-      return;
-    }
-    if (message.op === "hello") {
-      const caps = CompatLogic.parseCapabilities(message);
+    const routed = CompatLogic.routeMessage(CompatLogic.decodeFrame(line));
+    if (routed.kind === "hello") {
+      const caps = CompatLogic.parseCapabilities(routed.message);
       if (caps === null) {
         return;
       }
       root.capabilities = caps;
-      root.sendFrame({ id: 0, op: "sub", topic: "workspaces" });
-      root.sendFrame({ id: 0, op: "sub", topic: "outputs" });
+      root.writeFrame(CompatLogic.subFrame(0, "workspaces"));
+      root.writeFrame(CompatLogic.subFrame(0, "outputs"));
       return;
     }
-    if (CompatLogic.isSnapshot(message)) {
-      if (message.topic === "workspaces") {
+    if (routed.kind === "snapshot") {
+      if (routed.topic === "workspaces") {
         root.lastWorkspacesLine = line;
         root.workspacesLine(line);
       } else {
@@ -108,12 +100,11 @@ Singleton {
       }
       return;
     }
-    if (message.id !== undefined && message.ok !== undefined) {
-      const callback = root.pendingRequests[message.id];
+    if (routed.kind === "reply") {
+      const callback = root.pendingRequests[routed.id];
       if (callback !== undefined) {
-        delete root.pendingRequests[message.id];
-        callback(message.ok === true, message.data !== undefined ? message.data : null,
-          message.code !== undefined ? message.code : "", message.message !== undefined ? message.message : "");
+        delete root.pendingRequests[routed.id];
+        callback(routed.ok, routed.data, routed.code, routed.message);
       }
     }
   }

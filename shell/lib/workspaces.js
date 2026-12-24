@@ -108,11 +108,11 @@ function accessibleDescription(ws) {
   return count + " windows";
 }
 
-function switchArgs(output, index) {
+function switchTarget(output, index) {
   if (!isValidIndex(index) || !isValidOutput(output)) {
     return null;
   }
-  return ["umbriel", "msg", "workspace-switch", "--index", String(index), "--output", output];
+  return { index: String(index), output: output };
 }
 
 function stepTargetIndex(entries, delta) {

@@ -59,6 +59,58 @@ function isSnapshot(message) {
     && (message.topic === "workspaces" || message.topic === "outputs");
 }
 
+// One protocol frame per request kind. Every frame ends with a newline
+// so the socket write is a single line.
+function helloFrame() {
+  return JSON.stringify({ op: "hello", proto: PROTO }) + "\n";
+}
+
+function subFrame(id, topic) {
+  return JSON.stringify({ id: id, op: "sub", topic: topic }) + "\n";
+}
+
+function reqFrame(id, cmd, args) {
+  return JSON.stringify({ id: id, op: "req", cmd: cmd, args: args || {} }) + "\n";
+}
+
+var MAX_OFFLINE_QUEUE = 32;
+
+// Queue a request made while the socket is down. Returns false when
+// the queue is full and the caller must fail fast instead of waiting.
+function enqueueOffline(queue, item) {
+  if (!(queue instanceof Array) || queue.length >= MAX_OFFLINE_QUEUE) {
+    return false;
+  }
+  queue.push(item);
+  return true;
+}
+
+// Classify one decoded line for the client: hello answers, pushed
+// snapshots, request replies (ok or daemon error codes) and anything
+// else, including wrong-protocol errors, as invalid.
+function routeMessage(message) {
+  if (message === null || typeof message !== "object" || message instanceof Array) {
+    return { kind: "invalid" };
+  }
+  if (message.op === "hello") {
+    return { kind: "hello", message: message };
+  }
+  if (isSnapshot(message)) {
+    return { kind: "snapshot", topic: message.topic };
+  }
+  if (message.id !== undefined && message.ok !== undefined) {
+    return {
+      kind: "reply",
+      id: message.id,
+      ok: message.ok === true,
+      data: message.data !== undefined ? message.data : null,
+      code: typeof message.code === "string" ? message.code : "",
+      message: typeof message.message === "string" ? message.message : ""
+    };
+  }
+  return { kind: "invalid" };
+}
+
 // Validate the hello capabilities object. Returns the flags with the
 // compositor name, or null when the shape is wrong.
 function parseCapabilities(message) {

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls as Controls
-import Quickshell.Io
 import "lib/workspaces.js" as WorkspacesLogic
 import "ui" as Ui
 
@@ -61,31 +60,18 @@ Controls.AbstractButton {
     if (!root.ws) {
       return;
     }
-    const args = WorkspacesLogic.switchArgs(root.outputName, root.ws.index);
-    if (args === null) {
+    const target = WorkspacesLogic.switchTarget(root.outputName, root.ws.index);
+    if (target === null) {
       console.log("noir-shell: workspace switch refused");
       return;
     }
-    const child = switchComponent.createObject(root, {
-      command: ["setsid"].concat(args)
-    });
-    console.log("noir-shell: workspace switch umbriel");
-    child.running = true;
-  }
-
-  Component {
-    id: switchComponent
-
-    Process {
-      running: false
-      onExited: exitCode => {
-        if (exitCode !== 0) {
-          console.warn("noir-shell: workspace switch failed umbriel");
-          root.failed();
-        }
-        destroy();
+    console.log("noir-shell: workspace switch");
+    CompatClient.req("workspace-switch", target, (ok) => {
+      if (!ok) {
+        console.warn("noir-shell: workspace switch failed");
+        root.failed();
       }
-    }
+    });
   }
 
   contentItem: Item {

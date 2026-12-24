@@ -63,6 +63,13 @@ TestCase {
     verify(!badCommands.valid);
   }
 
+  function test_default_logout_routes_to_quit_request() {
+    verify(SessionLogic.isDefaultLogout(["umbriel", "msg", "session-quit", "skip-confirmation"]));
+    verify(!SessionLogic.isDefaultLogout(["umbriel", "msg", "session-quit"]));
+    verify(!SessionLogic.isDefaultLogout(null));
+    verify(!SessionLogic.isDefaultLogout("umbriel msg session-quit"));
+  }
+
   function test_move_selection() {
     compare(SessionLogic.moveSelection(0, 1, 0), 0);
     compare(SessionLogic.moveSelection(0, 1, 5), 1);

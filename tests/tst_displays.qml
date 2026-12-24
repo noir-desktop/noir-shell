@@ -170,17 +170,14 @@ TestCase {
     compare(gapResult.reason, "gap");
   }
 
-  function test_wlr_randr_args_builds_transaction() {
+  function test_position_triples_builds_request() {
     const changed = [
       { name: "HDMI-A-1", configName: "LG", x: 1920, y: 0, width: 2560, height: 1080 },
-      { name: "DP-1", configName: "MSI", x: 0, y: 0, width: 1920, height: 1080 }
+      { name: "DP-1", configName: "MSI", x: 0.4, y: 0, width: 1920, height: 1080 }
     ];
-    const dry = Displays.wlrRandrArgs(changed, true);
-    compare(dry, ["wlr-randr", "--dryrun", "--output", "DP-1", "--pos", "0,0", "--output", "HDMI-A-1", "--pos", "1920,0"]);
-    const live = Displays.wlrRandrArgs(changed, false);
-    compare(live, ["wlr-randr", "--output", "DP-1", "--pos", "0,0", "--output", "HDMI-A-1", "--pos", "1920,0"]);
-    compare(Displays.wlrRandrArgs([], true), []);
-    compare(Displays.wlrRandrArgs([{ name: "bad name!", x: 0, y: 0 }], false), []);
+    compare(Displays.positionTriples(changed), [["DP-1", 0, 0], ["HDMI-A-1", 1920, 0]]);
+    compare(Displays.positionTriples([]), []);
+    compare(Displays.positionTriples([{ name: "bad name!", x: 0, y: 0 }]), []);
   }
 
   function test_snapshots_equivalent_ignores_focus_and_detects_topology() {
