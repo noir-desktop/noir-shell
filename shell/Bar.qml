@@ -281,6 +281,12 @@ Item {
 
     HoverHandler {
       id: revealHover
+
+      onHoveredChanged: console.log("noir-shell: bar reveal hover edge=" + bar.edge
+        + " hovered=" + revealHover.hovered + " on " + bar.outputName
+        + " mask=" + Math.round(maskShape.x) + "," + Math.round(maskShape.y) + " "
+        + Math.round(maskShape.width) + "x" + Math.round(maskShape.height)
+        + " bar=" + Math.round(bar.x) + "," + Math.round(bar.y) + " " + Math.round(bar.width) + "x" + Math.round(bar.height))
     }
   }
   // Per-icon tooltip of a plugin's custom bar item (key plus rows), or null.
