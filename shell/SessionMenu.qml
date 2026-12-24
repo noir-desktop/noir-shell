@@ -1,71 +1,85 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as Controls
+import Quickshell
+import Quickshell.Wayland
+import "lib/blur.js" as BlurLogic
 import "lib/session.js" as SessionLogic
 import "ui" as Ui
 
-// Session menu on the shared panel frame: Lock, Sleep, Restart, Shutdown
-// and Logout rows, each running its configured command. The selection
-// starts on Lock every time the menu opens. Arrows move it, Enter or Space
-// runs it, Escape closes, Tab closes and moves focus on from the button.
-Panel {
+// Session menu: a centered card over a dimmed backdrop with Lock, Sleep,
+// Restart, Shutdown and Logout as large icon tiles in one row. The card
+// springs in with an elastic overshoot and the tiles pop in one after
+// another. Left and Right (or Up and Down) move the selection, Enter or
+// Space runs it, Escape or a click outside closes. The selection starts
+// empty every time the menu opens. The window sits on the output of the
+// bar whose button opened it.
+Item {
   id: root
 
+  // Kept from the old panel so Bar.qml loads this menu the same way.
+  property Item trigger: null
+  property var barWindow: null
+  property string barEdge: "bottom"
+
+  property bool open: false
   property int selectedIndex: -1
+  readonly property string panelId: "session"
+  readonly property bool animate: Motion.speed("panel") !== 0
+  readonly property int tileSize: 120
+  readonly property int tileGap: 12
+  readonly property int cardPadding: 20
+  // 0 closed, 1 settled; the spring pushes it past 1 on the way in.
+  property real reveal: 0
+  property bool shown: false
 
-  panelId: "session"
-  title: qsTr("Session")
-  contentWidth: 224
-
-  onOpenChanged: {
-    if (open) {
-      selectedIndex = -1;
-    }
+  function closeNow(): void {
+    root.open = false;
   }
 
   function activateSelected(): void {
-    if (selectedIndex < 0 || selectedIndex >= SessionLogic.ACTIONS.length) {
+    if (root.selectedIndex < 0 || root.selectedIndex >= SessionLogic.ACTIONS.length) {
       return;
     }
-    const action = SessionLogic.ACTIONS[selectedIndex].id;
+    const action = SessionLogic.ACTIONS[root.selectedIndex].id;
     Session.run(action);
     root.open = false;
   }
 
   function handleKey(event: var): void {
+    const last = SessionLogic.ACTIONS.length - 1;
     switch (event.key) {
+    case Qt.Key_Left:
     case Qt.Key_Up:
-      selectedIndex = selectedIndex < 0
-        ? SessionLogic.ACTIONS.length - 1
-        : SessionLogic.moveSelection(selectedIndex, -1, SessionLogic.ACTIONS.length);
+      root.selectedIndex = root.selectedIndex < 0
+        ? last
+        : SessionLogic.moveSelection(root.selectedIndex, -1, SessionLogic.ACTIONS.length);
       break;
+    case Qt.Key_Right:
     case Qt.Key_Down:
-      selectedIndex = selectedIndex < 0
+    case Qt.Key_Tab:
+      root.selectedIndex = root.selectedIndex < 0
         ? 0
-        : SessionLogic.moveSelection(selectedIndex, 1, SessionLogic.ACTIONS.length);
+        : SessionLogic.moveSelection(root.selectedIndex, 1, SessionLogic.ACTIONS.length);
+      break;
+    case Qt.Key_Backtab:
+      root.selectedIndex = root.selectedIndex < 0
+        ? last
+        : SessionLogic.moveSelection(root.selectedIndex, -1, SessionLogic.ACTIONS.length);
       break;
     case Qt.Key_Home:
-      selectedIndex = 0;
+      root.selectedIndex = 0;
       break;
     case Qt.Key_End:
-      selectedIndex = SessionLogic.ACTIONS.length - 1;
+      root.selectedIndex = last;
       break;
     case Qt.Key_Return:
     case Qt.Key_Enter:
     case Qt.Key_Space:
       root.activateSelected();
       break;
-    case Qt.Key_Tab:
-    case Qt.Key_Backtab:
-      root.closeNow();
-      {
-        const forward = event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier);
-        const next = root.trigger.nextItemInFocusChain(forward);
-        if (next) {
-          next.forceActiveFocus(Qt.TabFocusReason);
-        }
-      }
+    case Qt.Key_Escape:
+      root.open = false;
       break;
     default:
       return;
@@ -73,78 +87,230 @@ Panel {
     event.accepted = true;
   }
 
-  Column {
-    width: root.contentWidth
-    spacing: 8
+  onOpenChanged: {
+    if (root.open) {
+      root.selectedIndex = -1;
+      closeAnim.stop();
+      root.shown = true;
+      if (root.animate) {
+        root.reveal = 0;
+        openAnim.restart();
+      } else {
+        root.reveal = 1;
+      }
+    } else {
+      openAnim.stop();
+      if (root.animate) {
+        closeAnim.restart();
+      } else {
+        root.reveal = 0;
+        root.shown = false;
+      }
+    }
+  }
 
-    Repeater {
-      model: SessionLogic.ACTIONS
+  SpringAnimation {
+    id: openAnim
 
-      Controls.AbstractButton {
-        id: row
+    target: root
+    property: "reveal"
+    to: 1
+    spring: Motion.springStiffness * Motion.speed("panel")
+    damping: Motion.springDamping
+    mass: Motion.springMass
+    epsilon: 0.004
+  }
 
-        required property int index
-        required property var modelData
+  NumberAnimation {
+    id: closeAnim
 
-        width: root.contentWidth
-        height: 44
-        hoverEnabled: true
-        focusPolicy: Qt.NoFocus
-        Accessible.role: Accessible.Button
-        Accessible.name: modelData.label
-        onHoveredChanged: {
-          if (hovered) {
-            root.selectedIndex = index;
-          } else if (root.selectedIndex === index) {
-            root.selectedIndex = -1;
-          }
-        }
-        onClicked: {
-          root.selectedIndex = index;
-          root.activateSelected();
-        }
+    target: root
+    property: "reveal"
+    to: 0
+    duration: Motion.duration(150, "panel")
+    easing.type: Easing.InCubic
+    onFinished: {
+      if (!root.open) {
+        root.shown = false;
+      }
+    }
+  }
 
-        HoverHandler {
-          cursorShape: Qt.PointingHandCursor
-        }
+  PanelWindow {
+    id: win
 
-        background: Rectangle {
-          radius: 12
-          color: row.index === root.selectedIndex
-            ? Qt.alpha(Theme.primary, 0.2)
-            : Qt.alpha(Theme.foreground, 0.05)
+    screen: root.barWindow ? root.barWindow.screen : null
+    anchors {
+      left: true
+      right: true
+      top: true
+      bottom: true
+    }
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+    visible: root.shown
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: BlurLogic.namespaceFor("noir-shell-session", Config.barBlur, Config.barBlurBackend)
+    WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+      ? cardBlurRegion
+      : null
 
-          Behavior on color {
-            Ui.EaseColor {
-              kind: "hover"
-              surface: "panel"
+    BlurRegion {
+      id: cardBlurRegion
+
+      plate: card
+      cornerRadius: card.radius
+    }
+
+    onVisibleChanged: {
+      if (win.visible) {
+        keyScope.forceActiveFocus();
+      }
+    }
+
+    Rectangle {
+      anchors.fill: parent
+      color: Qt.alpha("#000000", 0.5 * Math.max(0, Math.min(1, root.reveal)))
+
+      MouseArea {
+        anchors.fill: parent
+        onClicked: root.open = false
+      }
+    }
+
+    Item {
+      id: keyScope
+
+      anchors.fill: parent
+      focus: true
+      Accessible.role: Accessible.Dialog
+      Accessible.name: qsTr("Session")
+      Keys.onPressed: event => root.handleKey(event)
+    }
+
+    Rectangle {
+      id: card
+
+      anchors.centerIn: parent
+      width: tiles.width + root.cardPadding * 2
+      height: tiles.height + root.cardPadding * 2
+      radius: Math.min(Config.frameRadius + 12, 32)
+      color: Qt.alpha(Theme.background, Config.barOpacity < 1 ? Config.barOpacity : (Config.barBlur ? 0.78 : 1))
+      border.width: 1
+      border.color: Qt.alpha(Theme.foreground, 0.1)
+      opacity: Math.max(0, Math.min(1, root.reveal * 1.6))
+      // Squashes in from a flat pill and overshoots past full size.
+      scale: 0.62 + 0.38 * root.reveal
+      transform: Scale {
+        origin.x: card.width / 2
+        origin.y: card.height / 2
+        yScale: 0.7 + 0.3 * Math.min(1.15, root.reveal)
+      }
+
+      MouseArea {
+        anchors.fill: parent
+      }
+
+      Row {
+        id: tiles
+
+        anchors.centerIn: parent
+        spacing: root.tileGap
+
+        Repeater {
+          model: SessionLogic.ACTIONS
+
+          Item {
+            id: tile
+
+            required property int index
+            required property var modelData
+
+            readonly property bool selected: tile.index === root.selectedIndex
+            readonly property color accent: tile.modelData.destructive ? Theme.destructive : Theme.primary
+            // Each tile starts a little later than the one before it.
+            readonly property real local: (root.reveal - tile.index * 0.07) / (1 - tile.index * 0.07)
+
+            width: root.tileSize
+            height: root.tileSize
+            opacity: Math.max(0, Math.min(1, tile.local * 1.4))
+            scale: Math.max(0, tile.local)
+            transformOrigin: Item.Center
+            Accessible.role: Accessible.Button
+            Accessible.name: tile.modelData.label
+            Accessible.onPressAction: {
+              root.selectedIndex = tile.index;
+              root.activateSelected();
             }
-          }
-        }
 
-        contentItem: Row {
-          anchors.fill: parent
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
-          spacing: 12
+            Rectangle {
+              id: plate
 
-          Ui.Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            name: row.modelData.icon
-            tint: row.modelData.destructive ? Theme.destructive : Theme.foreground
-          }
+              anchors.fill: parent
+              radius: 22
+              color: tile.selected
+                ? Qt.alpha(tile.accent, 0.22)
+                : Qt.alpha(Theme.foreground, 0.05)
+              border.width: tile.selected ? 1 : 0
+              border.color: Qt.alpha(tile.accent, 0.55)
+              scale: tile.selected ? 1.06 : 1
 
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 28
-            color: row.modelData.destructive ? Theme.destructive : Theme.foreground
-            font.family: "Inter"
-            font.pixelSize: 14
-            font.weight: Font.Medium
-            elide: Text.ElideRight
-            text: row.modelData.label
+              Behavior on color {
+                Ui.EaseColor {
+                  kind: "hover"
+                  surface: "panel"
+                }
+              }
+
+              Behavior on scale {
+                SpringAnimation {
+                  spring: Motion.springStiffness * Motion.speed("panel")
+                  damping: Motion.springDamping
+                  mass: Motion.springMass
+                  epsilon: 0.002
+                }
+              }
+            }
+
+            Column {
+              anchors.centerIn: parent
+              spacing: 10
+              scale: plate.scale
+
+              Ui.Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 44
+                height: 44
+                name: tile.modelData.icon
+                tint: tile.modelData.destructive ? Theme.destructive : Theme.foreground
+              }
+
+              Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: tile.modelData.destructive ? Theme.destructive : Theme.foreground
+                font.family: "Inter"
+                font.pixelSize: 14
+                font.weight: Font.Medium
+                text: tile.modelData.label
+              }
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onEntered: root.selectedIndex = tile.index
+              onExited: {
+                if (root.selectedIndex === tile.index) {
+                  root.selectedIndex = -1;
+                }
+              }
+              onClicked: {
+                root.selectedIndex = tile.index;
+                root.activateSelected();
+              }
+            }
           }
         }
       }
