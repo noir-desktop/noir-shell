@@ -29,6 +29,9 @@ Item {
     ? root.cardStyle.scale : 1
   readonly property bool cardShadow: root.bgMode === "solid"
   readonly property bool contentShadow: root.bgMode === "none"
+  // The plate the compositor blurs behind a translucent card, or null for
+  // solid and none cards; DesktopWidgets feeds it to a blur region.
+  readonly property Item blurPlate: root.bgMode === "translucent" ? card : null
 
   Accessible.role: Accessible.Grouping
   Accessible.name: root.title

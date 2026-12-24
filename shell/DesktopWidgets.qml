@@ -5,6 +5,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "lib/blur.js" as BlurLogic
 import "lib/frame.js" as FrameLogic
 import "lib/widgets.js" as WidgetsLogic
 import "lib/widgetsidebar.js" as SidebarLogic
@@ -343,6 +344,61 @@ Scope {
           ? win.maskList[index]
           : { x: 0, y: 0, width: 0, height: 0 };
       }
+      // Translucent cards blur the wallpaper behind them when blur is on
+      // and the backend is the compositor region. The rectangles are plain
+      // window coordinates, not item regions: a card moves between the edit
+      // layout and the merged-bounds layout, and an item region kept the
+      // old position. One slot per mask slot; a solid or none card, or an
+      // idle slot, is zero-size.
+      function blurRectAt(index: int): var {
+        const none = { x: 0, y: 0, width: 0, height: 0 };
+        if (index >= cardsRepeater.count || !win.surfaceConfigured || win.editMode) {
+          return none;
+        }
+        const frame = cardsRepeater.itemAt(index);
+        const content = frame ? frame.contentItem : null;
+        const plate = content && content.blurPlate ? content.blurPlate : null;
+        if (!plate || !frame.visible || plate.width <= 0 || plate.height <= 0) {
+          return none;
+        }
+        // Reading these makes the binding follow every move and resize.
+        void (frame.x + frame.y + frame.width + frame.height + frame.opacity + frame.scale + win.width + win.height);
+        const origin = plate.mapToItem(null, 0, 0);
+        return { x: Math.round(origin.x), y: Math.round(origin.y), width: Math.round(plate.width), height: Math.round(plate.height) };
+      }
+      BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+        ? widgetBlurRegion
+        : null
+
+      Region {
+        id: widgetBlurRegion
+
+        Region { x: win.blurRectAt(0).x; y: win.blurRectAt(0).y; width: win.blurRectAt(0).width; height: win.blurRectAt(0).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(1).x; y: win.blurRectAt(1).y; width: win.blurRectAt(1).width; height: win.blurRectAt(1).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(2).x; y: win.blurRectAt(2).y; width: win.blurRectAt(2).width; height: win.blurRectAt(2).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(3).x; y: win.blurRectAt(3).y; width: win.blurRectAt(3).width; height: win.blurRectAt(3).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(4).x; y: win.blurRectAt(4).y; width: win.blurRectAt(4).width; height: win.blurRectAt(4).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(5).x; y: win.blurRectAt(5).y; width: win.blurRectAt(5).width; height: win.blurRectAt(5).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(6).x; y: win.blurRectAt(6).y; width: win.blurRectAt(6).width; height: win.blurRectAt(6).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(7).x; y: win.blurRectAt(7).y; width: win.blurRectAt(7).width; height: win.blurRectAt(7).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(8).x; y: win.blurRectAt(8).y; width: win.blurRectAt(8).width; height: win.blurRectAt(8).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(9).x; y: win.blurRectAt(9).y; width: win.blurRectAt(9).width; height: win.blurRectAt(9).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(10).x; y: win.blurRectAt(10).y; width: win.blurRectAt(10).width; height: win.blurRectAt(10).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(11).x; y: win.blurRectAt(11).y; width: win.blurRectAt(11).width; height: win.blurRectAt(11).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(12).x; y: win.blurRectAt(12).y; width: win.blurRectAt(12).width; height: win.blurRectAt(12).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(13).x; y: win.blurRectAt(13).y; width: win.blurRectAt(13).width; height: win.blurRectAt(13).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(14).x; y: win.blurRectAt(14).y; width: win.blurRectAt(14).width; height: win.blurRectAt(14).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(15).x; y: win.blurRectAt(15).y; width: win.blurRectAt(15).width; height: win.blurRectAt(15).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(16).x; y: win.blurRectAt(16).y; width: win.blurRectAt(16).width; height: win.blurRectAt(16).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(17).x; y: win.blurRectAt(17).y; width: win.blurRectAt(17).width; height: win.blurRectAt(17).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(18).x; y: win.blurRectAt(18).y; width: win.blurRectAt(18).width; height: win.blurRectAt(18).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(19).x; y: win.blurRectAt(19).y; width: win.blurRectAt(19).width; height: win.blurRectAt(19).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(20).x; y: win.blurRectAt(20).y; width: win.blurRectAt(20).width; height: win.blurRectAt(20).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(21).x; y: win.blurRectAt(21).y; width: win.blurRectAt(21).width; height: win.blurRectAt(21).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(22).x; y: win.blurRectAt(22).y; width: win.blurRectAt(22).width; height: win.blurRectAt(22).height; radius: Ui.Tokens.radiusCard }
+        Region { x: win.blurRectAt(23).x; y: win.blurRectAt(23).y; width: win.blurRectAt(23).width; height: win.blurRectAt(23).height; radius: Ui.Tokens.radiusCard }
+      }
+
       mask: Region {
         Region { x: win.maskRectAt(0).x; y: win.maskRectAt(0).y; width: win.maskRectAt(0).width; height: win.maskRectAt(0).height }
         Region { x: win.maskRectAt(1).x; y: win.maskRectAt(1).y; width: win.maskRectAt(1).width; height: win.maskRectAt(1).height }
