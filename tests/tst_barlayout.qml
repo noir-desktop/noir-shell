@@ -435,6 +435,25 @@ TestCase {
     verify(!unknown.ok);
   }
 
+  function test_zone_index_at_counts_midpoints_before_point() {
+    var rects = [
+      { x: 0, y: 0, width: 28, height: 28 },
+      { x: 33, y: 0, width: 28, height: 28 }
+    ];
+    compare(BarLayout.zoneIndexAt(rects, 0, 14, false), 0);
+    compare(BarLayout.zoneIndexAt(rects, 20, 14, false), 1);
+    compare(BarLayout.zoneIndexAt(rects, 100, 14, false), 2);
+    compare(BarLayout.zoneIndexAt([], 10, 10, false), 0);
+    var tall = [
+      { x: 0, y: 0, width: 28, height: 28 },
+      { x: 0, y: 33, width: 28, height: 28 }
+    ];
+    compare(BarLayout.zoneIndexAt(tall, 14, 10, true), 0);
+    compare(BarLayout.zoneIndexAt(tall, 14, 20, true), 1);
+    compare(BarLayout.zoneIndexAt(tall, 14, 50, true), 2);
+    compare(BarLayout.zoneIndexAt(tall, 14, 100, true), 2);
+  }
+
   function test_item_icons_match_shipped_files() {
     for (const id of BarLayout.ITEM_IDS) {
       const icon = BarLayout.itemIcon(id);

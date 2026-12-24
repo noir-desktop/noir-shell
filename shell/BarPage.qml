@@ -144,8 +144,10 @@ Item {
       width: parent.width
     }
 
-    SettingsBarItems {
+    BarItemsBoard {
       width: parent.width
+      onWriteEntries: entries => Config.setKeys(entries)
+      onWriteHidden: hidden => Config.setKey(["bar", "hidden_items"], hidden)
     }
 
     SettingsBarTray {

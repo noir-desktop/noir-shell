@@ -498,6 +498,23 @@ function moveItem(layout, itemId, target) {
   return { ok: true, layout: next };
 }
 
+// Insert index for a drop at x, y over the zone chips: the first chip
+// whose midpoint sits past the point (vertical zones compare y).
+function zoneIndexAt(chipRects, x, y, vertical) {
+  var list = Array.isArray(chipRects) ? chipRects : [];
+  var point = vertical ? Number(y) || 0 : Number(x) || 0;
+  for (var i = 0; i < list.length; i++) {
+    var rect = list[i] || {};
+    var mid = vertical
+      ? (Number(rect.y) || 0) + (Number(rect.height) || 0) / 2
+      : (Number(rect.x) || 0) + (Number(rect.width) || 0) / 2;
+    if (point < mid) {
+      return i;
+    }
+  }
+  return list.length;
+}
+
 // One { path, value } entry per edge and group (12 entries) for Config.setKeys.
 function boardEntries(layout) {
   var entries = [];

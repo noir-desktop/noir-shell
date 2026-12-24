@@ -1,0 +1,785 @@
+import QtQuick
+import QtQuick.Layouts
+import "lib/barlayout.js" as BarLayout
+import "ui" as Ui
+
+// Items card: the board mirrors the screen (Top above, Bottom below, Left
+// and Right on the sides, Hidden in the center). Chips drag between zones,
+// bars and the Hidden tray; Alt plus arrows moves the focused chip, Delete
+// hides it and Enter on a Hidden chip shows it again. Writes go out
+// through writeEntries and writeHidden; the board itself only reads.
+Ui.Card {
+  id: root
+
+  title: qsTr("Items")
+
+  property var boardLayout: Config.barItems
+  property var hiddenIds: Config.barHiddenItems
+  property var edgeModes: Config.barEdges
+
+  signal writeEntries(var entries)
+  signal writeHidden(var hidden)
+
+  property string dragItemId: ""
+  property string dragIcon: ""
+  property string dragLabel: ""
+  property real ghostBaseX: 0
+  property real ghostBaseY: 0
+  property real ghostX: 0
+  property real ghostY: 0
+
+  function chipIcon(id: string): string {
+    try {
+      const manifest = PluginHost.iconFor(id);
+      if (manifest !== "") {
+        return manifest;
+      }
+    } catch (e) {
+    }
+    return BarLayout.itemIcon(id);
+  }
+
+  function isHidden(id: string): bool {
+    return (root.hiddenIds || []).indexOf(id) !== -1;
+  }
+
+  function zoneChips(edge: string, group: string): var {
+    const entry = (root.boardLayout || {})[edge] || {};
+    const ids = entry[group] || [];
+    return ids.filter(id => !root.isHidden(id));
+  }
+
+  function trayChips(): var {
+    const ids = root.hiddenIds || [];
+    return ids.filter(id => BarLayout.isKnownItem(id));
+  }
+
+  function findSpot(id: string): var {
+    const layout = root.boardLayout || {};
+    for (const edge of ["top", "bottom", "left", "right"]) {
+      for (const group of ["leading", "center", "trailing"]) {
+        if ((layout[edge] && layout[edge][group] || []).indexOf(id) !== -1) {
+          return { edge: edge, group: group };
+        }
+      }
+    }
+    return { edge: "", group: "" };
+  }
+
+  function zoneDrop(edge: string, group: string, index: int, itemId: string): void {
+    if (edge === "") {
+      const hidden = BarLayout.hideItem(root.boardLayout, root.hiddenIds, itemId);
+      if (hidden.ok) {
+        root.writeHidden(hidden.hidden);
+      }
+      return;
+    }
+    const moved = BarLayout.moveItem(root.boardLayout, itemId, { edge: edge, group: group, index: index });
+    if (!moved.ok) {
+      return;
+    }
+    root.writeEntries(BarLayout.boardEntries(moved.layout));
+    if (root.isHidden(itemId)) {
+      const shown = BarLayout.showItem(moved.layout, root.hiddenIds, itemId);
+      if (shown.ok) {
+        root.writeHidden(shown.hidden);
+      }
+    }
+  }
+
+  function chipStep(edge: string, itemId: string, direction: string): void {
+    const stepped = BarLayout.stepItem(root.boardLayout, edge, itemId, direction);
+    if (stepped.ok) {
+      root.writeEntries(BarLayout.boardEntries(stepped.layout));
+    }
+  }
+
+  function chipDelete(itemId: string): void {
+    const hidden = BarLayout.hideItem(root.boardLayout, root.hiddenIds, itemId);
+    if (hidden.ok) {
+      root.writeHidden(hidden.hidden);
+    }
+  }
+
+  function chipActivate(itemId: string): void {
+    const shown = BarLayout.showItem(root.boardLayout, root.hiddenIds, itemId);
+    if (shown.ok) {
+      root.writeHidden(shown.hidden);
+    }
+  }
+
+  function resetBoard(): void {
+    const items = {
+      top: BarLayout.emptyGroups(),
+      bottom: BarLayout.defaultSingleLayout(),
+      left: BarLayout.emptyGroups(),
+      right: BarLayout.emptyGroups()
+    };
+    const entries = BarLayout.boardEntries(items);
+    for (const edge of ["top", "bottom", "left", "right"]) {
+      entries.push({ path: ["bar", "edges", edge, "mode"], value: edge === "bottom" ? "visible" : "hidden" });
+    }
+    root.writeEntries(entries);
+    root.writeHidden([]);
+  }
+
+  function beginDrag(chip): void {
+    root.dragItemId = chip.itemId;
+    root.dragIcon = chip.iconName;
+    root.dragLabel = chip.iconOnly ? "" : chip.label;
+    const at = chip.mapToItem(root.frameItem, 0, 0);
+    root.ghostBaseX = at.x;
+    root.ghostBaseY = at.y;
+    root.ghostX = at.x;
+    root.ghostY = at.y;
+  }
+
+  function moveDrag(dx: real, dy: real): void {
+    root.ghostX = root.ghostBaseX + dx;
+    root.ghostY = root.ghostBaseY + dy;
+  }
+
+  function endDrag(): void {
+    root.dragItemId = "";
+  }
+
+  // Top strip: three labelled horizontal zones.
+  RowLayout {
+    width: parent.width
+    spacing: 8
+
+    Repeater {
+      model: [
+        { edge: "top", group: "leading", label: qsTr("Leading") },
+        { edge: "top", group: "center", label: qsTr("Center") },
+        { edge: "top", group: "trailing", label: qsTr("Trailing") }
+      ]
+
+      DropArea {
+        required property var modelData
+
+        property var zone: modelData
+        property int hoverIndex: -1
+        property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: 56
+        keys: ["bar-board-item"]
+        opacity: dimmed ? 0.45 : 1
+
+        function chipRects(): var {
+          const out = [];
+          for (let i = 0; i < chipRow.children.length; i++) {
+            const c = chipRow.children[i];
+            if (c && c.itemId !== undefined) {
+              const p = c.mapToItem(chipBox, 0, 0);
+              out.push({ x: p.x, y: p.y, width: c.width, height: c.height });
+            }
+          }
+          return out;
+        }
+
+        onContainsDragChanged: hoverIndex = -1
+        onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, false)
+        onDropped: drop => {
+          if (!drop.source || drop.source.cancelled) {
+            return;
+          }
+          root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, false), drop.source.itemId);
+        }
+
+        Item {
+          id: chipBox
+
+          anchors.fill: parent
+
+          Rectangle {
+            anchors.fill: parent
+            radius: 8
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.border
+          }
+
+          Rectangle {
+            anchors.fill: parent
+            radius: 8
+            visible: parent.parent.containsDrag
+            color: Theme.primary
+            opacity: 0.12
+          }
+
+          Rectangle {
+            width: 2
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 4
+            visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+            color: Theme.primary
+            x: {
+              const rects = parent.parent.chipRects();
+              const i = parent.parent.hoverIndex;
+              if (i < 0 || !parent.parent.containsDrag) {
+                return -10;
+              }
+              if (i >= rects.length) {
+                return rects.length === 0 ? 6 : rects[rects.length - 1].x + rects[rects.length - 1].width + 3;
+              }
+              return Math.max(4, rects[i].x - 3);
+            }
+          }
+
+          Column {
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 2
+
+            Text {
+              text: zone.label
+              font.pixelSize: 11
+              color: Theme.mutedForeground
+            }
+
+            Row {
+              id: chipRow
+
+              spacing: 4
+
+              Repeater {
+                model: root.zoneChips(zone.edge, zone.group)
+
+                BarBoardChip {
+                  id: chip
+
+                  required property string modelData
+
+                  itemId: modelData
+                  edge: zone.edge
+                  group: zone.group
+                  index: index
+                  iconName: root.chipIcon(modelData)
+                  label: BarLayout.itemLabel(modelData)
+                  objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
+                  onDragStarted: root.beginDrag(chip)
+                  onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
+                  onDragEnded: root.endDrag()
+                  onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
+                  onDeleteRequested: root.chipDelete(itemId)
+                  onActivateRequested: root.chipActivate(itemId)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Middle row: left strip, Hidden tray, right strip.
+  RowLayout {
+    width: parent.width
+    spacing: 8
+
+    ColumnLayout {
+      Layout.preferredWidth: 72
+      spacing: 8
+
+      Repeater {
+        model: [
+          { edge: "left", group: "leading" },
+          { edge: "left", group: "center" },
+          { edge: "left", group: "trailing" }
+        ]
+
+        DropArea {
+          required property var modelData
+
+          property var zone: modelData
+          property int hoverIndex: -1
+          property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
+
+          Layout.fillWidth: true
+          Layout.preferredHeight: 56
+          keys: ["bar-board-item"]
+          opacity: dimmed ? 0.45 : 1
+
+          function chipRects(): var {
+            const out = [];
+            for (let i = 0; i < chipColumn.children.length; i++) {
+              const c = chipColumn.children[i];
+              if (c && c.itemId !== undefined) {
+                const p = c.mapToItem(sideBox, 0, 0);
+                out.push({ x: p.x, y: p.y, width: c.width, height: c.height });
+              }
+            }
+            return out;
+          }
+
+          onContainsDragChanged: hoverIndex = -1
+          onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, true)
+          onDropped: drop => {
+            if (!drop.source || drop.source.cancelled) {
+              return;
+            }
+            root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, true), drop.source.itemId);
+          }
+
+          Item {
+            id: sideBox
+
+            anchors.fill: parent
+
+            Rectangle {
+              anchors.fill: parent
+              radius: 8
+              color: "transparent"
+              border.width: 1
+              border.color: Theme.border
+            }
+
+            Rectangle {
+              anchors.fill: parent
+              radius: 8
+              visible: parent.parent.containsDrag
+              color: Theme.primary
+              opacity: 0.12
+            }
+
+            Rectangle {
+              height: 2
+              anchors.left: parent.left
+              anchors.leftMargin: 4
+              anchors.right: parent.right
+              anchors.rightMargin: 4
+              visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+              color: Theme.primary
+              y: {
+                const rects = parent.parent.chipRects();
+                const i = parent.parent.hoverIndex;
+                if (i < 0 || !parent.parent.containsDrag) {
+                  return -10;
+                }
+                if (i >= rects.length) {
+                  return rects.length === 0 ? 6 : rects[rects.length - 1].y + rects[rects.length - 1].height + 3;
+                }
+                return Math.max(4, rects[i].y - 3);
+              }
+            }
+
+            Column {
+              id: chipColumn
+
+              anchors.fill: parent
+              anchors.margins: 6
+              spacing: 4
+
+              Repeater {
+                model: root.zoneChips(zone.edge, zone.group)
+
+                BarBoardChip {
+                  id: sideChip
+
+                  required property string modelData
+
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  itemId: modelData
+                  edge: zone.edge
+                  group: zone.group
+                  index: index
+                  iconOnly: true
+                  iconName: root.chipIcon(modelData)
+                  label: BarLayout.itemLabel(modelData)
+                  objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
+                  onDragStarted: root.beginDrag(sideChip)
+                  onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
+                  onDragEnded: root.endDrag()
+                  onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
+                  onDeleteRequested: root.chipDelete(itemId)
+                  onActivateRequested: root.chipActivate(itemId)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    DropArea {
+      id: tray
+
+      Layout.fillWidth: true
+      Layout.minimumHeight: 184
+      keys: ["bar-board-item"]
+
+      onDropped: drop => {
+        if (!drop.source || drop.source.cancelled) {
+          return;
+        }
+        root.zoneDrop("", "", 0, drop.source.itemId);
+      }
+
+      Item {
+        anchors.fill: parent
+
+        Rectangle {
+          anchors.fill: parent
+          radius: 8
+          color: "transparent"
+          border.width: 1
+          border.color: Theme.border
+        }
+
+        Rectangle {
+          anchors.fill: parent
+          radius: 8
+          visible: tray.containsDrag
+          color: Theme.primary
+          opacity: 0.12
+        }
+
+        Column {
+          anchors.fill: parent
+          anchors.margins: 6
+          spacing: 4
+
+          Text {
+            text: qsTr("Hidden")
+            font.pixelSize: 11
+            color: Theme.mutedForeground
+          }
+
+          Flow {
+            width: parent.width
+            spacing: 4
+
+            Repeater {
+              model: root.trayChips()
+
+              BarBoardChip {
+                id: trayChip
+
+                required property string modelData
+
+                property var spot: root.findSpot(modelData)
+
+                itemId: modelData
+                edge: spot.edge
+                group: spot.group
+                index: index
+                inTray: true
+                iconName: root.chipIcon(modelData)
+                label: BarLayout.itemLabel(modelData)
+                objectName: "chip-tray-" + modelData
+                onDragStarted: root.beginDrag(trayChip)
+                onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
+                onDragEnded: root.endDrag()
+                onStepRequested: direction => root.chipStep(spot.edge, itemId, direction)
+                onDeleteRequested: root.chipDelete(itemId)
+                onActivateRequested: root.chipActivate(itemId)
+              }
+            }
+          }
+        }
+      }
+    }
+
+    ColumnLayout {
+      Layout.preferredWidth: 72
+      spacing: 8
+
+      Repeater {
+        model: [
+          { edge: "right", group: "leading" },
+          { edge: "right", group: "center" },
+          { edge: "right", group: "trailing" }
+        ]
+
+        DropArea {
+          required property var modelData
+
+          property var zone: modelData
+          property int hoverIndex: -1
+          property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
+
+          Layout.fillWidth: true
+          Layout.preferredHeight: 56
+          keys: ["bar-board-item"]
+          opacity: dimmed ? 0.45 : 1
+
+          function chipRects(): var {
+            const out = [];
+            for (let i = 0; i < rightColumn.children.length; i++) {
+              const c = rightColumn.children[i];
+              if (c && c.itemId !== undefined) {
+                const p = c.mapToItem(rightBox, 0, 0);
+                out.push({ x: p.x, y: p.y, width: c.width, height: c.height });
+              }
+            }
+            return out;
+          }
+
+          onContainsDragChanged: hoverIndex = -1
+          onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, true)
+          onDropped: drop => {
+            if (!drop.source || drop.source.cancelled) {
+              return;
+            }
+            root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, true), drop.source.itemId);
+          }
+
+          Item {
+            id: rightBox
+
+            anchors.fill: parent
+
+            Rectangle {
+              anchors.fill: parent
+              radius: 8
+              color: "transparent"
+              border.width: 1
+              border.color: Theme.border
+            }
+
+            Rectangle {
+              anchors.fill: parent
+              radius: 8
+              visible: parent.parent.containsDrag
+              color: Theme.primary
+              opacity: 0.12
+            }
+
+            Rectangle {
+              height: 2
+              anchors.left: parent.left
+              anchors.leftMargin: 4
+              anchors.right: parent.right
+              anchors.rightMargin: 4
+              visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+              color: Theme.primary
+              y: {
+                const rects = parent.parent.chipRects();
+                const i = parent.parent.hoverIndex;
+                if (i < 0 || !parent.parent.containsDrag) {
+                  return -10;
+                }
+                if (i >= rects.length) {
+                  return rects.length === 0 ? 6 : rects[rects.length - 1].y + rects[rects.length - 1].height + 3;
+                }
+                return Math.max(4, rects[i].y - 3);
+              }
+            }
+
+            Column {
+              id: rightColumn
+
+              anchors.fill: parent
+              anchors.margins: 6
+              spacing: 4
+
+              Repeater {
+                model: root.zoneChips(zone.edge, zone.group)
+
+                BarBoardChip {
+                  id: rightChip
+
+                  required property string modelData
+
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  itemId: modelData
+                  edge: zone.edge
+                  group: zone.group
+                  index: index
+                  iconOnly: true
+                  iconName: root.chipIcon(modelData)
+                  label: BarLayout.itemLabel(modelData)
+                  objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
+                  onDragStarted: root.beginDrag(rightChip)
+                  onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
+                  onDragEnded: root.endDrag()
+                  onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
+                  onDeleteRequested: root.chipDelete(itemId)
+                  onActivateRequested: root.chipActivate(itemId)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Bottom strip: three labelled horizontal zones.
+  RowLayout {
+    width: parent.width
+    spacing: 8
+
+    Repeater {
+      model: [
+        { edge: "bottom", group: "leading", label: qsTr("Leading") },
+        { edge: "bottom", group: "center", label: qsTr("Center") },
+        { edge: "bottom", group: "trailing", label: qsTr("Trailing") }
+      ]
+
+      DropArea {
+        required property var modelData
+
+        property var zone: modelData
+        property int hoverIndex: -1
+        property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
+
+        Layout.fillWidth: true
+        Layout.preferredHeight: 56
+        keys: ["bar-board-item"]
+        opacity: dimmed ? 0.45 : 1
+
+        function chipRects(): var {
+          const out = [];
+          for (let i = 0; i < bottomRow.children.length; i++) {
+            const c = bottomRow.children[i];
+            if (c && c.itemId !== undefined) {
+              const p = c.mapToItem(bottomBox, 0, 0);
+              out.push({ x: p.x, y: p.y, width: c.width, height: c.height });
+            }
+          }
+          return out;
+        }
+
+        onContainsDragChanged: hoverIndex = -1
+        onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, false)
+        onDropped: drop => {
+          if (!drop.source || drop.source.cancelled) {
+            return;
+          }
+          root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, false), drop.source.itemId);
+        }
+
+        Item {
+          id: bottomBox
+
+          anchors.fill: parent
+
+          Rectangle {
+            anchors.fill: parent
+            radius: 8
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.border
+          }
+
+          Rectangle {
+            anchors.fill: parent
+            radius: 8
+            visible: parent.parent.containsDrag
+            color: Theme.primary
+            opacity: 0.12
+          }
+
+          Rectangle {
+            width: 2
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 4
+            visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+            color: Theme.primary
+            x: {
+              const rects = parent.parent.chipRects();
+              const i = parent.parent.hoverIndex;
+              if (i < 0 || !parent.parent.containsDrag) {
+                return -10;
+              }
+              if (i >= rects.length) {
+                return rects.length === 0 ? 6 : rects[rects.length - 1].x + rects[rects.length - 1].width + 3;
+              }
+              return Math.max(4, rects[i].x - 3);
+            }
+          }
+
+          Column {
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 2
+
+            Text {
+              text: zone.label
+              font.pixelSize: 11
+              color: Theme.mutedForeground
+            }
+
+            Row {
+              id: bottomRow
+
+              spacing: 4
+
+              Repeater {
+                model: root.zoneChips(zone.edge, zone.group)
+
+                BarBoardChip {
+                  id: bottomChip
+
+                  required property string modelData
+
+                  itemId: modelData
+                  edge: zone.edge
+                  group: zone.group
+                  index: index
+                  iconName: root.chipIcon(modelData)
+                  label: BarLayout.itemLabel(modelData)
+                  objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
+                  onDragStarted: root.beginDrag(bottomChip)
+                  onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
+                  onDragEnded: root.endDrag()
+                  onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
+                  onDeleteRequested: root.chipDelete(itemId)
+                  onActivateRequested: root.chipActivate(itemId)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  Row {
+    spacing: 8
+
+    Ui.Button {
+      variant: "default"
+      label: qsTr("Reset")
+      accessibleName: qsTr("Reset item board")
+      onClicked: root.resetBoard()
+    }
+
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      color: Theme.mutedForeground
+      font.pixelSize: 11
+      wrapMode: Text.WordWrap
+      width: root.width - 120
+      text: qsTr("Drag chips between bars and zones. Alt plus arrow keys moves the focused chip, Delete hides it, Enter restores a hidden chip.")
+    }
+  }
+
+  // Floating ghost chip that follows the pointer while dragging.
+  Item {
+    id: ghost
+
+    parent: root.frameItem
+    visible: root.dragItemId !== ""
+    width: ghostButton.implicitWidth
+    height: ghostButton.implicitHeight
+    x: root.ghostX
+    y: root.ghostY
+
+    Ui.Button {
+      id: ghostButton
+
+      enabled: false
+      opacity: 0.85
+      iconName: root.dragIcon
+      label: root.dragLabel
+    }
+  }
+}
