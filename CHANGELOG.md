@@ -6,6 +6,22 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.28.0](https://github.com/noir-desktop/noir-shell/compare/v0.27.0...v0.28.0) (2026-12-24)
+
+
+### Features
+
+* **bar:** switch workspaces on mouse wheel scroll ([6342da0](https://github.com/noir-desktop/noir-shell/commit/6342da0cd08d45c2b5712409c7e2175e4d3bb2b1))
+* **blur:** add blur backend selector in BarPage and document in README ([96288e5](https://github.com/noir-desktop/noir-shell/commit/96288e5added89ae9f574cf4c29f7c237ccda424))
+* **blur:** add blur_backend config and SettingsWindow blur region ([16817ed](https://github.com/noir-desktop/noir-shell/commit/16817ed1c7f8f8828dfbe50ae0dd1ac170122d24))
+* **blur:** attach compositor blur regions to bar surface and panels ([f7448fc](https://github.com/noir-desktop/noir-shell/commit/f7448fc78a52fd72f9493c98f9e78fcfb6797683))
+* **blur:** attach compositor blur regions to overlays ([2f53966](https://github.com/noir-desktop/noir-shell/commit/2f5396655d773a4a9c8cdb7a6a65bf6f93b188f9))
+
+
+### Bug Fixes
+
+* **blur:** remap bar and toast windows on blur backend switch ([12934cd](https://github.com/noir-desktop/noir-shell/commit/12934cd9a5eb32d052d8c95e29cc29f73028b601))
+
 ## [0.27.0](https://github.com/noir-desktop/noir-shell/compare/v0.26.0...v0.27.0) (2026-12-24)
 
 
