@@ -260,33 +260,56 @@ Ui.Card {
               color: Theme.mutedForeground
             }
 
-            Flow {
-              id: chipRow
+            // Chips sit at the start, center or end of the zone, like the
+            // real bar; the row only wraps when it no longer fits.
+            Item {
+              id: chipRowHost
 
               width: parent.width
-              spacing: 4
+              height: chipRow.height
 
-              Repeater {
-                model: root.zoneChips(zone.edge, zone.group)
+              Flow {
+                id: chipRow
 
-                BarBoardChip {
-                  id: chip
+                property real singleRowWidth: {
+                  let total = 0;
+                  for (let i = 0; i < chipRowItems.count; i++) {
+                    const item = chipRowItems.itemAt(i);
+                    total += (item ? item.implicitWidth : 0) + (i > 0 ? spacing : 0);
+                  }
+                  return total;
+                }
 
-                  required property string modelData
+                width: Math.min(chipRowHost.width, Math.max(1, singleRowWidth))
+                anchors.left: zone.group === "leading" ? parent.left : undefined
+                anchors.horizontalCenter: zone.group === "center" ? parent.horizontalCenter : undefined
+                anchors.right: zone.group === "trailing" ? parent.right : undefined
+                spacing: 4
 
-                  itemId: modelData
-                  edge: zone.edge
-                  group: zone.group
-                  index: index
-                  iconName: root.chipIcon(modelData)
-                  label: BarLayout.itemLabel(modelData)
-                  objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
-                  onDragStarted: root.beginDrag(chip)
-                  onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
-                  onDragEnded: root.endDrag()
-                  onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
-                  onDeleteRequested: root.chipDelete(itemId)
-                  onActivateRequested: root.chipActivate(itemId)
+                Repeater {
+                  id: chipRowItems
+
+                  model: root.zoneChips(zone.edge, zone.group)
+
+                  BarBoardChip {
+                    id: chip
+
+                    required property string modelData
+
+                    itemId: modelData
+                    edge: zone.edge
+                    group: zone.group
+                    index: index
+                    iconName: root.chipIcon(modelData)
+                    label: BarLayout.itemLabel(modelData)
+                    objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
+                    onDragStarted: root.beginDrag(chip)
+                    onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
+                    onDragEnded: root.endDrag()
+                    onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
+                    onDeleteRequested: root.chipDelete(itemId)
+                    onActivateRequested: root.chipActivate(itemId)
+                  }
                 }
               }
             }
@@ -399,11 +422,16 @@ Ui.Card {
               }
             }
 
+            // Start, middle or end of the zone, like the real side bar.
             Column {
               id: chipColumn
 
-              anchors.fill: parent
+              anchors.left: parent.left
+              anchors.right: parent.right
               anchors.margins: 6
+              anchors.top: zone.group === "leading" ? parent.top : undefined
+              anchors.verticalCenter: zone.group === "center" ? parent.verticalCenter : undefined
+              anchors.bottom: zone.group === "trailing" ? parent.bottom : undefined
               spacing: 4
 
               Repeater {
@@ -623,11 +651,16 @@ Ui.Card {
               }
             }
 
+            // Start, middle or end of the zone, like the real side bar.
             Column {
               id: rightColumn
 
-              anchors.fill: parent
+              anchors.left: parent.left
+              anchors.right: parent.right
               anchors.margins: 6
+              anchors.top: zone.group === "leading" ? parent.top : undefined
+              anchors.verticalCenter: zone.group === "center" ? parent.verticalCenter : undefined
+              anchors.bottom: zone.group === "trailing" ? parent.bottom : undefined
               spacing: 4
 
               Repeater {
@@ -779,33 +812,56 @@ Ui.Card {
               color: Theme.mutedForeground
             }
 
-            Flow {
-              id: bottomRow
+            // Chips sit at the start, center or end of the zone, like the
+            // real bar; the row only wraps when it no longer fits.
+            Item {
+              id: bottomRowHost
 
               width: parent.width
-              spacing: 4
+              height: bottomRow.height
 
-              Repeater {
-                model: root.zoneChips(zone.edge, zone.group)
+              Flow {
+                id: bottomRow
 
-                BarBoardChip {
-                  id: bottomChip
+                property real singleRowWidth: {
+                  let total = 0;
+                  for (let i = 0; i < bottomRowItems.count; i++) {
+                    const item = bottomRowItems.itemAt(i);
+                    total += (item ? item.implicitWidth : 0) + (i > 0 ? spacing : 0);
+                  }
+                  return total;
+                }
 
-                  required property string modelData
+                width: Math.min(bottomRowHost.width, Math.max(1, singleRowWidth))
+                anchors.left: zone.group === "leading" ? parent.left : undefined
+                anchors.horizontalCenter: zone.group === "center" ? parent.horizontalCenter : undefined
+                anchors.right: zone.group === "trailing" ? parent.right : undefined
+                spacing: 4
 
-                  itemId: modelData
-                  edge: zone.edge
-                  group: zone.group
-                  index: index
-                  iconName: root.chipIcon(modelData)
-                  label: BarLayout.itemLabel(modelData)
-                  objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
-                  onDragStarted: root.beginDrag(bottomChip)
-                  onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
-                  onDragEnded: root.endDrag()
-                  onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
-                  onDeleteRequested: root.chipDelete(itemId)
-                  onActivateRequested: root.chipActivate(itemId)
+                Repeater {
+                  id: bottomRowItems
+
+                  model: root.zoneChips(zone.edge, zone.group)
+
+                  BarBoardChip {
+                    id: bottomChip
+
+                    required property string modelData
+
+                    itemId: modelData
+                    edge: zone.edge
+                    group: zone.group
+                    index: index
+                    iconName: root.chipIcon(modelData)
+                    label: BarLayout.itemLabel(modelData)
+                    objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
+                    onDragStarted: root.beginDrag(bottomChip)
+                    onDragMoved: (dx, dy) => root.moveDrag(dx, dy)
+                    onDragEnded: root.endDrag()
+                    onStepRequested: direction => root.chipStep(zone.edge, itemId, direction)
+                    onDeleteRequested: root.chipDelete(itemId)
+                    onActivateRequested: root.chipActivate(itemId)
+                  }
                 }
               }
             }

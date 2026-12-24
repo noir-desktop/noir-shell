@@ -59,6 +59,20 @@ TestCase {
     verify(button.Accessible.name !== "");
   }
 
+  // The drag moves the real button; when it ends (dropped on a zone, on the
+  // tray or on nothing) the button returns to its slot, so a chip can only
+  // live in a zone of a bar (leading, center or trailing) or in the tray.
+  function test_chip_returns_to_its_slot_when_the_drag_ends() {
+    const item = chip("chip-bottom-leading-launcher");
+    const button = findChild(board, "chipbtn-launcher");
+    verify(item && button);
+    button.x = 40;
+    button.y = -120;
+    item.dragEnded();
+    tryCompare(button, "x", 0);
+    tryCompare(button, "y", 0);
+  }
+
   function test_tray_shows_exactly_hidden_ids() {
     verify(chip("chip-tray-wifi"));
     verify(!chip("chip-bottom-trailing-wifi"));
@@ -142,6 +156,17 @@ TestCase {
       const end = chip.mapToItem(zone, chip.width, 0).x;
       verify(end <= zone.width, ids[i] + " ends at " + end + " in a zone " + zone.width + " wide");
     }
+    // Like the real bar: leading at the start, center centered, trailing at the end.
+    const first = findChild(crowded, "chip-top-leading-launcher");
+    verify(first.mapToItem(zone, 0, 0).x <= 8, "leading starts at the zone start");
+    const centerZone = findChild(crowded, "zone-top-center");
+    const only = findChild(crowded, "chip-top-center-wifi");
+    const mid = only.mapToItem(centerZone, only.width / 2, 0).x;
+    verify(Math.abs(mid - centerZone.width / 2) <= 2, "center chip at " + mid + " of " + centerZone.width);
+    const trailZone = findChild(crowded, "zone-top-trailing");
+    const last = findChild(crowded, "chip-top-trailing-session");
+    const lastEnd = last.mapToItem(trailZone, last.width, 0).x;
+    verify(trailZone.width - lastEnd <= 8, "trailing ends at the zone end, " + lastEnd + " of " + trailZone.width);
     const a = findChild(crowded, "zone-top-leading");
     const b = findChild(crowded, "zone-top-center");
     verify(Math.abs(a.width - b.width) <= 1, "zones are " + a.width + " and " + b.width + " wide");

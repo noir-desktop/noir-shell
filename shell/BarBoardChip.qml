@@ -27,9 +27,18 @@ Item {
   signal deleteRequested
   signal activateRequested
 
+  // The drag handler moves the real button. Wherever the drop lands, the
+  // button goes back to its slot; the layout decides where the chip lives.
+  onDragEnded: Qt.callLater(root.snapBack)
+
+  function snapBack(): void {
+    button.x = 0;
+    button.y = 0;
+  }
+
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
-  opacity: root.dragging ? 0.4 : (root.dimmed ? 0.45 : 1)
+  opacity: root.dragging ? 0 : (root.dimmed ? 0.45 : 1)
 
   // The icon alone mirrors the real bar; the name shows on hover.
   HoverHandler {
