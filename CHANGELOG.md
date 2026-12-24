@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.27.0](https://github.com/noir-desktop/noir-shell/compare/v0.26.0...v0.27.0) (2026-12-24)
+
+
+### Features
+
+* **shell:** render a plugin barComponent with per-icon tooltips ([218cd57](https://github.com/noir-desktop/noir-shell/commit/218cd57aff3ae4da9913edd1ba2b9e758f88dd90))
+
 ## [0.26.0](https://github.com/noir-desktop/noir-shell/compare/v0.25.0...v0.26.0) (2026-12-24)
 
 
