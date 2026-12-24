@@ -18,7 +18,22 @@ Singleton {
   readonly property int barHeight: settings.height
   readonly property bool barHeightExplicit: settings.heightExplicit
   readonly property string barLayout: settings.barLayout
-  readonly property string barMonitor: settings.barMonitor
+  // Migration anchor only: the env var feeds the default single edge after
+  // this plan, it never moves a bar.
+  readonly property string barSingleEdge: {
+    const edge = Quickshell.env("NOIR_SHELL_BAR_EDGE");
+    return ["top", "bottom", "left", "right"].indexOf(edge) !== -1 ? edge : "bottom";
+  }
+  readonly property var barEdges: settings.barEdges
+  readonly property var barMonitors: settings.barMonitors
+  readonly property bool barHideOnFullscreen: settings.barHideOnFullscreen
+  readonly property var barItems: settings.barItems
+  // Derived single monitor: the name when exactly one monitor is selected,
+  // else "" (every connected output). Widgets, toasts, OSD and the
+  // Settings window keep reading this.
+  readonly property string barMonitor: settings.barMonitors.length === 1 ? settings.barMonitors[0] : ""
+  // Deprecated (Task 2 removes them): kept so the pre-visibility bar
+  // consumers keep working until they read barItems.
   readonly property var barItemsSingle: settings.barItemsSingle
   readonly property var barItemsFour: settings.barItemsFour
   readonly property var barHiddenItems: settings.barHiddenItems
@@ -337,10 +352,15 @@ Singleton {
 
   function loadConfig(): var {
     const text = source.text();
-    const result = ConfigLogic.parseConfig(text);
+    const result = ConfigLogic.parseConfig(text, { singleEdge: barSingleEdge });
     if (typeof text === "string" && text !== "" && !result.valid && result.themeValid) {
       console.warn("noir-shell: config invalid, using defaults");
     }
+    console.log("noir-shell: config bar edges top=" + result.barEdges.top
+      + " bottom=" + result.barEdges.bottom
+      + " left=" + result.barEdges.left
+      + " right=" + result.barEdges.right
+      + " monitors=" + result.barMonitors.length);
     return result;
   }
 }

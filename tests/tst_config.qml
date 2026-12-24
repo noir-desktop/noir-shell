@@ -813,7 +813,8 @@ TestCase {
   function test_bar_items_defaults_and_custom() {
     const defCfg = ConfigModule.parseConfig("{}");
     compare(defCfg.barItemsSingle.leading[0], "launcher");
-    compare(defCfg.barItemsFour.left.leading[0], "media");
+    compare(defCfg.barItems.bottom.leading[0], "launcher");
+    compare(defCfg.barItems.left.leading.length, 0);
     verify(defCfg.valid);
 
     const custom = {
@@ -846,7 +847,8 @@ TestCase {
     const bad = ConfigModule.parseConfig('{"bar":{"items":"bad"}}');
     verify(!bad.valid);
     compare(bad.barItemsSingle.leading[0], "launcher");
-    compare(bad.barItemsFour.left.leading[0], "media");
+    compare(bad.barItems.bottom.leading[0], "launcher");
+    compare(bad.barItems.left.leading.length, 0);
   }
 
   function test_set_config_values_batch_bar_items() {
@@ -1661,5 +1663,108 @@ TestCase {
     const savedLauncher = ConfigModule.setConfigValue("{}", ["launcher", "keybind"], "Super+Space");
     verify(savedLauncher.ok);
     compare(ConfigModule.parseConfig(savedLauncher.text).launcherKeybind, "Super+Space");
+  }
+
+  function test_bar_visibility_defaults() {
+    // "" is a missing file and stays invalid; the values still default.
+    for (const input of ["", "{}", '{"bar":{}}']) {
+      const config = ConfigModule.parseConfig(input);
+      compare(config.barEdges, { top: "hidden", bottom: "visible", left: "hidden", right: "hidden" });
+      compare(config.barMonitors, []);
+      compare(config.barHideOnFullscreen, true);
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+    verify(ConfigModule.parseConfig('{"bar":{}}').valid);
+    verify(!ConfigModule.parseConfig("").valid);
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.barItems.bottom.leading, ["launcher", "workspaces", "media"]);
+    compare(def.barItems.bottom.center, ["clock"]);
+    compare(def.barItems.top.leading, []);
+  }
+
+  function test_bar_visibility_legacy_four() {
+    const config = ConfigModule.parseConfig('{"bar":{"layout":"four"}}');
+    compare(config.barEdges, { top: "visible", bottom: "visible", left: "visible", right: "visible" });
+    compare(config.barItems.top.center, ["clock"]);
+    compare(config.barItems.right.leading, ["tray"]);
+    verify(config.valid);
+  }
+
+  function test_bar_visibility_legacy_single_edge() {
+    const bottom = ConfigModule.parseConfig('{"bar":{"layout":"single"}}');
+    compare(bottom.barEdges.bottom, "visible");
+    compare(bottom.barEdges.top, "hidden");
+    const top = ConfigModule.parseConfig('{"bar":{"layout":"single"}}', { singleEdge: "top" });
+    compare(top.barEdges.top, "visible");
+    compare(top.barEdges.bottom, "hidden");
+    compare(top.barItems.top.center, ["clock"]);
+  }
+
+  function test_bar_visibility_legacy_monitor() {
+    const one = ConfigModule.parseConfig('{"bar":{"monitor":"DP-1"}}');
+    compare(one.barMonitors, ["DP-1"]);
+    verify(one.valid);
+    const all = ConfigModule.parseConfig('{"bar":{"monitor":""}}');
+    compare(all.barMonitors, []);
+    verify(all.valid);
+  }
+
+  function test_bar_visibility_new_key_wins_per_edge() {
+    const config = ConfigModule.parseConfig('{"bar":{"layout":"four","edges":{"top":{"mode":"auto-hide"}}}}');
+    compare(config.barEdges.top, "auto-hide");
+    compare(config.barEdges.bottom, "visible");
+    verify(config.valid);
+  }
+
+  function test_bar_visibility_invalid_keys_fall_back() {
+    for (const edges of [{ top: { mode: "always" } }, { top: { mode: 1 } }, { top: { mode: null } }]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({ bar: { edges: edges, height: 48 } }));
+      compare(bad.barEdges.top, "hidden");
+      compare(bad.barEdges.bottom, "visible");
+      compare(bad.height, 48);
+      verify(!bad.valid);
+    }
+    for (const monitors of ["DP-1", [""], [42], 1]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({ bar: { monitors: monitors, height: 48 } }));
+      compare(bad.barMonitors, []);
+      compare(bad.height, 48);
+      verify(!bad.valid);
+    }
+    const badHide = ConfigModule.parseConfig('{"bar":{"hide_on_fullscreen":"yes","height":48}}');
+    compare(badHide.barHideOnFullscreen, true);
+    verify(!badHide.valid);
+  }
+
+  function test_bar_visibility_bad_shapes_ignored() {
+    const legacy = ConfigModule.parseConfig('{"bar":{"layout":"four","edges":{"top":{}}}}');
+    compare(legacy.barEdges.top, "visible");
+    verify(legacy.valid);
+    const unknown = ConfigModule.parseConfig('{"bar":{"edges":{"diagonal":{"mode":"visible"}}}}');
+    compare(unknown.barEdges.bottom, "visible");
+    verify(unknown.valid);
+    const notObject = ConfigModule.parseConfig('{"bar":{"edges":"visible","height":48}}');
+    compare(notObject.barEdges.bottom, "visible");
+    compare(notObject.height, 48);
+    verify(!notObject.valid);
+  }
+
+  function test_bar_visibility_items_migration() {
+    const four = ConfigModule.parseConfig('{"bar":{"layout":"four","items":{"four":{"top":{"leading":["clock","bogus"]}}}}}');
+    compare(four.barItems.top.leading[0], "clock");
+    verify(four.barItems.top.leading.indexOf("bogus") === -1);
+    const single = ConfigModule.parseConfig('{"bar":{"items":{"single":{"leading":["clock"]}}}}');
+    compare(single.barItems.bottom.leading[0], "clock");
+    const partial = ConfigModule.parseConfig('{"bar":{"layout":"four","items":{"top":{"leading":["clock"]}}}}');
+    compare(partial.barItems.top.leading[0], "clock");
+    compare(partial.barItems.bottom.leading[0], "settings");
+    verify(partial.valid);
+  }
+
+  function test_bar_visibility_round_trip() {
+    const saved = ConfigModule.setConfigValue("{}", ["bar", "edges", "top", "mode"], "auto-hide");
+    verify(saved.ok);
+    const config = ConfigModule.parseConfig(saved.text);
+    compare(config.barEdges.top, "auto-hide");
+    verify(config.valid);
   }
 }

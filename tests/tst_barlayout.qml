@@ -271,4 +271,46 @@ TestCase {
     compare(filtered, ["launcher", "local.tasks"]);
     compare(BarLayout.filterEnabledBarItems(null, ["local.tasks"]), []);
   }
+
+  function test_normalize_bar_items_defaults_to_single_on_bottom() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
+    compare(items.bottom.leading, ["launcher", "workspaces", "media"]);
+    compare(items.bottom.center, ["clock"]);
+    compare(items.top.leading, []);
+    compare(items.left.leading, []);
+    compare(items.right.leading, []);
+  }
+
+  function test_normalize_bar_items_legacy_four() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "four", singleEdge: "bottom" });
+    var four = BarLayout.defaultFourLayout();
+    compare(items.top, four.top);
+    compare(items.bottom, four.bottom);
+    compare(items.left, four.left);
+    compare(items.right, four.right);
+  }
+
+  function test_normalize_bar_items_new_shape_wins() {
+    var items = BarLayout.normalizeBarItems(
+      { top: { leading: ["clock", "bogus"] } },
+      { layout: "four", singleEdge: "bottom" }
+    );
+    compare(items.top.leading[0], "clock");
+    verify(items.top.leading.indexOf("bogus") === -1);
+    // Missing edges fall back to the legacy shape, then to the defaults.
+    compare(items.bottom.leading[0], "settings");
+    // The id appears only once across every edge and group.
+    var seen = {};
+    var total = 0;
+    for (const edge of ["top", "bottom", "left", "right"]) {
+      for (const group of ["leading", "center", "trailing"]) {
+        for (const id of items[edge][group]) {
+          verify(!seen[id], "duplicate: " + id);
+          seen[id] = true;
+          total++;
+        }
+      }
+    }
+    compare(total, BarLayout.ITEM_IDS.length);
+  }
 }

@@ -181,6 +181,94 @@ function expandPluginSlot(containers, seen, localIds) {
   }
 }
 
+// One item layout shape: bar.items.<edge>.<group>. A partial shape takes
+// the missing edges from the legacy keys first (bar.items.four.<edge>, or
+// bar.items.single on the single edge), then from the defaults
+// (defaultSingleLayout on the single edge when the effective legacy layout
+// is single, else defaultFourLayout). Built-in ids absent from every edge
+// are appended to the default group of their default edge.
+function emptyGroups() {
+  return { leading: [], center: [], trailing: [] };
+}
+
+function singleEdgeDefaults(singleEdge) {
+  var out = {};
+  for (var e = 0; e < EDGES.length; e++) {
+    out[EDGES[e]] = EDGES[e] === singleEdge ? defaultSingleLayout() : emptyGroups();
+  }
+  return out;
+}
+
+function normalizeBarItems(raw, legacy, localIds) {
+  var settings = legacy && typeof legacy === "object" ? legacy : {};
+  var singleEdge = EDGES.indexOf(settings.singleEdge) !== -1 ? settings.singleEdge : "bottom";
+  var effLayout = settings.layout === "four" ? "four" : "single";
+  var defaults = effLayout === "four" ? defaultFourLayout() : singleEdgeDefaults(singleEdge);
+  var rawEdges = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  var singleRaw = settings.single && typeof settings.single === "object" ? settings.single : null;
+  var fourRaw = settings.four && typeof settings.four === "object" ? settings.four : null;
+
+  var out = {};
+  var seen = {};
+  for (var e = 0; e < EDGES.length; e++) {
+    var edge = EDGES[e];
+    var source = null;
+    if (rawEdges[edge] && typeof rawEdges[edge] === "object" && !Array.isArray(rawEdges[edge])) {
+      source = rawEdges[edge];
+    } else if (edge === singleEdge && singleRaw) {
+      source = singleRaw;
+    } else if (fourRaw && fourRaw[edge] && typeof fourRaw[edge] === "object") {
+      source = fourRaw[edge];
+    } else {
+      source = {};
+    }
+    out[edge] = { leading: [], center: [], trailing: [] };
+    for (var g = 0; g < GROUPS.length; g++) {
+      var group = GROUPS[g];
+      out[edge][group] = collectGroupItems(source[group], seen);
+    }
+  }
+
+  for (var e2 = 0; e2 < EDGES.length; e2++) {
+    var defEdge = EDGES[e2];
+    for (var g2 = 0; g2 < GROUPS.length; g2++) {
+      var defGroup = GROUPS[g2];
+      var defList = defaults[defEdge][defGroup];
+      for (var i = 0; i < defList.length; i++) {
+        var id = defList[i];
+        if (!seen[id]) {
+          seen[id] = true;
+          out[defEdge][defGroup].push(id);
+        }
+      }
+    }
+  }
+  if (Array.isArray(localIds)) {
+    expandPluginSlot(EDGES.map(edge => out[edge]), seen, localIds);
+  }
+  return out;
+}
+
+function normalizeBarItemsWithPlugins(items, localIds) {
+  var cloned = {};
+  for (var e = 0; e < EDGES.length; e++) {
+    cloned[EDGES[e]] = cloneGroups((items || {})[EDGES[e]] || emptyGroups());
+  }
+  var seen = {};
+  for (var s = 0; s < EDGES.length; s++) {
+    for (var g = 0; g < GROUPS.length; g++) {
+      var list = cloned[EDGES[s]][GROUPS[g]];
+      for (var i = 0; i < list.length; i++) {
+        seen[list[i]] = true;
+      }
+    }
+  }
+  if (Array.isArray(localIds)) {
+    expandPluginSlot(EDGES.map(edge => cloned[edge]), seen, localIds);
+  }
+  return cloned;
+}
+
 function moveInGroupContainers(containers, targetContainerKey, itemId, targetGroup, targetIndex) {
   if (!isKnownItem(itemId) || GROUPS.indexOf(targetGroup) === -1 || !containers[targetContainerKey]) {
     return containers;

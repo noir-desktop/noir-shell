@@ -1,4 +1,5 @@
 .pragma library
+.import "baredges.js" as BarEdgesLogic
 .import "barlayout.js" as BarLayout
 .import "plugins.js" as PluginsLogic
 .import "wallpaper.js" as WallpaperLogic
@@ -417,7 +418,24 @@ function isBarClockCustomFormat(value) {
   return typeof value === "string" && value.length <= 48;
 }
 
+// One helper for the new bar visibility keys so parseConfig and
+// defaultSettings cannot list them twice with different defaults.
+function defaultBarVisibility(singleEdge) {
+  return {
+    barEdges: BarEdgesLogic.defaultEdges(singleEdge),
+    barMonitors: [],
+    barHideOnFullscreen: true,
+    barItems: BarLayout.normalizeBarItems(undefined, {
+      layout: DEFAULT_BAR_LAYOUT,
+      singleEdge: singleEdge,
+      single: undefined,
+      four: undefined
+    })
+  };
+}
+
 function defaultSettings(valid, themeValid) {
+  const visibility = defaultBarVisibility("bottom");
   return {
     height: DEFAULT_HEIGHT,
     heightExplicit: false,
@@ -426,6 +444,10 @@ function defaultSettings(valid, themeValid) {
     barOpacity: 1,
     barItemsSingle: BarLayout.defaultSingleLayout(),
     barItemsFour: BarLayout.defaultFourLayout(),
+    barEdges: visibility.barEdges,
+    barMonitors: visibility.barMonitors,
+    barHideOnFullscreen: visibility.barHideOnFullscreen,
+    barItems: visibility.barItems,
     barHiddenItems: [],
     barClockFormat: "auto",
     barClockShowDate: true,
@@ -515,7 +537,67 @@ function defaultSettings(valid, themeValid) {
   };
 }
 
-function parseConfig(text) {
+// Bar visibility (edges, monitors, hide-on-fullscreen and the per-edge
+// items) with the legacy migration. A key that is present and valid wins;
+// an absent key falls back to the legacy value, then to the default. An
+// invalid new key returns its default and marks the result invalid while
+// the other keys keep their own values.
+function parseBarVisibility(bar, layout, singleEdge, frameStyle) {
+  const section = bar && typeof bar === "object" ? bar : undefined;
+  const anchor = BarLayout.EDGES.indexOf(singleEdge) !== -1 ? singleEdge : "bottom";
+  const legacyFallback = frameStyle === "floating"
+    ? BarEdgesLogic.defaultEdges(anchor)
+    : BarEdgesLogic.legacyEdges(layout, anchor);
+  const edges = BarEdgesLogic.normalizeEdges(section ? section.edges : undefined, legacyFallback);
+  let monitors;
+  if (!section || section.monitors === undefined) {
+    const legacy = validated(section ? section.monitor : undefined, "", isBarMonitor);
+    monitors = { value: legacy.value === "" ? [] : [legacy.value], valid: legacy.valid };
+  } else {
+    monitors = BarEdgesLogic.normalizeMonitors(section.monitors);
+  }
+  const hide = validated(section ? section.hide_on_fullscreen : undefined, true, isBoolean);
+  const itemsRaw = section ? section.items : undefined;
+  const itemsShapeValid = itemsRaw === undefined || isPlainObject(itemsRaw);
+  let singleValid = true;
+  let fourValid = true;
+  let edgeShapesValid = true;
+  if (itemsShapeValid && itemsRaw) {
+    if (itemsRaw.single !== undefined && !isPlainObject(itemsRaw.single)) {
+      singleValid = false;
+    }
+    if (itemsRaw.four !== undefined && !isPlainObject(itemsRaw.four)) {
+      fourValid = false;
+    }
+    for (let e = 0; e < BarLayout.EDGES.length; e++) {
+      const edgeRaw = itemsRaw[BarLayout.EDGES[e]];
+      if (edgeRaw !== undefined && !isPlainObject(edgeRaw)) {
+        edgeShapesValid = false;
+      }
+    }
+  }
+  const itemsOk = itemsShapeValid && singleValid && fourValid && edgeShapesValid;
+  const items = BarLayout.normalizeBarItems(itemsOk ? itemsRaw : undefined, {
+    layout: layout,
+    singleEdge: anchor,
+    single: itemsOk && itemsRaw ? itemsRaw.single : undefined,
+    four: itemsOk && itemsRaw ? itemsRaw.four : undefined
+  });
+  return {
+    edges: edges,
+    monitors: monitors,
+    hide: hide,
+    items: items,
+    itemsShapeValid: itemsShapeValid,
+    singleValid: singleValid,
+    fourValid: fourValid,
+    edgeShapesValid: edgeShapesValid,
+    valid: edges.valid && monitors.valid && hide.valid && itemsOk
+  };
+}
+
+function parseConfig(text, options) {
+  const singleEdge = options && BarLayout.EDGES.indexOf(options.singleEdge) !== -1 ? options.singleEdge : "bottom";
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -533,14 +615,6 @@ function parseConfig(text) {
   const heightExplicit = heightRaw !== undefined && height.valid;
   const barLayout = validated(barValid ? parsed.bar?.layout : undefined, DEFAULT_BAR_LAYOUT, isBarLayout);
   const barMonitor = validated(barValid ? parsed.bar?.monitor : undefined, "", isBarMonitor);
-  const barItemsRaw = barValid ? parsed.bar?.items : undefined;
-  const barItemsValid = barItemsRaw === undefined || isPlainObject(barItemsRaw);
-  const barItemsSingleRaw = barItemsValid && barItemsRaw ? barItemsRaw.single : undefined;
-  const barItemsSingleValid = barItemsSingleRaw === undefined || isPlainObject(barItemsSingleRaw);
-  const barItemsFourRaw = barItemsValid && barItemsRaw ? barItemsRaw.four : undefined;
-  const barItemsFourValid = barItemsFourRaw === undefined || isPlainObject(barItemsFourRaw);
-  const barItemsSingle = barItemsSingleValid ? BarLayout.normalizeSingleLayout(barItemsSingleRaw) : BarLayout.defaultSingleLayout();
-  const barItemsFour = barItemsFourValid ? BarLayout.normalizeFourLayout(barItemsFourRaw) : BarLayout.defaultFourLayout();
   const barHiddenRaw = barValid ? parsed.bar?.hidden_items : undefined;
   let barHiddenValid = barHiddenRaw === undefined || Array.isArray(barHiddenRaw);
   if (barHiddenValid && Array.isArray(barHiddenRaw)) {
@@ -562,6 +636,11 @@ function parseConfig(text) {
   const frameStyle = validated(frameRaw.style, DEFAULT_FRAME_STYLE, isFrameStyle);
   const frameRadius = validated(frameRaw.radius, DEFAULT_FRAME_RADIUS, isFrameRadius);
   const frameBorder = validated(frameRaw.border, DEFAULT_FRAME_BORDER, isFrameBorder);
+  const barVisibility = parseBarVisibility(barValid ? parsed.bar : undefined, barLayout.value, singleEdge, frameStyle.value);
+  // Deprecated aliases for the pre-visibility consumers (Task 2 removes
+  // them): the single-edge groups and the full per-edge map.
+  const barItemsSingle = barVisibility.items[singleEdge];
+  const barItemsFour = barVisibility.items;
   const theme = validated(parsed.theme, DEFAULT_THEME, isThemeName);
   const motion = parseMotion(parsed.motion);
   const blur = validated(barValid ? parsed.bar?.blur : undefined, DEFAULT_BLUR, isBoolean);
@@ -902,6 +981,10 @@ function parseConfig(text) {
     barMonitor: barMonitor.value,
     barItemsSingle: barItemsSingle,
     barItemsFour: barItemsFour,
+    barEdges: barVisibility.edges.value,
+    barMonitors: barVisibility.monitors.value,
+    barHideOnFullscreen: barVisibility.hide.value,
+    barItems: barVisibility.items,
     barHiddenItems: barHiddenItems,
     barClockFormat: barClockFormat.value,
     barClockShowDate: barClockShowDate.value,
@@ -989,7 +1072,7 @@ function parseConfig(text) {
     visualizerShape: visualizerShape.value,
     osdPosition: osdPosition.value,
     pluginsEnabled: pluginsEnabled,
-    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barItemsValid && barItemsSingleValid && barItemsFourValid && barHiddenValid && barClockFormat.valid && barClockShowDate.valid && barClockShowSeconds.valid && barClockCustomFormat.valid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && blurBackend.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && launcherKeybind.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && vpnValid && vpnSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && wallpaperFit.valid && wallpaperEngine.valid && wallpaperKeybind.valid && settingsValid && settingsPresentation.valid && profileValid && profileName.valid && profileAvatar.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetStyleValid && widgetSettings.valid && sidebarValid && widgetSidebarEdge.valid && widgetSidebarKeybind.valid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
+    valid: barValid && height.valid && barLayout.valid && barMonitor.valid && barVisibility.valid && barHiddenValid && barClockFormat.valid && barClockShowDate.valid && barClockShowSeconds.valid && barClockCustomFormat.valid && frameValid && frameStyle.valid && frameRadius.valid && frameBorder.valid && theme.valid && motion.valid && blur.valid && blurBackend.valid && barOpacity.valid && metrics.valid && media.valid && weather.valid && workspaces.valid && launcherValid && launcherCommand.valid && launcherKeybind.valid && audioValid && audioSettingsCommand.valid && bluetoothValid && bluetoothSettingsCommand.valid && wifiValid && wifiSettingsCommand.valid && vpnValid && vpnSettingsCommand.valid && sessionResult.valid && weatherValid && !weatherCoordsHalf && lat.valid && lon.valid && nameResult.valid && units.valid && refresh.valid && brightnessValid && nightLightValid && nightTemp.valid && nightSunrise.valid && nightSunset.valid && notificationsValid && notificationDefaultTimeout.valid && tray.valid && trayPinned.valid && trayHideRest.valid && updatesValid && updatesEnabled.valid && updatesIntervalMinutes.valid && updatesAurHelper.valid && updatesFlatpak.valid && updatesShowZero.valid && updatesUpdateCommand.valid && updatesNews.valid && wpValid && wallpaperDirectory.valid && wallpaperCurrent.valid && wallpaperAutoChange.valid && wallpaperIntervalMinutes.valid && wallpaperFit.valid && wallpaperEngine.valid && wallpaperKeybind.valid && settingsValid && settingsPresentation.valid && profileValid && profileName.valid && profileAvatar.valid && shotValid && screenshotSaveToDisk.valid && screenshotDirectory.valid && screenshotFormat.valid && powerValid && powerLockOnIdle.valid && powerLockAfterMinutes.valid && powerHibernateOnIdle.valid && powerHibernateAfterMinutes.valid && batteryValid && batteryLowWarning.valid && batteryDefaultProfile.valid && systemValid && systemDiskValid && systemCardsValid && systemDiskMount.valid && systemDiskMode.valid && systemCardsCpu.valid && systemCardsMemory.valid && systemCardsNetwork.valid && systemCardsDisk.valid && widgetsValid && widgetsEnabled.valid && widgetClock.valid && widgetWeather.valid && widgetSystem.valid && widgetCalendar.valid && widgetMusic.valid && widgetLayoutValid && widgetStyleValid && widgetSettings.valid && sidebarValid && widgetSidebarEdge.valid && widgetSidebarKeybind.valid && widgetsPlugins.valid && mediaSectionValid && visualizerSectionValid && visualizerEnabled.valid && visualizerBar.valid && visualizerPanel.valid && visualizerWidget.valid && visualizerIntensity.valid && visualizerColor.valid && visualizerShape.valid && osdValid && osdPosition.valid && pluginsEnabledValid,
     themeValid: theme.valid
   };
 }

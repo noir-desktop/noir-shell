@@ -249,6 +249,9 @@ Singleton {
   }
 
   readonly property bool showPluginsItem: root.barEnabledIds.length > 0
+  readonly property var barItems: BarLayout.normalizeBarItemsWithPlugins(Config.barItems, barEnabledIds)
+  // Deprecated (Task 2 removes them): kept for the pre-visibility bar
+  // consumers until they read barItems.
   readonly property var barItemsSingle: BarLayout.normalizeSingleLayout(Config.barItemsSingle, barEnabledIds)
   readonly property var barItemsFour: BarLayout.normalizeFourLayout(Config.barItemsFour, barEnabledIds)
   readonly property string versionsLabel: "1.0"
