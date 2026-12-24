@@ -25,22 +25,22 @@ TestCase {
     compare(Shot.normalizeRect(50, 50, 50, 50), { x: 50, y: 50, width: 0, height: 0 });
   }
 
-  function test_parse_window_geometry_tile() {
-    const rect = Shot.parseWindowGeometry("*app\tTitle here\t[tile 1266x1030+1928+8]");
+  function test_parse_window_geometry_object() {
+    const rect = Shot.parseWindowGeometry({ id: "w1", title: "Title", output: "DP-1", x: 1928, y: 8, width: 1266, height: 1030 });
     compare(rect, { x: 1928, y: 8, width: 1266, height: 1030 });
   }
 
   function test_parse_window_geometry_negative_offsets() {
-    const rect = Shot.parseWindowGeometry("*app\tTitle\t[float 800x600-100+20]");
+    const rect = Shot.parseWindowGeometry({ id: "w1", x: -100, y: 20, width: 800, height: 600 });
     compare(rect, { x: -100, y: 20, width: 800, height: 600 });
   }
 
   function test_parse_window_geometry_invalid() {
-    verify(Shot.parseWindowGeometry("") === null);
     verify(Shot.parseWindowGeometry(null) === null);
-    verify(Shot.parseWindowGeometry("*app\tTitle") === null);
-    verify(Shot.parseWindowGeometry("*app\tTitle\t[tile big+1+1]") === null);
-    verify(Shot.parseWindowGeometry("*app\tTitle\t[]") === null);
+    verify(Shot.parseWindowGeometry("") === null);
+    verify(Shot.parseWindowGeometry({ id: "w1", title: "No geometry" }) === null);
+    verify(Shot.parseWindowGeometry({ id: "w1", x: 0, y: 0, width: 0, height: 10 }) === null);
+    verify(Shot.parseWindowGeometry({ id: "w1", x: "a", y: 0, width: 10, height: 10 }) === null);
   }
 
   function test_build_filename_format() {
@@ -89,10 +89,12 @@ TestCase {
   }
 
   function test_parse_focused_output() {
-    const text = "* eDP-1: 1 [scrolling]\n* DP-1: 1 [scrolling] (focused)\n  DP-1: 2 [scrolling]\n";
-    compare(Shot.parseFocusedOutput(text), "DP-1");
-    compare(Shot.parseFocusedOutput("* eDP-1: 1 [scrolling]\n"), "");
+    const line = JSON.stringify({ topic: "outputs", event: "outputs", data: [
+      { name: "eDP-1", focused: false }, { name: "DP-1", focused: true }] });
+    compare(Shot.parseFocusedOutput(line), "DP-1");
+    compare(Shot.parseFocusedOutput(JSON.stringify({ data: [{ name: "eDP-1", focused: false }] })), "");
     compare(Shot.parseFocusedOutput(""), "");
+    compare(Shot.parseFocusedOutput("not json"), "");
     compare(Shot.parseFocusedOutput(null), "");
   }
 }

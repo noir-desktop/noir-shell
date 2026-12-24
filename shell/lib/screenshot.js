@@ -1,12 +1,10 @@
 .pragma library
 
-// Pure screenshot helpers: region math, umbriel output parsing, filenames,
+// Pure screenshot helpers: region math, noir-compat shape parsing, filenames,
 // annotation history and directory expansion. Every parser returns a neutral
 // value on malformed input, never a throw.
 // Tested without a compositor by tst_screenshot.qml.
 
-var GEOMETRY = /(\d+)x(\d+)([+-]\d+)([+-]\d+)/;
-var FOCUSED_LINE = /^\s*\*?\s*([A-Za-z0-9._:-]+)\s*:/;
 
 function toFinite(value) {
   var number = Number(value);
@@ -28,29 +26,27 @@ function normalizeRect(x1, y1, x2, y2) {
   };
 }
 
-// Parses one `umbriel focused-window` line (`*<id>\t<title>\t[tile WxH+X+Y]`)
-// and returns { x, y, width, height }, or null on invalid/empty input.
-function parseWindowGeometry(line) {
-  if (typeof line !== "string") {
+// Reads the normalized `noir-compat` focused-window object
+// (`{id, title, output, x, y, width, height}`) and returns
+// { x, y, width, height }, or null when the geometry is missing or empty.
+function parseWindowGeometry(window) {
+  if (window === null || typeof window !== "object") {
     return null;
   }
-  var clean = line.trim();
-  if (clean === "") {
-    return null;
+  var keys = ["x", "y", "width", "height"];
+  for (var i = 0; i < keys.length; i++) {
+    if (typeof window[keys[i]] !== "number" || !isFinite(window[keys[i]])) {
+      return null;
+    }
   }
-  var bracket = clean.match(/\[([^\[\]]*)\]\s*$/);
-  if (bracket === null) {
-    return null;
-  }
-  var geometry = bracket[1].match(GEOMETRY);
-  if (geometry === null) {
+  if (window.width <= 0 || window.height <= 0) {
     return null;
   }
   return {
-    x: parseInt(geometry[3], 10),
-    y: parseInt(geometry[4], 10),
-    width: parseInt(geometry[1], 10),
-    height: parseInt(geometry[2], 10)
+    x: Math.round(window.x),
+    y: Math.round(window.y),
+    width: Math.round(window.width),
+    height: Math.round(window.height)
   };
 }
 
@@ -133,20 +129,27 @@ function expandDirectory(dir, home) {
   return clean;
 }
 
-// Output name of the `(focused)` line of `umbriel workspaces` text output,
-// or "" when no line is focused.
-function parseFocusedOutput(text) {
-  if (typeof text !== "string" || text === "") {
+// Name of the focused output in a `noir-compat` outputs snapshot line
+// (`{"data":[{name, focused, ...}]}`), or "" when none is focused or the
+// line is not a snapshot.
+function parseFocusedOutput(line) {
+  if (typeof line !== "string" || line === "") {
     return "";
   }
-  var lines = text.split(/\r?\n/);
-  for (var i = 0; i < lines.length; i++) {
-    if (lines[i].indexOf("(focused)") === -1) {
-      continue;
-    }
-    var match = lines[i].match(FOCUSED_LINE);
-    if (match !== null) {
-      return match[1];
+  var message = null;
+  try {
+    message = JSON.parse(line);
+  } catch (error) {
+    return "";
+  }
+  if (message === null || typeof message !== "object" || !(message.data instanceof Array)) {
+    return "";
+  }
+  for (var i = 0; i < message.data.length; i++) {
+    var entry = message.data[i];
+    if (entry !== null && typeof entry === "object" && entry.focused === true
+      && typeof entry.name === "string") {
+      return entry.name;
     }
   }
   return "";

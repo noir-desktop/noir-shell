@@ -234,32 +234,25 @@ Singleton {
     if (overlayOpen || editorOpen) {
       return;
     }
-    run(["umbriel", "workspaces"], (code, text) => {
-      let name = "";
-      if (code === 0) {
-        name = Shot.parseFocusedOutput(text);
-      } else {
-        console.warn("noir-shell: screenshot failed (umbriel workspaces)");
-      }
-      const screen = focusedScreen(name);
-      if (screen === null) {
-        console.warn("noir-shell: screenshot failed (no screen)");
-        return;
-      }
-      captureToFile(["grim", "-o", screen.name], (path) => deliver(path, false));
-    });
+    const name = Shot.parseFocusedOutput(CompatClient.lastOutputsLine);
+    const screen = focusedScreen(name);
+    if (screen === null) {
+      console.warn("noir-shell: screenshot failed (no screen)");
+      return;
+    }
+    captureToFile(["grim", "-o", screen.name], (path) => deliver(path, false));
   }
 
   function window(): void {
     if (overlayOpen || editorOpen) {
       return;
     }
-    run(["umbriel", "focused-window"], (code, text) => {
-      if (code !== 0) {
-        console.warn("noir-shell: screenshot failed (umbriel focused-window)");
+    CompatClient.req("focused-window", {}, (ok, data) => {
+      if (!ok) {
+        console.warn("noir-shell: screenshot failed (focused-window)");
         return;
       }
-      const rect = Shot.parseWindowGeometry((text || "").trim());
+      const rect = Shot.parseWindowGeometry(data);
       if (rect === null) {
         console.warn("noir-shell: screenshot failed (no focused window)");
         return;
