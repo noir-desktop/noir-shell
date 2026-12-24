@@ -151,12 +151,8 @@ Item {
           size: "md"
           iconName: "panel-left"
           accessibleName: qsTr("Collapse settings sidebar")
+          tooltipText: qsTr("Collapse sidebar")
           onClicked: SettingsPages.navCollapsed = true
-
-          Ui.Tooltip {
-            text: qsTr("Collapse sidebar")
-            placement: "bottom"
-          }
         }
       }
 

@@ -16,7 +16,7 @@ Shared motion components live in `shell/ui/` (`Ui.Reveal`, `Ui.EaseNumber`, `Ui.
 | Surface | Elements |
 |---|---|
 | `panel` | `Panel.qml` frame and rows of the 9 other panels, `NotificationGroup`, `UsageCard`, `ui/Slider` |
-| `bar` | `BarItem`, `AiBarItem`, `UpdatesBarItem`, `TrayIcon`, `WorkspaceDot`, `BarTooltip`, title and item fades in `Bar.qml` |
+| `bar` | `BarItem`, `AiBarItem`, `UpdatesBarItem`, `TrayIcon`, `WorkspaceDot`, `Ui.Tooltip` on bar items, title and item fades in `Bar.qml` |
 | `notification` | `NotificationToasts`, `NotificationCard` |
 | `popover` | `TrayMenu`, `SettingsHost`, `SettingsSelect`, Settings pages, `ClockPanel`, `MediaPanel`, `WeatherPanel`, `SettingsPanel` frames |
 | `osd` | unused |

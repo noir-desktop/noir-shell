@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Services.SystemTray
+import "lib/placement.js" as Placement
 import "lib/tray.js" as TrayLogic
 import "ui" as Ui
 
@@ -308,9 +309,12 @@ Panel {
     }
   }
 
-  TrayTooltip {
+  Ui.Tooltip {
     id: cellTip
 
-    barEdge: root.barEdge
+    manual: true
+    delay: 500
+    placement: Placement.panelEdge(root.barEdge)
+    text: cellTip.currentKey
   }
 }

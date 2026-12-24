@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
+import "lib/placement.js" as Placement
 import "lib/tray.js" as TrayLogic
+import "ui" as Ui
 
 // Pinned tray icons and the chevron for the hidden-icons popover.
 // Lives in a Loader with active: Config.barTray, so nothing here exists
@@ -77,10 +79,13 @@ Item {
     onTriggered: root.logNow()
   }
 
-  TrayTooltip {
+  Ui.Tooltip {
     id: trayTip
 
-    barEdge: root.barEdge
+    manual: true
+    delay: 500
+    placement: Placement.panelEdge(root.barEdge)
+    text: trayTip.currentKey
   }
 
   Row {

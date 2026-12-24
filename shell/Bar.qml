@@ -18,6 +18,7 @@ import "lib/frame.js" as FrameLogic
 import "lib/media.js" as MediaLogic
 import "lib/notifications.js" as NotificationsLogic
 import "lib/panels.js" as PanelsLogic
+import "lib/placement.js" as Placement
 import "lib/tooltip.js" as TooltipLogic
 import "lib/updates.js" as UpdatesLogic
 import "lib/visualizer.js" as VisualizerLogic
@@ -2298,12 +2299,20 @@ Item {
     }
   }
 
-  BarTooltip {
+  Ui.Tooltip {
     id: barTooltip
 
-    barEdge: bar.edge
-    suppressed: bar.panelOpen
-    model: bar.cellTooltip && bar.cellTooltip.key === barTooltip.currentKey ? bar.cellTooltip : bar.tooltipModel(barTooltip.currentKey)
+    manual: true
+    placement: Placement.panelEdge(bar.edge)
+    active: !bar.panelOpen
+    rows: {
+      const key = barTooltip.currentKey;
+      if (key === "") {
+        return [];
+      }
+      const model = bar.cellTooltip && bar.cellTooltip.key === key ? bar.cellTooltip : bar.tooltipModel(key);
+      return model && model.rows ? model.rows : [];
+    }
   }
 
   Repeater {

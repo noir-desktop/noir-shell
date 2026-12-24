@@ -51,12 +51,9 @@ Flickable {
       size: "md"
       iconName: "panel-left"
       accessibleName: qsTr("Expand settings sidebar")
+      tooltipText: qsTr("Expand sidebar")
+      tooltipPlacement: "right"
       onClicked: root.expandRequested()
-
-      Ui.Tooltip {
-        text: qsTr("Expand sidebar")
-        placement: "right"
-      }
     }
 
     Ui.IconButton {
@@ -65,12 +62,8 @@ Flickable {
       size: "md"
       iconName: "search"
       accessibleName: qsTr("Search settings")
+      tooltipPlacement: "right"
       onClicked: root.searchRequested()
-
-      Ui.Tooltip {
-        text: qsTr("Search settings")
-        placement: "right"
-      }
     }
 
     Repeater {
