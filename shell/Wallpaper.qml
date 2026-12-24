@@ -163,7 +163,7 @@ Singleton {
 
     interval: Math.max(1, Config.wallpaperIntervalMinutes) * 60000
     repeat: true
-    running: GameModeLogic.rotationRuns(root.started && Config.wallpaperAutoChange && root.files.length > 1, GameMode.active)
+    running: GameModeLogic.rotationRuns(root.started && Config.wallpaperAutoChange && root.files.length > 1 && !root.pickerOpen, GameMode.active)
     onTriggered: root.next()
   }
 

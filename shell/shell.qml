@@ -34,11 +34,14 @@ ShellRoot {
     id: pickerGate
 
     open: Wallpaper.pickerOpen
+    lingerMs: 400
   }
 
   Loader {
     active: pickerGate.keep
-    sourceComponent: WallpaperPicker {}
+    sourceComponent: WallpaperCarousel {
+      daemonActive: !wallpaperEngine.useQt
+    }
   }
 
   Loader {
