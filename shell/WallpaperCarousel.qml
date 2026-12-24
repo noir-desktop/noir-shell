@@ -27,6 +27,7 @@ Scope {
   readonly property int count: filteredFiles.length
   readonly property string currentFile: (currentIndex >= 0 && currentIndex < count) ? filteredFiles[currentIndex] : ""
   readonly property var slotIndexes: Carousel.slots(count, currentIndex)
+  readonly property bool currentBlocked: root.count > 0 && !WallpaperLogic.selectable(root.currentFile, root.daemonActive)
   readonly property var controlsScreen: WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
   readonly property string controlsScreenName: controlsScreen !== null && controlsScreen !== undefined ? controlsScreen.name : ""
   readonly property bool animate: Motion.speed("panel") !== 0
@@ -89,8 +90,13 @@ Scope {
     root.previewFit = Carousel.nextFit(root.previewFit);
   }
 
+  function chooseFolder(): void {
+    Wallpaper.closePicker();
+    Wallpaper.browseDirectory();
+  }
+
   function applyCurrent(): void {
-    if (root.currentFile === "") {
+    if (root.currentFile === "" || !WallpaperLogic.selectable(root.currentFile, root.daemonActive)) {
       return;
     }
     Wallpaper.select(root.currentFile);
@@ -337,15 +343,6 @@ Scope {
         onClicked: root.discard()
       }
 
-      Text {
-        visible: win.isControls && root.count === 0
-        anchors.centerIn: parent
-        color: Theme.mutedForeground
-        font.family: "Inter"
-        font.pixelSize: 14
-        text: qsTr("No wallpapers in this folder")
-      }
-
       Item {
         id: keyScope
 
@@ -382,7 +379,7 @@ Scope {
       }
 
       Item {
-        visible: win.isControls && root.files.length > 0
+        visible: win.isControls
         anchors.fill: parent
 
         MouseArea {
@@ -419,6 +416,7 @@ Scope {
                 readonly property string file: slotWrap.valid ? root.filteredFiles[slotWrap.slotFile] : ""
                 readonly property bool isSelected: slotWrap.valid && slotWrap.slotFile === root.currentIndex
                 readonly property bool isSaved: slotWrap.valid && slotWrap.file === Wallpaper.currentFile
+                readonly property bool blocked: slotWrap.valid && !WallpaperLogic.selectable(slotWrap.file, root.daemonActive)
 
                 width: Math.round((slotWrap.isSelected ? 880 : 360) * win.uiScale)
                 height: Math.round((slotWrap.isSelected ? 495 : 203) * win.uiScale)
@@ -454,17 +452,12 @@ Scope {
                     id: cardImage
 
                     anchors.fill: parent
-                    source: slotWrap.valid ? root.fullPath(slotWrap.file) : ""
+                    source: (slotWrap.valid && !slotWrap.blocked) ? root.fullPath(slotWrap.file) : ""
                     sourceSize.width: 880
                     sourceSize.height: 495
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     smooth: true
-                    onStatusChanged: {
-                      if (status === Image.Error) {
-                        source = "";
-                      }
-                    }
                   }
 
                   Rectangle {
@@ -476,7 +469,7 @@ Scope {
                   Ui.Icon {
                     id: cardFallbackIcon
 
-                    visible: slotWrap.valid && cardImage.status === Image.Error
+                    visible: slotWrap.blocked || (slotWrap.valid && cardImage.status === Image.Error)
                     anchors.centerIn: parent
                     width: 24
                     height: 24
@@ -594,11 +587,11 @@ Scope {
 
                 Text {
                   width: parent.width
-                  color: Wallpaper.errorText !== "" ? Theme.warning : (root.count > 0 ? Theme.foreground : Theme.mutedForeground)
+                  color: (root.currentBlocked || Wallpaper.errorText !== "") ? Theme.warning : (root.count > 0 ? Theme.foreground : Theme.mutedForeground)
                   font.family: "Inter"
                   font.pixelSize: 14
                   font.weight: Font.DemiBold
-                  text: Wallpaper.errorText !== "" ? Wallpaper.errorText : (root.count > 0 ? Carousel.displayName(root.currentFile) : qsTr("No wallpaper matches"))
+                  text: root.currentBlocked ? qsTr("SVG wallpapers need wallpaper.engine = \"qt\"") : (Wallpaper.errorText !== "" ? Wallpaper.errorText : (root.count > 0 ? Carousel.displayName(root.currentFile) : (root.files.length > 0 ? qsTr("No wallpaper matches") : qsTr("No wallpapers in this folder"))))
                   elide: Text.ElideRight
                   maximumLineCount: 1
                   textFormat: Text.PlainText
@@ -649,6 +642,7 @@ Scope {
           Row {
             id: keyHints
 
+            visible: root.files.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Math.round(18 * win.uiScale)
 
@@ -802,6 +796,37 @@ Scope {
                 font.pixelSize: 12
                 text: qsTr("Restore previous")
               }
+            }
+          }
+
+          Column {
+            visible: root.files.length === 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Math.round(12 * win.uiScale)
+
+            Text {
+              anchors.horizontalCenter: parent.horizontalCenter
+              color: Theme.foreground
+              font.family: "Inter"
+              font.pixelSize: 16
+              text: qsTr("No wallpapers in this folder")
+            }
+
+            Text {
+              anchors.horizontalCenter: parent.horizontalCenter
+              color: Theme.mutedForeground
+              font.family: "JetBrains Mono"
+              font.pixelSize: 12
+              text: Carousel.basename(Wallpaper.expandedDirectory)
+              textFormat: Text.PlainText
+            }
+
+            Ui.Button {
+              anchors.horizontalCenter: parent.horizontalCenter
+              iconName: "folder"
+              label: qsTr("Choose folder")
+              accessibleName: qsTr("Choose wallpaper folder")
+              onClicked: root.chooseFolder()
             }
           }
         }

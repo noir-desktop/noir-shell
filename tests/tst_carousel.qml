@@ -64,6 +64,15 @@ TestCase {
     compare(Carousel.displayName("plain"), "plain");
   }
 
+  function test_basename() {
+    compare(Carousel.basename("~/Pictures/wallpapers"), "wallpapers");
+    compare(Carousel.basename("~/Pictures/wallpapers/"), "wallpapers");
+    compare(Carousel.basename("wallpapers"), "wallpapers");
+    compare(Carousel.basename("/"), "");
+    compare(Carousel.basename(""), "");
+    compare(Carousel.basename(undefined), "");
+  }
+
   function test_next_fit() {
     compare(Carousel.nextFit("fill"), "fit");
     compare(Carousel.nextFit("fit"), "center");

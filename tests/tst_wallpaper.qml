@@ -95,4 +95,13 @@ TestCase {
     verify(!Wallpaper.isSvg("/a/b.png"));
     verify(!Wallpaper.isSvg(undefined));
   }
+
+  function test_selectable_blocks_svg_on_the_daemon() {
+    verify(!Wallpaper.selectable("noir-waves.svg", true));
+    verify(!Wallpaper.selectable("/a/b.SVG", true));
+    verify(Wallpaper.selectable("noir-waves.svg", false));
+    verify(Wallpaper.selectable("noir-waves.png", true));
+    verify(Wallpaper.selectable("noir-waves.png", false));
+    verify(Wallpaper.selectable(undefined, true));
+  }
 }

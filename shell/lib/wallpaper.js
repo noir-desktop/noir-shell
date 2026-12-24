@@ -169,3 +169,13 @@ function useQtEngine(engine, binaryMissing, gaveUp) {
 function isSvg(path) {
   return typeof path === "string" && /\.svg$/i.test(path);
 }
+
+// The carousel can preview an SVG only when the Qt engine paints it: the
+// noir-wallpaper daemon has no SVG support, so a daemon-backed session
+// blocks SVG selection and keeps the saved wallpaper.
+function selectable(path, daemonActive) {
+  if (daemonActive === true && isSvg(path)) {
+    return false;
+  }
+  return true;
+}

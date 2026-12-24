@@ -33,6 +33,18 @@ function displayName(file) {
   return stripExtension(file);
 }
 
+function basename(path) {
+  if (typeof path !== "string") {
+    return "";
+  }
+  var clean = path.replace(/\/+$/, "");
+  if (clean === "") {
+    return "";
+  }
+  var slash = clean.lastIndexOf("/");
+  return slash >= 0 ? clean.slice(slash + 1) : clean;
+}
+
 function filterFiles(files, query) {
   if (!(files instanceof Array)) {
     return [];
