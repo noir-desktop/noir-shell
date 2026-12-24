@@ -704,7 +704,7 @@ var ITEM_ICONS = {
   weather: "cloud-sun",
   notifications: "bell",
   updates: "download",
-  sidebar: "pin",
+  sidebar: "panel-right",
   plugins: "package",
   settings: "settings",
   session: "power"
@@ -713,7 +713,12 @@ var ITEM_ICONS = {
 // Static icon per built-in id for the board chips. Plugin items use the
 // icon from their manifest (PluginHost already reads it for the bar) and
 // fall back to "package"; unknown ids get "".
-function itemIcon(itemId) {
+// The Widget sidebar icon is the one the bar shows: it follows the edge the
+// sidebar opens on (options.sidebarEdge, "right" by default).
+function itemIcon(itemId, options) {
+  if (itemId === "sidebar") {
+    return options && options.sidebarEdge === "left" ? "panel-left" : "panel-right";
+  }
   var id = itemId === "ai" ? "local.ai-usage" : itemId;
   if (Object.prototype.hasOwnProperty.call(ITEM_ICONS, id)) {
     return ITEM_ICONS[id];

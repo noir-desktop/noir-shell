@@ -51,7 +51,7 @@ Ui.Card {
       }
     } catch (e) {
     }
-    return BarLayout.itemIcon(id);
+    return BarLayout.itemIcon(id, { sidebarEdge: Config.widgetSidebarEdge });
   }
 
   function isHidden(id: string): bool {

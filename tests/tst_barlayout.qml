@@ -474,4 +474,13 @@ TestCase {
     }
     return xhr.status === 200 || xhr.responseText.length > 0;
   }
+
+  // The Widget sidebar chip uses the same icon as the bar item, which
+  // follows the edge the sidebar opens on.
+  function test_item_icon_of_the_sidebar_follows_its_edge() {
+    compare(BarLayout.itemIcon("sidebar", { sidebarEdge: "left" }), "panel-left");
+    compare(BarLayout.itemIcon("sidebar", { sidebarEdge: "right" }), "panel-right");
+    compare(BarLayout.itemIcon("sidebar"), "panel-right");
+    compare(BarLayout.itemIcon("clock", { sidebarEdge: "left" }), "history");
+  }
 }
