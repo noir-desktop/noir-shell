@@ -443,15 +443,6 @@ Singleton {
   }
 
   Timer {
-    id: retryTimer
-
-    interval: 5000
-    repeat: true
-    running: !proc.running
-    onTriggered: proc.running = true
-  }
-
-  Timer {
     id: confirmTimer
 
     interval: 1000
