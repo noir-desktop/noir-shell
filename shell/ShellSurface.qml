@@ -102,6 +102,37 @@ Scope {
     return gx < p.x + p.width && gx + r > p.x && gy < p.y + p.height && gy + r > p.y;
   }
 
+  readonly property var panelBlur: root.panelBlurRect()
+
+  // Window rectangle and corner radii of the open panel's plate, or zeros.
+  function panelBlurRect(): var {
+    const none = { x: 0, y: 0, width: 0, height: 0, tl: 0, tr: 0, bl: 0, br: 0 };
+    const panel = root.hasOpenPanel ? root.activePanel : null;
+    const plate = panel ? panel.blurPlate : null;
+    if (!plate || !plate.visible || plate.width <= 0 || plate.height <= 0 || plate.opacity <= 0.05) {
+      return none;
+    }
+    // Reading the plate and every ancestor makes the binding follow moves and resizes.
+    let node = plate;
+    while (node) {
+      void (node.x + node.y + node.width + node.height + node.scale);
+      node = node.parent;
+    }
+    const origin = plate.mapToItem(null, 0, 0);
+    const w = Math.round(plate.width);
+    const h = Math.round(plate.height);
+    return {
+      x: Math.round(origin.x),
+      y: Math.round(origin.y),
+      width: w,
+      height: h,
+      tl: BlurLogic.clampRadius(panel.blurTopLeftRadius, w, h),
+      tr: BlurLogic.clampRadius(panel.blurTopRightRadius, w, h),
+      bl: BlurLogic.clampRadius(panel.blurBottomLeftRadius, w, h),
+      br: BlurLogic.clampRadius(panel.blurBottomRightRadius, w, h)
+    };
+  }
+
   PanelWindow {
     id: surfaceWindow
 
@@ -140,13 +171,19 @@ Scope {
         plate: root.rightBar
         cornerRadius: 0
       }
-      BlurRegion {
-        plate: root.hasOpenPanel && root.activePanel ? root.activePanel.blurPlate : null
-        cornerRadius: 0
-        topLeftRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurTopLeftRadius, plate.width, plate.height) : 0
-        topRightRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurTopRightRadius, plate.width, plate.height) : 0
-        bottomLeftRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurBottomLeftRadius, plate.width, plate.height) : 0
-        bottomRightRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurBottomRightRadius, plate.width, plate.height) : 0
+      // Explicit window coordinates, not an item region: the panel plate is
+      // reparented into the overlay host and animates its reveal, and an
+      // item region kept an earlier, larger rectangle (a second layer
+      // around the panel).
+      Region {
+        x: root.panelBlur.x
+        y: root.panelBlur.y
+        width: root.panelBlur.width
+        height: root.panelBlur.height
+        topLeftRadius: root.panelBlur.tl
+        topRightRadius: root.panelBlur.tr
+        bottomLeftRadius: root.panelBlur.bl
+        bottomRightRadius: root.panelBlur.br
       }
     }
 
