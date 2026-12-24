@@ -16,6 +16,9 @@ Singleton {
   property string requestedId: ""
   property string activeId: ""
   property bool windowOpen: false
+  // The Settings navigation is a narrow icon rail instead of the full list;
+  // the window and the panel share it.
+  property bool navCollapsed: false
   property bool keybindRecording: false
   property var targetScreen: null
   property var returnFocusItem: null

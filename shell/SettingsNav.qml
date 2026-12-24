@@ -11,6 +11,13 @@ Item {
 
   property string currentId: ""
   property alias searchText: searchField.text
+  readonly property bool collapsed: SettingsPages.navCollapsed
+  readonly property int railWidth: 56
+  readonly property var railPages: SettingsLogic.railEntries(nav.visibleGroups, nav.visibleBottom)
+
+  function expand(): void {
+    SettingsPages.navCollapsed = false;
+  }
 
   signal selectRequested(string id)
 
@@ -44,6 +51,13 @@ Item {
 
   function focusItem(index: int): void {
     if (index < 0 || index >= nav.visibleIds.length) {
+      return;
+    }
+    if (nav.collapsed) {
+      const railButton = rail.buttonAt(index);
+      if (railButton) {
+        railButton.forceActiveFocus(Qt.TabFocusReason);
+      }
       return;
     }
     let seen = 0;
@@ -96,6 +110,7 @@ Item {
     Flickable {
       id: topFlick
 
+      visible: !nav.collapsed
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       anchors.left: parent.left
@@ -113,11 +128,28 @@ Item {
         width: topFlick.width
         spacing: 8
 
-      ProfileCard {
-        compact: true
+      Row {
         width: parent.width
         height: 44
-        onActivated: nav.selectRequested("personalization")
+        spacing: 8
+
+        ProfileCard {
+          compact: true
+          width: parent.width - navToggle.width - parent.spacing
+          height: 44
+          onActivated: nav.selectRequested("personalization")
+        }
+
+        Ui.IconButton {
+          id: navToggle
+
+          objectName: "nav-toggle"
+          anchors.verticalCenter: parent.verticalCenter
+          size: "md"
+          iconName: "panel-left"
+          accessibleName: qsTr("Collapse settings sidebar")
+          onClicked: SettingsPages.navCollapsed = true
+        }
       }
 
       Ui.TextField {
@@ -329,6 +361,24 @@ Item {
         }
       }
     }
+    }
+
+    SettingsNavRail {
+      id: rail
+
+      objectName: "nav-rail"
+      visible: nav.collapsed
+      anchors.fill: parent
+      anchors.margins: 8
+      entries: nav.railPages
+      currentId: nav.currentId
+      sidebarEdge: Config.widgetSidebarEdge
+      onSelectRequested: id => nav.selectRequested(id)
+      onExpandRequested: nav.expand()
+      onSearchRequested: {
+        nav.expand();
+        Qt.callLater(nav.focusSearch);
+      }
     }
   }
 }

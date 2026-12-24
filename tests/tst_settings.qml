@@ -396,4 +396,24 @@ TestCase {
     compare(Settings.toggleMonitor(screens, ["DP-1"], "eDP-1", false), ["DP-1"]);
     compare(Settings.toggleMonitor(screens, ["DP-1"], "HDMI-9", true), ["DP-1"]);
   }
+
+  // The collapsed navigation rail lists every visible page in nav order,
+  // with a separator mark before each group after the first and before the
+  // bottom pages.
+  function test_rail_entries_flatten_groups_and_bottom() {
+    var groups = [
+      { group: "home", label: "", pages: [{ id: "home", icon: "layout-dashboard", label: "Home" }] },
+      { group: "look", label: "Look", pages: [
+        { id: "theme", icon: "palette", label: "Theme" },
+        { id: "wallpaper", icon: "image", label: "Wallpaper" }] }
+    ];
+    var bottom = [{ id: "about", icon: "circle-help", label: "About" }];
+    var rail = Settings.railEntries(groups, bottom);
+    compare(rail.map(function (e) { return e.id; }), ["home", "theme", "wallpaper", "about"]);
+    compare(rail.map(function (e) { return e.separator; }), [false, true, false, true]);
+    compare(rail[1].icon, "palette");
+    compare(rail[1].label, "Theme");
+    compare(Settings.railEntries([], []), []);
+    compare(Settings.railEntries(null, undefined), []);
+  }
 }

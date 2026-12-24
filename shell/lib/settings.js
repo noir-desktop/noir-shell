@@ -545,3 +545,32 @@ function toggleMonitor(screens, savedMonitors, name, on) {
   }
   return next;
 }
+
+// Flat list for the collapsed navigation rail: every visible page in nav
+// order. `separator` marks where a thin rule is drawn: before each group
+// after the first, and before the bottom pages.
+function railEntries(groups, bottom) {
+  var out = [];
+  var list = Array.isArray(groups) ? groups : [];
+  for (var g = 0; g < list.length; g++) {
+    var pages = list[g] && Array.isArray(list[g].pages) ? list[g].pages : [];
+    for (var i = 0; i < pages.length; i++) {
+      out.push({
+        id: pages[i].id,
+        icon: pages[i].icon,
+        label: pages[i].label,
+        separator: i === 0 && out.length > 0
+      });
+    }
+  }
+  var rest = Array.isArray(bottom) ? bottom : [];
+  for (var b = 0; b < rest.length; b++) {
+    out.push({
+      id: rest[b].id,
+      icon: rest[b].icon,
+      label: rest[b].label,
+      separator: b === 0 && out.length > 0
+    });
+  }
+  return out;
+}

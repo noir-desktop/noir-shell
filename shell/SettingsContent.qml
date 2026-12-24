@@ -84,7 +84,7 @@ Item {
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    width: 248
+    width: SettingsPages.navCollapsed ? nav.railWidth : 248
     currentId: content.currentId
     onSelectRequested: id => content.currentId = id
   }
