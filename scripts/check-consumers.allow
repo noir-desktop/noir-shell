@@ -20,6 +20,5 @@ shell/WidgetsPage.qml: manage link with Link role
 shell/TrayPanel.qml: footer link with Link role
 shell/HomeTile.qml: 68px tile with on-state and chevron
 shell/WallpaperPage.qml: thumbnail card with labels
-shell/WallpaperPicker.qml: directory pill and thumbnail tile
 shell/WorkspaceDot.qml: 3px dot button
 shell/UpdatesPanel.qml: section expander headers

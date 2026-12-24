@@ -370,6 +370,16 @@ The binary lands in `~/.cargo/bin`, which the shell adds to `PATH` for this proc
 - **SVG wallpapers** are not supported by the daemon. Selecting one shows an error in the Wallpaper page and keeps the previous wallpaper; use `"engine": "qt"` to use SVG files.
 - **Optional protocols** (`wp_alpha_modifier_v1` for the fade, `wp_viewporter` and `wp_fractional_scale_v1` for fractional scale) are used when the compositor offers them. Without them the change is instant or the integer scale applies.
 
+### Wallpaper carousel
+
+Browse the wallpaper folder without leaving the keyboard. The carousel covers every output with the highlighted wallpaper and shows flat cards, a control bar and key hints on the controls output (the output named by `bar.monitor` when it is set and connected, otherwise the leftmost one). Open it with `qs -c noir-shell ipc call wallpaper open`, flip it with `qs -c noir-shell ipc call wallpaper toggle`, or keep using the bar wallpaper item, the desktop menu entry, Personalization and Settings Home as before. `←` and `→` move the selection, `Home` and `End` jump to the ends, `Enter` keeps the highlighted one, `Esc` restores the previous wallpaper, `F` cycles the fit mode, and `/` or `Tab` focuses the filter field. The folder, the auto-change toggle and the interval live in Settings, Wallpaper. The window is opaque, so it needs no blur rule; if your Umbriel overlay still has a rule for `noir-shell-wallpaper-picker`, delete it.
+
+Bind a key by copying this fragment into your last-loaded Umbriel overlay, inside the `[keybinds]` table, replacing `super+shift+w` with a free key (`super+w` already toggles the sidebar). List the current bindings with `umbriel config get keybinds` first and pick one that is not taken:
+
+```toml
+"super+shift+w" = { action = "spawn qs -c noir-shell ipc call wallpaper toggle", allow_when_locked = false, repeat = false }
+```
+
 ## Startup
 
 Run the shell inside an Umbriel session. Pick the compositor autostart list or a systemd user unit. Both run the installed `qs` binary with a fixed config name.
