@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "lib/blur.js" as BlurLogic
 import "lib/frame.js" as FrameLogic
 import "lib/outputs.js" as OutputLogic
 import "ui" as Ui
@@ -115,7 +116,39 @@ Scope {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-    WlrLayershell.namespace: Config.barBlur ? "noir-shell-bar" : "noir-shell-bar-noblur"
+    WlrLayershell.namespace: BlurLogic.namespaceFor("noir-shell-bar", Config.barBlur, Config.barBlurBackend)
+    BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+      ? surfaceBlurRegion
+      : null
+
+    Region {
+      id: surfaceBlurRegion
+
+      BlurRegion {
+        plate: root.topBar
+        cornerRadius: 0
+      }
+      BlurRegion {
+        plate: root.bottomBar
+        cornerRadius: 0
+      }
+      BlurRegion {
+        plate: root.leftBar
+        cornerRadius: 0
+      }
+      BlurRegion {
+        plate: root.rightBar
+        cornerRadius: 0
+      }
+      BlurRegion {
+        plate: root.hasOpenPanel && root.activePanel ? root.activePanel.blurPlate : null
+        cornerRadius: 0
+        topLeftRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurTopLeftRadius, plate.width, plate.height) : 0
+        topRightRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurTopRightRadius, plate.width, plate.height) : 0
+        bottomLeftRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurBottomLeftRadius, plate.width, plate.height) : 0
+        bottomRightRadius: plate && root.activePanel ? BlurLogic.clampRadius(root.activePanel.blurBottomRightRadius, plate.width, plate.height) : 0
+      }
+    }
 
     mask: Region {
       Region {
@@ -138,6 +171,9 @@ Scope {
     Connections {
       target: Config
       function onBarBlurChanged(): void {
+        if (BlurLogic.backendOf(Config.barBlurBackend) !== "rule") {
+          return;
+        }
         if (root.activePanel) {
           root.activePanel.open = false;
         }

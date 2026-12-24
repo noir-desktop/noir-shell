@@ -2,7 +2,9 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Wayland
 import "ui" as Ui
+import "lib/blur.js" as BlurLogic
 import "lib/frame.js" as FrameLogic
 import "lib/placement.js" as Placement
 import "lib/panelmotion.js" as PanelMotion
@@ -37,6 +39,11 @@ QtObject {
   property string motionSurface: "panel"
   readonly property bool useSurfaceOverlay: root.attached && root.shellSurface !== null
   readonly property bool visible: root.useSurfaceOverlay ? attachedCanvas.visible : popup.visible
+  readonly property Item blurPlate: root.attached ? panelShape : frame
+  readonly property int blurTopLeftRadius: root.attached ? panelShape.topLeftRadius : 16
+  readonly property int blurTopRightRadius: root.attached ? panelShape.topRightRadius : 16
+  readonly property int blurBottomLeftRadius: root.attached ? panelShape.bottomLeftRadius : 16
+  readonly property int blurBottomRightRadius: root.attached ? panelShape.bottomRightRadius : 16
   default property alias content: contentSlot.data
   readonly property bool attached: Config.frameStyle === "edge"
   readonly property string direction: Placement.panelEdge(barEdge)
@@ -481,6 +488,16 @@ QtObject {
     visible: false
     grabFocus: true
     mask: root.attached ? attachedMask : null
+    BackgroundEffect.blurRegion: !root.useSurfaceOverlay && BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+      ? popupBlurRegion
+      : null
+
+    BlurRegion {
+      id: popupBlurRegion
+
+      plate: frame
+      cornerRadius: 16
+    }
 
     Region {
       id: attachedMask
