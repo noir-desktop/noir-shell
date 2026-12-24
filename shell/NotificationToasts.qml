@@ -67,6 +67,17 @@ PanelWindow {
         });
       }
     }
+    function onBarBlurBackendChanged(): void {
+      if (!Config.barBlur) {
+        return;
+      }
+      if (root.visible) {
+        root.visible = false;
+        Qt.callLater(() => {
+          root.visible = toastModel.count > 0;
+        });
+      }
+    }
   }
 
   Connections {

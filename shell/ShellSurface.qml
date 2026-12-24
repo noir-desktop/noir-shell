@@ -182,6 +182,18 @@ Scope {
           surfaceWindow.visible = true;
         });
       }
+      function onBarBlurBackendChanged(): void {
+        if (!Config.barBlur) {
+          return;
+        }
+        if (root.activePanel) {
+          root.activePanel.open = false;
+        }
+        surfaceWindow.visible = false;
+        Qt.callLater(() => {
+          surfaceWindow.visible = true;
+        });
+      }
     }
 
     // Placed below barsContainer and overlayHost so clicks outside close the active panel
