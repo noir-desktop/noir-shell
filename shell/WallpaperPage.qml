@@ -142,6 +142,18 @@ Item {
         }
       }
 
+      Ui.Row {
+        width: parent.width
+        label: qsTr("Picker shortcut")
+        description: qsTr("Opens the full-screen wallpaper carousel")
+
+        KeybindControl {
+          value: Config.wallpaperKeybind
+          ownActions: ["spawn qs -c noir-shell ipc call wallpaper toggle"]
+          onCommitted: v => Config.setKey(["wallpaper", "keybind"], v)
+        }
+      }
+
       Text {
         visible: Wallpaper.errorText !== ""
         width: parent.width

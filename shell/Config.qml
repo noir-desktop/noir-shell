@@ -80,6 +80,7 @@ Singleton {
   readonly property int wallpaperIntervalMinutes: settings.wallpaperIntervalMinutes
   readonly property string wallpaperFit: settings.wallpaperFit
   readonly property string wallpaperEngine: settings.wallpaperEngine
+  readonly property string wallpaperKeybind: settings.wallpaperKeybind
   readonly property string settingsPresentation: settings.settingsPresentation
   readonly property string profileName: settings.profileName
   readonly property string profileAvatar: settings.profileAvatar
@@ -265,7 +266,8 @@ Singleton {
     const toml = KeybindLogic.renderUmbrielKeybindsToml(
       widgetSidebarKeybind,
       launcherKeybind,
-      launcherCommand
+      launcherCommand,
+      wallpaperKeybind
     );
     umbrielKeybindsFile.setText(toml);
   }
@@ -276,12 +278,13 @@ Singleton {
 
   onWidgetSidebarKeybindChanged: scheduleKeybindSync()
   onLauncherKeybindChanged: scheduleKeybindSync()
+  onWallpaperKeybindChanged: scheduleKeybindSync()
   onLauncherCommandChanged: scheduleKeybindSync()
   onBarBlurChanged: scheduleBlurPush()
   Component.onCompleted: {
     scheduleRadiusPush();
     scheduleBlurPush();
-    if (widgetSidebarKeybind !== "" || launcherKeybind !== "") {
+    if (widgetSidebarKeybind !== "" || launcherKeybind !== "" || wallpaperKeybind !== "") {
       scheduleKeybindSync();
     }
   }

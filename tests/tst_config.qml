@@ -1533,6 +1533,23 @@ TestCase {
     }
   }
 
+  function test_wallpaper_keybind_defaults_and_validation() {
+    const def = ConfigModule.parseConfig("{}");
+    compare(def.wallpaperKeybind, "");
+    verify(def.valid);
+
+    const ok = ConfigModule.parseConfig('{"wallpaper":{"keybind":"Super+Shift+B"}}');
+    compare(ok.wallpaperKeybind, "Super+Shift+B");
+    verify(ok.valid);
+
+    for (const badVal of [42, null, [], "Super\nB", "x".repeat(65)]) {
+      const bad = ConfigModule.parseConfig(JSON.stringify({ wallpaper: { keybind: badVal }, bar: { height: 48 } }));
+      compare(bad.wallpaperKeybind, "");
+      compare(bad.height, 48);
+      verify(!bad.valid);
+    }
+  }
+
   function test_wallpaper_fit_defaults_and_validation() {
     const def = ConfigModule.parseConfig("{}");
     compare(def.wallpaperFit, "fill");
