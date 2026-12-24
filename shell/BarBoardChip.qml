@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import "ui" as Ui
 
 // One draggable item chip for the board. The Ui.Button carries the icon
@@ -32,13 +31,11 @@ Item {
   opacity: root.dragging ? 0.3 : (root.dimmed ? 0.45 : 1)
 
   // The icon alone mirrors the real bar; the name shows on hover.
-  HoverHandler {
-    id: hover
+  Ui.Tooltip {
+    text: root.label
+    placement: "bottom"
+    active: !root.dragging
   }
-
-  Controls.ToolTip.text: root.label
-  Controls.ToolTip.delay: 400
-  Controls.ToolTip.visible: hover.hovered && !root.dragging && root.label !== ""
 
   Ui.Button {
     id: button

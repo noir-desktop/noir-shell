@@ -13,6 +13,8 @@ Item {
   property alias searchText: searchField.text
   readonly property bool collapsed: SettingsPages.navCollapsed
   readonly property int railWidth: 56
+  // 0 on the rail, 1 on the full list; in between while the width springs.
+  readonly property real expandProgress: SettingsLogic.navProgress(nav.width, nav.railWidth, 248)
   readonly property var railPages: SettingsLogic.railEntries(nav.visibleGroups, nav.visibleBottom)
 
   function expand(): void {
@@ -110,7 +112,8 @@ Item {
     Flickable {
       id: topFlick
 
-      visible: !nav.collapsed
+      visible: nav.expandProgress > 0.02
+      opacity: nav.expandProgress
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       anchors.left: parent.left
@@ -149,6 +152,11 @@ Item {
           iconName: "panel-left"
           accessibleName: qsTr("Collapse settings sidebar")
           onClicked: SettingsPages.navCollapsed = true
+
+          Ui.Tooltip {
+            text: qsTr("Collapse sidebar")
+            placement: "bottom"
+          }
         }
       }
 
@@ -367,7 +375,8 @@ Item {
       id: rail
 
       objectName: "nav-rail"
-      visible: nav.collapsed
+      visible: nav.expandProgress < 0.98
+      opacity: 1 - nav.expandProgress
       anchors.fill: parent
       anchors.margins: 8
       entries: nav.railPages

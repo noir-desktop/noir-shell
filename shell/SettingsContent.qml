@@ -86,6 +86,18 @@ Item {
     anchors.left: parent.left
     width: SettingsPages.navCollapsed ? nav.railWidth : 248
     currentId: content.currentId
+
+    // Elastic: the width springs with the Noir spring (it overshoots and
+    // settles) and the page area follows, since it is anchored to the nav.
+    Behavior on width {
+      enabled: Motion.speed("panel") > 0 && !Config.motion.reduce
+      SpringAnimation {
+        spring: Motion.springStiffness * Motion.speed("panel")
+        damping: Motion.springDamping
+        mass: Motion.springMass
+        epsilon: 0.25
+      }
+    }
     onSelectRequested: id => content.currentId = id
   }
 

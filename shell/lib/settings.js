@@ -574,3 +574,18 @@ function railEntries(groups, bottom) {
   }
   return out;
 }
+
+// How open the navigation is while it springs between the rail and the full
+// list: 0 at the rail width, 1 at the full width, clamped so the overshoot
+// of the spring never goes past either end. Drives the crossfade.
+function navProgress(width, railWidth, fullWidth) {
+  var w = Number(width);
+  if (!isFinite(w)) {
+    return 0;
+  }
+  var span = Number(fullWidth) - Number(railWidth);
+  if (!(span > 0)) {
+    return 1;
+  }
+  return Math.max(0, Math.min(1, (w - Number(railWidth)) / span));
+}

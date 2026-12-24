@@ -416,4 +416,17 @@ TestCase {
     compare(Settings.railEntries([], []), []);
     compare(Settings.railEntries(null, undefined), []);
   }
+
+  // How open the navigation is while it springs between the rail and the
+  // full list: 0 at the rail width, 1 at the full width, clamped so the
+  // overshoot of the spring never goes past either end.
+  function test_nav_progress_follows_the_width_and_clamps() {
+    compare(Settings.navProgress(56, 56, 248), 0);
+    compare(Settings.navProgress(248, 56, 248), 1);
+    compare(Settings.navProgress(152, 56, 248), 0.5);
+    compare(Settings.navProgress(270, 56, 248), 1);
+    compare(Settings.navProgress(40, 56, 248), 0);
+    compare(Settings.navProgress(100, 100, 100), 1);
+    compare(Settings.navProgress("x", 56, 248), 0);
+  }
 }

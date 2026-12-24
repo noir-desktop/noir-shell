@@ -52,6 +52,11 @@ Flickable {
       iconName: "panel-left"
       accessibleName: qsTr("Expand settings sidebar")
       onClicked: root.expandRequested()
+
+      Ui.Tooltip {
+        text: qsTr("Expand sidebar")
+        placement: "right"
+      }
     }
 
     Ui.IconButton {
@@ -61,6 +66,11 @@ Flickable {
       iconName: "search"
       accessibleName: qsTr("Search settings")
       onClicked: root.searchRequested()
+
+      Ui.Tooltip {
+        text: qsTr("Search settings")
+        placement: "right"
+      }
     }
 
     Repeater {
@@ -101,9 +111,10 @@ Flickable {
           Accessible.name: entry.modelData.label
           Accessible.checked: checked
 
-          Controls.ToolTip.text: entry.modelData.label
-          Controls.ToolTip.delay: 400
-          Controls.ToolTip.visible: hovered
+          Ui.Tooltip {
+            text: entry.modelData.label
+            placement: "right"
+          }
 
           onClicked: root.selectRequested(entry.modelData.id)
 
