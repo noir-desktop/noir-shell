@@ -6,6 +6,46 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.30.0](https://github.com/noir-desktop/noir-shell/compare/v0.29.0...v0.30.0) (2026-12-24)
+
+
+### Features
+
+* **bar:** add item board logic for moves, hide and keyboard steps ([0c03e79](https://github.com/noir-desktop/noir-shell/commit/0c03e7934fd7fec701367005896e2bf2d15566c5))
+* **bar:** draw bars from per-edge visibility modes on chosen monitors ([8817f12](https://github.com/noir-desktop/noir-shell/commit/8817f127ba7fae8023df7369445edbd006c28b87))
+* **bar:** elastic auto-hide reveal with frame-radius joins to the visible bars ([680f630](https://github.com/noir-desktop/noir-shell/commit/680f63007c8f875d9feecba1da8862e9f773a55f))
+* **bar:** read per-edge visibility modes, monitor list and per-edge items ([6c91b31](https://github.com/noir-desktop/noir-shell/commit/6c91b31ccdf7b11b71dc16cc2d307abd1001a80b))
+* **bar:** slide auto-hide bars from the screen edge, hide on fullscreen ([ce4e822](https://github.com/noir-desktop/noir-shell/commit/ce4e822a38fb85e4c403943a8d2eb567e3175a55))
+* **compat:** read workspaces and outputs from noir-compat serve ([6b7aa54](https://github.com/noir-desktop/noir-shell/commit/6b7aa54b1325f3dcff6742f7dc004a587da0526b))
+* **notifications:** collapse all groups when multiple categories exist ([e652873](https://github.com/noir-desktop/noir-shell/commit/e652873aa1ddba34da49bcfa4897b029c7a89f7d))
+* **settings:** add bars and monitors cards to the Bar page ([f1d1602](https://github.com/noir-desktop/noir-shell/commit/f1d16020791e781a06aad05b4f30b2f4296f8066))
+* **settings:** add the item board with drag, keyboard and reset ([91e4940](https://github.com/noir-desktop/noir-shell/commit/91e494053c4f3455636e59f1ef0e087c107bb533))
+* **settings:** collapse the navigation to an icon rail ([3ba0974](https://github.com/noir-desktop/noir-shell/commit/3ba0974c900d722586e8c781496f629b45da3d65))
+* **settings:** draw the board strips with the bar color and configured thickness ([b9103e0](https://github.com/noir-desktop/noir-shell/commit/b9103e065abc7f8d621a7a10cefa97c75c85b2e9))
+* **settings:** spring the navigation open and closed, use the noir-ui Tooltip on icon-only controls ([1d8238e](https://github.com/noir-desktop/noir-shell/commit/1d8238e4e3dfb307921aa98258062e6f76d7f2d7))
+* **shell:** drive keybinds through the compat daemon ([8bbe0c7](https://github.com/noir-desktop/noir-shell/commit/8bbe0c7727bacb09a942a26ab26363f9020b16cc))
+* **shell:** migrate remaining commands to the compat daemon ([1b634dc](https://github.com/noir-desktop/noir-shell/commit/1b634dcd89e38a8909b34f8906dd8f598864bade))
+
+
+### Bug Fixes
+
+* **bar:** expose maskItem for the surface input mask ([654ccc6](https://github.com/noir-desktop/noir-shell/commit/654ccc6dca62f78ad6c7970979df254500b2e47b))
+* **bar:** merge duplicate onEffModeChanged handlers ([4615048](https://github.com/noir-desktop/noir-shell/commit/4615048dd17a4d99a5146d3d3acb59e2f1ee5a44))
+* **bar:** spring the auto-hide slide like the settings sidebar, both ways ([b1a25a3](https://github.com/noir-desktop/noir-shell/commit/b1a25a3f3deed9a8176e60f25c2b1549a872fdc6))
+* **compat:** gate radius, blur and display positions on daemon capabilities ([348deea](https://github.com/noir-desktop/noir-shell/commit/348deeaf301b6c9497ebceddeff18f4fb988d4ec))
+* **compat:** redial the daemon until it greets the client ([8727ed7](https://github.com/noir-desktop/noir-shell/commit/8727ed78d267dc469668a5f7daaf28469c4035c8))
+* **compat:** write to the client socket, which was never reached through root.socket ([f8a7ffd](https://github.com/noir-desktop/noir-shell/commit/f8a7ffd475ed73deb7fdae16eb5c3efa482658e0))
+* **screenshot:** read the focused window and output through noir-compat ([ca15ce9](https://github.com/noir-desktop/noir-shell/commit/ca15ce9d5015422517cb471de961417857d12d8e))
+* **settings:** describe each bar mode on the Bars card ([6fe6505](https://github.com/noir-desktop/noir-shell/commit/6fe65056425789cf184de2f8f9f4a01d1e2067ea))
+* **settings:** keep the item board strips at width and wrap crowded zones ([5bd8d4f](https://github.com/noir-desktop/noir-shell/commit/5bd8d4f3dbb9f9c6c067b1db03842c0f50669f55))
+* **settings:** list the connected monitors on the Bar page ([7f117b2](https://github.com/noir-desktop/noir-shell/commit/7f117b2225d10dbab803f49d043e84c006ab7faf))
+* **settings:** resolve item board drops from the pointer and write each drop once ([9b82ee8](https://github.com/noir-desktop/noir-shell/commit/9b82ee8f59f6e8b7613782c409f917d7dc95cbf9))
+* **settings:** show one launcher chip when the noir-launcher plugin replaces the built-in ([be1c8f2](https://github.com/noir-desktop/noir-shell/commit/be1c8f298557676ad38da6050f3d7fb2881c86d0))
+* **settings:** show only the icon on item board chips, name on hover ([5dba484](https://github.com/noir-desktop/noir-shell/commit/5dba4848ca34bb099a13a2d449ca01d4111b6b0c))
+* **settings:** snap dragged chips back and align zones to start, center and end ([ea5d7bd](https://github.com/noir-desktop/noir-shell/commit/ea5d7bdebeb6955da313e4c2fe9b6c57246ba843))
+* **settings:** use the bar's sidebar icon on the item board ([6ffeaeb](https://github.com/noir-desktop/noir-shell/commit/6ffeaeb9652d555305eaa79dff99811a425c192c))
+* **shell:** drop the outputs retry timer left from the daemon migration ([137ae5e](https://github.com/noir-desktop/noir-shell/commit/137ae5e6abf823e14a1fa36d54b93f5e2ef6c089))
+
 ## [0.29.0](https://github.com/noir-desktop/noir-shell/compare/v0.28.0...v0.29.0) (2026-12-24)
 
 
