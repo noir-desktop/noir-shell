@@ -15,6 +15,7 @@ Item {
   property bool saveError: false
   property bool glassError: false
   property int opacityDraft: Math.round(Config.barOpacity * 100)
+
   property var shippedNames: []
   property var userNames: []
   property int pendingLoads: 0
@@ -62,6 +63,14 @@ Item {
     Config.setKey(["bar", "opacity"], next);
   }
 
+  function writeRadiusValue(next: real): void {
+    const rounded = Math.round(next);
+    if (rounded === Config.frameRadius) {
+      return;
+    }
+    Config.setKey(["frame", "radius"], rounded);
+  }
+
   function pick(name: string): void {
     root.saveError = false;
     if (name === Config.theme) {
@@ -72,6 +81,7 @@ Item {
 
   Component.onCompleted: {
     opacitySlider.value = Math.round(Config.barOpacity * 100);
+    radiusSliderCtl.sync(Config.frameRadius);
     root.requestThemes(false);
   }
 
@@ -83,6 +93,12 @@ Item {
         const pct = Math.round(Config.barOpacity * 100);
         opacitySlider.value = pct;
         root.opacityDraft = pct;
+      }
+    }
+
+    function onFrameRadiusChanged(): void {
+      if (!radiusSliderCtl.slider.pressed && !radiusSliderCtl.pending) {
+        radiusSliderCtl.sync(Config.frameRadius);
       }
     }
 
@@ -184,6 +200,25 @@ Item {
             font.pixelSize: 12
             text: root.opacityDraft + "%"
           }
+        }
+      }
+
+      SettingsSlider {
+        id: radiusSliderCtl
+
+        width: parent.width
+        label: qsTr("Corner radius")
+        description: Config.frameStyle === "floating"
+          ? qsTr("Requires Edge frame style")
+          : qsTr("0 to 40 px")
+        enabled: Config.frameStyle === "edge"
+        opacity: enabled ? 1 : 0.45
+        from: 0
+        to: 40
+        unit: " px"
+        onCommit: value => {
+          root.glassError = false;
+          root.writeRadiusValue(value);
         }
       }
 

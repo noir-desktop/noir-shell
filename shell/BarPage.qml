@@ -1,78 +1,42 @@
 import QtQuick
-import QtQuick.Controls as Controls
-import Quickshell
 import "lib/settings.js" as SettingsLogic
 import "ui" as Ui
 
-// Bar settings page: Bar card (style, layout, height) and Frame card
-// (corner radius, border thickness), plus Tray settings. Sliders hold draft
-// values and write through Config.setKey on release or 400 ms after the last
-// key or wheel step.
+// Bar settings page: Bar card (style, height, border thickness), Bars card
+// (per-edge visibility and hide on fullscreen), Monitors card (which outputs
+// get bars), the item board and Tray settings.
 Item {
   id: root
 
   property bool saveError: false
   property bool reloadError: !Config.configValid
-  property int draft: Config.barHeight
-  property int radiusDraft: Config.frameRadius
-  property int borderDraft: Config.frameBorder
 
   readonly property string activeError: root.saveError
     ? qsTr("Could not save the setting")
     : (root.reloadError ? qsTr("Config file has invalid values; showing active defaults") : "")
-  readonly property var monitorOptions: {
-    const opts = [{ value: "", label: qsTr("All") }];
-    const screens = Quickshell.screens || [];
-    let seenCurrent = Config.barMonitor === "";
-    for (let i = 0; i < screens.length; i++) {
-      const name = screens[i] ? screens[i].name : "";
-      if (name !== "") {
-        opts.push({ value: name, label: name });
-        if (name === Config.barMonitor) {
-          seenCurrent = true;
-        }
-      }
-    }
-    if (!seenCurrent && Config.barMonitor !== "") {
-      opts.push({ value: Config.barMonitor, label: Config.barMonitor });
-    }
-    return opts;
-  }
 
   width: parent.width
   implicitHeight: pageColumn.implicitHeight
 
-  function writeHeight(): void {
-    const next = SettingsLogic.clampHeight(heightSlider.value);
-    if (next === null || next === Config.barHeight) {
+  function writeHeight(next: real): void {
+    const clamped = SettingsLogic.clampHeight(next);
+    if (clamped === null || clamped === Config.barHeight) {
       return;
     }
-    Config.setKey(["bar", "height"], next);
+    Config.setKey(["bar", "height"], clamped);
   }
 
-  function writeRadius(): void {
-    const next = Math.round(radiusSlider.value);
-    if (next === Config.frameRadius) {
+  function writeBorder(next: real): void {
+    const rounded = Math.round(next);
+    if (rounded === Config.frameBorder) {
       return;
     }
-    Config.setKey(["frame", "radius"], next);
-  }
-
-  function writeBorder(): void {
-    const next = Math.round(borderSlider.value);
-    if (next === Config.frameBorder) {
-      return;
-    }
-    Config.setKey(["frame", "border"], next);
+    Config.setKey(["frame", "border"], rounded);
   }
 
   function syncFromConfig(): void {
-    heightSlider.value = Config.barHeight;
-    root.draft = Config.barHeight;
-    radiusSlider.value = Config.frameRadius;
-    root.radiusDraft = Config.frameRadius;
-    borderSlider.value = Config.frameBorder;
-    root.borderDraft = Config.frameBorder;
+    heightSlider.sync(Config.barHeight);
+    borderSlider.sync(Config.frameBorder);
     root.reloadError = !Config.configValid;
   }
 
@@ -82,23 +46,14 @@ Item {
     target: Config
 
     function onBarHeightChanged(): void {
-      if (!heightSlider.pressed && !writeTimer.running) {
-        heightSlider.value = Config.barHeight;
-        root.draft = Config.barHeight;
-      }
-    }
-
-    function onFrameRadiusChanged(): void {
-      if (!radiusSlider.pressed && !radiusTimer.running) {
-        radiusSlider.value = Config.frameRadius;
-        root.radiusDraft = Config.frameRadius;
+      if (!heightSlider.slider.pressed && !heightSlider.pending) {
+        heightSlider.sync(Config.barHeight);
       }
     }
 
     function onFrameBorderChanged(): void {
-      if (!borderSlider.pressed && !borderTimer.running) {
-        borderSlider.value = Config.frameBorder;
-        root.borderDraft = Config.frameBorder;
+      if (!borderSlider.slider.pressed && !borderSlider.pending) {
+        borderSlider.sync(Config.frameBorder);
       }
     }
 
@@ -146,216 +101,47 @@ Item {
         }
       }
 
-      Ui.Row {
-        width: parent.width
-        label: qsTr("Layout")
-        description: Config.frameStyle === "floating"
-          ? qsTr("Requires Edge frame style")
-          : qsTr("Single bar or four-bar frame")
+      SettingsSlider {
+        id: heightSlider
 
-        Ui.SegmentedControl {
-          accessibleName: qsTr("Bar layout")
-          enabled: Config.frameStyle === "edge"
-          currentValue: Config.barLayout
-          model: [
-            { value: "single", label: qsTr("Single") },
-            { value: "four", label: qsTr("Four bars") }
-          ]
-          onPicked: value => {
-            root.saveError = false;
-            if (value !== Config.barLayout) {
-              Config.setKey(["bar", "layout"], value);
-            }
-          }
-        }
-      }
-
-      Ui.Row {
-        width: parent.width
-        label: qsTr("Monitor")
-        description: qsTr("All monitors or a specific output")
-
-        Ui.SegmentedControl {
-          accessibleName: qsTr("Bar monitor")
-          currentValue: Config.barMonitor
-          model: root.monitorOptions
-          onPicked: value => {
-            root.saveError = false;
-            if (value !== Config.barMonitor) {
-              Config.setKey(["bar", "monitor"], value);
-            }
-          }
-        }
-      }
-
-      Ui.Row {
         width: parent.width
         label: qsTr("Height")
         description: qsTr("16 to 120 px")
-
-        Row {
-          spacing: 12
-
-          Ui.Slider {
-            id: heightSlider
-
-            anchors.verticalCenter: parent.verticalCenter
-            width: 240
-            from: 16
-            to: 120
-            stepSize: 1
-            keyStep: 1
-            snapMode: Controls.Slider.SnapAlways
-            accessibleName: qsTr("Bar height")
-            accessibleDescription: SettingsLogic.heightLabel(root.draft)
-
-            onMoved: {
-              root.draft = SettingsLogic.clampHeight(heightSlider.value);
-              root.saveError = false;
-              writeTimer.restart();
-            }
-            onPressedChanged: {
-              if (!heightSlider.pressed) {
-                writeTimer.stop();
-                root.writeHeight();
-              }
-            }
-            Keys.onPressed: event => {
-              if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Home || event.key === Qt.Key_End) {
-                writeTimer.restart();
-              }
-            }
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 48
-            horizontalAlignment: Text.AlignRight
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 12
-            text: SettingsLogic.heightLabel(root.draft)
-          }
+        from: 16
+        to: 120
+        unit: " px"
+        onCommit: value => {
+          root.saveError = false;
+          root.writeHeight(value);
         }
       }
 
-    }
+      SettingsSlider {
+        id: borderSlider
 
-    Ui.Card {
-      id: frameCard
-
-      width: parent.width
-      title: qsTr("Frame")
-
-      Ui.Row {
-        width: parent.width
-        label: qsTr("Corner radius")
-        description: Config.frameStyle === "floating"
-          ? qsTr("Requires Edge frame style")
-          : qsTr("0 to 40 px")
-
-        Row {
-          spacing: 12
-          enabled: Config.frameStyle === "edge"
-          opacity: enabled ? 1 : 0.45
-
-          Ui.Slider {
-            id: radiusSlider
-
-            anchors.verticalCenter: parent.verticalCenter
-            width: 240
-            from: 0
-            to: 40
-            stepSize: 1
-            keyStep: 1
-            snapMode: Controls.Slider.SnapAlways
-            accessibleName: qsTr("Frame corner radius")
-            accessibleDescription: root.radiusDraft + " px"
-
-            onMoved: {
-              root.radiusDraft = Math.round(radiusSlider.value);
-              root.saveError = false;
-              radiusTimer.restart();
-            }
-            onPressedChanged: {
-              if (!radiusSlider.pressed) {
-                radiusTimer.stop();
-                root.writeRadius();
-              }
-            }
-            Keys.onPressed: event => {
-              if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Home || event.key === Qt.Key_End) {
-                radiusTimer.restart();
-              }
-            }
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 48
-            horizontalAlignment: Text.AlignRight
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 12
-            text: root.radiusDraft + " px"
-          }
-        }
-      }
-
-      Ui.Row {
         width: parent.width
         label: qsTr("Border thickness")
         description: Config.frameStyle === "floating"
           ? qsTr("Requires Edge frame style")
           : qsTr("0 to 24 px")
-
-        Row {
-          spacing: 12
-          enabled: Config.frameStyle === "edge"
-          opacity: enabled ? 1 : 0.45
-
-          Ui.Slider {
-            id: borderSlider
-
-            anchors.verticalCenter: parent.verticalCenter
-            width: 240
-            from: 0
-            to: 24
-            stepSize: 1
-            keyStep: 1
-            snapMode: Controls.Slider.SnapAlways
-            accessibleName: qsTr("Frame border thickness")
-            accessibleDescription: root.borderDraft + " px"
-
-            onMoved: {
-              root.borderDraft = Math.round(borderSlider.value);
-              root.saveError = false;
-              borderTimer.restart();
-            }
-            onPressedChanged: {
-              if (!borderSlider.pressed) {
-                borderTimer.stop();
-                root.writeBorder();
-              }
-            }
-            Keys.onPressed: event => {
-              if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Home || event.key === Qt.Key_End) {
-                borderTimer.restart();
-              }
-            }
-          }
-
-          Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 48
-            horizontalAlignment: Text.AlignRight
-            color: Theme.foreground
-            font.family: "JetBrains Mono"
-            font.pixelSize: 12
-            text: root.borderDraft + " px"
-          }
+        enabled: Config.frameStyle === "edge"
+        opacity: enabled ? 1 : 0.45
+        from: 0
+        to: 24
+        unit: " px"
+        onCommit: value => {
+          root.saveError = false;
+          root.writeBorder(value);
         }
       }
+    }
+
+    SettingsBarEdges {
+      width: parent.width
+    }
+
+    SettingsBarMonitors {
+      width: parent.width
     }
 
     SettingsBarItems {
@@ -364,39 +150,6 @@ Item {
 
     SettingsBarTray {
       width: parent.width
-    }
-  }
-
-  Timer {
-    id: writeTimer
-
-    interval: 400
-    onTriggered: {
-      if (!heightSlider.pressed) {
-        root.writeHeight();
-      }
-    }
-  }
-
-  Timer {
-    id: radiusTimer
-
-    interval: 400
-    onTriggered: {
-      if (!radiusSlider.pressed) {
-        root.writeRadius();
-      }
-    }
-  }
-
-  Timer {
-    id: borderTimer
-
-    interval: 400
-    onTriggered: {
-      if (!borderSlider.pressed) {
-        root.writeBorder();
-      }
     }
   }
 }

@@ -327,4 +327,59 @@ TestCase {
     compare(Settings.intensityLabel(150), "150%");
     compare(Settings.intensityLabel(null), "--");
   }
+
+  function test_edge_rows_list_modes_in_order() {
+    var rows = Settings.edgeRows("edge", { top: "auto-hide", bottom: "visible", left: "hidden", right: "hidden" });
+    compare(rows.length, 4);
+    compare(rows[0], { edge: "top", mode: "auto-hide", primary: true });
+    compare(rows[1], { edge: "bottom", mode: "visible", primary: true });
+    compare(rows[2], { edge: "left", mode: "hidden", primary: false });
+    compare(rows[3], { edge: "right", mode: "hidden", primary: false });
+    var floating = Settings.edgeRows("floating", { top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" });
+    compare(floating[1], { edge: "bottom", mode: "hidden", primary: true });
+    compare(floating[0].primary, false);
+    var two = Settings.edgeRows("floating", { top: "visible", bottom: "visible", left: "hidden", right: "hidden" });
+    compare(two[0].primary, true);
+    compare(two[1].primary, false);
+    var bad = Settings.edgeRows("edge", { top: { mode: "x" } });
+    compare(bad[0], { edge: "top", mode: "hidden", primary: false });
+    compare(bad[1].mode, "hidden");
+  }
+
+  function test_monitor_rows_show_connected_outputs() {
+    var screens = [
+      { name: "eDP-1", model: "", width: 1920, height: 1080 },
+      { name: "DP-1", model: "Dell U2720Q", width: 2560, height: 1440 }
+    ];
+    var rows = Settings.monitorRows(screens, []);
+    compare(rows.length, 2);
+    compare(rows[0].name, "eDP-1");
+    compare(rows[0].detail, "Built-in, 1920x1080");
+    compare(rows[0].enabled, true);
+    compare(rows[0].locked, false);
+    compare(rows[1].detail, "Dell U2720Q, 2560x1440");
+    var one = Settings.monitorRows(screens, ["DP-1"]);
+    compare(one[0].enabled, false);
+    compare(one[0].locked, false);
+    compare(one[1].enabled, true);
+    compare(one[1].locked, true);
+    var gone = Settings.monitorRows([screens[0]], ["DP-1"]);
+    compare(gone.length, 1);
+    compare(gone[0].name, "eDP-1");
+    compare(gone[0].enabled, true);
+    var lvds = Settings.monitorRows([{ name: "LVDS-1", model: "", width: 1366, height: 768 }], []);
+    compare(lvds[0].detail, "Built-in, 1366x768");
+    var hdmi = Settings.monitorRows([{ name: "HDMI-1", model: "", width: 1920, height: 1080 }], []);
+    compare(hdmi[0].detail, "External, 1920x1080");
+  }
+
+  function test_toggle_monitor_writes_explicit_list() {
+    var screens = [{ name: "eDP-1" }, { name: "DP-1" }];
+    compare(Settings.toggleMonitor(screens, [], "eDP-1", false), ["DP-1"]);
+    compare(Settings.toggleMonitor(screens, ["DP-1"], "DP-1", false), ["DP-1"]);
+    compare(Settings.toggleMonitor(screens, [], "DP-1", true), ["eDP-1", "DP-1"]);
+    compare(Settings.toggleMonitor(screens, ["DP-1", "HDMI-1"], "eDP-1", true), ["eDP-1", "DP-1", "HDMI-1"]);
+    compare(Settings.toggleMonitor(screens, ["DP-1"], "eDP-1", false), ["DP-1"]);
+    compare(Settings.toggleMonitor(screens, ["DP-1"], "HDMI-9", true), ["DP-1"]);
+  }
 }

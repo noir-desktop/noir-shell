@@ -391,3 +391,141 @@ function intensityLabel(value) {
   }
   return Math.round(value) + "%";
 }
+
+var BAR_EDGES = ["top", "bottom", "left", "right"];
+var BAR_EDGE_MODES = ["hidden", "visible", "auto-hide"];
+
+function checkedEdgeMode(value) {
+  return BAR_EDGE_MODES.indexOf(value) !== -1 ? value : "hidden";
+}
+
+// One row per bar edge, in top, bottom, left, right order. primary marks
+// the edges that draw a bar: every non-hidden edge, or the first one
+// (top to bottom) under the floating style, or bottom when all are hidden.
+function edgeRows(style, edges) {
+  var source = edges && typeof edges === "object" ? edges : {};
+  var rows = BAR_EDGES.map(function (edge) {
+    return { edge: edge, mode: checkedEdgeMode(source[edge]), primary: false };
+  });
+  if (style === "floating") {
+    var first = null;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].mode !== "hidden") {
+        first = rows[i].edge;
+        break;
+      }
+    }
+    var solo = first !== null ? first : "bottom";
+    for (var j = 0; j < rows.length; j++) {
+      rows[j].primary = rows[j].edge === solo;
+    }
+    return rows;
+  }
+  for (var k = 0; k < rows.length; k++) {
+    rows[k].primary = rows[k].mode !== "hidden";
+  }
+  return rows;
+}
+
+function connectedScreenNames(screens) {
+  var out = [];
+  var list = Array.isArray(screens) ? screens : [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && typeof list[i].name === "string" && list[i].name !== "") {
+      out.push(list[i].name);
+    }
+  }
+  return out;
+}
+
+function savedScreenNames(savedMonitors) {
+  var out = [];
+  var list = Array.isArray(savedMonitors) ? savedMonitors : [];
+  for (var i = 0; i < list.length; i++) {
+    if (typeof list[i] === "string" && list[i] !== "" && out.indexOf(list[i]) === -1) {
+      out.push(list[i]);
+    }
+  }
+  return out;
+}
+
+// Enabled connected outputs: the saved names that are connected, or every
+// connected output when the saved list is empty or holds only disconnected
+// names (the same fallback as the bar outputs).
+function enabledScreenNames(screens, savedMonitors) {
+  var connected = connectedScreenNames(screens);
+  var saved = savedScreenNames(savedMonitors);
+  var picked = connected.filter(function (name) {
+    return saved.indexOf(name) !== -1;
+  });
+  return picked.length > 0 ? picked : connected;
+}
+
+function monitorKind(name) {
+  if (typeof name === "string" && (name.indexOf("eDP") === 0 || name.indexOf("LVDS") === 0 || name.indexOf("DSI") === 0)) {
+    return "Built-in";
+  }
+  return "External";
+}
+
+// One row per connected output: name, mono detail (model or kind plus the
+// logical size), whether its toggle is on, and whether the toggle is locked
+// (the last enabled monitor stays on).
+function monitorRows(screens, savedMonitors) {
+  var list = Array.isArray(screens) ? screens : [];
+  var enabled = enabledScreenNames(screens, savedMonitors);
+  var rows = [];
+  for (var i = 0; i < list.length; i++) {
+    var screen = list[i];
+    if (!screen || typeof screen.name !== "string" || screen.name === "") {
+      continue;
+    }
+    var model = typeof screen.model === "string" ? screen.model : "";
+    var size = screen.width + "x" + screen.height;
+    var on = enabled.indexOf(screen.name) !== -1;
+    rows.push({
+      name: screen.name,
+      detail: (model !== "" ? model : monitorKind(screen.name)) + ", " + size,
+      enabled: on,
+      locked: on && enabled.length === 1
+    });
+  }
+  return rows;
+}
+
+// The new saved monitor list after a toggle: the enabled connected names
+// in screen order plus any saved names that are not connected. Turning off
+// the last enabled connected output (or toggling an unknown one) leaves
+// the saved list unchanged.
+function toggleMonitor(screens, savedMonitors, name, on) {
+  var saved = savedScreenNames(savedMonitors);
+  var connected = connectedScreenNames(screens);
+  if (connected.indexOf(name) === -1) {
+    return savedMonitors;
+  }
+  var enabled = enabledScreenNames(screens, saved);
+  if (on === true) {
+    if (enabled.indexOf(name) === -1) {
+      enabled.push(name);
+    }
+  } else {
+    if (enabled.length === 1 && enabled[0] === name) {
+      return savedMonitors;
+    }
+    enabled = enabled.filter(function (kept) {
+      return kept !== name;
+    });
+  }
+  var next = [];
+  for (var i = 0; i < connected.length; i++) {
+    if (enabled.indexOf(connected[i]) !== -1) {
+      next.push(connected[i]);
+    }
+  }
+  for (var j = 0; j < saved.length; j++) {
+    if (connected.indexOf(saved[j]) === -1 && next.indexOf(saved[j]) === -1) {
+      next.push(saved[j]);
+    }
+  }
+  return next;
+}
