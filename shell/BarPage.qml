@@ -323,6 +323,30 @@ Item {
           }
         }
       }
+
+      Ui.Row {
+        width: parent.width
+        label: qsTr("Blur backend")
+        description: qsTr("How the compositor blurs translucent surfaces")
+
+        Ui.Select {
+          id: blurBackendSelect
+
+          width: 210
+          model: [
+            { value: "region", label: qsTr("Compositor region") },
+            { value: "rule", label: qsTr("Compositor layer rule") }
+          ]
+          textRole: "label"
+          valueRole: "value"
+          currentValue: Config.barBlurBackend
+          accessibleName: qsTr("Blur backend")
+          onActivated: index => {
+            root.saveError = false;
+            Config.setKey(["bar", "blur_backend"], blurBackendSelect.currentValue);
+          }
+        }
+      }
     }
 
     Ui.Card {

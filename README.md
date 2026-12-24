@@ -220,7 +220,8 @@ The shell reads `$XDG_CONFIG_HOME/noir-shell/config.json` (`~/.config/noir-shell
 | `frame.border` | `8` | Border band thickness on edges without a bar in pixels, an integer from 0 to 24 (`0` removes the bands and keeps the corner radius; also set from Settings) |
 | `bar.layout` | `"single"` | Bar arrangement in `edge` style: `single` (one bar per output) or `four` (one bar per screen edge; ignored in `floating` style) |
 | `bar.height` | `36` / `44` (`34` in `floating`) | Explicit bar thickness override in pixels (16 to 120, also set from Settings). When unset, `edge` uses 36 px horizontally and 44 px vertically; `floating` uses 34 px |
-| `bar.blur` | `true` | Blur the wallpaper behind the bar (needs the Umbriel rule below) |
+| `bar.blur` | `true` | Blur the wallpaper behind translucent surfaces |
+| `bar.blur_backend` | `"region"` | Blur mechanism: `region` (uses `ext-background-effect-v1` per plate, default) or `rule` (legacy compositor layer rules by namespace) |
 | `bar.metrics` | `true` | Show the CPU, memory and network group in the center of wide bars |
 | `bar.media` | `true` | Show the current track in the bar when a player exists and the bar is at least 1000 px wide |
 | `media.visualizer.enabled` | `false` | Opt-in master switch for the live audio spectrum (`Settings → Media`) |
@@ -314,11 +315,13 @@ Idle hibernation is opt-in (`power.hibernate_on_idle: false` by default, `power.
 
 ### Blur
 
-The bar draws its strip with the background color at 50% opacity, and Umbriel blurs the wallpaper behind it. The shell sets the layer namespace `noir-shell-bar` on the unified bar, frame, and attached panel surface; add this rule to the Umbriel config so the blur applies:
+By default (`"bar": { "blur_backend": "region" }`), the shell blurs each translucent surface through the Wayland `ext-background-effect-v1` protocol (`BackgroundEffect.blurRegion`). Every bar, attached or floating panel, notification toast, sidebar plate, settings card and config card submits its own rounded plate region, so blur does not depend on compositor layer rules, does not blur shadow halos, and toggles without recreating the bar window.
+
+For compositors without `ext-background-effect-v1`, set `"bar": { "blur_backend": "rule" }` (or pick **Compositor layer rule** in Settings → Bar). In rule mode, the shell sets the layer namespaces `noir-shell-bar`, `noir-shell-notifications`, `noir-shell-sidebar`, `noir-shell-settings-window` and `noir-shell-config-window` when blur is on (and `-noblur` when off). Add matching rules to the Umbriel config so the blur applies:
 
 ```toml
 [[layer_rule]]
-match.namespace = "^noir-shell-bar$"
+match.namespace = "^noir-shell-(bar|sidebar|settings-window|config-window)$"
 blur = true
 blur_ignore_alpha = 0.05
 blur_popups = false
@@ -329,7 +332,7 @@ match.namespace = "^noir-shell-notifications$"
 blur = true
 ```
 
-`blur` on `noir-shell-notifications` is optional because toast cards have a solid fill. `blur_ignore_alpha` must stay below `0.5`, or the 50% strip is skipped. Adjust it by eye for the wallpaper. With `"bar": { "blur": false }` the strip is the opaque background color and no rule is needed.
+`blur` on `noir-shell-notifications` is optional because toast cards have a solid fill. `blur_ignore_alpha` must stay below `0.5`, or translucent plates are skipped. Adjust it by eye for the wallpaper. With `"bar": { "blur": false }` no region is attached, all surfaces use their `-noblur` namespace, and no rule is needed.
 
 ### Memory
 
