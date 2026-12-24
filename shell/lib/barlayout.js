@@ -310,13 +310,6 @@ function moveInGroupContainers(containers, targetContainerKey, itemId, targetGro
   return containers;
 }
 
-function moveItemSingle(layout, itemId, targetGroup, targetIndex) {
-  var norm = normalizeSingleLayout(layout, []);
-  var wrapped = { single: cloneGroups(norm) };
-  moveInGroupContainers(wrapped, "single", itemId, targetGroup, targetIndex);
-  return wrapped.single;
-}
-
 function moveItemFour(layout, itemId, targetEdge, targetGroup, targetIndex) {
   var norm = normalizeFourLayout(layout, []);
   var cloned = {};
@@ -327,6 +320,126 @@ function moveItemFour(layout, itemId, targetEdge, targetGroup, targetIndex) {
     return cloned;
   }
   return moveInGroupContainers(cloned, targetEdge, itemId, targetGroup, targetIndex);
+}
+
+// Hide and show: the item stays in its layout group; the board draws hidden
+// ids only in the tray. An unknown id is rejected with both inputs unchanged.
+function hideItem(layout, hidden, itemId) {
+  var kept = normalizeHiddenItems(hidden);
+  if (!isKnownItem(itemId)) {
+    return { ok: false, layout: cloneItems(layout), hidden: kept };
+  }
+  var id = itemId === "ai" ? "local.ai-usage" : itemId;
+  if (kept.indexOf(id) === -1) {
+    kept.push(id);
+  }
+  return { ok: true, layout: cloneItems(layout), hidden: kept };
+}
+
+function showItem(layout, hidden, itemId) {
+  var kept = normalizeHiddenItems(hidden);
+  if (!isKnownItem(itemId)) {
+    return { ok: false, layout: cloneItems(layout), hidden: kept };
+  }
+  var id = itemId === "ai" ? "local.ai-usage" : itemId;
+  var at = kept.indexOf(id);
+  if (at !== -1) {
+    kept.splice(at, 1);
+  }
+  return { ok: true, layout: cloneItems(layout), hidden: kept };
+}
+
+function locateItem(layout, itemId) {
+  for (var e = 0; e < EDGES.length; e++) {
+    var entry = layout && layout[EDGES[e]];
+    if (!entry) {
+      continue;
+    }
+    for (var g = 0; g < GROUPS.length; g++) {
+      var list = entry[GROUPS[g]] || [];
+      var index = list.indexOf(itemId);
+      if (index !== -1) {
+        return { edge: EDGES[e], group: GROUPS[g], index: index };
+      }
+    }
+  }
+  return null;
+}
+
+// One arrow-key step inside one edge: past the end of leading or center it
+// enters the next group at index 0, past the start it enters the previous
+// group at its end; at the outer ends there is no target (null).
+function stepTarget(groups, group, index, forward) {
+  var order = GROUPS;
+  var gi = order.indexOf(group);
+  var list = (groups && groups[group]) || [];
+  if (forward) {
+    if (index + 1 < list.length) {
+      return { group: group, index: index + 1 };
+    }
+    if (gi + 1 < order.length) {
+      return { group: order[gi + 1], index: 0 };
+    }
+    return null;
+  }
+  if (index - 1 >= 0) {
+    return { group: group, index: index - 1 };
+  }
+  if (gi - 1 >= 0) {
+    var prev = (groups && groups[order[gi - 1]]) || [];
+    return { group: order[gi - 1], index: prev.length };
+  }
+  return null;
+}
+
+// Arrow-key move for the board: on a horizontal bar left and right step
+// inside and across groups while up and down jump to the other horizontal
+// bar; on a vertical bar up and down step while left and right jump to the
+// other vertical bar (leading is the top zone). The Hidden tray is never
+// reached by an arrow key. Returns { ok, layout }; unknown ids, bad
+// directions and outer ends return ok false with the layout unchanged.
+function stepItem(layout, edge, itemId, direction) {
+  var next = cloneItems(layout);
+  if (!isKnownItem(itemId)) {
+    return { ok: false, layout: next };
+  }
+  var found = locateItem(next, itemId);
+  if (!found) {
+    return { ok: false, layout: next };
+  }
+  var horizontal = found.edge === "top" || found.edge === "bottom";
+  var dir = String(direction);
+  var stepping = (horizontal && (dir === "left" || dir === "right"))
+    || (!horizontal && (dir === "up" || dir === "down"));
+  if (stepping) {
+    var forward = dir === "right" || dir === "down";
+    var target = stepTarget(next[found.edge], found.group, found.index, forward);
+    if (!target) {
+      return { ok: false, layout: next };
+    }
+    if (target.group === found.group) {
+      // Same group: splice in place (moveInGroupContainers would adjust the
+      // index back onto the item itself).
+      var list = next[found.edge][found.group];
+      list.splice(found.index, 1);
+      list.splice(target.index, 0, itemId);
+    } else {
+      moveInGroupContainers(next, found.edge, itemId, target.group, target.index);
+    }
+    return { ok: true, layout: next };
+  }
+  var other = null;
+  if (horizontal && (dir === "up" || dir === "down")) {
+    other = found.edge === "top" ? "bottom" : "top";
+  } else if (!horizontal && (dir === "left" || dir === "right")) {
+    other = found.edge === "left" ? "right" : "left";
+  }
+  if (!other) {
+    return { ok: false, layout: next };
+  }
+  var dest = (next[other] && next[other][found.group]) || [];
+  moveInGroupContainers(next, other, itemId, found.group, Math.min(found.index, dest.length));
+  return { ok: true, layout: next };
 }
 
 // Per-edge lookup: the bar on edge owns the item when one of its groups
@@ -558,6 +671,42 @@ function itemLabel(itemId) {
   return ITEM_LABELS[itemId] || String(itemId);
 }
 
+var ITEM_ICONS = {
+  launcher: "layout-grid",
+  workspaces: "app-window",
+  media: "music",
+  clock: "history",
+  metrics: "chart-line",
+  tray: "chevron-down",
+  wallpaper: "image",
+  brightness: "sun",
+  wifi: "wifi",
+  battery: "battery",
+  bluetooth: "bluetooth",
+  audio: "volume-2",
+  weather: "cloud-sun",
+  notifications: "bell",
+  updates: "download",
+  sidebar: "pin",
+  plugins: "package",
+  settings: "settings",
+  session: "power"
+};
+
+// Static icon per built-in id for the board chips. Plugin items use the
+// icon from their manifest (PluginHost already reads it for the bar) and
+// fall back to "package"; unknown ids get "".
+function itemIcon(itemId) {
+  var id = itemId === "ai" ? "local.ai-usage" : itemId;
+  if (Object.prototype.hasOwnProperty.call(ITEM_ICONS, id)) {
+    return ITEM_ICONS[id];
+  }
+  if (Plugins.isLocalId(id)) {
+    return "package";
+  }
+  return "";
+}
+
 function stepItemInGroups(groupsObj, itemId, delta) {
   if (!groupsObj || !isKnownItem(itemId)) {
     return groupsObj;
@@ -578,11 +727,6 @@ function stepItemInGroups(groupsObj, itemId, delta) {
   return groupsObj;
 }
 
-function stepItemSingle(layout, itemId, delta) {
-  var cloned = cloneGroups(normalizeSingleLayout(layout, []));
-  return stepItemInGroups(cloned, itemId, delta);
-}
-
 function stepItemFour(layout, edge, itemId, delta) {
   var norm = normalizeFourLayout(layout, []);
   var cloned = {};
@@ -593,16 +737,6 @@ function stepItemFour(layout, edge, itemId, delta) {
     stepItemInGroups(cloned[edge], itemId, delta);
   }
   return cloned;
-}
-
-function configEntriesForSingle(layout) {
-  var norm = normalizeSingleLayout(layout, []);
-  var entries = [];
-  for (var g = 0; g < GROUPS.length; g++) {
-    var grp = GROUPS[g];
-    entries.push({ path: ["bar", "items", "single", grp], value: norm[grp] });
-  }
-  return entries;
 }
 
 function configEntriesForFour(layout) {

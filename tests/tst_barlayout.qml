@@ -80,23 +80,33 @@ TestCase {
     compare(layout.leading.slice(0, 2), ["local.counter", "local.new"]);
     compare(layout.center[0], "local.timer");
     verify(!layout.leading.includes("plugins"));
-    const entries = BarLayout.configEntriesForSingle(layout);
-    compare(entries[0].value.slice(0, 2), ["local.counter", "local.new"]);
+    const perEdge = {
+      top: { leading: [], center: [], trailing: [] },
+      bottom: layout,
+      left: { leading: [], center: [], trailing: [] },
+      right: { leading: [], center: [], trailing: [] }
+    };
+    const entries = BarLayout.boardEntries(perEdge);
+    compare(entries.length, 12);
+    const bottomLeading = entries.filter(entry => entry.path[2] === "bottom" && entry.path[3] === "leading")[0];
+    compare(bottomLeading.value.slice(0, 2), ["local.counter", "local.new"]);
     verify(BarLayout.normalizeSingleLayout(layout, []).center.includes("local.timer"));
   }
 
   function test_move_item_single_within_and_across_groups() {
-    var layout = BarLayout.defaultSingleLayout();
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
     // Move "launcher" (leading[0]) to index 2 in leading (after "workspaces")
-    var moved = BarLayout.moveItemSingle(layout, "launcher", "leading", 2);
-    compare(moved.leading[0], "workspaces");
-    compare(moved.leading[1], "launcher");
-    compare(moved.leading[2], "media");
+    var moved = BarLayout.moveItem(items, "launcher", { edge: "bottom", group: "leading", index: 2 });
+    verify(moved.ok);
+    compare(moved.layout.bottom.leading[0], "workspaces");
+    compare(moved.layout.bottom.leading[1], "launcher");
+    compare(moved.layout.bottom.leading[2], "media");
 
     // Move "clock" from center to leading[0]
-    var moved2 = BarLayout.moveItemSingle(moved, "clock", "leading", 0);
-    compare(moved2.leading[0], "clock");
-    compare(moved2.center.length, 0);
+    var moved2 = BarLayout.moveItem(moved.layout, "clock", { edge: "bottom", group: "leading", index: 0 });
+    verify(moved2.ok);
+    compare(moved2.layout.bottom.leading[0], "clock");
+    compare(moved2.layout.bottom.center.length, 0);
   }
 
   function test_move_item_four_across_bars() {
@@ -186,27 +196,31 @@ TestCase {
     compare(BarLayout.itemLabel("local.ai-usage"), "local.ai-usage");
     compare(BarLayout.itemLabel("wifi"), "Wi-Fi");
 
-    var single = BarLayout.defaultSingleLayout();
-    var movedDown = BarLayout.stepItemSingle(single, "launcher", 1);
-    compare(movedDown.leading[0], "workspaces");
-    compare(movedDown.leading[1], "launcher");
+    var single = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
+    var movedDown = BarLayout.stepItem(single, "bottom", "launcher", "right");
+    verify(movedDown.ok);
+    compare(movedDown.layout.bottom.leading[0], "workspaces");
+    compare(movedDown.layout.bottom.leading[1], "launcher");
 
-    var movedUp = BarLayout.stepItemSingle(movedDown, "launcher", -1);
-    compare(movedUp.leading[0], "launcher");
+    var movedUp = BarLayout.stepItem(movedDown.layout, "bottom", "launcher", "left");
+    verify(movedUp.ok);
+    compare(movedUp.layout.bottom.leading[0], "launcher");
 
     // Moving past start/end stays unchanged
-    var atStart = BarLayout.stepItemSingle(single, "launcher", -1);
-    compare(atStart.leading[0], "launcher");
+    var atStart = BarLayout.stepItem(single, "bottom", "launcher", "left");
+    verify(!atStart.ok);
+    compare(atStart.layout.bottom.leading[0], "launcher");
 
     var four = BarLayout.defaultFourLayout();
     var movedFour = BarLayout.stepItemFour(four, "top", "workspaces", -1);
     compare(movedFour.top.leading[0], "workspaces");
     compare(movedFour.top.leading[1], "launcher");
 
-    var singleEntries = BarLayout.configEntriesForSingle(single);
-    compare(singleEntries.length, 3);
-    compare(singleEntries[0].path[2], "single");
-    compare(singleEntries[0].path[3], "leading");
+    var boarded = BarLayout.boardEntries(single);
+    compare(boarded.length, 12);
+    compare(boarded[0].path, ["bar", "items", "top", "leading"]);
+    var bottomLeading = boarded.filter(entry => entry.path[2] === "bottom" && entry.path[3] === "leading")[0];
+    compare(bottomLeading.value[0], "launcher");
 
     var fourEntries = BarLayout.configEntriesForFour(four);
     compare(fourEntries.length, 12);
@@ -359,5 +373,86 @@ TestCase {
       }
     }
     compare(total, BarLayout.ITEM_IDS.length);
+  }
+
+  function test_hide_and_show_keep_item_in_group() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "single", singleEdge: "bottom" });
+    var hidden = BarLayout.hideItem(items, [], "wifi");
+    verify(hidden.ok);
+    compare(hidden.hidden, ["wifi"]);
+    compare(hidden.layout.bottom.trailing.indexOf("wifi") !== -1, true);
+    var shown = BarLayout.showItem(hidden.layout, hidden.hidden, "wifi");
+    verify(shown.ok);
+    compare(shown.hidden, []);
+    compare(shown.layout.bottom.trailing.indexOf("wifi") !== -1, true);
+    var unknown = BarLayout.hideItem(items, ["wifi"], "bogus");
+    verify(!unknown.ok);
+    compare(unknown.hidden, ["wifi"]);
+    var unknownShow = BarLayout.showItem(items, [], "bogus");
+    verify(!unknownShow.ok);
+    // Plugin ids hide and show like built-in ids.
+    var pluginHidden = BarLayout.hideItem(items, [], "local.timer");
+    verify(pluginHidden.ok);
+    compare(pluginHidden.hidden, ["local.timer"]);
+    var pluginShown = BarLayout.showItem(pluginHidden.layout, pluginHidden.hidden, "local.timer");
+    verify(pluginShown.ok);
+    compare(pluginShown.hidden, []);
+  }
+
+  function test_step_item_moves_within_and_across_groups() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "four", singleEdge: "bottom" });
+    // Right inside top.leading: launcher[0], workspaces[1].
+    var right = BarLayout.stepItem(items, "top", "launcher", "right");
+    verify(right.ok);
+    compare(right.layout.top.leading, ["workspaces", "launcher"]);
+    // Past the end of leading enters center at index 0.
+    var across = BarLayout.stepItem(right.layout, "top", "launcher", "right");
+    verify(across.ok);
+    compare(across.layout.top.center[0], "launcher");
+    verify(across.layout.top.leading.indexOf("launcher") === -1);
+    // Past the start of center enters leading at its end.
+    var back = BarLayout.stepItem(across.layout, "top", "launcher", "left");
+    verify(back.ok);
+    compare(back.layout.top.leading[back.layout.top.leading.length - 1], "launcher");
+    // At the outer start nothing moves.
+    var stuck = BarLayout.stepItem(items, "top", "launcher", "left");
+    verify(!stuck.ok);
+  }
+
+  function test_step_item_jumps_between_bars() {
+    var items = BarLayout.normalizeBarItems(undefined, { layout: "four", singleEdge: "bottom" });
+    var down = BarLayout.stepItem(items, "top", "clock", "down");
+    verify(down.ok);
+    compare(down.layout.bottom.center[0], "clock");
+    var up = BarLayout.stepItem(down.layout, "bottom", "clock", "up");
+    verify(up.ok);
+    compare(up.layout.top.center[0], "clock");
+    var side = BarLayout.stepItem(items, "left", "media", "right");
+    verify(side.ok);
+    compare(side.layout.right.leading[0], "media");
+    verify(side.layout.left.leading.indexOf("media") === -1);
+    var unknown = BarLayout.stepItem(items, "top", "bogus", "right");
+    verify(!unknown.ok);
+  }
+
+  function test_item_icons_match_shipped_files() {
+    for (const id of BarLayout.ITEM_IDS) {
+      const icon = BarLayout.itemIcon(id);
+      verify(icon !== "", "missing icon for " + id);
+      verify(iconFileExists(icon), "missing file for " + id + ": " + icon);
+    }
+    compare(BarLayout.itemIcon("local.tasks"), "package");
+    verify(iconFileExists("package"));
+  }
+
+  function iconFileExists(name) {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "../shell/ui/icons/" + name + ".svg", false);
+    try {
+      xhr.send();
+    } catch (e) {
+      return false;
+    }
+    return xhr.status === 200 || xhr.responseText.length > 0;
   }
 }
