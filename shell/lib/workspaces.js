@@ -114,3 +114,25 @@ function switchArgs(output, index) {
   }
   return ["umbriel", "msg", "workspace-switch", "--index", String(index), "--output", output];
 }
+
+function stepTargetIndex(entries, delta) {
+  if (!Array.isArray(entries) || entries.length < 2 || !Number.isInteger(delta) || delta === 0) {
+    return null;
+  }
+  var activePos = -1;
+  for (var i = 0; i < entries.length; i++) {
+    if (entries[i] && entries[i].active === true) {
+      activePos = i;
+      break;
+    }
+  }
+  if (activePos === -1) {
+    return null;
+  }
+  var targetPos = Math.max(0, Math.min(entries.length - 1, activePos + delta));
+  if (targetPos === activePos) {
+    return null;
+  }
+  var target = entries[targetPos];
+  return target && isValidIndex(target.index) ? target.index : null;
+}

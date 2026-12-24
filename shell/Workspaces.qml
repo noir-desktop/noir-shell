@@ -42,6 +42,40 @@ Singleton {
     root.workspaces = parsed;
   }
 
+  function stepWorkspace(outputName: string, delta: int): void {
+    if (!Config.barWorkspaces || !root.available) {
+      return;
+    }
+    const entries = WorkspacesLogic.forOutput(root.workspaces, outputName);
+    const targetIndex = WorkspacesLogic.stepTargetIndex(entries, delta);
+    if (targetIndex === null) {
+      return;
+    }
+    const args = WorkspacesLogic.switchArgs(outputName, targetIndex);
+    if (args === null) {
+      return;
+    }
+    const child = switchComponent.createObject(root, {
+      command: ["setsid"].concat(args)
+    });
+    console.log("noir-shell: workspace switch umbriel");
+    child.running = true;
+  }
+
+  Component {
+    id: switchComponent
+
+    Process {
+      running: false
+      onExited: exitCode => {
+        if (exitCode !== 0) {
+          console.warn("noir-shell: workspace switch failed umbriel");
+        }
+        destroy();
+      }
+    }
+  }
+
   // A missing umbriel binary never produces a snapshot (seen with an empty
   // PATH: one "workspaces start" line, a Quickshell failed-to-start warning,
   // then silence). Available stays false because no snapshot arrives, and

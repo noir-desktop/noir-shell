@@ -626,6 +626,10 @@ Item {
     color: Qt.alpha(Theme.background, bar.effectiveAlpha)
 
     MouseArea {
+      id: stripMouse
+
+      property real wheelDelta: 0
+
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       onPressed: mouse => {
@@ -644,6 +648,25 @@ Item {
         if (panelId !== "") {
           bar.openPanel(panelId, panelClickAnchor);
         }
+      }
+      onWheel: wheel => {
+        if (!Config.barWorkspaces || !Workspaces.available) {
+          return;
+        }
+        const rawDelta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
+        if (rawDelta === 0) {
+          return;
+        }
+        stripMouse.wheelDelta += rawDelta;
+        const steps = stripMouse.wheelDelta > 0
+          ? Math.floor(stripMouse.wheelDelta / 120)
+          : Math.ceil(stripMouse.wheelDelta / 120);
+        if (steps !== 0) {
+          stripMouse.wheelDelta -= steps * 120;
+          const outputName = bar.targetScreen ? bar.targetScreen.name : "";
+          Workspaces.stepWorkspace(outputName, -steps);
+        }
+        wheel.accepted = true;
       }
     }
   }

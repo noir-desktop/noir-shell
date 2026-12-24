@@ -88,4 +88,29 @@ TestCase {
     compare(WorkspacesLogic.switchArgs("eDP-1\n", 1), null);
     compare(WorkspacesLogic.switchArgs("eDP 1", 1), null);
   }
+
+  function test_step_target_index() {
+    var entries = [
+      { index: 1, active: false },
+      { index: 2, active: true },
+      { index: 4, active: false }
+    ];
+    compare(WorkspacesLogic.stepTargetIndex(entries, 1), 4);
+    compare(WorkspacesLogic.stepTargetIndex(entries, -1), 1);
+    compare(WorkspacesLogic.stepTargetIndex(entries, 2), 4);
+    compare(WorkspacesLogic.stepTargetIndex(entries, -2), 1);
+  }
+
+  function test_step_target_index_clamps_and_rejects_invalid() {
+    var atFirst = [{ index: 1, active: true }, { index: 2, active: false }];
+    var atLast = [{ index: 1, active: false }, { index: 2, active: true }];
+    compare(WorkspacesLogic.stepTargetIndex(atFirst, -1), null);
+    compare(WorkspacesLogic.stepTargetIndex(atLast, 1), null);
+    compare(WorkspacesLogic.stepTargetIndex([{ index: 1, active: true }], 1), null);
+    compare(WorkspacesLogic.stepTargetIndex([], 1), null);
+    compare(WorkspacesLogic.stepTargetIndex(null, 1), null);
+    compare(WorkspacesLogic.stepTargetIndex([{ index: 1, active: false }, { index: 2, active: false }], 1), null);
+    compare(WorkspacesLogic.stepTargetIndex(atFirst, 0), null);
+    compare(WorkspacesLogic.stepTargetIndex(atFirst, 1.5), null);
+  }
 }
