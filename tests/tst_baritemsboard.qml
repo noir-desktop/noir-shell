@@ -93,4 +93,42 @@ TestCase {
     compare(BarLayout.zoneIndexAt(rects, 20, 14, false), 1);
     compare(BarLayout.zoneIndexAt(rects, 100, 14, false), 2);
   }
+
+  Shell.BarItemsBoard {
+    id: crowded
+
+    width: 860
+    boardLayout: ({
+      top: { leading: ["launcher", "workspaces", "media", "clock", "tray"], center: ["wifi"], trailing: ["audio", "bluetooth", "settings", "session"] },
+      bottom: { leading: [], center: [], trailing: [] },
+      left: { leading: [], center: [], trailing: [] },
+      right: { leading: [], center: [], trailing: [] }
+    })
+    hiddenIds: []
+    edgeModes: ({ top: "visible", bottom: "hidden", left: "hidden", right: "hidden" })
+  }
+
+  // Side strips stay 72 px wide and the Hidden tray takes the rest; a
+  // crowded Top strip wraps its chips instead of running past its zone.
+  function test_strips_keep_their_width_and_chips_stay_in_their_zone() {
+    const left = findChild(crowded, "strip-left");
+    const right = findChild(crowded, "strip-right");
+    const tray = findChild(crowded, "tray");
+    verify(left && right && tray);
+    compare(left.width, 72);
+    compare(right.width, 72);
+    verify(tray.width > 300, "tray width " + tray.width);
+    const ids = ["launcher", "workspaces", "media", "clock", "tray"];
+    const zone = findChild(crowded, "zone-top-leading");
+    verify(zone);
+    for (let i = 0; i < ids.length; i++) {
+      const chip = findChild(crowded, "chip-top-leading-" + ids[i]);
+      verify(chip, ids[i]);
+      const end = chip.mapToItem(zone, chip.width, 0).x;
+      verify(end <= zone.width, ids[i] + " ends at " + end + " in a zone " + zone.width + " wide");
+    }
+    const a = findChild(crowded, "zone-top-leading");
+    const b = findChild(crowded, "zone-top-center");
+    verify(Math.abs(a.width - b.width) <= 1, "zones are " + a.width + " and " + b.width + " wide");
+  }
 }

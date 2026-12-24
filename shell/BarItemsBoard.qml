@@ -143,10 +143,19 @@ Ui.Card {
     root.dragItemId = "";
   }
 
-  // Top strip: three labelled horizontal zones.
+  // Top strip: the edge label, then three labelled horizontal zones.
   RowLayout {
     width: parent.width
     spacing: 8
+
+    Text {
+      Layout.alignment: Qt.AlignVCenter
+      Layout.preferredWidth: 40
+      text: qsTr("Top")
+      font.pixelSize: 13
+      font.weight: Font.DemiBold
+      color: Theme.primary
+    }
 
     Repeater {
       model: [
@@ -162,8 +171,14 @@ Ui.Card {
         property int hoverIndex: -1
         property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
+        // Equal widths whatever the chips need; chips wrap inside the zone
+        // and the strip grows in height instead of overflowing.
+        objectName: "zone-" + zone.edge + "-" + zone.group
         Layout.fillWidth: true
-        Layout.preferredHeight: 56
+        Layout.fillHeight: true
+        Layout.preferredWidth: 100
+        Layout.minimumWidth: 0
+        Layout.preferredHeight: Math.max(56, zoneContent.implicitHeight + 12)
         keys: ["bar-board-item"]
         opacity: dimmed ? 0.45 : 1
 
@@ -231,7 +246,11 @@ Ui.Card {
           }
 
           Column {
-            anchors.fill: parent
+            id: zoneContent
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             anchors.margins: 6
             spacing: 2
 
@@ -241,9 +260,10 @@ Ui.Card {
               color: Theme.mutedForeground
             }
 
-            Row {
+            Flow {
               id: chipRow
 
+              width: parent.width
               spacing: 4
 
               Repeater {
@@ -282,8 +302,20 @@ Ui.Card {
     spacing: 8
 
     ColumnLayout {
+      objectName: "strip-left"
+      Layout.fillWidth: false
       Layout.preferredWidth: 72
+      Layout.maximumWidth: 72
+      Layout.alignment: Qt.AlignTop
       spacing: 8
+
+      Text {
+        Layout.alignment: Qt.AlignHCenter
+        text: qsTr("Left")
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
+        color: Theme.primary
+      }
 
       Repeater {
         model: [
@@ -408,6 +440,7 @@ Ui.Card {
     DropArea {
       id: tray
 
+      objectName: "tray"
       Layout.fillWidth: true
       Layout.minimumHeight: 184
       keys: ["bar-board-item"]
@@ -445,7 +478,16 @@ Ui.Card {
 
           Text {
             text: qsTr("Hidden")
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            color: Theme.foreground
+          }
+
+          Text {
+            width: parent.width
+            text: qsTr("Drop an item here to hide it. Drag it back onto a bar to show it again.")
             font.pixelSize: 11
+            wrapMode: Text.WordWrap
             color: Theme.mutedForeground
           }
 
@@ -485,8 +527,20 @@ Ui.Card {
     }
 
     ColumnLayout {
+      objectName: "strip-right"
+      Layout.fillWidth: false
       Layout.preferredWidth: 72
+      Layout.maximumWidth: 72
+      Layout.alignment: Qt.AlignTop
       spacing: 8
+
+      Text {
+        Layout.alignment: Qt.AlignHCenter
+        text: qsTr("Right")
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
+        color: Theme.primary
+      }
 
       Repeater {
         model: [
@@ -610,9 +664,19 @@ Ui.Card {
   }
 
   // Bottom strip: three labelled horizontal zones.
+  // Bottom strip: the edge label, then three labelled horizontal zones.
   RowLayout {
     width: parent.width
     spacing: 8
+
+    Text {
+      Layout.alignment: Qt.AlignVCenter
+      Layout.preferredWidth: 40
+      text: qsTr("Bottom")
+      font.pixelSize: 13
+      font.weight: Font.DemiBold
+      color: Theme.primary
+    }
 
     Repeater {
       model: [
@@ -628,8 +692,14 @@ Ui.Card {
         property int hoverIndex: -1
         property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
+        // Equal widths whatever the chips need; chips wrap inside the zone
+        // and the strip grows in height instead of overflowing.
+        objectName: "zone-" + zone.edge + "-" + zone.group
         Layout.fillWidth: true
-        Layout.preferredHeight: 56
+        Layout.fillHeight: true
+        Layout.preferredWidth: 100
+        Layout.minimumWidth: 0
+        Layout.preferredHeight: Math.max(56, zoneContent.implicitHeight + 12)
         keys: ["bar-board-item"]
         opacity: dimmed ? 0.45 : 1
 
@@ -697,7 +767,11 @@ Ui.Card {
           }
 
           Column {
-            anchors.fill: parent
+            id: zoneContent
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             anchors.margins: 6
             spacing: 2
 
@@ -707,9 +781,10 @@ Ui.Card {
               color: Theme.mutedForeground
             }
 
-            Row {
+            Flow {
               id: bottomRow
 
+              width: parent.width
               spacing: 4
 
               Repeater {
