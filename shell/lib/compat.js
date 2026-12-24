@@ -156,3 +156,9 @@ function supports(capabilities, flag) {
 function redialDue(greeted, socketPath) {
   return typeof socketPath === "string" && socketPath !== "" && greeted !== true;
 }
+
+// True when a frame can go out: the socket is connected and the frame is a
+// non-empty string.
+function canWrite(connected, frame) {
+  return connected === true && typeof frame === "string" && frame !== "";
+}

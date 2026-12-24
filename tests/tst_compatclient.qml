@@ -100,4 +100,13 @@ TestCase {
     verify(!CompatLogic.redialDue(true, "/run/user/1000/noir-compat/noir-compat.sock"));
     verify(!CompatLogic.redialDue(false, ""));
   }
+
+  // A frame goes out only on a connected socket, as a non-empty string.
+  function test_can_write() {
+    verify(CompatLogic.canWrite(true, "{}\n"));
+    verify(!CompatLogic.canWrite(false, "{}\n"));
+    verify(!CompatLogic.canWrite(true, ""));
+    verify(!CompatLogic.canWrite(true, null));
+    verify(!CompatLogic.canWrite(undefined, "{}\n"));
+  }
 }

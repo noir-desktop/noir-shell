@@ -35,11 +35,11 @@ Singleton {
   property var offlineQueue: []
 
   function writeFrame(frame) {
-    if (root.socket === undefined || !socket.connected
-      || typeof frame !== "string" || frame === "") {
+    if (!CompatLogic.canWrite(socket.connected, frame)) {
       return false;
     }
     socket.write(frame);
+    socket.flush();
     return true;
   }
 
@@ -61,7 +61,7 @@ Singleton {
   // Fire-and-forget request: callback gets (ok, data, code, message).
   // While the socket is down the request waits for the next hello.
   function req(cmd, args, callback) {
-    if (root.socket !== undefined && root.socket.connected) {
+    if (socket.connected) {
       root.sendReq(cmd, args, callback);
       return;
     }
