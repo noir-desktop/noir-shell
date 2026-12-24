@@ -44,6 +44,21 @@ TestCase {
     verify(chip("chip-bottom-trailing-tray"));
   }
 
+  // Chips show only the icon, like the real bar; the name stays on the
+  // accessible name and the hover tooltip.
+  function test_chips_are_icon_only_with_a_name() {
+    const ids = ["chip-bottom-leading-launcher", "chip-bottom-center-clock", "chip-tray-wifi"];
+    for (let i = 0; i < ids.length; i++) {
+      const c = chip(ids[i]);
+      verify(c, ids[i]);
+      verify(c.iconOnly, ids[i] + " is icon only");
+      verify(c.label !== "", ids[i] + " keeps its label");
+    }
+    const button = findChild(board, "chipbtn-launcher");
+    compare(button.label, "");
+    verify(button.Accessible.name !== "");
+  }
+
   function test_tray_shows_exactly_hidden_ids() {
     verify(chip("chip-tray-wifi"));
     verify(!chip("chip-bottom-trailing-wifi"));

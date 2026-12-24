@@ -419,7 +419,6 @@ Ui.Card {
                   edge: zone.edge
                   group: zone.group
                   index: index
-                  iconOnly: true
                   iconName: root.chipIcon(modelData)
                   label: BarLayout.itemLabel(modelData)
                   objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
@@ -644,7 +643,6 @@ Ui.Card {
                   edge: zone.edge
                   group: zone.group
                   index: index
-                  iconOnly: true
                   iconName: root.chipIcon(modelData)
                   label: BarLayout.itemLabel(modelData)
                   objectName: "chip-" + zone.edge + "-" + zone.group + "-" + modelData
