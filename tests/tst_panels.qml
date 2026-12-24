@@ -5,6 +5,16 @@ import "../shell/lib/panels.js" as PanelsLogic
 TestCase {
   name: "PanelsLogic"
 
+  function test_any_panel_open_reads_owned_panels() {
+    verify(!PanelsLogic.anyPanelOpen(null));
+    verify(!PanelsLogic.anyPanelOpen({}));
+    verify(!PanelsLogic.anyPanelOpen({ clockPanel: { open: false }, audioPanel: null }));
+    verify(PanelsLogic.anyPanelOpen({ clockPanel: { open: false }, wifiPanel: { open: true } }));
+    verify(PanelsLogic.anyPanelOpen({ updatesPanel: { open: true } }));
+    // Anything outside the eleven stays ignored.
+    verify(!PanelsLogic.anyPanelOpen({ sessionMenu: { open: true } }));
+  }
+
   function test_known_panels() {
     verify(PanelsLogic.isKnownPanel("clock"));
     verify(PanelsLogic.isKnownPanel("media"));

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import "lib/audio.js" as AudioLogic
 import "lib/barlayout.js" as BarLayout
+import "lib/barvisibility.js" as BarVisibility
 import "lib/battery.js" as BatteryLogic
 import "lib/bluetooth.js" as BluetoothLogic
 import "lib/metrics.js" as MetricsLogic
@@ -39,6 +40,111 @@ Item {
   readonly property string edge: edgeOverride !== "" ? edgeOverride : Config.barSingleEdge
   readonly property bool edgeStyle: Config.frameStyle === "edge"
   readonly property bool vertical: edge === "left" || edge === "right"
+
+  // Visibility: per-edge mode with an auto-hide slide and hide on
+  // fullscreen. The bar root sits on the full bar rect while shown or
+  // sliding; settled hidden it sits off screen by the slide vector and the
+  // mask shrinks to the reveal strip (auto-hide) or to zero (a visible bar
+  // hidden by fullscreen, which has no strip).
+  property real baseX: 0
+  property real baseY: 0
+  readonly property string outputName: bar.shellSurface ? bar.shellSurface.outputName : ""
+  readonly property string effMode: {
+    const configured = Config.barEdges[bar.edge];
+    if (Config.frameStyle === "floating" && configured === "hidden") {
+      return "visible";
+    }
+    return configured;
+  }
+  readonly property bool fullscreenHere: FullscreenWatch.isFullscreen(bar.outputName)
+  readonly property bool pointerOver: revealHover.hovered
+  readonly property bool revealHold: bar.pointerOver || bar.panelOpen
+  property bool autoHidden: true
+  readonly property bool hiddenTarget: bar.effMode === "hidden"
+    ? true
+    : (bar.effMode === "auto-hide"
+      ? bar.autoHidden
+      : (Config.barHideOnFullscreen && bar.fullscreenHere && !bar.panelOpen))
+  readonly property var slideVec: BarVisibility.slideOffset(bar.edge, bar.barThickness, true)
+  property real slide: bar.hiddenTarget ? 1 : 0
+
+  Behavior on slide {
+    enabled: Motion.speed("bar") > 0 && !Config.motion.reduce
+    SpringAnimation {
+      spring: Motion.springStiffness * Motion.speed("bar")
+      damping: Motion.settleDamping
+      mass: Motion.springMass
+    }
+  }
+
+  readonly property bool settledHidden: bar.hiddenTarget && bar.slide > 0.5
+
+  x: bar.baseX + bar.slideVec.x * bar.slide
+  y: bar.baseY + bar.slideVec.y * bar.slide
+
+  Timer {
+    id: hideTimer
+
+    interval: 500
+    repeat: false
+    onTriggered: bar.autoHidden = true
+  }
+
+  function syncAutoHide(): void {
+    if (bar.effMode !== "auto-hide") {
+      hideTimer.stop();
+      return;
+    }
+    if (bar.revealHold) {
+      hideTimer.stop();
+      bar.autoHidden = false;
+    } else {
+      hideTimer.restart();
+    }
+  }
+
+  onRevealHoldChanged: bar.syncAutoHide()
+  onEffModeChanged: bar.syncAutoHide()
+
+  readonly property var maskLocal: {
+    if (!bar.settledHidden) {
+      return { x: 0, y: 0, width: bar.width, height: bar.height };
+    }
+    if (bar.effMode === "visible" && bar.fullscreenHere) {
+      return { x: 0, y: 0, width: 0, height: 0 };
+    }
+    const strip = BarVisibility.stripRect(bar.edge, {
+      x: bar.baseX, y: bar.baseY, width: bar.width, height: bar.height
+    }, 2);
+    return {
+      x: strip.x - bar.x,
+      y: strip.y - bar.y,
+      width: strip.width,
+      height: strip.height
+    };
+  }
+
+  property string lastVisibilityLog: ""
+
+  function logVisibility(): void {
+    const output = bar.outputName !== "" ? bar.outputName : "unknown";
+    const state = bar.hiddenTarget ? "hidden" : "shown";
+    const layer = BarVisibility.surfaceLayer(BarVisibility.hasAutoHide(Config.barEdges), bar.fullscreenHere);
+    const line = "noir-shell: bar visibility edge=" + bar.edge
+      + " mode=" + bar.effMode
+      + " state=" + state
+      + " zone=" + bar.frameGeom.insets[bar.edge]
+      + " layer=" + layer + " on " + output;
+    if (line === bar.lastVisibilityLog) {
+      return;
+    }
+    bar.lastVisibilityLog = line;
+    console.log(line);
+  }
+
+  onHiddenTargetChanged: bar.logVisibility()
+  onFullscreenHereChanged: bar.logVisibility()
+  onEffModeChanged: bar.logVisibility()
   readonly property var frameGeom: FrameLogic.computeInsets({
     screenWidth: targetScreen ? targetScreen.width : 1920,
     screenHeight: targetScreen ? targetScreen.height : 1080,
@@ -145,13 +251,31 @@ Item {
   function itemVisible(itemId: string): bool {
     return Boolean(bar.itemVisibilityMap[itemId]);
   }
-  readonly property bool anyPanelOpen: clockPanel.open || mediaPanel.open || weatherPanel.open || settingsPanel.open
-    || (audioPanel?.open ?? false) || (bluetoothPanel?.open ?? false) || (brightnessPanel?.open ?? false)
-    || (wifiPanel?.open ?? false) || (vpnPanel?.open ?? false) || (batteryPanel?.open ?? false)
-    || (updatesPanel?.open ?? false) || bar.anyPluginPanelOpen() || (sessionMenu?.open ?? false) || (systemPanel?.open ?? false)
+  // One hold for the auto-hide reveal: any of the bar's eleven panels open,
+  // plus the menus and plugin panels that attach to this bar.
+  readonly property bool panelOpen: PanelsLogic.anyPanelOpen(bar)
+    || (sessionMenu?.open ?? false) || (systemPanel?.open ?? false)
     || (notificationPanel?.open ?? false) || itemMenu.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
     || (trayMenuLoader.item ? trayMenuLoader.item.visible : false)
+    || bar.anyPluginPanelOpen()
+
+  // Invisible input shape for the surface mask: it follows the bar rect
+  // while shown or sliding and shrinks to the reveal strip (or to zero)
+  // once settled hidden. The HoverHandler on it drives the reveal.
+  Item {
+    id: maskItem
+
+    opacity: 0
+    x: bar.maskLocal.x
+    y: bar.maskLocal.y
+    width: bar.maskLocal.width
+    height: bar.maskLocal.height
+
+    HoverHandler {
+      id: revealHover
+    }
+  }
   // Per-icon tooltip of a plugin's custom bar item (key plus rows), or null.
   property var cellTooltip: null
 
@@ -447,6 +571,7 @@ Item {
     const outName = targetScreen ? targetScreen.name : "unknown";
     console.log("noir-shell: bar on " + outName + size + " edge=" + edge);
     console.log("noir-shell: clock " + clockItem.text);
+    Qt.callLater(bar.logVisibility);
     if (bar.outputCoordinator && typeof bar.outputCoordinator.registerBar === "function") {
       bar.outputCoordinator.registerBar(bar.edge, bar);
     }
@@ -625,7 +750,7 @@ Item {
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       onPressed: mouse => {
-        if (mouse.button === Qt.LeftButton && bar.anyPanelOpen) {
+        if (mouse.button === Qt.LeftButton && bar.panelOpen) {
           bar.closeAllPanels();
           mouse.accepted = true;
         }
@@ -1471,7 +1596,7 @@ Item {
     sourceComponent: TrayRow {
       vertical: bar.vertical
       barEdge: bar.edge
-      suppressTooltips: bar.anyPanelOpen
+      suppressTooltips: bar.panelOpen
       panelOpen: trayPanelLoader.item ? trayPanelLoader.item.open : false
       menu: trayMenuLoader.item
     }
@@ -1810,7 +1935,7 @@ Item {
             item.vertical = bar.vertical;
           }
           if (item.suppressTooltips !== undefined) {
-            item.suppressTooltips = bar.anyPanelOpen;
+            item.suppressTooltips = bar.panelOpen;
           }
         }
       }
@@ -2145,7 +2270,7 @@ Item {
     id: barTooltip
 
     barEdge: bar.edge
-    suppressed: bar.anyPanelOpen
+    suppressed: bar.panelOpen
     model: bar.cellTooltip && bar.cellTooltip.key === barTooltip.currentKey ? bar.cellTooltip : bar.tooltipModel(barTooltip.currentKey)
   }
 

@@ -33,6 +33,25 @@ function nextPanel(current, requested) {
   return current;
 }
 
+// The eleven panels owned by a bar. anyPanelOpen reads them off the holder
+// so the bar keeps one panelOpen property instead of eleven open terms.
+var OWNED_PANEL_PROPS = ["clockPanel", "mediaPanel", "weatherPanel", "settingsPanel",
+  "audioPanel", "bluetoothPanel", "brightnessPanel", "wifiPanel", "vpnPanel",
+  "batteryPanel", "updatesPanel"];
+
+function anyPanelOpen(holder) {
+  if (!holder) {
+    return false;
+  }
+  for (var i = 0; i < OWNED_PANEL_PROPS.length; i++) {
+    var panel = holder[OWNED_PANEL_PROPS[i]];
+    if (panel && panel.open === true) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Plugin panels owned by this bar: keep input order, drop duplicates,
 // and never throw on bad input or a throwing predicate.
 function ownedPluginIds(enabledIds, ownsFn) {

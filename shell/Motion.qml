@@ -24,6 +24,8 @@ Singleton {
   readonly property real springStiffness: Ui.Motion.springStiffness
   readonly property real springDamping: Ui.Motion.springDamping
   readonly property real springMass: Ui.Motion.springMass
+  // Settle damping for the auto-hide bar slide; the vendor Motion stays unchanged.
+  readonly property real settleDamping: 1.0
   readonly property int enterMs: Ui.Motion.enterMs
   readonly property int exitMs: Ui.Motion.exitMs
   readonly property int hoverMs: Ui.Motion.hoverMs

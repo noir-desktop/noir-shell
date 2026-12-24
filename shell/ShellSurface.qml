@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "lib/barvisibility.js" as BarVisibility
 import "lib/blur.js" as BlurLogic
 import "lib/frame.js" as FrameLogic
 import "lib/outputs.js" as OutputLogic
@@ -141,7 +142,12 @@ Scope {
     }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    WlrLayershell.layer: WlrLayer.Top
+    // While a fullscreen window is on an output that has an auto-hide bar
+    // the surface uses Overlay so the reveal strip still works.
+    WlrLayershell.layer: BarVisibility.surfaceLayer(
+      BarVisibility.hasAutoHide(Config.barEdges),
+      FullscreenWatch.isFullscreen(root.outputName)
+    ) === "overlay" ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     WlrLayershell.namespace: BlurLogic.namespaceFor("noir-shell-bar", Config.barBlur, Config.barBlurBackend)
     BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
@@ -153,18 +159,22 @@ Scope {
 
       BlurRegion {
         plate: root.topBar
+        active: root.topBar ? !root.topBar.settledHidden : true
         cornerRadius: 0
       }
       BlurRegion {
         plate: root.bottomBar
+        active: root.bottomBar ? !root.bottomBar.settledHidden : true
         cornerRadius: 0
       }
       BlurRegion {
         plate: root.leftBar
+        active: root.leftBar ? !root.leftBar.settledHidden : true
         cornerRadius: 0
       }
       BlurRegion {
         plate: root.rightBar
+        active: root.rightBar ? !root.rightBar.settledHidden : true
         cornerRadius: 0
       }
       // Explicit window coordinates, not an item region: the panel plate is
@@ -188,16 +198,16 @@ Scope {
         item: root.hasOpenPanel ? backdrop : null
       }
       Region {
-        item: root.topBar
+        item: root.topBar ? root.topBar.maskItem : null
       }
       Region {
-        item: root.bottomBar
+        item: root.bottomBar ? root.bottomBar.maskItem : null
       }
       Region {
-        item: root.leftBar
+        item: root.leftBar ? root.leftBar.maskItem : null
       }
       Region {
-        item: root.rightBar
+        item: root.rightBar ? root.rightBar.maskItem : null
       }
     }
 
@@ -315,8 +325,8 @@ Scope {
           screenObj: root.screen
           edgeOverride: modelData.edge
           outputCoordinator: root.outputCoordinator
-          x: modelData.x
-          y: modelData.y
+          baseX: modelData.x
+          baseY: modelData.y
           width: modelData.width
           height: modelData.height
           // Horizontal bars paint above the vertical ones where a revealed
