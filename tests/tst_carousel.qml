@@ -81,4 +81,21 @@ TestCase {
     compare(Carousel.nextFit("cover"), "fill");
     compare(Carousel.nextFit(undefined), "fill");
   }
+
+  function test_controls_output_prefers_the_focused_output() {
+    compare(Carousel.controlsOutput("DP-1", ["eDP-1", "DP-1"], "eDP-1"), "DP-1");
+    compare(Carousel.controlsOutput("HDMI-A-1", ["eDP-1", "DP-1"], "eDP-1"), "eDP-1");
+    compare(Carousel.controlsOutput("", ["eDP-1"], "eDP-1"), "eDP-1");
+    compare(Carousel.controlsOutput(undefined, [], ""), "");
+  }
+
+  function test_parse_dimensions_from_file_output() {
+    compare(Carousel.parseDimensions("JPEG image data, JFIF standard 1.01, baseline, precision 8, 7680x4320, components 3"), "7680x4320");
+    compare(Carousel.parseDimensions("PNG image data, 1920 x 1080, 8-bit/color RGBA, non-interlaced"), "1920x1080");
+    compare(Carousel.parseDimensions("RIFF (little-endian) data, Web/P image, VP8 encoding, 3840x2160, Scaling: [none]x[none], YUV color"), "3840x2160");
+    compare(Carousel.parseDimensions("PC bitmap, Windows 3.x format, 800 x 600 x 24, image size 1440000"), "800x600");
+    compare(Carousel.parseDimensions("JPEG image data, JFIF standard 1.01, resolution (DPCM), density 118x118, segment length 16, baseline, precision 8, 3840x2160, components 3"), "3840x2160");
+    compare(Carousel.parseDimensions("ASCII text"), "");
+    compare(Carousel.parseDimensions(undefined), "");
+  }
 }

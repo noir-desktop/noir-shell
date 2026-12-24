@@ -113,3 +113,29 @@ function nextFit(current) {
   }
   return FITS[(idx + 1) % FITS.length];
 }
+
+// The output that gets the cards and the bar: the focused output when it is
+// connected, otherwise the fallback (the bar monitor or the leftmost output).
+function controlsOutput(focused, names, fallback) {
+  if (typeof focused === "string" && focused !== "" && names instanceof Array && names.indexOf(focused) !== -1) {
+    return focused;
+  }
+  return typeof fallback === "string" ? fallback : "";
+}
+
+// "WIDTHxHEIGHT" from the output of `file -b`, or "" when it has none.
+// Handles "7680x4320" (JPEG, WebP) and "1920 x 1080" (PNG, BMP). A JPEG lists
+// its density ("density 118x118") before the size, so the last pair wins.
+function parseDimensions(text) {
+  if (typeof text !== "string") {
+    return "";
+  }
+  var pattern = /(\d{2,6}) ?x ?(\d{2,6})/g;
+  var last = null;
+  var match = pattern.exec(text);
+  while (match !== null) {
+    last = match;
+    match = pattern.exec(text);
+  }
+  return last ? last[1] + "x" + last[2] : "";
+}

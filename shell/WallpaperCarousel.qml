@@ -3,10 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import "lib/carousel.js" as Carousel
 import "lib/frame.js" as FrameLogic
 import "lib/wallpaper.js" as WallpaperLogic
+import "lib/screens.js" as Screens
 import "lib/widgets.js" as WidgetsLogic
 import "ui" as Ui
 
@@ -28,8 +31,18 @@ Scope {
   readonly property string currentFile: (currentIndex >= 0 && currentIndex < count) ? filteredFiles[currentIndex] : ""
   readonly property var slotIndexes: Carousel.slots(count, currentIndex)
   readonly property bool currentBlocked: root.count > 0 && !WallpaperLogic.selectable(root.currentFile, root.daemonActive)
-  readonly property var controlsScreen: WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
-  readonly property string controlsScreenName: controlsScreen !== null && controlsScreen !== undefined ? controlsScreen.name : ""
+  // Cards and bar go to the output that has the focus when the carousel opens;
+  // the bar monitor (or the leftmost output) is the fallback. The choice is
+  // locked for the whole session so the bar does not jump while browsing.
+  property string focusedOutput: ""
+  property bool outputResolved: false
+  readonly property var fallbackScreen: WidgetsLogic.widgetScreen(Quickshell.screens, Config.barMonitor)
+  readonly property string controlsScreenName: {
+    const names = Quickshell.screens.map(screen => screen.name);
+    const fallback = fallbackScreen !== null && fallbackScreen !== undefined ? fallbackScreen.name : "";
+    return Carousel.controlsOutput(root.focusedOutput, names, fallback);
+  }
+  property string dimensions: "..."
   readonly property bool animate: Motion.speed("panel") !== 0
   readonly property int backdropFillMode: {
     const mode = WallpaperLogic.fillModeFor(root.previewFit);
@@ -90,6 +103,11 @@ Scope {
     root.previewFit = Carousel.nextFit(root.previewFit);
   }
 
+  function refreshDimensions(): void {
+    root.dimensions = "...";
+    dimensionsTimer.restart();
+  }
+
   function chooseFolder(): void {
     Wallpaper.closePicker();
     Wallpaper.browseDirectory();
@@ -111,12 +129,75 @@ Scope {
   }
 
   function resetOnOpen(): void {
+    root.focusedOutput = "";
+    root.outputResolved = false;
+    resolveTimer.restart();
     root.previewFit = Config.wallpaperFit;
     root.query = "";
     const list = Carousel.filterFiles(Wallpaper.files || [], "");
     const idx = list.indexOf(Wallpaper.currentFile);
     root.currentIndex = idx >= 0 ? idx : 0;
     root.preferredFile = root.currentFile;
+    root.refreshDimensions();
+  }
+
+  onCurrentFileChanged: {
+    if (Wallpaper.pickerOpen) {
+      root.refreshDimensions();
+    }
+  }
+
+  // Reads the focused output once per session from the compositor.
+  Process {
+    id: focusProbe
+
+    running: Wallpaper.pickerOpen && !root.outputResolved
+    command: ["umbriel", "subscribe", "workspaces"]
+
+    stdout: SplitParser {
+      onRead: data => {
+        const output = Screens.focusedOutput(data);
+        if (output !== "" && !root.outputResolved) {
+          root.focusedOutput = output;
+          root.outputResolved = true;
+        }
+      }
+    }
+  }
+
+  // The compositor did not answer in time: use the fallback output.
+  Timer {
+    id: resolveTimer
+
+    interval: 400
+    onTriggered: root.outputResolved = true
+  }
+
+  // Native size of the highlighted file. The backdrop Image decodes at the
+  // output size, so its implicit size is not the file's size.
+  Timer {
+    id: dimensionsTimer
+
+    interval: 150
+    onTriggered: {
+      const path = WallpaperLogic.resolvePath(Config.wallpaperDirectory, root.currentFile, Wallpaper.home);
+      if (path === "") {
+        root.dimensions = "";
+        return;
+      }
+      dimensionsProbe.command = ["file", "-b", "--", path];
+      dimensionsProbe.running = true;
+    }
+  }
+
+  Process {
+    id: dimensionsProbe
+
+    stdout: StdioCollector {
+      id: dimensionsOut
+    }
+
+    onExited: root.dimensions = Carousel.parseDimensions(dimensionsOut.text) || ""
   }
 
   Connections {
@@ -150,7 +231,7 @@ Scope {
 
       required property ShellScreen modelData
 
-      readonly property bool isControls: win.modelData !== null && win.modelData !== undefined && win.modelData.name === root.controlsScreenName
+      readonly property bool isControls: root.outputResolved && win.modelData !== null && win.modelData !== undefined && win.modelData.name === root.controlsScreenName
       readonly property var frameGeom: FrameLogic.computeInsets({
         screenWidth: win.modelData ? win.modelData.width : 0,
         screenHeight: win.modelData ? win.modelData.height : 0,
@@ -171,13 +252,8 @@ Scope {
       readonly property int decodeHeight: win.modelData ? Math.max(1, Math.round(win.modelData.height * win.modelData.devicePixelRatio)) : 0
       readonly property int fadeMs: root.animate ? 200 : 0
       readonly property string targetUrl: root.currentFile !== "" ? root.fullPath(root.currentFile) : ""
-      readonly property string resolutionText: win.showingA ? win.resOf(imageA) : win.resOf(imageB)
       property bool showingA: true
       property string pendingSource: ""
-
-      function resOf(img: Image): string {
-        return (img.status === Image.Ready && img.implicitWidth > 0) ? img.implicitWidth + "x" + img.implicitHeight : "...";
-      }
 
       function loadTarget(url: string): void {
         if (url === "") {
@@ -243,6 +319,11 @@ Scope {
           keyScope.forceActiveFocus(Qt.PopupFocusReason);
         }
       }
+      onIsControlsChanged: {
+        if (win.isControls && win.visible) {
+          keyScope.forceActiveFocus(Qt.PopupFocusReason);
+        }
+      }
 
       screen: win.modelData
       anchors {
@@ -258,7 +339,8 @@ Scope {
       exclusionMode: ExclusionMode.Ignore
       color: Theme.background
       visible: Wallpaper.pickerOpen
-      WlrLayershell.layer: WlrLayer.Top
+      // Overlay, so a fullscreen window on one output cannot hide the carousel.
+      WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.namespace: "noir-shell-wallpaper-carousel"
       WlrLayershell.keyboardFocus: win.isControls ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
@@ -439,14 +521,14 @@ Scope {
                 Accessible.role: Accessible.Button
                 Accessible.name: slotWrap.file
 
-                Rectangle {
+                // Side cards sit on the vertical center of the selected card.
+                y: Math.round((parent.height - height) / 2)
+
+                ClippingRectangle {
                   visible: slotWrap.valid
                   anchors.fill: parent
                   radius: Math.round((slotWrap.isSelected ? 24 : 20) * win.uiScale)
-                  color: slotWrap.isSelected ? Theme.elevated : Qt.tint(Theme.elevated, Qt.alpha(Theme.background, 0.3))
-                  border.width: slotWrap.isSelected ? 2 : 1
-                  border.color: slotWrap.isSelected ? Theme.primary : Theme.border
-                  clip: true
+                  color: Theme.surface
 
                   Image {
                     id: cardImage
@@ -460,12 +542,6 @@ Scope {
                     smooth: true
                   }
 
-                  Rectangle {
-                    visible: cardFallbackIcon.visible
-                    anchors.fill: parent
-                    color: Theme.elevated
-                  }
-
                   Ui.Icon {
                     id: cardFallbackIcon
 
@@ -475,6 +551,12 @@ Scope {
                     height: 24
                     name: "image"
                     tint: Theme.mutedForeground
+                  }
+
+                  Rectangle {
+                    visible: !slotWrap.isSelected
+                    anchors.fill: parent
+                    color: Qt.alpha(Theme.background, 0.3)
                   }
 
                   Rectangle {
@@ -498,19 +580,32 @@ Scope {
                       tint: Theme.primaryForeground
                     }
                   }
+                }
 
-                  HoverHandler {
-                    cursorShape: Qt.PointingHandCursor
-                  }
+                // The outline is a sibling above the clipped picture, so the
+                // amber ring and the hairline stay visible.
+                Rectangle {
+                  visible: slotWrap.valid
+                  anchors.fill: parent
+                  radius: Math.round((slotWrap.isSelected ? 24 : 20) * win.uiScale)
+                  color: "transparent"
+                  border.width: slotWrap.isSelected ? 2 : 1
+                  border.color: slotWrap.isSelected ? Theme.primary : Theme.border
+                }
 
-                  MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                      if (slotWrap.isSelected) {
-                        root.applyCurrent();
-                      } else if (slotWrap.valid) {
-                        root.goTo(slotWrap.slotFile);
-                      }
+                HoverHandler {
+                  enabled: slotWrap.valid
+                  cursorShape: Qt.PointingHandCursor
+                }
+
+                MouseArea {
+                  anchors.fill: parent
+                  enabled: slotWrap.valid
+                  onClicked: {
+                    if (slotWrap.isSelected) {
+                      root.applyCurrent();
+                    } else if (slotWrap.valid) {
+                      root.goTo(slotWrap.slotFile);
                     }
                   }
                 }
@@ -525,8 +620,8 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.round(840 * win.uiScale)
             height: Math.round(52 * win.uiScale)
-            radius: 16
-            color: Theme.neutral
+            radius: Math.round(16 * win.uiScale)
+            color: Theme.surface
             border.width: 1
             border.color: Theme.border
 
@@ -580,13 +675,14 @@ Scope {
                 color: Theme.border
               }
 
-              Column {
+              RowLayout {
                 Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: Math.round(250 * win.uiScale)
-                spacing: 2
+                Layout.fillWidth: true
+                spacing: Math.round(12 * win.uiScale)
 
                 Text {
-                  width: parent.width
+                  Layout.fillWidth: true
+                  Layout.maximumWidth: Math.round(340 * win.uiScale)
                   color: (root.currentBlocked || Wallpaper.errorText !== "") ? Theme.warning : (root.count > 0 ? Theme.foreground : Theme.mutedForeground)
                   font.family: "Inter"
                   font.pixelSize: 14
@@ -598,13 +694,20 @@ Scope {
                 }
 
                 Text {
-                  width: parent.width
+                  visible: root.count > 0 && root.dimensions !== ""
                   color: Theme.mutedForeground
                   font.family: "JetBrains Mono"
                   font.pixelSize: 12
-                  text: win.resolutionText + " · " + Carousel.counterText(root.currentIndex, root.count)
-                  elide: Text.ElideRight
-                  maximumLineCount: 1
+                  text: root.dimensions
+                  textFormat: Text.PlainText
+                }
+
+                Text {
+                  visible: root.count > 0
+                  color: Theme.mutedForeground
+                  font.family: "JetBrains Mono"
+                  font.pixelSize: 12
+                  text: Carousel.counterText(root.currentIndex, root.count)
                   textFormat: Text.PlainText
                 }
               }
@@ -618,6 +721,7 @@ Scope {
 
               Ui.Button {
                 Layout.alignment: Qt.AlignVCenter
+                iconName: "monitor"
                 label: root.fitLabel(root.previewFit)
                 accessibleName: qsTr("Fit mode")
                 onClicked: root.cycleFit()
@@ -644,7 +748,7 @@ Scope {
 
             visible: root.files.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Math.round(18 * win.uiScale)
+            spacing: Math.round(24 * win.uiScale)
 
             Row {
               anchors.verticalCenter: parent.verticalCenter
@@ -652,7 +756,7 @@ Scope {
 
               Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: chipArrowLeft.implicitWidth + 12
+                width: Math.max(24, chipArrowLeft.implicitWidth + 12)
                 height: Math.round(20 * win.uiScale)
                 radius: 4
                 color: "transparent"
@@ -672,7 +776,7 @@ Scope {
 
               Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: chipArrowRight.implicitWidth + 12
+                width: Math.max(24, chipArrowRight.implicitWidth + 12)
                 height: Math.round(20 * win.uiScale)
                 radius: 4
                 color: "transparent"
@@ -694,7 +798,7 @@ Scope {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.mutedForeground
                 font.family: "Inter"
-                font.pixelSize: 12
+                font.pixelSize: 13
                 text: qsTr("Browse")
               }
             }
@@ -705,7 +809,7 @@ Scope {
 
               Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: chipEnter.implicitWidth + 12
+                width: Math.max(24, chipEnter.implicitWidth + 12)
                 height: Math.round(20 * win.uiScale)
                 radius: 4
                 color: "transparent"
@@ -727,7 +831,7 @@ Scope {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.mutedForeground
                 font.family: "Inter"
-                font.pixelSize: 12
+                font.pixelSize: 13
                 text: qsTr("Keep this one")
               }
             }
@@ -738,7 +842,7 @@ Scope {
 
               Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: chipFit.implicitWidth + 12
+                width: Math.max(24, chipFit.implicitWidth + 12)
                 height: Math.round(20 * win.uiScale)
                 radius: 4
                 color: "transparent"
@@ -760,7 +864,7 @@ Scope {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.mutedForeground
                 font.family: "Inter"
-                font.pixelSize: 12
+                font.pixelSize: 13
                 text: qsTr("Fit mode")
               }
             }
@@ -771,7 +875,7 @@ Scope {
 
               Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: chipEsc.implicitWidth + 12
+                width: Math.max(24, chipEsc.implicitWidth + 12)
                 height: Math.round(20 * win.uiScale)
                 radius: 4
                 color: "transparent"
@@ -793,8 +897,8 @@ Scope {
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.mutedForeground
                 font.family: "Inter"
-                font.pixelSize: 12
-                text: qsTr("Restore previous")
+                font.pixelSize: 13
+                text: qsTr("Restore the previous wallpaper")
               }
             }
           }
