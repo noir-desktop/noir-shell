@@ -144,8 +144,8 @@ TestCase {
     const right = findChild(crowded, "strip-right");
     const tray = findChild(crowded, "tray");
     verify(left && right && tray);
-    compare(left.width, 72);
-    compare(right.width, 72);
+    compare(left.width, Math.max(36, crowded.thickness("left")));
+    compare(right.width, Math.max(36, crowded.thickness("right")));
     verify(tray.width > 300, "tray width " + tray.width);
     const ids = ["launcher", "workspaces", "media", "clock", "tray"];
     const zone = findChild(crowded, "zone-top-leading");
@@ -156,6 +156,8 @@ TestCase {
       const end = chip.mapToItem(zone, chip.width, 0).x;
       verify(end <= zone.width, ids[i] + " ends at " + end + " in a zone " + zone.width + " wide");
     }
+    // A strip is as thick as the configured bar while its chips fit in one row.
+    compare(Math.round(zone.height), Math.round(crowded.thickness("top")));
     // Like the real bar: leading at the start, center centered, trailing at the end.
     const first = findChild(crowded, "chip-top-leading-launcher");
     verify(first.mapToItem(zone, 0, 0).x <= 8, "leading starts at the zone start");

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "lib/barlayout.js" as BarLayout
+import "lib/frame.js" as FrameLogic
 import "ui" as Ui
 
 // Items card: the board mirrors the screen (Top above, Bottom below, Left
@@ -16,6 +17,14 @@ Ui.Card {
   property var boardLayout: Config.barItems
   property var hiddenIds: Config.barHiddenItems
   property var edgeModes: Config.barEdges
+
+  // The strips are drawn like the real bar: its color and the thickness the
+  // user configured (never under the 28 px of a chip).
+  readonly property color barColor: Qt.alpha(Theme.background, Config.barOpacity < 1 ? Config.barOpacity : 1)
+
+  function thickness(edge: string): real {
+    return Math.max(28, FrameLogic.barThickness(edge, Config.frameStyle, Config.barHeight, Config.barHeightExplicit));
+  }
 
   signal writeEntries(var entries)
   signal writeHidden(var hidden)
@@ -146,11 +155,12 @@ Ui.Card {
   // Top strip: the edge label, then three labelled horizontal zones.
   RowLayout {
     width: parent.width
-    spacing: 8
+    spacing: 0
 
     Text {
       Layout.alignment: Qt.AlignVCenter
       Layout.preferredWidth: 40
+      Layout.rightMargin: 8
       text: qsTr("Top")
       font.pixelSize: 13
       font.weight: Font.DemiBold
@@ -178,7 +188,7 @@ Ui.Card {
         Layout.fillHeight: true
         Layout.preferredWidth: 100
         Layout.minimumWidth: 0
-        Layout.preferredHeight: Math.max(56, zoneContent.implicitHeight + 12)
+        Layout.preferredHeight: Math.max(root.thickness(zone.edge), zoneContent.implicitHeight + 2)
         keys: ["bar-board-item"]
         opacity: dimmed ? 0.45 : 1
 
@@ -210,15 +220,11 @@ Ui.Card {
 
           Rectangle {
             anchors.fill: parent
-            radius: 8
-            color: "transparent"
-            border.width: 1
-            border.color: Theme.border
+            color: root.barColor
           }
 
           Rectangle {
             anchors.fill: parent
-            radius: 8
             visible: parent.parent.containsDrag
             color: Theme.primary
             opacity: 0.12
@@ -251,13 +257,19 @@ Ui.Card {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 6
+            anchors.leftMargin: 6
+            anchors.rightMargin: 6
+            anchors.topMargin: 1
             spacing: 2
 
+            // The zone name only shows while the zone is empty.
             Text {
+              visible: chipRowItems.count === 0
               text: zone.label
               font.pixelSize: 11
               color: Theme.mutedForeground
+              height: visible ? implicitHeight : 0
+              verticalAlignment: Text.AlignVCenter
             }
 
             // Chips sit at the start, center or end of the zone, like the
@@ -327,10 +339,10 @@ Ui.Card {
     ColumnLayout {
       objectName: "strip-left"
       Layout.fillWidth: false
-      Layout.preferredWidth: 72
-      Layout.maximumWidth: 72
-      Layout.alignment: Qt.AlignTop
-      spacing: 8
+      Layout.fillHeight: true
+      Layout.preferredWidth: Math.max(36, root.thickness("left"))
+      Layout.maximumWidth: Math.max(36, root.thickness("left"))
+      spacing: 0
 
       Text {
         Layout.alignment: Qt.AlignHCenter
@@ -354,7 +366,9 @@ Ui.Card {
           property int hoverIndex: -1
           property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
-          Layout.fillWidth: true
+          Layout.alignment: Qt.AlignHCenter
+          Layout.preferredWidth: root.thickness(zone.edge)
+          Layout.fillHeight: true
           Layout.preferredHeight: 56
           keys: ["bar-board-item"]
           opacity: dimmed ? 0.45 : 1
@@ -387,15 +401,11 @@ Ui.Card {
 
             Rectangle {
               anchors.fill: parent
-              radius: 8
-              color: "transparent"
-              border.width: 1
-              border.color: Theme.border
+              color: root.barColor
             }
 
             Rectangle {
               anchors.fill: parent
-              radius: 8
               visible: parent.parent.containsDrag
               color: Theme.primary
               opacity: 0.12
@@ -556,10 +566,10 @@ Ui.Card {
     ColumnLayout {
       objectName: "strip-right"
       Layout.fillWidth: false
-      Layout.preferredWidth: 72
-      Layout.maximumWidth: 72
-      Layout.alignment: Qt.AlignTop
-      spacing: 8
+      Layout.fillHeight: true
+      Layout.preferredWidth: Math.max(36, root.thickness("right"))
+      Layout.maximumWidth: Math.max(36, root.thickness("right"))
+      spacing: 0
 
       Text {
         Layout.alignment: Qt.AlignHCenter
@@ -583,7 +593,9 @@ Ui.Card {
           property int hoverIndex: -1
           property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
-          Layout.fillWidth: true
+          Layout.alignment: Qt.AlignHCenter
+          Layout.preferredWidth: root.thickness(zone.edge)
+          Layout.fillHeight: true
           Layout.preferredHeight: 56
           keys: ["bar-board-item"]
           opacity: dimmed ? 0.45 : 1
@@ -616,15 +628,11 @@ Ui.Card {
 
             Rectangle {
               anchors.fill: parent
-              radius: 8
-              color: "transparent"
-              border.width: 1
-              border.color: Theme.border
+              color: root.barColor
             }
 
             Rectangle {
               anchors.fill: parent
-              radius: 8
               visible: parent.parent.containsDrag
               color: Theme.primary
               opacity: 0.12
@@ -698,11 +706,12 @@ Ui.Card {
   // Bottom strip: the edge label, then three labelled horizontal zones.
   RowLayout {
     width: parent.width
-    spacing: 8
+    spacing: 0
 
     Text {
       Layout.alignment: Qt.AlignVCenter
       Layout.preferredWidth: 40
+      Layout.rightMargin: 8
       text: qsTr("Bottom")
       font.pixelSize: 13
       font.weight: Font.DemiBold
@@ -730,7 +739,7 @@ Ui.Card {
         Layout.fillHeight: true
         Layout.preferredWidth: 100
         Layout.minimumWidth: 0
-        Layout.preferredHeight: Math.max(56, zoneContent.implicitHeight + 12)
+        Layout.preferredHeight: Math.max(root.thickness(zone.edge), zoneContent.implicitHeight + 2)
         keys: ["bar-board-item"]
         opacity: dimmed ? 0.45 : 1
 
@@ -762,15 +771,11 @@ Ui.Card {
 
           Rectangle {
             anchors.fill: parent
-            radius: 8
-            color: "transparent"
-            border.width: 1
-            border.color: Theme.border
+            color: root.barColor
           }
 
           Rectangle {
             anchors.fill: parent
-            radius: 8
             visible: parent.parent.containsDrag
             color: Theme.primary
             opacity: 0.12
@@ -803,13 +808,19 @@ Ui.Card {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 6
+            anchors.leftMargin: 6
+            anchors.rightMargin: 6
+            anchors.topMargin: 1
             spacing: 2
 
+            // The zone name only shows while the zone is empty.
             Text {
+              visible: bottomRowItems.count === 0
               text: zone.label
               font.pixelSize: 11
               color: Theme.mutedForeground
+              height: visible ? implicitHeight : 0
+              verticalAlignment: Text.AlignVCenter
             }
 
             // Chips sit at the start, center or end of the zone, like the
