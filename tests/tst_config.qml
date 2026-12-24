@@ -282,6 +282,32 @@ TestCase {
     }
   }
 
+  function test_blur_backend_defaults_to_region() {
+    for (const input of [undefined, "", "{}", '{"bar":{"height":40}}']) {
+      const result = ConfigModule.parseConfig(input);
+      compare(result.blurBackend, "region");
+    }
+    verify(ConfigModule.parseConfig("{}").valid);
+  }
+
+  function test_blur_backend_rule_is_valid() {
+    const result = ConfigModule.parseConfig('{"bar":{"blur_backend":"rule"}}');
+    compare(result.blurBackend, "rule");
+    verify(result.valid);
+    const region = ConfigModule.parseConfig('{"bar":{"blur_backend":"region"}}');
+    compare(region.blurBackend, "region");
+    verify(region.valid);
+  }
+
+  function test_blur_backend_invalid_falls_back() {
+    for (const backend of ['"auto"', '"shader"', "123", "null", "true", "[]"]) {
+      const result = ConfigModule.parseConfig('{"bar":{"blur_backend":' + backend + ',"height":48}}');
+      compare(result.blurBackend, "region");
+      compare(result.height, 48);
+      verify(!result.valid);
+    }
+  }
+
   function test_launcher_command_defaults() {
     for (const input of [undefined, "", "{}", '{"launcher":{}}']) {
       const result = ConfigModule.parseConfig(input);

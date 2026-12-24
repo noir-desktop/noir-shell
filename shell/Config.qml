@@ -33,6 +33,7 @@ Singleton {
   readonly property string theme: settings.theme
   readonly property var motion: settings.motion
   readonly property bool barBlur: settings.blur
+  readonly property string barBlurBackend: settings.blurBackend
   readonly property real barOpacity: settings.barOpacity
   readonly property bool barMetrics: settings.metrics
   readonly property list<string> launcherCommand: settings.launcherCommand
