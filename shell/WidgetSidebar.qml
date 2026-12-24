@@ -133,17 +133,25 @@ Singleton {
     }
   }
 
-  Process {
-    running: true
-    command: ["umbriel", "subscribe", "workspaces"]
+  // The focused output comes from the one `noir-compat` client.
+  function trackFocusedOutput(line: string): void {
+    const output = Screens.focusedOutput(line);
+    if (output !== "") {
+      root.focusedOutput = output;
+    }
+  }
 
-    stdout: SplitParser {
-      onRead: data => {
-        const output = Screens.focusedOutput(data);
-        if (output !== "") {
-          root.focusedOutput = output;
-        }
-      }
+  Connections {
+    target: CompatClient
+
+    function onWorkspacesLine(line: string): void {
+      root.trackFocusedOutput(line);
+    }
+  }
+
+  Component.onCompleted: {
+    if (CompatClient.lastWorkspacesLine !== "") {
+      root.trackFocusedOutput(CompatClient.lastWorkspacesLine);
     }
   }
 

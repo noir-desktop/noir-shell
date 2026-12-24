@@ -36,19 +36,30 @@ PanelWindow {
 
   onDesiredIdsChanged: Qt.callLater(syncToasts)
   onScreenChanged: Qt.callLater(syncToasts)
-  Component.onCompleted: syncToasts()
+  Component.onCompleted: {
+    if (CompatClient.lastWorkspacesLine !== "") {
+      root.trackFocusedOutput(CompatClient.lastWorkspacesLine);
+    }
+    syncToasts();
+  }
 
-  Process {
-    running: root.monitor === ""
-    command: ["umbriel", "subscribe", "workspaces"]
+  // The focused output comes from the one `noir-compat` client; it only
+  // matters while no fixed monitor is configured.
+  function trackFocusedOutput(line: string): void {
+    if (root.monitor !== "") {
+      return;
+    }
+    const output = Screens.focusedOutput(line);
+    if (output !== "") {
+      root.focusedOutput = output;
+    }
+  }
 
-    stdout: SplitParser {
-      onRead: data => {
-        const output = Screens.focusedOutput(data);
-        if (output !== "") {
-          root.focusedOutput = output;
-        }
-      }
+  Connections {
+    target: CompatClient
+
+    function onWorkspacesLine(line: string): void {
+      root.trackFocusedOutput(line);
     }
   }
 

@@ -131,6 +131,9 @@ Scope {
   function resetOnOpen(): void {
     root.focusedOutput = "";
     root.outputResolved = false;
+    if (CompatClient.lastWorkspacesLine !== "") {
+      root.trackFocusedOutput(CompatClient.lastWorkspacesLine);
+    }
     resolveTimer.restart();
     root.previewFit = Config.wallpaperFit;
     root.query = "";
@@ -147,21 +150,25 @@ Scope {
     }
   }
 
-  // Reads the focused output once per session from the compositor.
-  Process {
-    id: focusProbe
+  // Reads the focused output once per picker session from the one
+  // `noir-compat` client, falling back to the cached line when it
+  // arrived before the picker opened.
+  function trackFocusedOutput(line: string): void {
+    if (!Wallpaper.pickerOpen || root.outputResolved) {
+      return;
+    }
+    const output = Screens.focusedOutput(line);
+    if (output !== "") {
+      root.focusedOutput = output;
+      root.outputResolved = true;
+    }
+  }
 
-    running: Wallpaper.pickerOpen && !root.outputResolved
-    command: ["umbriel", "subscribe", "workspaces"]
+  Connections {
+    target: CompatClient
 
-    stdout: SplitParser {
-      onRead: data => {
-        const output = Screens.focusedOutput(data);
-        if (output !== "" && !root.outputResolved) {
-          root.focusedOutput = output;
-          root.outputResolved = true;
-        }
-      }
+    function onWorkspacesLine(line: string): void {
+      root.trackFocusedOutput(line);
     }
   }
 

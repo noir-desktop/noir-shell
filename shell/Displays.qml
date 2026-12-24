@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "lib/displays.js" as DisplaysLogic
 
-// Owns the single `umbriel subscribe outputs` process and the editable
+// Reads outputs from the one `noir-compat` client and owns the editable
 // draft for the floating display-arrangement editor. Applies live positions
 // in one `wlr-randr` transaction with a 15-second keep-or-revert window.
 Singleton {
@@ -17,7 +17,6 @@ Singleton {
   property string editorOutputName: ""
   property string selectedName: ""
   property bool available: false
-  property bool snapshotSinceStart: false
   property bool snapshotTimedOut: false
   property bool wlrRandrChecked: false
   property bool wlrRandrAvailable: false
@@ -43,9 +42,8 @@ Singleton {
     && root.wlrRandrAvailable && root.draft.length >= 2 && root.validation.ok
 
   function start(): void {
-    if (!proc.running) {
-      root.snapshotSinceStart = false;
-      proc.running = true;
+    if (CompatClient.lastOutputsLine !== "") {
+      root.handleLine(CompatClient.lastOutputsLine);
     }
     checkWlrRandr();
   }
@@ -60,9 +58,6 @@ Singleton {
   function retrySnapshot(): void {
     root.snapshotTimedOut = false;
     root.applyError = "";
-    if (!proc.running) {
-      proc.running = true;
-    }
     snapshotTimer.restart();
     checkWlrRandr();
   }
@@ -75,7 +70,6 @@ Singleton {
     const hadOutputs = root.outputs.length > 0;
     const changed = !hadOutputs || !DisplaysLogic.snapshotsEquivalent(root.outputs, parsed);
     root.available = true;
-    root.snapshotSinceStart = true;
     root.snapshotTimedOut = false;
     snapshotTimer.stop();
     root.outputs = parsed;
@@ -348,24 +342,13 @@ Singleton {
     }
   }
 
-  Process {
-    id: proc
+  // A missing daemon never produces a snapshot: available stays false
+  // because no line arrives, and the client retries on its own.
+  Connections {
+    target: CompatClient
 
-    running: false
-    command: ["umbriel", "subscribe", "outputs"]
-
-    stdout: SplitParser {
-      onRead: line => root.handleLine(line)
-    }
-
-    onRunningChanged: {
-      if (!running) {
-        root.available = false;
-        if (root.snapshotSinceStart) {
-          root.snapshotSinceStart = false;
-          console.warn("noir-shell: outputs stream ended umbriel");
-        }
-      }
+    function onOutputsLine(line: string): void {
+      root.handleLine(line);
     }
   }
 
