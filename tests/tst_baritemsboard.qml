@@ -59,18 +59,96 @@ TestCase {
     verify(button.Accessible.name !== "");
   }
 
-  // The drag moves the real button; when it ends (dropped on a zone, on the
-  // tray or on nothing) the button returns to its slot, so a chip can only
-  // live in a zone of a bar (leading, center or trailing) or in the tray.
-  function test_chip_returns_to_its_slot_when_the_drag_ends() {
+  // Drag a chip by `dx, dy` from its slot and drop it, the way the chip's
+  // drag handler reports it: begin, move by a translation, end.
+  function dragChip(chipName, dx, dy) {
+    const item = chip(chipName);
+    verify(item, chipName);
+    board.beginDrag(item);
+    board.moveDrag(dx, dy);
+    board.endDrag();
+  }
+
+  // Translation that puts the center of a chip over the center of a zone.
+  function toZone(chipName, zoneName) {
+    const item = chip(chipName);
+    const zone = findChild(board, zoneName);
+    verify(item && zone, chipName + " / " + zoneName);
+    const from = item.mapToItem(board.frameItem, item.width / 2, item.height / 2);
+    const to = zone.mapToItem(board.frameItem, zone.width / 2, zone.height / 2);
+    return { dx: to.x - from.x, dy: to.y - from.y };
+  }
+
+  function test_drop_on_another_zone_moves_the_item() {
+    entriesSpy.clear();
+    const t = toZone("chip-bottom-leading-launcher", "zone-bottom-trailing");
+    dragChip("chip-bottom-leading-launcher", t.dx, t.dy);
+    compare(entriesSpy.count, 1);
+    const entries = entriesSpy.signalArguments[0][0];
+    const trailing = entries.filter(entry => entry.path[2] === "bottom" && entry.path[3] === "trailing")[0];
+    verify(trailing.value.indexOf("launcher") !== -1, "launcher is now in bottom trailing");
+    const leading = entries.filter(entry => entry.path[2] === "bottom" && entry.path[3] === "leading")[0];
+    verify(leading.value.indexOf("launcher") === -1);
+  }
+
+  function test_drop_outside_every_zone_changes_nothing() {
+    entriesSpy.clear();
+    hiddenSpy.clear();
+    dragChip("chip-bottom-leading-launcher", -500, -900);
+    compare(entriesSpy.count, 0);
+    compare(hiddenSpy.count, 0);
+    compare(board.dragItemId, "");
+    verify(board.hoverZone === null);
+  }
+
+  function test_drop_on_the_tray_hides_the_item() {
+    hiddenSpy.clear();
+    const item = chip("chip-bottom-center-clock");
+    const tray = findChild(board, "tray");
+    verify(item && tray);
+    const from = item.mapToItem(board.frameItem, item.width / 2, item.height / 2);
+    const to = tray.mapToItem(board.frameItem, tray.width / 2, tray.height / 2);
+    dragChip("chip-bottom-center-clock", to.x - from.x, to.y - from.y);
+    compare(hiddenSpy.count, 1);
+    verify(hiddenSpy.signalArguments[0][0].indexOf("clock") !== -1);
+  }
+
+  // A hidden item dropped on a bar zone moves and shows in one write.
+  function test_drop_of_a_hidden_item_on_a_zone_is_one_write() {
+    entriesSpy.clear();
+    hiddenSpy.clear();
+    const item = chip("chip-tray-wifi");
+    verify(item);
+    const t = toZone("chip-tray-wifi", "zone-bottom-center");
+    dragChip("chip-tray-wifi", t.dx, t.dy);
+    compare(entriesSpy.count, 1);
+    compare(hiddenSpy.count, 0);
+    const entries = entriesSpy.signalArguments[0][0];
+    const hidden = entries.filter(entry => entry.path.join(".") === "bar.hidden_items")[0];
+    verify(hidden && hidden.value.indexOf("wifi") === -1, "wifi leaves the hidden list");
+  }
+
+  function test_hover_marks_the_zone_under_the_pointer() {
     const item = chip("chip-bottom-leading-launcher");
-    const button = findChild(board, "chipbtn-launcher");
-    verify(item && button);
-    button.x = 40;
-    button.y = -120;
-    item.dragEnded();
-    tryCompare(button, "x", 0);
-    tryCompare(button, "y", 0);
+    const t = toZone("chip-bottom-leading-launcher", "zone-bottom-trailing");
+    board.beginDrag(item);
+    board.moveDrag(t.dx, t.dy);
+    compare(board.hoverZone.objectName, "zone-bottom-trailing");
+    board.moveDrag(-500, -900);
+    verify(board.hoverZone === null);
+    board.endDrag();
+  }
+
+  function test_escape_cancels_the_drop() {
+    entriesSpy.clear();
+    const item = chip("chip-bottom-leading-launcher");
+    const t = toZone("chip-bottom-leading-launcher", "zone-bottom-trailing");
+    board.beginDrag(item);
+    board.moveDrag(t.dx, t.dy);
+    item.cancelled = true;
+    board.endDrag();
+    compare(entriesSpy.count, 0);
+    item.cancelled = false;
   }
 
   function test_tray_shows_exactly_hidden_ids() {

@@ -27,18 +27,9 @@ Item {
   signal deleteRequested
   signal activateRequested
 
-  // The drag handler moves the real button. Wherever the drop lands, the
-  // button goes back to its slot; the layout decides where the chip lives.
-  onDragEnded: Qt.callLater(root.snapBack)
-
-  function snapBack(): void {
-    button.x = 0;
-    button.y = 0;
-  }
-
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
-  opacity: root.dragging ? 0 : (root.dimmed ? 0.45 : 1)
+  opacity: root.dragging ? 0.3 : (root.dimmed ? 0.45 : 1)
 
   // The icon alone mirrors the real bar; the name shows on hover.
   HoverHandler {
@@ -84,9 +75,12 @@ Item {
       }
     }
 
+    // The handler only reports the translation: the chip stays in its slot
+    // and the board's ghost follows the pointer. The board resolves the drop.
     DragHandler {
       id: dragHandler
 
+      target: null
       acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.TouchScreen
       onActiveChanged: {
         if (active) {
@@ -98,10 +92,5 @@ Item {
       }
       onActiveTranslationChanged: root.dragMoved(activeTranslation.x, activeTranslation.y)
     }
-
-    Drag.active: dragHandler.active
-    Drag.source: root
-    Drag.keys: ["bar-board-item"]
-    Drag.mimeData: { "text/plain": root.itemId }
   }
 }

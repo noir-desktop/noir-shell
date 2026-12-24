@@ -36,6 +36,12 @@ Ui.Card {
   property real ghostBaseY: 0
   property real ghostX: 0
   property real ghostY: 0
+  property var dragChip: null
+  // Drop zones (the bar zones and the Hidden tray) register here; the drop
+  // is resolved from the pointer position, not from Qt drag events.
+  property var zoneItems: []
+  property var hoverZone: null
+  property int hoverMarker: -1
 
   function chipIcon(id: string): string {
     try {
@@ -87,13 +93,16 @@ Ui.Card {
     if (!moved.ok) {
       return;
     }
-    root.writeEntries(BarLayout.boardEntries(moved.layout));
+    // One write: two back-to-back writes would both start from the file as
+    // it was, and the second would undo the first.
+    const entries = BarLayout.boardEntries(moved.layout);
     if (root.isHidden(itemId)) {
       const shown = BarLayout.showItem(moved.layout, root.hiddenIds, itemId);
       if (shown.ok) {
-        root.writeHidden(shown.hidden);
+        entries.push({ path: ["bar", "hidden_items"], value: shown.hidden });
       }
     }
+    root.writeEntries(entries);
   }
 
   function chipStep(edge: string, itemId: string, direction: string): void {
@@ -128,11 +137,48 @@ Ui.Card {
     for (const edge of ["top", "bottom", "left", "right"]) {
       entries.push({ path: ["bar", "edges", edge, "mode"], value: edge === "bottom" ? "visible" : "hidden" });
     }
+    entries.push({ path: ["bar", "hidden_items"], value: [] });
     root.writeEntries(entries);
-    root.writeHidden([]);
+  }
+
+  function registerZone(item): void {
+    root.zoneItems = root.zoneItems.concat([item]);
+  }
+
+  function unregisterZone(item): void {
+    root.zoneItems = root.zoneItems.filter(zone => zone !== item);
+  }
+
+  // The zone under a point in frame coordinates, or null.
+  function zoneAt(px: real, py: real): var {
+    for (let i = 0; i < root.zoneItems.length; i++) {
+      const zone = root.zoneItems[i];
+      const at = zone.mapToItem(root.frameItem, 0, 0);
+      if (px >= at.x && px < at.x + zone.width && py >= at.y && py < at.y + zone.height) {
+        return zone;
+      }
+    }
+    return null;
+  }
+
+  // Where the dragged chip's center is now: the zone, the slot in it and
+  // the zone-local point.
+  function dropTarget(): var {
+    const px = root.ghostX + ghost.width / 2;
+    const py = root.ghostY + ghost.height / 2;
+    const zone = root.zoneAt(px, py);
+    if (zone === null) {
+      return { zone: null, index: -1 };
+    }
+    if (zone.isTray === true) {
+      return { zone: zone, index: 0 };
+    }
+    const local = zone.mapFromItem(root.frameItem, px, py);
+    return { zone: zone, index: BarLayout.zoneIndexAt(zone.chipRects(), local.x, local.y, zone.vertical) };
   }
 
   function beginDrag(chip): void {
+    root.dragChip = chip;
     root.dragItemId = chip.itemId;
     root.dragIcon = chip.iconName;
     root.dragLabel = chip.iconOnly ? "" : chip.label;
@@ -146,10 +192,29 @@ Ui.Card {
   function moveDrag(dx: real, dy: real): void {
     root.ghostX = root.ghostBaseX + dx;
     root.ghostY = root.ghostBaseY + dy;
+    const target = root.dropTarget();
+    root.hoverZone = target.zone;
+    root.hoverMarker = target.index;
   }
 
+  // A drop outside every zone changes nothing: the chip simply stays where
+  // it was, because the real chip never leaves its slot.
   function endDrag(): void {
+    const chip = root.dragChip;
+    const target = root.dropTarget();
+    const itemId = root.dragItemId;
     root.dragItemId = "";
+    root.dragChip = null;
+    root.hoverZone = null;
+    root.hoverMarker = -1;
+    if (chip === null || chip.cancelled || target.zone === null || itemId === "") {
+      return;
+    }
+    if (target.zone.isTray === true) {
+      root.zoneDrop("", "", 0, itemId);
+      return;
+    }
+    root.zoneDrop(target.zone.zone.edge, target.zone.zone.group, target.index, itemId);
   }
 
   // Top strip: three horizontal zones.
@@ -164,11 +229,18 @@ Ui.Card {
         { edge: "top", group: "trailing", label: qsTr("Trailing") }
       ]
 
-      DropArea {
+      Item {
+        id: zoneRoot
+
         required property var modelData
 
         property var zone: modelData
-        property int hoverIndex: -1
+        readonly property bool hovered: root.hoverZone === zoneRoot
+        readonly property int hoverIndex: hovered ? root.hoverMarker : -1
+        readonly property bool vertical: zone.edge === "left" || zone.edge === "right"
+
+        Component.onCompleted: root.registerZone(zoneRoot)
+        Component.onDestruction: root.unregisterZone(zoneRoot)
         property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
         // Equal widths whatever the chips need; chips wrap inside the zone
@@ -179,7 +251,6 @@ Ui.Card {
         Layout.preferredWidth: 100
         Layout.minimumWidth: 0
         Layout.preferredHeight: Math.max(root.thickness(zone.edge), zoneContent.implicitHeight + 2)
-        keys: ["bar-board-item"]
         opacity: dimmed ? 0.45 : 1
 
         function chipRects(): var {
@@ -194,14 +265,6 @@ Ui.Card {
           return out;
         }
 
-        onContainsDragChanged: hoverIndex = -1
-        onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, false)
-        onDropped: drop => {
-          if (!drop.source || drop.source.cancelled) {
-            return;
-          }
-          root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, false), drop.source.itemId);
-        }
 
         Item {
           id: chipBox
@@ -215,7 +278,7 @@ Ui.Card {
 
           Rectangle {
             anchors.fill: parent
-            visible: parent.parent.containsDrag
+            visible: parent.parent.hovered
             color: Theme.primary
             opacity: 0.12
           }
@@ -226,12 +289,12 @@ Ui.Card {
             anchors.topMargin: 4
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 4
-            visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+            visible: parent.parent.hovered && parent.parent.hoverIndex >= 0
             color: Theme.primary
             x: {
               const rects = parent.parent.chipRects();
               const i = parent.parent.hoverIndex;
-              if (i < 0 || !parent.parent.containsDrag) {
+              if (i < 0 || !parent.parent.hovered) {
                 return -10;
               }
               if (i >= rects.length) {
@@ -341,18 +404,24 @@ Ui.Card {
           { edge: "left", group: "trailing" }
         ]
 
-        DropArea {
+        Item {
+          id: zoneRoot
+
           required property var modelData
 
           property var zone: modelData
-          property int hoverIndex: -1
+          readonly property bool hovered: root.hoverZone === zoneRoot
+          readonly property int hoverIndex: hovered ? root.hoverMarker : -1
+          readonly property bool vertical: zone.edge === "left" || zone.edge === "right"
+
+          Component.onCompleted: root.registerZone(zoneRoot)
+          Component.onDestruction: root.unregisterZone(zoneRoot)
           property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
           Layout.alignment: Qt.AlignHCenter
           Layout.preferredWidth: root.thickness(zone.edge)
           Layout.fillHeight: true
           Layout.preferredHeight: 56
-          keys: ["bar-board-item"]
           opacity: dimmed ? 0.45 : 1
 
           function chipRects(): var {
@@ -367,14 +436,6 @@ Ui.Card {
             return out;
           }
 
-          onContainsDragChanged: hoverIndex = -1
-          onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, true)
-          onDropped: drop => {
-            if (!drop.source || drop.source.cancelled) {
-              return;
-            }
-            root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, true), drop.source.itemId);
-          }
 
           Item {
             id: sideBox
@@ -388,7 +449,7 @@ Ui.Card {
 
             Rectangle {
               anchors.fill: parent
-              visible: parent.parent.containsDrag
+              visible: parent.parent.hovered
               color: Theme.primary
               opacity: 0.12
             }
@@ -399,12 +460,12 @@ Ui.Card {
               anchors.leftMargin: 4
               anchors.right: parent.right
               anchors.rightMargin: 4
-              visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+              visible: parent.parent.hovered && parent.parent.hoverIndex >= 0
               color: Theme.primary
               y: {
                 const rects = parent.parent.chipRects();
                 const i = parent.parent.hoverIndex;
-                if (i < 0 || !parent.parent.containsDrag) {
+                if (i < 0 || !parent.parent.hovered) {
                   return -10;
                 }
                 if (i >= rects.length) {
@@ -456,20 +517,18 @@ Ui.Card {
       }
     }
 
-    DropArea {
+    Item {
       id: tray
 
       objectName: "tray"
+      readonly property bool hovered: root.hoverZone === tray
+      readonly property bool isTray: true
+      readonly property bool vertical: false
+
+      Component.onCompleted: root.registerZone(tray)
+      Component.onDestruction: root.unregisterZone(tray)
       Layout.fillWidth: true
       Layout.minimumHeight: 184
-      keys: ["bar-board-item"]
-
-      onDropped: drop => {
-        if (!drop.source || drop.source.cancelled) {
-          return;
-        }
-        root.zoneDrop("", "", 0, drop.source.itemId);
-      }
 
       Item {
         anchors.fill: parent
@@ -485,7 +544,7 @@ Ui.Card {
         Rectangle {
           anchors.fill: parent
           radius: 8
-          visible: tray.containsDrag
+          visible: tray.hovered
           color: Theme.primary
           opacity: 0.12
         }
@@ -560,18 +619,24 @@ Ui.Card {
           { edge: "right", group: "trailing" }
         ]
 
-        DropArea {
+        Item {
+          id: zoneRoot
+
           required property var modelData
 
           property var zone: modelData
-          property int hoverIndex: -1
+          readonly property bool hovered: root.hoverZone === zoneRoot
+          readonly property int hoverIndex: hovered ? root.hoverMarker : -1
+          readonly property bool vertical: zone.edge === "left" || zone.edge === "right"
+
+          Component.onCompleted: root.registerZone(zoneRoot)
+          Component.onDestruction: root.unregisterZone(zoneRoot)
           property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
           Layout.alignment: Qt.AlignHCenter
           Layout.preferredWidth: root.thickness(zone.edge)
           Layout.fillHeight: true
           Layout.preferredHeight: 56
-          keys: ["bar-board-item"]
           opacity: dimmed ? 0.45 : 1
 
           function chipRects(): var {
@@ -586,14 +651,6 @@ Ui.Card {
             return out;
           }
 
-          onContainsDragChanged: hoverIndex = -1
-          onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, true)
-          onDropped: drop => {
-            if (!drop.source || drop.source.cancelled) {
-              return;
-            }
-            root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, true), drop.source.itemId);
-          }
 
           Item {
             id: rightBox
@@ -607,7 +664,7 @@ Ui.Card {
 
             Rectangle {
               anchors.fill: parent
-              visible: parent.parent.containsDrag
+              visible: parent.parent.hovered
               color: Theme.primary
               opacity: 0.12
             }
@@ -618,12 +675,12 @@ Ui.Card {
               anchors.leftMargin: 4
               anchors.right: parent.right
               anchors.rightMargin: 4
-              visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+              visible: parent.parent.hovered && parent.parent.hoverIndex >= 0
               color: Theme.primary
               y: {
                 const rects = parent.parent.chipRects();
                 const i = parent.parent.hoverIndex;
-                if (i < 0 || !parent.parent.containsDrag) {
+                if (i < 0 || !parent.parent.hovered) {
                   return -10;
                 }
                 if (i >= rects.length) {
@@ -689,11 +746,18 @@ Ui.Card {
         { edge: "bottom", group: "trailing", label: qsTr("Trailing") }
       ]
 
-      DropArea {
+      Item {
+        id: zoneRoot
+
         required property var modelData
 
         property var zone: modelData
-        property int hoverIndex: -1
+        readonly property bool hovered: root.hoverZone === zoneRoot
+        readonly property int hoverIndex: hovered ? root.hoverMarker : -1
+        readonly property bool vertical: zone.edge === "left" || zone.edge === "right"
+
+        Component.onCompleted: root.registerZone(zoneRoot)
+        Component.onDestruction: root.unregisterZone(zoneRoot)
         property bool dimmed: (root.edgeModes || {})[zone.edge] === "hidden"
 
         // Equal widths whatever the chips need; chips wrap inside the zone
@@ -704,7 +768,6 @@ Ui.Card {
         Layout.preferredWidth: 100
         Layout.minimumWidth: 0
         Layout.preferredHeight: Math.max(root.thickness(zone.edge), zoneContent.implicitHeight + 2)
-        keys: ["bar-board-item"]
         opacity: dimmed ? 0.45 : 1
 
         function chipRects(): var {
@@ -719,14 +782,6 @@ Ui.Card {
           return out;
         }
 
-        onContainsDragChanged: hoverIndex = -1
-        onPositionChanged: drag => hoverIndex = BarLayout.zoneIndexAt(chipRects(), drag.x, drag.y, false)
-        onDropped: drop => {
-          if (!drop.source || drop.source.cancelled) {
-            return;
-          }
-          root.zoneDrop(zone.edge, zone.group, BarLayout.zoneIndexAt(chipRects(), drop.x, drop.y, false), drop.source.itemId);
-        }
 
         Item {
           id: bottomBox
@@ -740,7 +795,7 @@ Ui.Card {
 
           Rectangle {
             anchors.fill: parent
-            visible: parent.parent.containsDrag
+            visible: parent.parent.hovered
             color: Theme.primary
             opacity: 0.12
           }
@@ -751,12 +806,12 @@ Ui.Card {
             anchors.topMargin: 4
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 4
-            visible: parent.parent.containsDrag && parent.parent.hoverIndex >= 0
+            visible: parent.parent.hovered && parent.parent.hoverIndex >= 0
             color: Theme.primary
             x: {
               const rects = parent.parent.chipRects();
               const i = parent.parent.hoverIndex;
-              if (i < 0 || !parent.parent.containsDrag) {
+              if (i < 0 || !parent.parent.hovered) {
                 return -10;
               }
               if (i >= rects.length) {
