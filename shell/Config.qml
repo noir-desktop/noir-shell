@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Io
 import "lib/config.js" as ConfigLogic
 import "lib/frame.js" as FrameLogic
-import "lib/keybind.js" as KeybindLogic
 
 Singleton {
   id: root
@@ -214,80 +213,64 @@ Singleton {
     }
   }
 
-  // Sync configured sidebar and launcher keybinds to Umbriel's keybinds.toml
-  // include file (umbriel config set does not accept dynamic keybinds.* keys).
-  readonly property string umbrielDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/umbriel"
-  readonly property string umbrielConfigPath: root.umbrielDir + "/config.toml"
-  readonly property string umbrielKeybindsPath: root.umbrielDir + "/keybinds.toml"
-  readonly property bool umbrielKeybindsIncluded: KeybindLogic.hasUmbrielInclude(umbrielConfigFile.text(), "keybinds.toml")
+  // Sync the shell's sidebar, launcher and wallpaper keybinds through
+  // the one `noir-compat` client, which writes the compositor's
+  // generated keybind file. No QML renders compositor config text.
+  property bool keybindsIncluded: false
 
-  FileView {
-    id: umbrielConfigFile
-    path: root.umbrielConfigPath
-    blockAllReads: true
-    watchChanges: true
-    printErrors: false
-  }
-
-  FileView {
-    id: umbrielKeybindsFile
-    path: root.umbrielKeybindsPath
-    blockAllReads: true
-    printErrors: false
-  }
-
-  Component {
-    id: umbrielIncludeView
-
-    FileView {
-      blockAllReads: true
-      printErrors: false
-    }
-  }
-
-  function removeUmbrielKeybind(chord: string): void {
-    const normalized = KeybindLogic.toUmbrielChord(chord);
-    if (normalized === "") {
-      return;
-    }
-    const includes = KeybindLogic.parseUmbrielIncludes(umbrielConfigFile.text());
-    for (let i = 0; i < includes.length; i++) {
-      const name = includes[i];
-      if (name === "keybinds.toml") {
-        continue;
-      }
-      const fullPath = name.indexOf("/") === 0 ? name : root.umbrielDir + "/" + name;
-      const view = umbrielIncludeView.createObject(root, { path: fullPath });
-      if (view) {
-        const current = view.text();
-        const updated = KeybindLogic.removeUmbrielKeybindFromToml(current, normalized);
-        if (updated !== current) {
-          view.setText(updated);
-        }
-        view.destroy();
+  function keybindEntries(): var {
+    const commands = [];
+    for (let i = 0; i < launcherCommand.length; i++) {
+      const part = String(launcherCommand[i] || "").trim();
+      if (part !== "") {
+        commands.push(part);
       }
     }
+    return [
+      { id: "sidebar", chord: widgetSidebarKeybind, command: "", repeat: false },
+      { id: "launcher", chord: launcherKeybind, command: commands.join(" "), repeat: false },
+      { id: "wallpaper", chord: wallpaperKeybind, command: "", repeat: false }
+    ];
   }
 
-  function enableUmbrielKeybindsInclude(): void {
-    const current = umbrielConfigFile.text();
-    const updated = KeybindLogic.addUmbrielInclude(current, "keybinds.toml");
-    if (updated !== current) {
-      umbrielConfigFile.setText(updated);
-    }
+  function removeKeybind(chord: string, done): void {
+    CompatClient.req("keybinds-remove", { chord: chord }, (ok) => {
+      if (!ok) {
+        console.warn("noir-shell: keybind remove failed");
+      }
+      if (done) {
+        done(ok);
+      }
+    });
   }
 
-  function syncUmbrielKeybinds(): void {
+  function enableKeybindsInclude(): void {
+    CompatClient.req("keybinds-enable-include", {}, (ok, data) => {
+      if (!ok) {
+        console.warn("noir-shell: keybind include failed");
+        return;
+      }
+      root.keybindsIncluded = data && data.included === true;
+    });
+  }
+
+  function refreshKeybindsIncluded(): void {
+    CompatClient.req("keybinds-include-status", {}, (ok, data) => {
+      root.keybindsIncluded = ok && data && data.included === true;
+    });
+  }
+
+  function syncKeybinds(): void {
     if (!configValid) {
       return;
     }
-    const toml = KeybindLogic.renderUmbrielKeybindsToml(
-      widgetSidebarKeybind,
-      launcherKeybind,
-      launcherCommand,
-      wallpaperKeybind
-    );
-    umbrielKeybindsFile.setText(toml);
+    CompatClient.req("keybinds-apply", { entries: root.keybindEntries() }, (ok) => {
+      if (!ok) {
+        console.warn("noir-shell: keybind sync failed");
+        return;
+      }
+      root.refreshKeybindsIncluded();
+    });
   }
 
   function scheduleKeybindSync(): void {
@@ -305,6 +288,7 @@ Singleton {
     if (widgetSidebarKeybind !== "" || launcherKeybind !== "" || wallpaperKeybind !== "") {
       scheduleKeybindSync();
     }
+    refreshKeybindsIncluded();
   }
 
   property int pushedBlur: -1
@@ -349,7 +333,7 @@ Singleton {
     id: keybindDebounce
     interval: 250
     repeat: false
-    onTriggered: root.syncUmbrielKeybinds()
+    onTriggered: root.syncKeybinds()
   }
 
   function loadConfig(): var {

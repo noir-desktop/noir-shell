@@ -28,6 +28,9 @@ Singleton {
   property int backoffAttempt: 0
   property int nextRequestId: 1
   property var pendingRequests: ({})
+  // Requests made while offline wait here and go out on the next
+  // hello, so an early settings sync never fails on a cold daemon.
+  property var offlineQueue: []
 
   function sendFrame(value) {
     if (!socket.connected) {
@@ -45,8 +48,7 @@ Singleton {
     root.sendFrame({ op: "hello", proto: CompatLogic.PROTO });
   }
 
-  // Fire-and-forget request: callback gets (ok, data, code, message).
-  function req(cmd, args, callback) {
+  function sendReq(cmd, args, callback) {
     var id = root.nextRequestId++;
     root.pendingRequests[id] = callback || null;
     if (!root.sendFrame({ id: id, op: "req", cmd: cmd, args: args || {} })) {
@@ -54,6 +56,30 @@ Singleton {
       if (callback) {
         callback(false, null, "E_UNREACHABLE", "noir-compat is not connected");
       }
+    }
+  }
+
+  // Fire-and-forget request: callback gets (ok, data, code, message).
+  // While the socket is down the request waits for the next hello.
+  function req(cmd, args, callback) {
+    if (root.socket.connected) {
+      root.sendReq(cmd, args, callback);
+      return;
+    }
+    if (root.offlineQueue.length < 32) {
+      root.offlineQueue.push({ cmd: cmd, args: args, callback: callback });
+      return;
+    }
+    if (callback) {
+      callback(false, null, "E_UNREACHABLE", "noir-compat is not connected");
+    }
+  }
+
+  function flushQueue() {
+    const queued = root.offlineQueue;
+    root.offlineQueue = [];
+    for (let i = 0; i < queued.length; i++) {
+      root.sendReq(queued[i].cmd, queued[i].args, queued[i].callback);
     }
   }
 
@@ -96,6 +122,7 @@ Singleton {
     root.everConnected = true;
     root.backoffAttempt = 0;
     root.subscribeTopics();
+    root.flushQueue();
   }
 
   function onOffline() {
