@@ -32,6 +32,7 @@ Item {
 
   // The icon alone mirrors the real bar; the name shows on hover.
   Ui.Tooltip {
+    objectName: "chip-tooltip"
     text: root.label
     placement: "bottom"
     active: !root.dragging
