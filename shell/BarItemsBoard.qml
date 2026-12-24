@@ -152,20 +152,10 @@ Ui.Card {
     root.dragItemId = "";
   }
 
-  // Top strip: the edge label, then three labelled horizontal zones.
+  // Top strip: three horizontal zones.
   RowLayout {
     width: parent.width
     spacing: 0
-
-    Text {
-      Layout.alignment: Qt.AlignVCenter
-      Layout.preferredWidth: 40
-      Layout.rightMargin: 8
-      text: qsTr("Top")
-      font.pixelSize: 13
-      font.weight: Font.DemiBold
-      color: Theme.primary
-    }
 
     Repeater {
       model: [
@@ -340,17 +330,9 @@ Ui.Card {
       objectName: "strip-left"
       Layout.fillWidth: false
       Layout.fillHeight: true
-      Layout.preferredWidth: Math.max(36, root.thickness("left"))
-      Layout.maximumWidth: Math.max(36, root.thickness("left"))
+      Layout.preferredWidth: root.thickness("left")
+      Layout.maximumWidth: root.thickness("left")
       spacing: 0
-
-      Text {
-        Layout.alignment: Qt.AlignHCenter
-        text: qsTr("Left")
-        font.pixelSize: 13
-        font.weight: Font.DemiBold
-        color: Theme.primary
-      }
 
       Repeater {
         model: [
@@ -567,17 +549,9 @@ Ui.Card {
       objectName: "strip-right"
       Layout.fillWidth: false
       Layout.fillHeight: true
-      Layout.preferredWidth: Math.max(36, root.thickness("right"))
-      Layout.maximumWidth: Math.max(36, root.thickness("right"))
+      Layout.preferredWidth: root.thickness("right")
+      Layout.maximumWidth: root.thickness("right")
       spacing: 0
-
-      Text {
-        Layout.alignment: Qt.AlignHCenter
-        text: qsTr("Right")
-        font.pixelSize: 13
-        font.weight: Font.DemiBold
-        color: Theme.primary
-      }
 
       Repeater {
         model: [
@@ -703,20 +677,10 @@ Ui.Card {
   }
 
   // Bottom strip: three labelled horizontal zones.
-  // Bottom strip: the edge label, then three labelled horizontal zones.
+  // Bottom strip: three horizontal zones.
   RowLayout {
     width: parent.width
     spacing: 0
-
-    Text {
-      Layout.alignment: Qt.AlignVCenter
-      Layout.preferredWidth: 40
-      Layout.rightMargin: 8
-      text: qsTr("Bottom")
-      font.pixelSize: 13
-      font.weight: Font.DemiBold
-      color: Theme.primary
-    }
 
     Repeater {
       model: [

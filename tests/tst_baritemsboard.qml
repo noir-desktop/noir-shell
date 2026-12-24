@@ -144,8 +144,8 @@ TestCase {
     const right = findChild(crowded, "strip-right");
     const tray = findChild(crowded, "tray");
     verify(left && right && tray);
-    compare(left.width, Math.max(36, crowded.thickness("left")));
-    compare(right.width, Math.max(36, crowded.thickness("right")));
+    compare(left.width, crowded.thickness("left"));
+    compare(right.width, crowded.thickness("right"));
     verify(tray.width > 300, "tray width " + tray.width);
     const ids = ["launcher", "workspaces", "media", "clock", "tray"];
     const zone = findChild(crowded, "zone-top-leading");
