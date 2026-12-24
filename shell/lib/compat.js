@@ -140,3 +140,13 @@ function parseCapabilities(message) {
   }
   return parsed;
 }
+
+// True only when the parsed capabilities object says the compositor
+// supports `flag`. Missing capabilities (daemon not connected yet) and
+// unknown flags count as unsupported.
+function supports(capabilities, flag) {
+  if (capabilities === null || capabilities === undefined || typeof capabilities !== "object") {
+    return false;
+  }
+  return capabilities[flag] === true;
+}

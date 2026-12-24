@@ -60,4 +60,18 @@ TestCase {
     verify(CompatLogic.parseCapabilities({ op: "hello" }) === null);
     verify(CompatLogic.parseCapabilities(null) === null);
   }
+
+  function test_supports_reads_one_flag() {
+    var caps = { compositor: "niri", corner_radius: false, output_position: true, blur_switch: false };
+    verify(CompatLogic.supports(caps, "output_position"));
+    verify(!CompatLogic.supports(caps, "corner_radius"));
+    verify(!CompatLogic.supports(caps, "blur_switch"));
+  }
+
+  function test_supports_is_false_without_capabilities() {
+    verify(!CompatLogic.supports(null, "corner_radius"));
+    verify(!CompatLogic.supports(undefined, "output_position"));
+    verify(!CompatLogic.supports({ compositor: "x" }, "output_position"));
+    verify(!CompatLogic.supports({ output_position: "yes" }, "output_position"));
+  }
 }

@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/compat.js" as CompatLogic
 import "lib/displays.js" as DisplaysLogic
 
 // Reads outputs from the one `noir-compat` client and owns the editable
@@ -35,7 +36,10 @@ Singleton {
 
   readonly property var validation: DisplaysLogic.validate(root.draft)
   readonly property bool busy: root.applying || root.waitingReadback
-  readonly property bool canApply: !root.busy && !root.confirming
+  // Positions can only be written when the compositor supports it;
+  // otherwise the editor stays a read-only view of the layout.
+  readonly property bool canPosition: CompatLogic.supports(CompatClient.capabilities, "output_position")
+  readonly property bool canApply: root.canPosition && !root.busy && !root.confirming
     && root.draft.length >= 2 && root.validation.ok
 
   function start(): void {
@@ -133,7 +137,7 @@ Singleton {
   }
 
   function moveSelected(dx: real, dy: real): void {
-    if (root.selectedName === "" || root.confirming || root.busy) {
+    if (!root.canPosition || root.selectedName === "" || root.confirming || root.busy) {
       return;
     }
     root.draftNotice = "";
@@ -141,7 +145,7 @@ Singleton {
   }
 
   function dropDraftPos(name: string, x: real, y: real, scale: real): void {
-    if (root.confirming || root.busy) {
+    if (!root.canPosition || root.confirming || root.busy) {
       return;
     }
     root.draftNotice = "";

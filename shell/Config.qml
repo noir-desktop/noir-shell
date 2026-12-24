@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "lib/compat.js" as CompatLogic
 import "lib/config.js" as ConfigLogic
 import "lib/frame.js" as FrameLogic
 
@@ -177,7 +178,8 @@ Singleton {
   property bool radiusPushBusy: false
 
   function pushFrameRadius(): void {
-    if (!configValid || root.radiusPushBusy) {
+    if (!configValid || root.radiusPushBusy
+      || !CompatLogic.supports(CompatClient.capabilities, "corner_radius")) {
       return;
     }
     const pending = FrameLogic.radiusPushValue(pushedRadius, frameRadius);
@@ -280,6 +282,16 @@ Singleton {
   onWallpaperKeybindChanged: scheduleKeybindSync()
   onLauncherCommandChanged: scheduleKeybindSync()
   onBarBlurChanged: scheduleBlurPush()
+
+  // The pushes wait for the hello: flags are unknown until it arrives.
+  Connections {
+    target: CompatClient
+
+    function onCapabilitiesChanged(): void {
+      root.scheduleRadiusPush();
+      root.scheduleBlurPush();
+    }
+  }
   Component.onCompleted: {
     scheduleRadiusPush();
     scheduleBlurPush();
@@ -293,7 +305,8 @@ Singleton {
   property bool blurPushBusy: false
 
   function pushBlurEnabled(): void {
-    if (!configValid || root.blurPushBusy) {
+    if (!configValid || root.blurPushBusy
+      || !CompatLogic.supports(CompatClient.capabilities, "blur_switch")) {
       return;
     }
     const next = barBlur ? 1 : 0;

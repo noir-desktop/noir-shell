@@ -45,6 +45,9 @@ PanelWindow {
   property real dragGrabCY: 0
 
   readonly property string statusMessage: {
+    if (!Displays.canPosition) {
+      return qsTr("Your compositor owns the display layout, so positions are read-only here.");
+    }
     if (Displays.draft.length === 1) {
       return qsTr("Only one active display (%1). Rearranging requires a second display.").arg(Displays.draft[0].name);
     }
@@ -326,7 +329,7 @@ PanelWindow {
               hoverEnabled: true
               cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
               acceptedButtons: Qt.LeftButton
-              enabled: !Displays.confirming && !Displays.busy
+              enabled: Displays.canPosition && !Displays.confirming && !Displays.busy
 
               onPressed: mouse => {
                 Displays.select(displayRect.modelData.name);
