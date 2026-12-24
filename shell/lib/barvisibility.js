@@ -88,3 +88,67 @@ function stripRect(edge, barRect, px) {
   }
   return { x: x, y: y + height - depth, width: width, height: depth };
 }
+
+// Concave joins of a revealed auto-hide bar, in the bar's own coordinates.
+// They sit at both ends of its inner side, where the bar meets the
+// neighbouring bars or the frame border band, and use the frame radius so
+// the window corners keep the same curve. insets is the frame insets
+// { left, right, top, bottom }; each flare is { arcCenter, x, y } for a
+// radius x radius square (see ConcaveFlare). Empty without a radius.
+function joinFlares(edge, size, insets, radius) {
+  var r = Math.max(0, Number(radius) || 0);
+  if (r <= 0 || !size || !insets) {
+    return [];
+  }
+  var width = Math.max(0, Number(size.width) || 0);
+  var height = Math.max(0, Number(size.height) || 0);
+  var left = Math.max(0, Number(insets.left) || 0);
+  var right = Math.max(0, Number(insets.right) || 0);
+  if (edge === "top") {
+    return [
+      { arcCenter: "br", x: left, y: height },
+      { arcCenter: "bl", x: width - right - r, y: height }
+    ];
+  }
+  if (edge === "bottom") {
+    return [
+      { arcCenter: "tr", x: left, y: -r },
+      { arcCenter: "tl", x: width - right - r, y: -r }
+    ];
+  }
+  if (edge === "left") {
+    return [
+      { arcCenter: "br", x: width, y: 0 },
+      { arcCenter: "tr", x: width, y: height - r }
+    ];
+  }
+  if (edge === "right") {
+    return [
+      { arcCenter: "bl", x: -r, y: 0 },
+      { arcCenter: "tl", x: -r, y: height - r }
+    ];
+  }
+  return [];
+}
+
+// Extra plate length past the screen edge for an auto-hide bar. The slide
+// spring overshoots on reveal, and this keeps the plate flush with the edge
+// while the bar is briefly further in than its rest position.
+function platePad(mode, thickness) {
+  return mode === "auto-hide" ? Math.max(0, Number(thickness) || 0) : 0;
+}
+
+// How far an auto-hide bar is revealed, 0 (out) to 1 (in), from its slide
+// value (1 out, 0 in, below 0 while overshooting). Other modes give 0.
+function reveal(mode, slide) {
+  if (mode !== "auto-hide") {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, 1 - (Number(slide) || 0)));
+}
+
+// Opacity of a frame corner fillet between two edges: it fades while either
+// edge's auto-hide bar covers the corner.
+function cornerOpacity(revealA, revealB) {
+  return 1 - Math.max(Number(revealA) || 0, Number(revealB) || 0);
+}

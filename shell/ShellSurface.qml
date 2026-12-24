@@ -89,6 +89,16 @@ Scope {
     frameOnly: root.frameOnly
   })
 
+  // A frame corner fillet fades under the revealed auto-hide bar of either
+  // edge that forms the corner (the bar draws its own joins there).
+  function edgeReveal(bar: var): real {
+    return bar ? BarVisibility.reveal(bar.effMode, bar.slide) : 0;
+  }
+
+  function cornerOpacity(edgeA: var, edgeB: var): real {
+    return BarVisibility.cornerOpacity(root.edgeReveal(edgeA), root.edgeReveal(edgeB));
+  }
+
   function cornerOverlapsActivePanel(cx: real, cy: real, r: real): bool {
     if (!root.hasOpenPanel || !root.activePanel || !root.activePanel.attachedScreenRect) {
       return false;
@@ -282,6 +292,7 @@ Scope {
         x: 0
         y: 0
         radius: root.surfaceRects.radius
+        opacity: root.cornerOpacity(root.topBar, root.leftBar)
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }
@@ -290,6 +301,7 @@ Scope {
         x: cornersContainer.width - root.surfaceRects.radius
         y: 0
         radius: root.surfaceRects.radius
+        opacity: root.cornerOpacity(root.topBar, root.rightBar)
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }
@@ -298,6 +310,7 @@ Scope {
         x: cornersContainer.width - root.surfaceRects.radius
         y: cornersContainer.height - root.surfaceRects.radius
         radius: root.surfaceRects.radius
+        opacity: root.cornerOpacity(root.bottomBar, root.rightBar)
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }
@@ -306,6 +319,7 @@ Scope {
         x: 0
         y: cornersContainer.height - root.surfaceRects.radius
         radius: root.surfaceRects.radius
+        opacity: root.cornerOpacity(root.bottomBar, root.leftBar)
         fillColor: Qt.alpha(Theme.background, Config.barOpacity)
         visible: radius > 0 && !root.cornerOverlapsActivePanel(x, y, radius)
       }

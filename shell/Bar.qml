@@ -71,9 +71,11 @@ Item {
 
   Behavior on slide {
     enabled: Motion.speed("bar") > 0 && !Config.motion.reduce
+    // Elastic on reveal (the Noir spring overshoots and settles); critically
+    // damped on hide so a bar that slid out never bounces back into view.
     SpringAnimation {
       spring: Motion.springStiffness * Motion.speed("bar")
-      damping: Motion.settleDamping
+      damping: bar.hiddenTarget ? Motion.settleDamping : Motion.springDamping
       mass: Motion.springMass
     }
   }
@@ -739,10 +741,17 @@ Item {
     }
   }
 
+  // Auto-hide plate reaches past the screen edge, so the elastic overshoot
+  // of the reveal never leaves a gap between the bar and the edge.
+  readonly property real platePad: BarVisibility.platePad(bar.effMode, bar.barThickness)
+
   Rectangle {
     id: strip
 
-    anchors.fill: parent
+    x: bar.edge === "left" ? -bar.platePad : 0
+    y: bar.edge === "top" ? -bar.platePad : 0
+    width: parent.width + (bar.vertical ? bar.platePad : 0)
+    height: parent.height + (bar.vertical ? 0 : bar.platePad)
     color: Qt.alpha(Theme.background, bar.effectiveAlpha)
 
     MouseArea {
@@ -788,6 +797,26 @@ Item {
         }
         wheel.accepted = true;
       }
+    }
+  }
+
+  // Concave joins of a revealed auto-hide bar: they follow the frame radius
+  // and meet the visible bars or the border band, like the frame corners.
+  Repeater {
+    model: bar.edgeStyle && bar.effMode === "auto-hide"
+      ? BarVisibility.joinFlares(bar.edge, { width: bar.width, height: bar.height },
+        bar.frameGeom.insets, bar.frameGeom.radius)
+      : []
+
+    ConcaveFlare {
+      required property var modelData
+
+      arcCenter: modelData.arcCenter
+      x: modelData.x
+      y: modelData.y
+      radius: bar.frameGeom.radius
+      fillColor: Qt.alpha(Theme.background, bar.effectiveAlpha)
+      opacity: BarVisibility.reveal(bar.effMode, bar.slide)
     }
   }
 

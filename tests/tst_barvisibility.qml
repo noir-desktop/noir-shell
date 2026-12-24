@@ -59,4 +59,60 @@ TestCase {
     compare(BarVisibility.stripRect("left", { x: 0, y: 36, width: 44, height: 1008 }, 2), { x: 0, y: 36, width: 2, height: 1008 });
     compare(BarVisibility.stripRect("right", { x: 1876, y: 36, width: 44, height: 1008 }, 2), { x: 1918, y: 36, width: 2, height: 1008 });
   }
+
+  // A revealed auto-hide bar draws concave joins at both ends of its inner
+  // side, sized by the frame radius, in bar coordinates.
+  function test_join_flares_for_a_bottom_bar() {
+    const flares = BarVisibility.joinFlares("bottom", { width: 1000, height: 30 },
+      { left: 4, right: 30, top: 4, bottom: 4 }, 12);
+    compare(flares.length, 2);
+    compare(flares[0], { arcCenter: "tr", x: 4, y: -12 });
+    compare(flares[1], { arcCenter: "tl", x: 1000 - 30 - 12, y: -12 });
+  }
+
+  function test_join_flares_for_a_top_bar() {
+    const flares = BarVisibility.joinFlares("top", { width: 1000, height: 30 },
+      { left: 4, right: 4, top: 4, bottom: 4 }, 10);
+    compare(flares[0], { arcCenter: "br", x: 4, y: 30 });
+    compare(flares[1], { arcCenter: "bl", x: 1000 - 4 - 10, y: 30 });
+  }
+
+  function test_join_flares_for_side_bars() {
+    const left = BarVisibility.joinFlares("left", { width: 30, height: 800 },
+      { left: 4, right: 4, top: 4, bottom: 4 }, 12);
+    compare(left[0], { arcCenter: "br", x: 30, y: 0 });
+    compare(left[1], { arcCenter: "tr", x: 30, y: 800 - 12 });
+    const right = BarVisibility.joinFlares("right", { width: 30, height: 800 },
+      { left: 4, right: 4, top: 4, bottom: 4 }, 12);
+    compare(right[0], { arcCenter: "bl", x: -12, y: 0 });
+    compare(right[1], { arcCenter: "tl", x: -12, y: 800 - 12 });
+  }
+
+  function test_join_flares_need_a_radius_and_a_known_edge() {
+    compare(BarVisibility.joinFlares("bottom", { width: 100, height: 30 }, { left: 0, right: 0 }, 0), []);
+    compare(BarVisibility.joinFlares("diagonal", { width: 100, height: 30 }, { left: 0, right: 0 }, 12), []);
+    compare(BarVisibility.joinFlares("bottom", null, null, 12), []);
+  }
+
+  // The plate reaches past the screen edge so an elastic overshoot never
+  // shows a gap; only auto-hide bars need it.
+  function test_plate_pad_only_for_auto_hide() {
+    compare(BarVisibility.platePad("auto-hide", 30), 30);
+    compare(BarVisibility.platePad("visible", 30), 0);
+    compare(BarVisibility.platePad("hidden", 30), 0);
+    compare(BarVisibility.platePad("auto-hide", -5), 0);
+  }
+
+  // The frame corner fillets fade out under a revealed auto-hide bar.
+  function test_reveal_and_corner_opacity() {
+    compare(BarVisibility.reveal("auto-hide", 1), 0);
+    compare(BarVisibility.reveal("auto-hide", 0), 1);
+    compare(BarVisibility.reveal("auto-hide", -0.4), 1);
+    compare(BarVisibility.reveal("auto-hide", 0.25), 0.75);
+    compare(BarVisibility.reveal("visible", 0), 0);
+    compare(BarVisibility.reveal(undefined, 0), 0);
+    compare(BarVisibility.cornerOpacity(0, 0), 1);
+    compare(BarVisibility.cornerOpacity(0.5, 0.2), 0.5);
+    compare(BarVisibility.cornerOpacity(1, 1), 0);
+  }
 }
