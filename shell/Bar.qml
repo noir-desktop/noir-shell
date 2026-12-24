@@ -160,6 +160,9 @@ Item {
     || (notificationPanel?.open ?? false) || itemMenu.open
     || (trayPanelLoader.item ? trayPanelLoader.item.open : false)
     || (trayMenuLoader.item ? trayMenuLoader.item.visible : false)
+  // Per-icon tooltip of a plugin's custom bar item (key plus rows), or null.
+  property var cellTooltip: null
+
   readonly property var tooltipTargets: [
     { item: launcherItem, key: "launcher" },
     { item: mediaItem, key: "media" },
@@ -177,7 +180,11 @@ Item {
     { item: settingsItem, key: "settings" },
     { item: sessionItem, key: "session" },
     { item: sidebarItem, key: "sidebar" }
-  ].concat(Object.keys(bar.pluginBarItems).map(id => ({ item: bar.pluginBarItems[id], key: id })))
+  ].concat(Object.keys(bar.pluginBarItems).map(id => {
+    const slot = bar.pluginBarItems[id];
+    const inner = slot && slot.tooltipTarget !== undefined ? slot.tooltipTarget : slot;
+    return { item: inner, key: id };
+  }))
 
   function closeContentPanels(): void {
     clockPanel.closeNow();
@@ -1681,42 +1688,114 @@ Item {
     Instantiator {
       model: PluginHost.barEnabledIds
 
-      delegate: BarItem {
+      // Plugin slot: one single-icon BarItem, unless the native service
+      // provides its own barComponent (a multi-icon row like the tray),
+      // which renders instead and asks for the panel via requestPanel.
+      delegate: Item {
+        id: pluginSlot
+
         required property string modelData
         parent: itemPool
         visible: bar.itemVisible(modelData)
-        leftPadding: 6
-        rightPadding: 6
-        implicitHeight: 28
+        implicitWidth: customBar.item ? customBar.item.implicitWidth : singleIcon.implicitWidth
+        implicitHeight: customBar.item ? customBar.item.implicitHeight + (bar.vertical ? 12 : 0) : 28
         readonly property var nativeService: PluginHost.nativeFor(modelData)
-        iconName: nativeService && nativeService.barIcon ? nativeService.barIcon : PluginHost.iconFor(modelData)
-        readonly property string countdown: PluginHost.countdown(modelData)
-        active: bar.pluginPanelFor(modelData)?.open ?? false
-        iconTint: nativeService && nativeService.barColor !== undefined ? nativeService.barColor : countdown === "" ? Theme.foreground : Theme.primary
-        textTint: nativeService ? Theme.foreground : Theme.primary
-        text: bar.vertical ? "" : nativeService ? nativeService.barText || "" : countdown
-        progress: !bar.vertical && nativeService && typeof nativeService.barProgress === "number" ? nativeService.barProgress : -1
-        contentItem.opacity: nativeService && typeof nativeService.barOpacity === "number" ? nativeService.barOpacity : 1
-        font.family: "JetBrains Mono"
-        font.pixelSize: 12
-        focusPolicy: Qt.StrongFocus
-        accessibleName: {
-          const entry = PluginHost.entryFor(modelData);
-          return entry ? entry.name : modelData;
+        readonly property bool hasCustomBar: !!(nativeService && nativeService.barComponent)
+        readonly property Item tooltipTarget: hasCustomBar ? null : singleIcon
+
+        BarItem {
+          id: singleIcon
+
+          anchors.fill: parent
+          visible: !pluginSlot.hasCustomBar
+          leftPadding: 6
+          rightPadding: 6
+          iconName: pluginSlot.nativeService && pluginSlot.nativeService.barIcon ? pluginSlot.nativeService.barIcon : PluginHost.iconFor(pluginSlot.modelData)
+          readonly property string countdown: PluginHost.countdown(pluginSlot.modelData)
+          active: bar.pluginPanelFor(pluginSlot.modelData)?.open ?? false
+          iconTint: pluginSlot.nativeService && pluginSlot.nativeService.barColor !== undefined ? pluginSlot.nativeService.barColor : countdown === "" ? Theme.foreground : Theme.primary
+          textTint: pluginSlot.nativeService ? Theme.foreground : Theme.primary
+          text: bar.vertical ? "" : pluginSlot.nativeService ? pluginSlot.nativeService.barText || "" : countdown
+          progress: !bar.vertical && pluginSlot.nativeService && typeof pluginSlot.nativeService.barProgress === "number" ? pluginSlot.nativeService.barProgress : -1
+          contentItem.opacity: pluginSlot.nativeService && typeof pluginSlot.nativeService.barOpacity === "number" ? pluginSlot.nativeService.barOpacity : 1
+          font.family: "JetBrains Mono"
+          font.pixelSize: 12
+          focusPolicy: Qt.StrongFocus
+          accessibleName: {
+            const entry = PluginHost.entryFor(pluginSlot.modelData);
+            return entry ? entry.name : pluginSlot.modelData;
+          }
+          Accessible.description: pluginSlot.nativeService && pluginSlot.nativeService.barDescription ? pluginSlot.nativeService.barDescription : countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
+          Keys.onLeftPressed: if (pluginSlot.nativeService && typeof pluginSlot.nativeService.cycle === "function") pluginSlot.nativeService.cycle(-1)
+          Keys.onRightPressed: if (pluginSlot.nativeService && typeof pluginSlot.nativeService.cycle === "function") pluginSlot.nativeService.cycle(1)
+          TapHandler {
+            enabled: !!pluginSlot.nativeService && typeof pluginSlot.nativeService.cycle === "function"
+            acceptedButtons: Qt.MiddleButton
+            onTapped: pluginSlot.nativeService.cycle(1)
+          }
+          onClicked: {
+            if (pluginSlot.nativeService && typeof pluginSlot.nativeService.activate === "function") {
+              pluginSlot.nativeService.activate();
+            } else {
+              bar.openPluginPanel(pluginSlot.modelData);
+            }
+          }
         }
-        Accessible.description: nativeService && nativeService.barDescription ? nativeService.barDescription : countdown === "" ? qsTr("Open plugin panel") : qsTr("Time remaining: %1").arg(countdown)
-        Keys.onLeftPressed: if (nativeService && typeof nativeService.cycle === "function") nativeService.cycle(-1)
-        Keys.onRightPressed: if (nativeService && typeof nativeService.cycle === "function") nativeService.cycle(1)
-        TapHandler {
-          enabled: !!nativeService && typeof nativeService.cycle === "function"
-          acceptedButtons: Qt.MiddleButton
-          onTapped: nativeService.cycle(1)
+
+        Loader {
+          id: customBar
+
+          anchors.centerIn: parent
+          width: item ? item.implicitWidth : 0
+          height: item ? item.implicitHeight : 28
+          active: pluginSlot.hasCustomBar
+          sourceComponent: pluginSlot.hasCustomBar ? pluginSlot.nativeService.barComponent : null
+          onLoaded: pluginSlot.syncCustomBar()
         }
-        onClicked: {
-          if (nativeService && typeof nativeService.activate === "function") {
-            nativeService.activate();
-          } else {
-            bar.openPluginPanel(modelData);
+
+        Connections {
+          target: bar
+          function onVerticalChanged(): void {
+            pluginSlot.syncCustomBar();
+          }
+          function onAnyPanelOpenChanged(): void {
+            pluginSlot.syncCustomBar();
+          }
+        }
+
+        // A custom bar item reports the icon under the pointer through
+        // hoveredCell; the plugin's tooltip rows show for that icon.
+        property Item tooltipCell: null
+
+        Connections {
+          target: customBar.item
+          ignoreUnknownSignals: true
+          function onHoveredCellChanged(): void {
+            const cell = customBar.item.hoveredCell;
+            if (cell) {
+              pluginSlot.tooltipCell = cell;
+              bar.cellTooltip = cell.tooltipRows ? { key: pluginSlot.modelData, rows: cell.tooltipRows } : null;
+              barTooltip.requestShow(cell, pluginSlot.modelData);
+            } else if (pluginSlot.tooltipCell) {
+              barTooltip.scheduleHide(pluginSlot.tooltipCell);
+              pluginSlot.tooltipCell = null;
+            }
+          }
+          function onRequestPanel(): void {
+            bar.openPluginPanel(pluginSlot.modelData);
+          }
+        }
+
+        function syncCustomBar(): void {
+          const item = customBar.item;
+          if (!item) {
+            return;
+          }
+          if (item.vertical !== undefined) {
+            item.vertical = bar.vertical;
+          }
+          if (item.suppressTooltips !== undefined) {
+            item.suppressTooltips = bar.anyPanelOpen;
           }
         }
       }
@@ -2052,7 +2131,7 @@ Item {
 
     barEdge: bar.edge
     suppressed: bar.anyPanelOpen
-    model: bar.tooltipModel(barTooltip.currentKey)
+    model: bar.cellTooltip && bar.cellTooltip.key === barTooltip.currentKey ? bar.cellTooltip : bar.tooltipModel(barTooltip.currentKey)
   }
 
   Repeater {
