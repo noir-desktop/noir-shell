@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
+import "lib/blur.js" as BlurLogic
 import "lib/desktop.js" as DesktopLogic
 import "ui" as Ui
 
@@ -98,8 +99,18 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   color: "transparent"
   WlrLayershell.layer: WlrLayer.Overlay
-  WlrLayershell.namespace: Config.barBlur ? "noir-shell-desktop-menu" : "noir-shell-desktop-menu-noblur"
+  WlrLayershell.namespace: BlurLogic.namespaceFor("noir-shell-desktop-menu", Config.barBlur, Config.barBlurBackend)
   WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+  BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+    ? menuBlurRegion
+    : null
+
+  BlurRegion {
+    id: menuBlurRegion
+
+    plate: card
+    cornerRadius: card.radius
+  }
 
   MouseArea {
     anchors.fill: parent
@@ -120,7 +131,7 @@ PanelWindow {
     x: position.x
     y: position.y
     radius: 16
-    color: Theme.background
+    color: Qt.alpha(Theme.background, Config.barOpacity < 1 ? Config.barOpacity : (Config.barBlur ? 0.72 : 1))
     border.width: 1
     border.color: Theme.border
     opacity: 0

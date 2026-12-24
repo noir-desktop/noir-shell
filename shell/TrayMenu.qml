@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import "lib/placement.js" as Placement
 import "lib/tray.js" as TrayLogic
+import "lib/blur.js" as BlurLogic
 import "ui" as Ui
 
 // Custom DBusMenu window for a tray icon: 232 px wide, plain-text rows,
@@ -43,6 +45,16 @@ PopupWindow {
   implicitWidth: content.implicitWidth
   implicitHeight: content.implicitHeight
   color: "transparent"
+  BackgroundEffect.blurRegion: BlurLogic.usesRegion(Config.barBlur, Config.barBlurBackend)
+    ? trayMenuBlurRegion
+    : null
+
+  BlurRegion {
+    id: trayMenuBlurRegion
+
+    plate: content
+    cornerRadius: content.radius
+  }
   visible: false
   grabFocus: true
 
@@ -261,7 +273,7 @@ PopupWindow {
     implicitWidth: 232
     implicitHeight: menuColumn.implicitHeight + 8
     radius: 12
-    color: Theme.neutral
+    color: Qt.alpha(Theme.neutral, Config.barOpacity < 1 ? Config.barOpacity : (Config.barBlur ? 0.72 : 1))
     border.width: 1
     border.color: Theme.border
 
