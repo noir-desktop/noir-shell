@@ -72,12 +72,13 @@ Item {
 
   Behavior on slide {
     enabled: Motion.speed("bar") > 0 && !Config.motion.reduce
-    // Elastic on reveal (the Noir spring overshoots and settles); critically
-    // damped on hide so a bar that slid out never bounces back into view.
+    // The same Noir spring as the Settings sidebar, both ways: quick and
+    // elastic. Past the hidden end the bar only bounces further off screen.
     SpringAnimation {
       spring: Motion.springStiffness * Motion.speed("bar")
-      damping: bar.hiddenTarget ? Motion.settleDamping : Motion.springDamping
+      damping: Motion.springDamping
       mass: Motion.springMass
+      epsilon: 0.008
     }
   }
 
