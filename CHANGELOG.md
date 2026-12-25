@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.31.1](https://github.com/noir-desktop/noir-shell/compare/v0.31.0...v0.31.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **compat:** restart noir-compat serve when it exits ([9fa632b](https://github.com/noir-desktop/noir-shell/commit/9fa632bf1de44be3d89fcbc990f69ffbe2ae8b84))
+
 ## [0.31.0](https://github.com/noir-desktop/noir-shell/compare/v0.30.0...v0.31.0) (2026-12-24)
 
 
