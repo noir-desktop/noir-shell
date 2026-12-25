@@ -33,6 +33,7 @@ Checking the network, audio, brightness or updates should not mean leaving the w
 There is no package yet. Run it from a checkout. You need:
 
 - [Quickshell](https://quickshell.org) 0.3.2 or later
+- The Qt 6 modules the QML uses: declarative, Wayland, SVG, image formats and Qt5Compat. On Arch: `qt6-declarative qt6-wayland qt6-svg qt6-imageformats qt6-5compat`. Without `qt6-5compat` the shell fails to load with `module "Qt5Compat.GraphicalEffects" is not installed`.
 - A Wayland compositor with the layer-shell protocol: Umbriel, Niri or Hyprland
 - [noir-compat](https://github.com/noir-desktop/noir-compat) for workspaces, outputs, keybinds and session quit. Without it the shell logs `noir-compat not found` and those features stay empty.
 - The Inter font
