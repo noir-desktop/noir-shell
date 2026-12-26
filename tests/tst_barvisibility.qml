@@ -5,6 +5,18 @@ import "../shell/lib/barvisibility.js" as BarVisibility
 TestCase {
   name: "BarVisibility"
 
+  function test_fullscreen_outputs_lists_each_output_once_in_order() {
+    const entries = [
+      { fullscreen: true, minimized: false, screens: ["DP-1", "HDMI-A-1"] },
+      { fullscreen: true, minimized: false, screens: ["DP-1"] },
+      { fullscreen: true, minimized: true, screens: ["eDP-1"] },
+      { fullscreen: false, minimized: false, screens: ["eDP-1"] }
+    ];
+    compare(BarVisibility.fullscreenOutputs(entries), ["DP-1", "HDMI-A-1"]);
+    compare(BarVisibility.fullscreenOutputs([]), []);
+    compare(BarVisibility.fullscreenOutputs(null), []);
+  }
+
   function test_output_has_fullscreen() {
     const entries = [
       { fullscreen: true, minimized: false, screens: ["DP-1"] },

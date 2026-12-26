@@ -18,6 +18,26 @@ function outputHasFullscreen(entries, name) {
   return false;
 }
 
+// Output names that have a fullscreen window, each once, in first-seen order.
+function fullscreenOutputs(entries) {
+  var names = [];
+  if (!Array.isArray(entries)) {
+    return names;
+  }
+  for (var i = 0; i < entries.length; i++) {
+    var entry = entries[i];
+    if (!entry || entry.fullscreen !== true || entry.minimized === true || !Array.isArray(entry.screens)) {
+      continue;
+    }
+    for (var j = 0; j < entry.screens.length; j++) {
+      if (names.indexOf(entry.screens[j]) === -1) {
+        names.push(entry.screens[j]);
+      }
+    }
+  }
+  return names;
+}
+
 // True when the bar is slid out. Hidden mode is always out; auto-hide is
 // out unless the pointer is over it or a panel of that bar is open;
 // visible is out only on fullscreen with the switch on and no panel open

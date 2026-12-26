@@ -19,11 +19,25 @@ Singleton {
     return BarVisibility.outputHasFullscreen(root.entries, outputName);
   }
 
-  function refresh(): void {
+  // Output names that have a fullscreen window; the log line below reports changes.
+  readonly property var fullscreenNames: BarVisibility.fullscreenOutputs(root.entries)
+  property string lastLog: ""
+
+  onFullscreenNamesChanged: {
+    const line = "noir-shell: fullscreen windows on [" + root.fullscreenNames.join(", ") + "]";
+    if (line !== root.lastLog) {
+      root.lastLog = line;
+      console.log(line);
+    }
+  }
+
+  // `skip` is a holder that is going away: Instantiator still lists it while
+  // objectRemoved runs, so counting it kept a closed game's fullscreen forever.
+  function refresh(skip: var): void {
     const out = [];
     for (let i = 0; i < follow.count; i++) {
       const holder = follow.objectAt(i);
-      if (!holder || !holder.top) {
+      if (!holder || !holder.top || holder === skip) {
         continue;
       }
       out.push({
@@ -59,20 +73,33 @@ Singleton {
       readonly property var follow: Connections {
         target: holder.top
         function onFullscreenChanged(): void {
-          root.refresh();
+          root.refresh(null);
         }
         function onMinimizedChanged(): void {
-          root.refresh();
+          root.refresh(null);
         }
         function onScreensChanged(): void {
-          root.refresh();
+          root.refresh(null);
         }
       }
     }
 
-    onObjectAdded: (index, object) => root.refresh()
-    onObjectRemoved: (index, object) => root.refresh()
+    onObjectAdded: (index, object) => root.refresh(null)
+    onObjectRemoved: (index, object) => {
+      root.refresh(object);
+      Qt.callLater(() => root.refresh(null));
+    }
   }
 
-  Component.onCompleted: refresh()
+  // Safety net while a bar is hidden by fullscreen: re-read the live window
+  // states every second, so a state change whose signal never came (a game
+  // that leaves fullscreen through XWayland, say) cannot keep the bars away.
+  Timer {
+    interval: 1000
+    repeat: true
+    running: root.fullscreenNames.length > 0
+    onTriggered: root.refresh(null)
+  }
+
+  Component.onCompleted: refresh(null)
 }
