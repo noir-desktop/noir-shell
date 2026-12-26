@@ -221,6 +221,37 @@ Scope {
       }
     }
 
+    // The compositor stops sending pointer input to a layer surface that sat under a
+    // fullscreen window and does not resume it when that window goes. Mapping the
+    // surface again, as the blur switch does, gives it back (restarting the shell did).
+    property bool underFullscreen: false
+
+    Connections {
+      target: FullscreenWatch
+      function onFullscreenNamesChanged(): void {
+        const now = FullscreenWatch.isFullscreen(root.outputName);
+        const was = surfaceWindow.underFullscreen;
+        surfaceWindow.underFullscreen = now;
+        if (was && !now) {
+          remapTimer.restart();
+        }
+      }
+    }
+
+    Timer {
+      id: remapTimer
+
+      interval: 250
+      repeat: false
+      onTriggered: {
+        console.log("noir-shell: bar surface remapped on " + root.outputName);
+        surfaceWindow.visible = false;
+        Qt.callLater(() => {
+          surfaceWindow.visible = true;
+        });
+      }
+    }
+
     Connections {
       target: Config
       function onBarBlurChanged(): void {
