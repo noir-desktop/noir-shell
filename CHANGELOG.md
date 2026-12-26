@@ -6,6 +6,14 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.31.2](https://github.com/noir-desktop/noir-shell/compare/v0.31.1...v0.31.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bars:** ignore the closing window and re-read fullscreen state while one is open ([89bf434](https://github.com/noir-desktop/noir-shell/commit/89bf4343df354e19c0bf4f5317c4d1234dd2a30e))
+* **bars:** remap the bar surface when a fullscreen window leaves its output ([4b0ac44](https://github.com/noir-desktop/noir-shell/commit/4b0ac44bddf526beaa858fc46ffd2e07b6bbdc7a))
+
 ## [0.31.1](https://github.com/noir-desktop/noir-shell/compare/v0.31.0...v0.31.1) (2026-12-25)
 
 
