@@ -6,6 +6,18 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.32.0](https://github.com/noir-desktop/noir-shell/compare/v0.31.2...v0.32.0) (2026-12-27)
+
+
+### Features
+
+* **bars:** auto-hide visible bars only on the monitor and workspace in fullscreen ([3c8865e](https://github.com/noir-desktop/noir-shell/commit/3c8865efa3d7c399dac30a71d1ea47968e8fca27))
+
+
+### Bug Fixes
+
+* **bars:** skip the surface remap when a fullscreen window only changed workspace ([b2df0db](https://github.com/noir-desktop/noir-shell/commit/b2df0dba92efe717c4ce245f99b0a080da6f876e))
+
 ## [0.31.2](https://github.com/noir-desktop/noir-shell/compare/v0.31.1...v0.31.2) (2026-12-26)
 
 
