@@ -153,9 +153,9 @@ Scope {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     // While a fullscreen window is on an output that has an auto-hide bar
-    // the surface uses Overlay so the reveal strip still works.
+    // (or a visible one that turns auto-hide on fullscreen) the surface uses Overlay so the reveal strip still works.
     WlrLayershell.layer: BarVisibility.surfaceLayer(
-      BarVisibility.hasAutoHide(Config.barEdges),
+      BarVisibility.hasAutoHide(Config.barEdges, Config.barHideOnFullscreen),
       FullscreenWatch.isFullscreen(root.outputName)
     ) === "overlay" ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand

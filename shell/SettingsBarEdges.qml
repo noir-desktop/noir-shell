@@ -94,7 +94,7 @@ Ui.Card {
   Ui.Row {
     width: parent.width
     label: qsTr("Hide on fullscreen")
-    description: qsTr("Always-visible bars step aside for a fullscreen window on the same monitor")
+    description: qsTr("Always-visible bars turn into auto-hide on the monitor and workspace that show a fullscreen window")
     errorText: root.errorKey === "hide" ? qsTr("Could not save the setting") : ""
 
     Ui.Toggle {

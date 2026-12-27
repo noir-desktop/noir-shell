@@ -38,26 +38,70 @@ function fullscreenOutputs(entries) {
   return names;
 }
 
-// True when the bar is slid out. Hidden mode is always out; auto-hide is
-// out unless the pointer is over it or a panel of that bar is open;
-// visible is out only on fullscreen with the switch on and no panel open
-// (pointerOver is ignored there).
-function barHidden(mode, hideOnFullscreen, fullscreen, pointerOver, panelOpen) {
-  if (mode === "hidden") {
-    return true;
+// Output names with a fullscreen window on a workspace that is on screen,
+// from one `umbriel subscribe windows` line (a full snapshot per line).
+// Wayland toplevels do not say which workspace a window is on, so a
+// fullscreen window left on another workspace would keep the bars away;
+// `visible` is false for such windows. Null when the line is not a snapshot.
+function umbrielFullscreenOutputs(line) {
+  var parsed;
+  try {
+    parsed = JSON.parse(line);
+  } catch (error) {
+    return null;
   }
-  if (mode === "auto-hide") {
-    return !(pointerOver === true || panelOpen === true);
+  if (parsed === null || typeof parsed !== "object" || !Array.isArray(parsed.data)) {
+    return null;
   }
-  return hideOnFullscreen === true && fullscreen === true && panelOpen !== true;
+  var names = [];
+  for (var i = 0; i < parsed.data.length; i++) {
+    var entry = parsed.data[i];
+    if (!entry || entry.fullscreen !== true || entry.visible !== true || entry.minimized === true
+      || typeof entry.output !== "string" || entry.output === "") {
+      continue;
+    }
+    if (names.indexOf(entry.output) === -1) {
+      names.push(entry.output);
+    }
+  }
+  return names;
 }
 
-function hasAutoHide(edgeModes) {
+// The mode a bar follows right now. A visible bar on an output with a
+// fullscreen window, with the switch on, acts as auto-hide there: it slides
+// out and the pointer or an open panel brings it back. Other outputs and
+// workspaces keep the configured mode.
+function effectiveMode(mode, hideOnFullscreen, fullscreen) {
+  return mode === "visible" && hideOnFullscreen === true && fullscreen === true ? "auto-hide" : mode;
+}
+
+// True when the bar is slid out. Hidden mode is always out; auto-hide is
+// out unless the pointer is over it or a panel of that bar is open.
+function barHidden(mode, hideOnFullscreen, fullscreen, pointerOver, panelOpen) {
+  var effective = effectiveMode(mode, hideOnFullscreen, fullscreen);
+  if (effective === "hidden") {
+    return true;
+  }
+  if (effective === "auto-hide") {
+    return !(pointerOver === true || panelOpen === true);
+  }
+  return false;
+}
+
+// True when some edge is auto-hide, or visible and able to turn into
+// auto-hide on fullscreen (hideOnFullscreen on).
+function hasAutoHide(edgeModes, hideOnFullscreen) {
   if (!edgeModes) {
     return false;
   }
-  return edgeModes.top === "auto-hide" || edgeModes.bottom === "auto-hide"
-    || edgeModes.left === "auto-hide" || edgeModes.right === "auto-hide";
+  var edges = ["top", "bottom", "left", "right"];
+  for (var i = 0; i < edges.length; i++) {
+    var mode = edgeModes[edges[i]];
+    if (mode === "auto-hide" || (hideOnFullscreen === true && mode === "visible")) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // The surface layer for one output: overlay only while a fullscreen window

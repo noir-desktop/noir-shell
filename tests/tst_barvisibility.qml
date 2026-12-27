@@ -30,6 +30,26 @@ TestCase {
     verify(!BarVisibility.outputHasFullscreen(entries, ""));
   }
 
+  function test_umbriel_fullscreen_outputs_counts_only_visible_windows() {
+    const line = JSON.stringify({ event: "windows", data: [
+      { output: "DP-1", fullscreen: true, visible: true, minimized: false },
+      { output: "HDMI-A-1", fullscreen: true, visible: false, minimized: false },
+      { output: "HDMI-A-1", fullscreen: false, visible: true, minimized: false },
+      { output: "eDP-1", fullscreen: true, visible: true, minimized: true },
+      { output: "DP-1", fullscreen: true, visible: true, minimized: false },
+      null
+    ] });
+    compare(BarVisibility.umbrielFullscreenOutputs(line), ["DP-1"]);
+    compare(BarVisibility.umbrielFullscreenOutputs(JSON.stringify({ data: [] })), []);
+  }
+
+  function test_umbriel_fullscreen_outputs_is_null_on_bad_input() {
+    compare(BarVisibility.umbrielFullscreenOutputs(""), null);
+    compare(BarVisibility.umbrielFullscreenOutputs("not json"), null);
+    compare(BarVisibility.umbrielFullscreenOutputs("{\"data\":3}"), null);
+    compare(BarVisibility.umbrielFullscreenOutputs(undefined), null);
+  }
+
   function test_bar_hidden_rules() {
     // Hidden mode is always out.
     verify(BarVisibility.barHidden("hidden", true, false, false, false));
@@ -39,12 +59,21 @@ TestCase {
     verify(!BarVisibility.barHidden("auto-hide", true, false, true, false));
     verify(!BarVisibility.barHidden("auto-hide", true, false, false, true));
     verify(BarVisibility.barHidden("auto-hide", true, true, false, false));
-    // Visible hides only on fullscreen with the switch on and no panel.
+    // Visible turns into auto-hide on fullscreen with the switch on: it
+    // slides out, and hover or an open panel brings it back.
     verify(BarVisibility.barHidden("visible", true, true, false, false));
     verify(!BarVisibility.barHidden("visible", false, true, false, false));
     verify(!BarVisibility.barHidden("visible", true, false, false, false));
     verify(!BarVisibility.barHidden("visible", true, true, false, true));
-    verify(BarVisibility.barHidden("visible", true, true, true, false));
+    verify(!BarVisibility.barHidden("visible", true, true, true, false));
+  }
+
+  function test_effective_mode() {
+    compare(BarVisibility.effectiveMode("visible", true, true), "auto-hide");
+    compare(BarVisibility.effectiveMode("visible", false, true), "visible");
+    compare(BarVisibility.effectiveMode("visible", true, false), "visible");
+    compare(BarVisibility.effectiveMode("auto-hide", true, true), "auto-hide");
+    compare(BarVisibility.effectiveMode("hidden", true, true), "hidden");
   }
 
   function test_surface_layer() {
@@ -54,6 +83,10 @@ TestCase {
     compare(BarVisibility.surfaceLayer(false, false), "top");
     compare(BarVisibility.hasAutoHide({ top: "hidden", bottom: "auto-hide", left: "hidden", right: "hidden" }), true);
     compare(BarVisibility.hasAutoHide({ top: "visible", bottom: "visible", left: "hidden", right: "hidden" }), false);
+    // With hide on fullscreen a visible edge can turn into auto-hide.
+    compare(BarVisibility.hasAutoHide({ top: "visible", bottom: "hidden", left: "hidden", right: "hidden" }, true), true);
+    compare(BarVisibility.hasAutoHide({ top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" }, true), false);
+    compare(BarVisibility.hasAutoHide({ top: "visible", bottom: "hidden", left: "hidden", right: "hidden" }, false), false);
   }
 
   function test_slide_offset() {

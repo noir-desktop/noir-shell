@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "lib/barvisibility.js" as BarVisibility
 
@@ -15,12 +16,23 @@ Singleton {
   // output names, for BarVisibility.outputHasFullscreen.
   property var entries: []
 
+  // Under Umbriel, output names with a fullscreen window on a workspace that
+  // is on screen (null elsewhere, or until the first snapshot). The Wayland
+  // toplevels above cannot tell workspaces apart: a fullscreen window left on
+  // another workspace would keep the bars hidden on the one in use.
+  property var umbrielNames: null
+
   function isFullscreen(outputName: string): bool {
+    if (root.umbrielNames !== null) {
+      return root.umbrielNames.indexOf(outputName) !== -1;
+    }
     return BarVisibility.outputHasFullscreen(root.entries, outputName);
   }
 
   // Output names that have a fullscreen window; the log line below reports changes.
-  readonly property var fullscreenNames: BarVisibility.fullscreenOutputs(root.entries)
+  readonly property var fullscreenNames: root.umbrielNames !== null
+    ? root.umbrielNames
+    : BarVisibility.fullscreenOutputs(root.entries)
   property string lastLog: ""
 
   onFullscreenNamesChanged: {
@@ -99,6 +111,37 @@ Singleton {
     repeat: true
     running: root.fullscreenNames.length > 0
     onTriggered: root.refresh(null)
+  }
+
+  Process {
+    id: umbrielWindows
+
+    command: ["umbriel", "subscribe", "windows"]
+    running: Quickshell.env("UMBRIEL_SOCKET") !== ""
+
+    stdout: SplitParser {
+      onRead: line => {
+        const names = BarVisibility.umbrielFullscreenOutputs(line);
+        if (names !== null) {
+          root.umbrielNames = names;
+        }
+      }
+    }
+
+    // A dead stream must not freeze the last answer: fall back to the
+    // toplevels and try again shortly.
+    onExited: {
+      root.umbrielNames = null;
+      umbrielRetry.restart();
+    }
+  }
+
+  Timer {
+    id: umbrielRetry
+
+    interval: 2000
+    repeat: false
+    onTriggered: umbrielWindows.running = Quickshell.env("UMBRIEL_SOCKET") !== ""
   }
 
   Component.onCompleted: refresh(null)

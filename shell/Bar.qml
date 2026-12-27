@@ -43,20 +43,19 @@ Item {
   readonly property bool edgeStyle: Config.frameStyle === "edge"
   readonly property bool vertical: edge === "left" || edge === "right"
 
-  // Visibility: per-edge mode with an auto-hide slide and hide on
-  // fullscreen. The bar root sits on the full bar rect while shown or
-  // sliding; settled hidden it sits off screen by the slide vector and the
-  // mask shrinks to the reveal strip (auto-hide) or to zero (a visible bar
-  // hidden by fullscreen, which has no strip).
+  // Visibility: per-edge mode with an auto-hide slide. With hide on
+  // fullscreen, a visible bar acts as auto-hide on the output that has the
+  // fullscreen window (effMode), so it stays reachable there; other
+  // outputs are untouched. The bar root sits on the full bar rect while
+  // shown or sliding; settled hidden it sits off screen by the slide vector
+  // and the mask shrinks to the reveal strip.
   property real baseX: 0
   property real baseY: 0
   readonly property string outputName: bar.shellSurface ? bar.shellSurface.outputName : ""
   readonly property string effMode: {
     const configured = Config.barEdges[bar.edge];
-    if (Config.frameStyle === "floating" && configured === "hidden") {
-      return "visible";
-    }
-    return configured;
+    const base = Config.frameStyle === "floating" && configured === "hidden" ? "visible" : configured;
+    return BarVisibility.effectiveMode(base, Config.barHideOnFullscreen, bar.fullscreenHere);
   }
   readonly property bool fullscreenHere: FullscreenWatch.isFullscreen(bar.outputName)
   readonly property bool pointerOver: revealHover.hovered
@@ -64,9 +63,7 @@ Item {
   property bool autoHidden: true
   readonly property bool hiddenTarget: bar.effMode === "hidden"
     ? true
-    : (bar.effMode === "auto-hide"
-      ? bar.autoHidden
-      : (Config.barHideOnFullscreen && bar.fullscreenHere && !bar.panelOpen))
+    : (bar.effMode === "auto-hide" ? bar.autoHidden : false)
   readonly property var slideVec: BarVisibility.slideOffset(bar.edge, bar.barThickness, true)
   property real slide: bar.hiddenTarget ? 1 : 0
 
@@ -118,9 +115,6 @@ Item {
     if (!bar.settledHidden) {
       return { x: 0, y: 0, width: bar.width, height: bar.height };
     }
-    if (bar.effMode === "visible" && bar.fullscreenHere) {
-      return { x: 0, y: 0, width: 0, height: 0 };
-    }
     const strip = BarVisibility.stripRect(bar.edge, {
       x: bar.baseX, y: bar.baseY, width: bar.width, height: bar.height
     }, 2);
@@ -137,7 +131,7 @@ Item {
   function logVisibility(): void {
     const output = bar.outputName !== "" ? bar.outputName : "unknown";
     const state = bar.hiddenTarget ? "hidden" : "shown";
-    const layer = BarVisibility.surfaceLayer(BarVisibility.hasAutoHide(Config.barEdges), bar.fullscreenHere);
+    const layer = BarVisibility.surfaceLayer(BarVisibility.hasAutoHide(Config.barEdges, Config.barHideOnFullscreen), bar.fullscreenHere);
     const line = "noir-shell: bar visibility edge=" + bar.edge
       + " mode=" + bar.effMode
       + " state=" + state
