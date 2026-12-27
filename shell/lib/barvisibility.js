@@ -42,8 +42,9 @@ function fullscreenOutputs(entries) {
 // from one `umbriel subscribe windows` line (a full snapshot per line).
 // Wayland toplevels do not say which workspace a window is on, so a
 // fullscreen window left on another workspace would keep the bars away;
-// `visible` is false for such windows. Null when the line is not a snapshot.
-function umbrielFullscreenOutputs(line) {
+// `visible` is false for such windows; anyWorkspace true counts them too.
+// Null when the line is not a snapshot.
+function umbrielFullscreenOutputs(line, anyWorkspace) {
   var parsed;
   try {
     parsed = JSON.parse(line);
@@ -56,7 +57,7 @@ function umbrielFullscreenOutputs(line) {
   var names = [];
   for (var i = 0; i < parsed.data.length; i++) {
     var entry = parsed.data[i];
-    if (!entry || entry.fullscreen !== true || entry.visible !== true || entry.minimized === true
+    if (!entry || entry.fullscreen !== true || (entry.visible !== true && anyWorkspace !== true) || entry.minimized === true
       || typeof entry.output !== "string" || entry.output === "") {
       continue;
     }

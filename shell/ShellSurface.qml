@@ -244,6 +244,12 @@ Scope {
       interval: 250
       repeat: false
       onTriggered: {
+        // The window only changed workspace: the surface never sat under it, and
+        // mapping it again would make the bars blink.
+        if (FullscreenWatch.hasFullscreenWindow(root.outputName)) {
+          console.log("noir-shell: bar surface kept on " + root.outputName);
+          return;
+        }
         console.log("noir-shell: bar surface remapped on " + root.outputName);
         surfaceWindow.visible = false;
         Qt.callLater(() => {

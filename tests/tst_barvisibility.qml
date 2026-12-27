@@ -41,6 +41,8 @@ TestCase {
     ] });
     compare(BarVisibility.umbrielFullscreenOutputs(line), ["DP-1"]);
     compare(BarVisibility.umbrielFullscreenOutputs(JSON.stringify({ data: [] })), []);
+    // Any workspace: a fullscreen window out of sight still counts.
+    compare(BarVisibility.umbrielFullscreenOutputs(line, true), ["DP-1", "HDMI-A-1"]);
   }
 
   function test_umbriel_fullscreen_outputs_is_null_on_bad_input() {

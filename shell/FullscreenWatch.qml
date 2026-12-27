@@ -21,10 +21,22 @@ Singleton {
   // toplevels above cannot tell workspaces apart: a fullscreen window left on
   // another workspace would keep the bars hidden on the one in use.
   property var umbrielNames: null
+  // Same, counting fullscreen windows on workspaces that are not shown.
+  property var umbrielAnyNames: null
 
   function isFullscreen(outputName: string): bool {
     if (root.umbrielNames !== null) {
       return root.umbrielNames.indexOf(outputName) !== -1;
+    }
+    return BarVisibility.outputHasFullscreen(root.entries, outputName);
+  }
+
+  // True while a fullscreen window still exists on the output, even one on
+  // a workspace that is not shown. Tells a window that left from one that
+  // only went out of sight.
+  function hasFullscreenWindow(outputName: string): bool {
+    if (root.umbrielAnyNames !== null) {
+      return root.umbrielAnyNames.indexOf(outputName) !== -1;
     }
     return BarVisibility.outputHasFullscreen(root.entries, outputName);
   }
@@ -123,6 +135,7 @@ Singleton {
       onRead: line => {
         const names = BarVisibility.umbrielFullscreenOutputs(line);
         if (names !== null) {
+          root.umbrielAnyNames = BarVisibility.umbrielFullscreenOutputs(line, true);
           root.umbrielNames = names;
         }
       }
@@ -131,6 +144,7 @@ Singleton {
     // A dead stream must not freeze the last answer: fall back to the
     // toplevels and try again shortly.
     onExited: {
+      root.umbrielAnyNames = null;
       root.umbrielNames = null;
       umbrielRetry.restart();
     }
