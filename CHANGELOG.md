@@ -6,6 +6,13 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.32.1](https://github.com/noir-desktop/noir-shell/compare/v0.32.0...v0.32.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bars:** refresh the input region instead of remapping when a fullscreen window leaves ([10dca06](https://github.com/noir-desktop/noir-shell/commit/10dca066ee1c3cd24bbfee72bb0f0ca2a5e9f273))
+
 ## [0.32.0](https://github.com/noir-desktop/noir-shell/compare/v0.31.2...v0.32.0) (2026-12-27)
 
 
