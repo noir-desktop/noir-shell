@@ -203,7 +203,8 @@ Scope {
       }
     }
 
-    mask: Region {
+    property bool maskRefreshing: false
+    readonly property Region inputRegion: Region {
       Region {
         item: root.hasOpenPanel ? backdrop : null
       }
@@ -220,6 +221,7 @@ Scope {
         item: root.rightBar ? root.rightBar.maskItem : null
       }
     }
+    mask: surfaceWindow.maskRefreshing ? null : surfaceWindow.inputRegion
 
     // The compositor stops sending pointer input to a layer surface that sat under a
     // fullscreen window and does not resume it when that window goes. Mapping the
@@ -244,16 +246,11 @@ Scope {
       interval: 250
       repeat: false
       onTriggered: {
-        // The window only changed workspace: the surface never sat under it, and
-        // mapping it again would make the bars blink.
-        if (FullscreenWatch.hasFullscreenWindow(root.outputName)) {
-          console.log("noir-shell: bar surface kept on " + root.outputName);
-          return;
-        }
-        console.log("noir-shell: bar surface remapped on " + root.outputName);
-        surfaceWindow.visible = false;
+        // Hand the input region to the compositor again.
+        console.log("noir-shell: bar input region refreshed on " + root.outputName);
+        surfaceWindow.maskRefreshing = true;
         Qt.callLater(() => {
-          surfaceWindow.visible = true;
+          surfaceWindow.maskRefreshing = false;
         });
       }
     }
